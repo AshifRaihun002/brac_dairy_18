@@ -1,0 +1,9 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+producer_management.access_producer_registration,access_producer_registration,producer_management.model_producer_registration,base.group_user,1,1,1,1
+producer_management.access_res_area,access_res_area,producer_management.model_res_area,base.group_user,1,1,1,1
+producer_management.access_farmer_cattle,access_farmer_cattle,producer_management.model_farmer_cattle,base.group_user,1,1,1,1
+producer_management.access_farmer_payment,access_farmer_payment,producer_management.model_farmer_payment,base.group_user,1,1,1,1
+producer_management.access_res_district,access_res_district,producer_management.model_res_district,base.group_user,1,1,0,0
+producer_management.access_res_upazila,access_res_upazila,producer_management.model_res_upazila,base.group_user,1,1,1,1
+producer_management.access_res_post_office,access_res_post_office,producer_management.model_res_post_office,base.group_user,1,1,1,1
+producer_management.access_producer_transfer,access_producer_transfer,producer_management.model_producer_transfer,base.group_user,1,1,1,1

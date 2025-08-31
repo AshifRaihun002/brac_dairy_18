@@ -1,0 +1,79 @@
+<odoo>
+    <record id="view_partner_form_inherit_farmer" model="ir.ui.view">
+        <field name="name">res.partner.form.inherit.farmer</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+
+            <!-- Place fields in the main form -->
+            <field name="function" position="after">
+                <field name="is_farmer"/>
+                <field name="is_society_manager"/>
+                <field name="chilling_center_id"/>
+                <field name="district_id" options="{'no_edit': True, 'no_create': True}"/>
+                <field name="upazila_id" options="{'no_edit': True, 'no_create': True}"/>
+                <field name="post_office_id" options="{'no_edit': True, 'no_create': True}"/>
+                <field name="village"/>
+                <field name="nationality"/>
+                <field name="mobile"/>
+            </field>
+
+            <notebook position="inside">
+
+                <!-- Personal Info -->
+                <page string="Personal Information">
+                    <group>
+                        <field name="father_husband_name"/>
+                        <field name="gender"/>
+                        <field name="marital_status"/>
+                        <field name="nid"/>
+                    </group>
+                </page>
+
+                <!-- Payment Info -->
+                <page string="Payment Information">
+                    <field name="payment_ids">
+                        <list editable="bottom">
+                            <field name="payment_type"/>
+                            <field name="account_holder_name"/>
+                            <field name="bank_name"/>
+                            <field name="account_no"/>
+                            <field name="bkash_account_number"/>
+                        </list>
+                        <form>
+                            <group>
+                                <field name="payment_type"/>
+                                <field name="account_holder_name"/>
+                                <field name="bank_name"/>
+                                <field name="account_no"/>
+                                <field name="routing_no"/>
+                                <field name="branch_name"/>
+                                <field name="bkash_account_number"/>
+                                <field name="bkash_account_holder_name"/>
+                            </group>
+                        </form>
+                    </field>
+                </page>
+
+                <!-- Cattle Info -->
+                <page string="Cattle Information">
+                    <field name="cattle_ids">
+                        <list editable="bottom">
+                            <field name="breed"/>
+                            <field name="count"/>
+                            <field name="daily_milk_production"/>
+                        </list>
+                        <form>
+                            <group>
+                                <field name="breed"/>
+                                <field name="count"/>
+                                <field name="daily_milk_production"/>
+                            </group>
+                        </form>
+                    </field>
+                </page>
+
+            </notebook>
+        </field>
+    </record>
+</odoo>

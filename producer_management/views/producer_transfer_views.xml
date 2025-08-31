@@ -1,0 +1,91 @@
+<odoo>
+    <record id="view_producer_transfer_form" model="ir.ui.view">
+        <field name="name">producer.transfer.form</field>
+        <field name="model">producer.transfer</field>
+        <field name="arch" type="xml">
+            <form string="Producer Transfer">
+                <header>
+                    <button name="action_confirm" string="Confirm" type="object" class="btn-primary"
+                            invisible="state != 'draft'"/>
+                    <button name="action_approve" string="Approve" type="object" class="btn-success"
+                            invisible="state != 'confirmed'"/>
+                    <button name="action_transfer" string="Transfer" type="object" class="btn-primary"
+                            invisible="state != 'approved'"/>
+                    <button name="action_cancel" string="Cancel" type="object" class="btn-danger"
+                            invisible="state in ['cancel','approved','done']"/>
+                    <button name="action_set_to_draft" string="Set to Draft" type="object" class="btn-secondary"
+                            invisible="state != 'cancel'"/>
+
+                    <field name="approval_stage_id"
+                           widget="statusbar"
+                           domain="[('approval_type', '=', 'pt'),('company_id', '=', company_id)]"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="draft,confirmed,approved,done,cancel"
+                           statusbar_colors="{'done':'blue','cancel':'red','approved':'green'}"/>
+                </header>
+
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="producer_id"/>
+                            <field name="company_id"/>
+                            <field name="new_chilling_center_id"/>
+                            <field name="transfer_date"/>
+                        </group>
+                        <group>
+                            <field name="remarks"/>
+                        </group>
+                    </group>
+                </sheet>
+
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_producer_transfer_list" model="ir.ui.view">
+        <field name="name">producer.transfer.list</field>
+        <field name="model">producer.transfer</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="producer_id"/>
+                <field name="company_id"/>
+                <field name="new_chilling_center_id"/>
+                <field name="transfer_date"/>
+                <field name="state"/>
+                <field name="is_approved"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_producer_transfer_search" model="ir.ui.view">
+        <field name="name">producer.transfer.search</field>
+        <field name="model">producer.transfer</field>
+        <field name="arch" type="xml">
+            <search string="Producer Transfers">
+                <field name="producer_id"/>
+                <field name="company_id"/>
+                <field name="new_chilling_center_id"/>
+                <field name="state"/>
+                <filter string="Approved" name="approved" domain="[('state','=','approved')]"/>
+                <filter string="Transferred" name="done" domain="[('state','=','done')]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_producer_transfer" model="ir.actions.act_window">
+        <field name="name">Producer Transfers</field>
+        <field name="res_model">producer.transfer</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first Producer Transfer
+            </p>
+        </field>
+    </record>
+
+    <menuitem id="menu_producer_transfer_root"
+              name="Producer Transfers"
+              parent="producer_management.menu_form_root"
+              action="action_producer_transfer"/>
+</odoo>

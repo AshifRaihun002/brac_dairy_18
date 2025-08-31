@@ -1,0 +1,88 @@
+<odoo>
+
+    <record id="action_form_registration" model="ir.actions.act_window">
+        <field name="name">Producer Registration</field>
+        <field name="res_model">producer.registration</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- Farmer action -->
+    <record id="action_farmer" model="ir.actions.act_window">
+        <field name="name">Farmer</field>
+        <field name="res_model">producer.registration</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'default_producer_type': 'farmer'}</field>
+        <field name="domain">[('producer_type','=','farmer')]</field>
+    </record>
+
+    <!-- Social Manager action -->
+    <record id="action_sm" model="ir.actions.act_window">
+        <field name="name">Social Manager</field>
+        <field name="res_model">producer.registration</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'default_producer_type': 'sm'}</field>
+        <field name="domain">[('producer_type','=','sm')]</field>
+    </record>
+
+
+    <!-- District Action -->
+    <record id="action_district" model="ir.actions.act_window">
+        <field name="name">Districts</field>
+        <field name="res_model">res.district</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- Upazila Action -->
+    <record id="action_upazila" model="ir.actions.act_window">
+        <field name="name">Upazilas</field>
+        <field name="res_model">res.upazila</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- Post Office Action -->
+    <record id="action_post_office" model="ir.actions.act_window">
+        <field name="name">Post Offices</field>
+        <field name="res_model">res.post.office</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+
+
+    <menuitem id="menu_form_root"
+              name="Producer Management"
+              web_icon="producer_management,static/img/farmer.png"/>
+
+
+    <menuitem id="menu_producer_type"
+              parent="menu_form_root"
+              name="Producer"/>
+
+
+    <menuitem id="menu_producer_farmer"
+              parent="menu_producer_type"
+              name="Farmer"
+              action="action_farmer"
+    />
+
+    <menuitem id="menu_producer_sm"
+              parent="menu_producer_type"
+              name="Social Manager"
+              action="action_sm"
+    />
+
+    <menuitem id="menu_district"
+              name="Districts"
+              parent="contacts.menu_localisation"
+              action="action_district"/>
+
+    <menuitem id="menu_upazila"
+              name="Upazilas"
+              parent="contacts.menu_localisation"
+              action="action_upazila"/>
+
+    <menuitem id="menu_post_office"
+              name="Post Offices"
+              parent="contacts.menu_localisation"
+              action="action_post_office"/>
+
+</odoo>
