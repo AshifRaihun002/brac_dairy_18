@@ -1,0 +1,21 @@
+# -*- coding: utf-8 -*-
+{
+    'name': "Organizational Structure",
+
+    'summary': "Organizational structure for Chilling Centers",
+
+    'description': """ """,
+
+    'author': "MISL",
+
+    'category': 'Uncategorized',
+    'version': '18.0.0.1',
+    'license': 'LGPL-3',
+
+    'depends': ['base', 'mail', 'portal', 'stock'],
+
+    'data': [
+        'security/ir.model.access.csv',
+        'views/organizational_view.xml'
+    ],
+}

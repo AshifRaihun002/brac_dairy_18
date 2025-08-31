@@ -1,0 +1,3 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+organizational_structure.access_region_region,access_region_region,organizational_structure.model_region_region,base.group_user,1,1,1,1
+organizational_structure.access_area_area,access_area_area,organizational_structure.model_area_area,base.group_user,1,1,1,1
