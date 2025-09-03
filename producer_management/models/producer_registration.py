@@ -11,30 +11,61 @@ class ProducerRegistration(models.Model):
     name = fields.Char(string="Reference", required=True, copy=False, readonly=True, default="New")
     producer_name = fields.Char(string="Name", required=True)
     father_husband_name = fields.Char(string="Father / Husband Name", tracking=True)
-    address = fields.Text(string="Address", required=True)
-    company_id = fields.Many2one('res.company', string="Chilling Center", required=True)
-    mobile_number = fields.Char(string="Mobile Number", required=True)
-    animal_info = fields.Text(string="Animal Information", required=True)
-
     village = fields.Char(string="Village")
-    present_milking_cow = fields.Integer(string="Present Milking Cow")
-    present_dairy_milk_prod = fields.Float(string="Present Dairy Milk Prod (Ltr)")
-    milk_sale_info = fields.Float(string="Milk Sale Info")
-    avg_price_per_ltr = fields.Float(string="Avg. Getting Price Per Ltr")
-    distance_chilling_center = fields.Float(string="Distance of Chilling Center")
+    post_office = fields.Char(string="Post Office")
+    upazila_id = fields.Many2one('misl.upazila', string="Upazila", tracking=True)
+    district_id = fields.Many2one('misl.district', string="District", tracking=True, related='upazila_id.district_id',
+                                  store=True)
+    division_id = fields.Many2one('misl.division', string="Division", tracking=True, related='district_id.division_id',
+                                  store=True)
+    nationality = fields.Selection([
+        ('bangladeshi', 'Bangladeshi'),
+        ('others', 'Others')], string="Nationality", tracking=True)
+    gender = fields.Selection([
+        ('male', 'Male'),
+        ('female', 'Female'),
+        ('other', 'Other')], string="Gender", tracking=True)
+    marital_status = fields.Selection([
+        ('married', 'Married'),
+        ('single', 'Single'),
+        ('widowed', 'Widowed'),
+    ], string="Marital Status", tracking=True)
+    nid_number = fields.Char(string="NID Number", tracking=True)
+    mobile_number = fields.Char(string="Mobile Number", tracking=True)
+    dairy_milk_prod = fields.Float(string="Dairy Milk Production (Ltr)", tracking=True)
+    present_milking_cow = fields.Char(string="Present Milking Cow", tracking=True)
+
+
+    company_id = fields.Many2one('res.company', string="Chilling Center", required=True)
     remarks = fields.Text(string="Remarks")
+
+    bank_information = fields.Boolean(string="Bank Information", default=False)
+    account_holder_name = fields.Char(string="Account Holder Name", tracking=True)
+    account_number = fields.Char(string="Account Number", tracking=True)
+    bank_id = fields.Many2one('res.bank', string="Bank", tracking=True)
+    branch_id = fields.Many2one('branch.configuration', string="Branch", tracking=True)
+    routing_number = fields.Char(string="Routing Number", tracking=True, related='branch_id.routing_number', store=True)
+    bank_attachment = fields.Binary(string="Bank Attachment")
+
+    mobile_banking = fields.Boolean(string="Mobile Banking", default=False)
+    bkash_account_number = fields.Char(string="Bkash Account Number", tracking=True)
+    bkash_account_holder_name = fields.Char(string="Bkash Account Holder Name", tracking=True)
+    bkash_attachment = fields.Binary(string="Bkash Attachment")
+    producer_image = fields.Binary(string="Image")
+
     state = fields.Selection([
         ('draft', 'Draft'),
-        ('confirmed', 'Confirmed'),
+        ('in_progress', 'In Progress'),
         ('approved', 'Approved'),
         ('cancel', 'Cancelled'),
     ], string="Status", default='draft', required=True, tracking=True)
+
     is_approved = fields.Boolean(string="Is Approved", default=False)
 
     producer_type = fields.Selection([
         ('sm', 'Society Manager'),
         ('farmer', 'Farmer'),
-    ], string="Producer Type")
+    ], string="Producer Type", tracking=True)
 
     approval_stage_id = fields.Many2one(
         'approval.line',

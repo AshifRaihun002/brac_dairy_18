@@ -6,7 +6,6 @@
         <field name="view_mode">list,form</field>
     </record>
 
-    <!-- Farmer action -->
     <record id="action_farmer" model="ir.actions.act_window">
         <field name="name">Farmer</field>
         <field name="res_model">producer.registration</field>
@@ -15,7 +14,6 @@
         <field name="domain">[('producer_type','=','farmer')]</field>
     </record>
 
-    <!-- Social Manager action -->
     <record id="action_sm" model="ir.actions.act_window">
         <field name="name">Social Manager</field>
         <field name="res_model">producer.registration</field>

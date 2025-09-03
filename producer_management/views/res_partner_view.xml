@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+
+    <record id="view_res_partner_form_inherit_producer" model="ir.ui.view">
+        <field name="name">res.partner.form.producer</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='warning_tax']" position="before">
+                <header>
+                    <field name="active_status" widget="statusbar" invisible="not is_farmer or not is_society_manager"/>
+                </header>
+            </xpath>
+
+            <xpath expr="//sheet/group[1]/group[2]/field[@name='category_id']" position="after">
+                <field name="is_farmer" widget="boolean_toggle" readonly="1" force_save="1"/>
+                <field name="is_society_manager" widget="boolean_toggle" readonly="1" force_save="1"/>
+                <field name="is_model_farmer" widget="boolean_toggle" readonly="1" force_save="1"/>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>
