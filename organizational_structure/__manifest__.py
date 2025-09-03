@@ -16,6 +16,8 @@
 
     'data': [
         'security/ir.model.access.csv',
+        'views/district_view.xml',
+        'views/bank_views.xml',
         'views/organizational_view.xml'
     ],
 }
