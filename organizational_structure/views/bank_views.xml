@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="view_branch_form" model="ir.ui.view">
+        <field name="name">branch.configuration.form</field>
+        <field name="model">branch.configuration</field>
+        <field name="arch" type="xml">
+            <form string="Branch">
+                <sheet>
+                    <div class="oe_title">
+                        <h2>
+                            <field name="name" placeholder="Branch Name.."/>
+                        </h2>
+                    </div>
+                    <group>
+                        <field name="routing_number" string="Routing Number"/>
+                        <field name="bank_id" string="Bank" options="{'no_create': True, 'no_edit': True}"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_branch_list" model="ir.ui.view">
+        <field name="name">branch.configuration.list</field>
+        <field name="model">branch.configuration</field>
+        <field name="arch" type="xml">
+            <list string="Branch">
+                <field name="name" string="Branch Name"/>
+                <field name="routing_number" string="Routing Number"/>
+                <field name="bank_id" string="Bank"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_branch" model="ir.actions.act_window">
+        <field name="name">Branches</field>
+        <field name="res_model">branch.configuration</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem id="menu_branch"
+              parent="contacts.menu_config_bank_accounts"
+              name="Branches"
+              action="action_branch"
+              sequence="1"/>
+</odoo>

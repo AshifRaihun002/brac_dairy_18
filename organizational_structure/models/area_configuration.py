@@ -1,4 +1,5 @@
-from odoo import models, fields, api
+from odoo import models, fields, api, _
+from odoo.exceptions import UserError
 
 
 class ResCompany(models.Model):
@@ -74,6 +75,11 @@ class RegionRegion(models.Model):
             'context': {'create': False, 'edit': False, 'delete': False},
         }
 
+    def unlink(self):
+        if not self.env.user.has_group('base.group_erp_manager'):
+            raise UserError(_('You are not allowed to delete!'))
+        return super().unlink()
+
 
 class AreaArea(models.Model):
     _name = 'area.area'
@@ -101,6 +107,11 @@ class AreaArea(models.Model):
             'domain': [('area_id', '=', self.id), ('is_chilling_center', '=', True)],
             'context': {'create': False, 'edit': False, 'delete': False},
         }
+
+    def unlink(self):
+        if not self.env.user.has_group('base.group_erp_manager'):
+            raise UserError(_('You are not allowed to delete!'))
+        return super().unlink()
 
 
 class StockWarehouse(models.Model):

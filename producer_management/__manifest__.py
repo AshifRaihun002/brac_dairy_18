@@ -28,18 +28,15 @@ Key Features:
     'license': 'LGPL-3',
 
     # any module necessary for this one to work correctly
-    'depends': ['base', 'contacts', 'nm_approval'],
+    'depends': ['base', 'contacts', 'nm_approval', 'organizational_structure'],
 
     # always loaded
     'data': [
         'security/ir.model.access.csv',
         'data/data_sequence.xml',
-        'data/data_localization.xml',
         'views/producer_registration_views.xml',
         'views/action_menu_views.xml',
-        'views/localization_views.xml',
         'views/producer_transfer_views.xml',
-        # 'views/inherit_approval_views.xml',
 
     ],
 }
