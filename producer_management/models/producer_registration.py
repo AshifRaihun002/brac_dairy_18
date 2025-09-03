@@ -9,10 +9,10 @@ class ProducerRegistration(models.Model):
     _order = "name"
 
     name = fields.Char(string="Reference", required=True, copy=False, readonly=True, default="New")
-    sm = fields.Char(string="Society Manager/Farmer name", required=True)
+    producer_name = fields.Char(string="Name", required=True)
+    father_husband_name = fields.Char(string="Father / Husband Name", tracking=True)
     address = fields.Text(string="Address", required=True)
     company_id = fields.Many2one('res.company', string="Chilling Center", required=True)
-    area = fields.Many2one('res.area', string="Area", required=True)
     mobile_number = fields.Char(string="Mobile Number", required=True)
     animal_info = fields.Text(string="Animal Information", required=True)
 
@@ -32,7 +32,7 @@ class ProducerRegistration(models.Model):
     is_approved = fields.Boolean(string="Is Approved", default=False)
 
     producer_type = fields.Selection([
-        ('sm', 'Social Manager'),
+        ('sm', 'Society Manager'),
         ('farmer', 'Farmer'),
     ], string="Producer Type")
 
@@ -140,7 +140,7 @@ class ProducerRegistration(models.Model):
 
                 })
                 partner_vals = {
-                    'name': rec.sm,
+                    'name': rec.producer_name,
                     'company_id': rec.company_id.id,
                     'mobile': rec.mobile_number,
                     'street': rec.address,

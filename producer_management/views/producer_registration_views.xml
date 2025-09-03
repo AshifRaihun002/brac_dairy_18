@@ -20,28 +20,13 @@
                     <field name="state" widget="statusbar"
                            statusbar_visible="draft,confirmed,approved,cancel"
                            statusbar_colors="{'done':'blue','cancel':'red','approved':'green'}"/>
-
-<!--                    <button name="action_confirm" string="Confirm" type="object" class="btn-primary"-->
-<!--                            invisible="state != 'draft' or  not approval_stage_id"/>-->
-<!--                    <button name="action_approve" string="Approve" type="object" class="btn-success"-->
-<!--                            invisible="state != 'confirmed' or  not approval_stage_id"/>-->
-<!--                    <button name="action_cancel" string="Cancel" type="object" class="btn-danger"-->
-<!--                            invisible="state in ['cancel', 'approved'] or  not approval_stage_id"/>-->
-<!--                    <button name="action_set_to_draft" string="Set to Draft" type="object" class="btn-secondary"-->
-<!--                            invisible="state != 'cancel' or  not approval_stage_id"/>-->
-
-<!--                    <field name="approval_stage_id"-->
-<!--                           widget="statusbar"-->
-<!--                           domain="[('approval_type', '=', producer_type),('company_id', '=', company_id)]"/>-->
-<!--                    <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,approved"/>-->
                 </header>
                 <sheet>
                     <group>
                         <field name="name"/>
-                        <field name="sm"/>
+                        <field name="producer_name"/>
                         <field name="address"/>
                         <field name="company_id"/>
-                        <field name="area"/>
                         <field name="mobile_number"/>
                         <field name="animal_info"/>
                         <field name="producer_type"/>
