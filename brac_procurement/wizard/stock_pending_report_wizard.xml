@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Form view for the Purchase Order Report Wizard -->
+    <record id="view_stock_pending_report_wizard_form" model="ir.ui.view">
+        <field name="name">stock.pending.report.wizard.form</field>
+        <field name="model">stock.pending.report.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Stock Pending Report Wizard">
+                <sheet>
+                    <group>
+                        <field name="start_date"/>
+                        <field name="end_date"/>
+                        <field name="purchase_type"/>
+                    </group>
+                </sheet>
+                <footer>
+                    <button class="btn-info" name="print_xl" string="XLSX" type="object"/>
+                    <button class="btn-secondary" special="cancel" string="Cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <!-- Action to open the wizard -->
+    <record id="action_stock_pending_wizard" model="ir.actions.act_window">
+        <field name="name">Stock Pending Report</field>
+        <field name="res_model">stock.pending.report.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="view_stock_pending_report_wizard_form"/>
+        <field name="target">new</field>
+    </record>
+    <!-- Menu item to access the wizard -->
+    <menuitem action="action_stock_pending_wizard" id="menu_stock_pending_report" name="Stock Pending Report"
+              parent="purchase.purchase_report_main" sequence="30"/>
+</odoo>

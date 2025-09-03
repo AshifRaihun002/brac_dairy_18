@@ -1,0 +1,277 @@
+<odoo>
+    <template id="custom_purchase_order_external_layout_standard">
+
+        <div t-attf-class="article o_report_layout_standard o_company_#{company.id}_layout {{  'o_report_layout_background' if company.layout_background in ['Geometric', 'Custom']  else  '' }}"
+             t-attf-style="background-image: url({{ 'data:image/png;base64,%s' % company.layout_background_image.decode('utf-8') if company.layout_background_image and company.layout_background == 'Custom' else '/base/static/img/bg_background_template.jpg' if company.layout_background == 'Geometric' else ''}});"
+             t-att-data-oe-model="o and o._name" t-att-data-oe-id="o and o.id"
+             t-att-data-oe-lang="o and o.env.context.get('lang')">
+            <t t-out="0"/>
+        </div>
+
+        <div t-attf-class="footer o_standard_footer o_company_#{company.id}_layout">
+            <div class="row border">
+                <div class="col-12">
+                    <table class="table table-bordered">
+                        <tbody>
+                            <tr>
+                                <td>User:
+                                    <t t-esc="env.user.name"/>
+                                </td>
+                                <td>Printing Date &amp; Time:
+                                    <t t-esc="current_time.strftime('%d/%m/%Y %I:%M %p')"/>
+                                </td>
+                                <td>
+                                    Page:
+                                    <span class="page"/>
+                                    of
+                                    <span class="topage"/>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <template id="custom_purchase_order_external_layout">
+        <t t-if="not o" t-set="o" t-value="doc"/>
+
+        <t t-if="not company">
+            <!-- Multicompany -->
+            <t t-if="company_id">
+                <t t-set="company" t-value="company_id"/>
+            </t>
+            <t t-elif="o and 'company_id' in o and o.company_id.sudo()">
+                <t t-set="company" t-value="o.company_id.sudo()"/>
+            </t>
+            <t t-else="else">
+                <t t-set="company" t-value="res_company"/>
+            </t>
+        </t>
+
+        <!--        <t t-if="company.external_report_layout_id" t-call="{{company.external_report_layout_id.sudo().key}}">-->
+        <!--            <t t-out="0"/>-->
+        <!--        </t>-->
+        <t t-else="else" t-call="brac_procurement.custom_purchase_order_external_layout_standard">
+            <t t-out="0"/>
+        </t>
+
+    </template>
+
+    <template id="report_purchase_order">
+        <t t-call="brac_procurement.custom_purchase_order_external_layout">
+            <main>
+                <t t-foreach="docs" t-as="doc">
+                    <div class="page o_content_pdf">
+                        <div class="oe_structure">
+                            <div class="row">
+                                <div class="col-3 pb-2">
+                                    <img width="120px" height="60px"
+                                         t-attf-src="/brac_procurement/static/src/logo.png" alt="Logo"/>
+                                    <br/>
+                                </div>
+                            </div>
+                            <p>
+                                <t t-esc="doc.create_date.strftime('%b %d, %Y')"/>
+                            </p>
+                            <p>
+                                <strong>Reference:</strong>
+                                <t t-esc="doc.name"/>
+                            </p>
+                            <span>Requester Detailes</span>
+                            <p>
+                                <strong>Vendor:</strong>
+                                <t t-esc="doc.partner_id.name"/>
+                            </p>
+                            <p>
+                                <strong>Address:</strong>
+                                <t t-esc="doc.partner_id.street"/>,
+                                <t t-esc="doc.partner_id.state_id.name"/>,
+                                <t t-esc="doc.partner_id.zip"/>,
+                            </p>
+                            <p>
+                                <strong>Attn:</strong>
+                                <t t-if="doc.partner_id.child_ids" t-esc="doc.partner_id.child_ids[0].name"/>
+                                ,
+                                <t t-if="doc.partner_id.child_ids" t-esc="doc.partner_id.child_ids[0].function"/>
+                                , Cell:
+                                <t t-if="doc.partner_id.child_ids" t-esc="doc.partner_id.child_ids[0].phone"/>
+                            </p>
+                            <p>
+                                <strong>Subject:</strong>
+                                <t t-esc="doc.title"/>
+                            </p>
+                            <div class="pb-2">
+                                <p>Dear Sir,</p>
+                                <t t-esc="doc.body"/>
+                            </div>
+
+
+                            <table style="width: 100%; border-collapse: collapse;" class="table table-sm">
+                                <thead>
+                                    <tr>
+                                        <th style="border: 1px solid #000; padding: 8px; text-align: left;">SL</th>
+                                        <th style="border: 1px solid #000; padding: 8px; text-align: left;">Iteam Name
+                                        </th>
+
+                                        <th style="border: 1px solid #000; padding: 8px; text-align: left;">
+                                            Specification
+                                        </th>
+                                        <th style="border: 1px solid #000; padding: 8px; text-align: left;">UOM</th>
+                                        <th style="border: 1px solid #000; padding: 8px; text-align: left;">Quantity
+                                        </th>
+                                        <t t-if="doc.purchase_process == 'foreign_purchase'">
+                                            <th style="border: 1px solid #000; padding: 8px; text-align: left;">Unit Price (<t t-esc="doc.currency_id.name"/>)</th>
+                                        </t>
+                                        <t t-if="doc.purchase_process == 'local_purchase'">
+                                            <th style="border: 1px solid #000; padding: 8px; text-align: left;">Unit Price (BDT)</th>
+                                        </t>
+                                        <t t-if="doc.purchase_process == 'foreign_purchase'">
+                                            <th style="border: 1px solid #000; padding: 8px; text-align: left;">Total Price (<t t-esc="doc.currency_id.name"/>)</th>
+                                        </t>
+                                        <t t-if="doc.purchase_process == 'local_purchase'">
+                                            <th style="border: 1px solid #000; padding: 8px; text-align: left;">Total Price (<t t-esc="doc.currency_id.name"/>)</th>
+                                        </t>
+
+                                        <t t-if="doc.purchase_process == 'foreign_purchase'">
+                                            <th style="border: 1px solid #000; padding: 8px; text-align: left;">UnitPrice(BDT)</th>
+
+                                            <th style="border: 1px solid #000; padding: 8px; text-align: left;">Total Price(BDT)</th>
+                                        </t>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-set="serial_no" t-value="0"/>
+                                    <t t-foreach="doc.order_line" t-as="line">
+                                        <tr>
+                                            <td style="border: 1px solid #000; padding: 8px;">
+                                                <t t-esc="serial_no + 1"/>
+                                            </td>
+                                            <td style="border: 1px solid #000; padding: 8px;">
+                                                <t t-esc="line.product_id.name"/>
+                                            </td>
+                                            <td style="border: 1px solid #000; padding: 8px;">
+                                                <t t-esc="line.name"/>
+                                            </td>
+                                            <td style="border: 1px solid #000; padding: 8px;">
+                                                <t t-esc="line.product_uom.name"/>
+                                            </td>
+                                            <td style="border: 1px solid #000; padding: 8px;">
+                                                <t t-esc="line.product_qty"/>
+                                            </td>
+
+                                            <td style="border: 1px solid #000; padding: 8px;">
+                                                <t t-esc="line.price_unit"/>
+                                            </td>
+                                            <td style="border: 1px solid #000; padding: 8px;">
+                                                <t t-esc="line.price_subtotal"/>
+                                            </td>
+                                            <t t-if="doc.purchase_process == 'foreign_purchase'">
+                                                <td style="border: 1px solid #000; padding: 8px;">
+                                                    <t t-esc="line.foreign_currency"/>
+                                                </td>
+                                                <td style="border: 1px solid #000; padding: 8px;">
+                                                    <t t-esc="line.foreign_price_subtotal"/>
+                                                </td>
+                                            </t>
+                                        </tr>
+
+                                        <t t-set="serial_no" t-value="serial_no + 1"/>
+
+                                    </t>
+                                    <tr style="border: 1px solid #000;">
+                                        <td style="text-align:right;" colspan="6">
+                                            <strong>Grand Total:</strong>
+                                        </td>
+                                        <td style="text-align:left;" colspan="3">
+                                            <strong>
+                                                <span t-esc="sum(line.price_subtotal for line in doc.order_line)"/>
+                                            </strong>
+                                        </td>
+                                    </tr>
+                                    <tr style="border: 1px solid #000;">
+                                        <td style="text-align:left;" colspan="9">In Word:
+                                            <strong style="padding-left: 20px">
+                                                <t t-esc="order_line_total"/>
+                                            </strong>
+                                        </td>
+                                    </tr>
+
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <br/>
+                    <br/>
+
+                    <div class="row pb-2">
+                        <div class="call-12">
+                            <div>
+<!--                                <h5>-->
+<!--                                    Terms &amp; Condition-->
+<!--                                </h5>-->
+                                <t t-esc="doc.description"/>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row pb-2">
+<!--                        <div class="col-7">-->
+<!--                            <h5>-->
+<!--                                <t t-if="doc.company_person_id.sudo().digitized_signature">-->
+<!--                                    <img t-att-src="image_data_uri(doc.company_person_id.sudo().digitized_signature)"-->
+<!--                                         style="max-height: 2cm; max-width: 6cm"/>-->
+<!--                                </t>-->
+<!--                            </h5>-->
+<!--                            <h5>-->
+<!--                                <t t-esc="doc.company_person_id.name"/>-->
+<!--                            </h5>-->
+<!--                            <h5>-->
+<!--                                <t t-esc="doc.company_person_id.job_title"/>-->
+<!--                            </h5>-->
+<!--                            <h5>-->
+<!--                                <t t-esc="doc.company_person_id.mobile_phone"/>-->
+<!--                            </h5>-->
+<!--                        </div>-->
+<!--                        <div class="col-5">-->
+<!--                            <div>-->
+<!--                                <h5>-->
+<!--                                    <t t-if="doc.company_person_id.parent_id.digitized_signature">-->
+<!--                                        <img t-att-src="image_data_uri(doc.company_person_id.parent_id.digitized_signature)"-->
+<!--                                             style="max-height: 2cm; max-width: 6cm"/>-->
+<!--                                    </t>-->
+<!--                                </h5>-->
+<!--                                <h5>-->
+<!--                                    <t t-esc="doc.company_person_id.parent_id.name"/>-->
+<!--                                </h5>-->
+<!--                                <h5>-->
+<!--                                    <t t-esc="doc.company_person_id.parent_id.job_title"/>-->
+<!--                                </h5>-->
+<!--                                <h5>-->
+<!--                                    <t t-esc="doc.company_person_id.parent_id.mobile_phone"/>-->
+<!--                                </h5>-->
+<!--                            </div>-->
+<!--                        </div>-->
+                        <div class="row pt-1">
+                            <t t-foreach="doc.terms_and_condition_id.assign_employee_ids" t-as="assign_person">
+                                <div class="col-6 pt-5">
+                                    <t t-if="assign_person.digitized_signature">
+                                        <img t-att-src="image_data_uri(assign_person.digitized_signature)"
+                                             style="max-height: 2cm; max-width: 6cm"/>
+                                    </t>
+                                    <div style="border-bottom: 2px dotted black; width:200px;"></div>
+                                    <u>
+                                        <h6 class="mt-2">
+                                            <t t-esc="assign_person.name" class="text-uppercase"/>
+                                        </h6>
+                                    </u>
+                                    <t t-esc="assign_person.job_id.name"/>
+                                </div>
+                            </t>
+                        </div>
+                    </div>
+                </t>
+            </main>
+        </t>
+    </template>
+</odoo>

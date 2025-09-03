@@ -28,7 +28,12 @@ class ApprovalLine(models.Model):
     user_ids = fields.Many2many('res.users', string="Users", help="Users to be assigned for the Approval Stage")
     config_id = fields.Many2one('approval.config', string="Approval Config")
     approval_type = fields.Selection(related='config_id.approval_type', string="Approval Type", store=True)
-
+    type = fields.Selection([('recommender', 'Recommender'), ('approver', 'Approver')], string="Type",
+                            help="Type of the Approval Stage")
+    is_email_send = fields.Boolean(
+        string="Email Send",
+        default=False
+    )
     company_id = fields.Many2one(
         'res.company',
         string='Company',

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="access_cs_quotation_read" model="ir.model.access">
+            <field name="name">Quotation Order View Only</field>
+            <field name="model_id" ref="comparative_statement.model_cs_quotation_order"/>
+            <field name="group_id" ref="group_qo_user"/>
+            <field name="perm_read" eval="1"/>
+            <field name="perm_write" eval="0"/>
+            <field name="perm_create" eval="0"/>
+            <field name="perm_unlink" eval="0"/>
+        </record>
+        <record id="rule_cs_quotation_read" model="ir.rule">
+            <field name="name">Rule Quotation Order View Only</field>
+            <field name="model_id" ref="comparative_statement.model_cs_quotation_order"/>
+            <field name="groups" eval="[(4, ref('comparative_statement.group_qo_user'))]"/>
+            <field name="domain_force">[]</field>
+            <field name="perm_read" eval="1"/>
+            <field name="perm_write" eval="0"/>
+            <field name="perm_create" eval="0"/>
+            <field name="perm_unlink" eval="0"/>
+        </record>
+
+    </data>
+</odoo>

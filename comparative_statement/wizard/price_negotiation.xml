@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="price_negotiation_form_view" model="ir.ui.view">
+            <field name="name">Price Negotiation</field>
+            <field name="model">price.negotiation</field>
+            <field name="arch" type="xml">
+                <form string="Price Negotiation">
+                    <sheet>
+                        <group>
+                            <group>
+                                <field name="qo_id" readonly="1" force_save="1"/>
+                                <field name="qo_line_id"
+                                       domain="[('cs_quotation_order_ids', '=', qo_id)]"
+                                       options="{'no_create': True, 'no_edit': True, 'no_create_edit': True}"
+                                       invisible="cs_status == 'done'"/>
+                                <field name="product_qty" readonly="1"/>
+                                <field name="unit_price" readonly="1"/>
+                                <field name="new_price" invisible="cs_status == 'done'"/>
+                                <field name="cs_status" readonly="1" force_save="1"/>
+                            </group>
+                        </group>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+    </data>
+</odoo>
