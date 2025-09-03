@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Res Partner Driver Form View -->
+    <record id="view_res_partner_driver_form" model="ir.ui.view">
+        <field name="name">res.partner.driver.form</field>
+        <field name="model">res.partner</field>
+        <field name="arch" type="xml">
+            <form string="Driver">
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="toggle_active" type="object" class="oe_stat_button" icon="fa-archive">
+                            <field name="active" widget="boolean_toggle" string="Active"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" placeholder="Driver Name"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="is_driver"/>
+                            <field name="is_helper"/>
+                            <field name="driver_status" attrs="{'invisible': [('is_driver', '=', False), ('is_helper', '=', False)]}"/>
+                        </group>
+                        <group>
+                            <field name="party_code"/>
+                            <field name="designation"/>
+                            <field name="party_father_name"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Contact Information">
+                            <group>
+                                <group>
+                                    <field name="phone"/>
+                                    <field name="mobile"/>
+                                    <field name="email"/>
+                                </group>
+                                <group>
+                                    <field name="street"/>
+                                    <field name="street2"/>
+                                    <field name="city"/>
+                                    <field name="country_id"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="License Information" attrs="{'invisible': [('is_driver', '=', False)]}">
+                            <group>
+                                <group>
+                                    <field name="license_no"/>
+                                    <field name="license_category"/>
+                                    <field name="license_issue_date"/>
+                                    <field name="license_expiry_date"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Bank Details">
+                            <group>
+                                <group>
+                                    <field name="bank_name"/>
+                                    <field name="branch_name"/>
+                                    <field name="bank_account_no"/>
+                                </group>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids" widget="mail_followers"/>
+                    <field name="message_ids" widget="mail_thread"/>
+                </div>
+            </form>
+        </field>
+    </record>
+
+    <!-- Res Partner Driver Tree View -->
+    <record id="view_res_partner_driver_tree" model="ir.ui.view">
+        <field name="name">res.partner.driver.tree</field>
+        <field name="model">res.partner</field>
+        <field name="arch" type="xml">
+            <tree string="Drivers" decoration-info="driver_status=='on_leave'" decoration-success="driver_status=='available'" decoration-warning="driver_status=='in_trip'">
+                <field name="name"/>
+                <field name="party_code"/>
+                <field name="designation"/>
+                <field name="phone"/>
+                <field name="mobile"/>
+                <field name="driver_status"/>
+            </tree>
+        </field>
+    </record>
+
+    <!-- Res Partner Driver Search View -->
+    <record id="view_res_partner_driver_search" model="ir.ui.view">
+        <field name="name">res.partner.driver.search</field>
+        <field name="model">res.partner</field>
+        <field name="arch" type="xml">
+            <search string="Drivers">
+                <field name="name"/>
+                <field name="party_code"/>
+                <field name="phone"/>
+                <field name="mobile"/>
+                <field name="license_no"/>
+                <separator/>
+                <filter name="is_driver" string="Drivers" domain="[('is_driver', '=', True)]"/>
+                <filter name="is_helper" string="Helpers" domain="[('is_helper', '=', True)]"/>
+                <separator/>
+                <filter name="available" string="Available" domain="[('driver_status', '=', 'available')]"/>
+                <filter name="in_trip" string="In Trip" domain="[('driver_status', '=', 'in_trip')]"/>
+                <filter name="on_leave" string="On Leave" domain="[('driver_status', '=', 'on_leave')]"/>
+                <separator/>
+                <group expand="0" string="Group By">
+                    <filter name="group_designation" string="Designation" context="{'group_by': 'designation'}"/>
+                    <filter name="group_driver_status" string="Driver Status" context="{'group_by': 'driver_status'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Driver Action -->
+    <record id="action_res_partner_driver" model="ir.actions.act_window">
+        <field name="name">Drivers/Helpers</field>
+        <field name="res_model">res.partner</field>
+        <field name="view_mode">tree,form</field>
+        <field name="context">{'search_default_is_driver': 1, 'default_is_driver': True}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No driver found
+            </p>
+            <p>
+                You must define drivers for your fleet.
+            </p>
+        </field>
+    </record>
+</odoo>
