@@ -44,4 +44,27 @@
               action="action_sm"
     />
 
+    <!-- Producer Status Change Menus -->
+    <menuitem id="menu_producer_status"
+              parent="menu_form_root"
+              name="Producer Status"/>
+
+    <menuitem id="menu_producer_activation"
+              parent="menu_producer_status"
+              name="Producer Activation"
+              action="producer_management.action_producer_activation"
+    />
+
+    <menuitem id="menu_producer_deactivation"
+              parent="menu_producer_status"
+              name="Producer Deactivation"
+              action="producer_management.action_producer_deactivation"
+    />
+
+    <menuitem id="menu_all_status_changes"
+              parent="menu_producer_status"
+              name="All Status Changes"
+              action="producer_management.action_producer_status_change"
+    />
+
 </odoo>

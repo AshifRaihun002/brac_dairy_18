@@ -15,9 +15,11 @@
     'data': [
         'security/ir.model.access.csv',
         'data/data_sequence.xml',
+        # 'data/producer_activation_sequence.xml',
         'views/producer_registration_views.xml',
-        'views/action_menu_views.xml',
         'views/producer_transfer_views.xml',
+        'views/producer_status_change_views.xml',
+        'views/action_menu_views.xml',
         'views/res_partner_view.xml'
     ],
 }

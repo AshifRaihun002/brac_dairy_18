@@ -4,3 +4,4 @@ from . import producer_registration
 from . import inherit_approval
 from . import producer_partner
 from . import producer_transfer
+from . import producer_activation

@@ -57,6 +57,7 @@ class ProducerRegistration(models.Model):
         ('draft', 'Draft'),
         ('in_progress', 'In Progress'),
         ('approved', 'Approved'),
+        ('confirmed', 'Confirmed'),
         ('cancel', 'Cancelled'),
     ], string="Status", default='draft', required=True, tracking=True)
 

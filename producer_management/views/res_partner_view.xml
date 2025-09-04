@@ -11,6 +11,9 @@
                     <field name="active_status" widget="statusbar" invisible="not is_farmer or not is_society_manager"/>
                 </header>
             </xpath>
+<!--            <xpath expr="//widget[@name='web_ribbon']" position="after">-->
+<!--                <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active_status == 'active'"/>-->
+<!--            </xpath>-->
 
             <xpath expr="//sheet/group[1]/group[2]/field[@name='category_id']" position="after">
                 <field name="is_farmer" widget="boolean_toggle" readonly="1" force_save="1"/>
