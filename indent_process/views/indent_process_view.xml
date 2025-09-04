@@ -84,9 +84,9 @@
     <!-- Actions and Menus -->
     <record id="action_indent_process" model="ir.actions.act_window">
         <field name="name">Indents</field>
+        <field name="type">ir.actions.act_window</field>
         <field name="res_model">indent.process</field>
         <field name="view_mode">list,form</field>
-        <field name="view_id" ref="view_indent_process_list"/>
     </record>
 
     <menuitem id="menu_indent_root" name="Indent" sequence="95" web_icon="indent_process,static/description/icon.png"/>
