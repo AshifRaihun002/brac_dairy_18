@@ -87,5 +87,6 @@
     <menuitem id="menu_producer_transfer_root"
               name="Producer Transfers"
               parent="producer_management.menu_form_root"
-              action="action_producer_transfer"/>
+              action="action_producer_transfer"
+              sequence="30"/>
 </odoo>

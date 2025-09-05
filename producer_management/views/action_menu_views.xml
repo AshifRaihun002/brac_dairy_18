@@ -1,57 +1,115 @@
 <odoo>
-
-    <record id="action_form_registration" model="ir.actions.act_window">
-        <field name="name">Producer Registration</field>
-        <field name="res_model">producer.registration</field>
-        <field name="view_mode">list,form</field>
-    </record>
-
     <record id="action_farmer" model="ir.actions.act_window">
-        <field name="name">Farmer</field>
+        <field name="name">Farmer Registration</field>
         <field name="res_model">producer.registration</field>
         <field name="view_mode">list,form</field>
         <field name="context">{'default_producer_type': 'farmer'}</field>
         <field name="domain">[('producer_type','=','farmer')]</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first Producer
+            </p>
+        </field>
     </record>
 
     <record id="action_sm" model="ir.actions.act_window">
-        <field name="name">Social Manager</field>
+        <field name="name">Society Manager Registration</field>
         <field name="res_model">producer.registration</field>
         <field name="view_mode">list,form</field>
-        <field name="context">{'default_producer_type': 'sm'}</field>
+        <field name="context">{'default_producer_type': 'sm', 'create': False}</field>
         <field name="domain">[('producer_type','=','sm')]</field>
+    </record>
+
+
+    <record id="action_registered_sm" model="ir.actions.act_window">
+        <field name="name">Society Managers</field>
+        <field name="res_model">res.partner</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'create': False}</field>
+        <field name="domain">[('is_society_manager', '=', True)]</field>
+    </record>
+
+    <record id="action_registered_farmer" model="ir.actions.act_window">
+        <field name="name">Farmers</field>
+        <field name="res_model">res.partner</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'create': False}</field>
+        <field name="domain">[('is_farmer', '=', True)]</field>
+    </record>
+
+    <record id="action_model_farmer" model="ir.actions.act_window">
+        <field name="name">Model Farmers</field>
+        <field name="res_model">res.partner</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'create': False}</field>
+        <field name="domain">[('is_farmer', '=', True), ('is_model_farmer', '=', True)]</field>
     </record>
 
     <menuitem id="menu_form_root"
               name="Producer Management"
               web_icon="producer_management,static/img/farmer.png"/>
 
+    <menuitem id="menu_registered_producers"
+              parent="menu_form_root"
+              name="Registered Producers"
+              sequence="10"/>
+
+    <menuitem id="menu_farmers"
+              parent="menu_registered_producers"
+              name="Farmers"
+              action="action_registered_farmer"
+              sequence="1"
+    />
+
+    <menuitem id="menu_sm"
+              parent="menu_registered_producers"
+              name="Society Managers"
+              action="action_registered_sm"
+              sequence="2"
+    />
+
+    <menuitem id="menu_model_farmer"
+              parent="menu_registered_producers"
+              name="Model Farmers"
+              action="action_model_farmer"
+              sequence="3"
+    />
 
     <menuitem id="menu_producer_type"
               parent="menu_form_root"
-              name="Producer"/>
+              name="Producer Registration"
+              sequence="20"/>
 
 
     <menuitem id="menu_producer_farmer"
               parent="menu_producer_type"
-              name="Farmer"
+              name="Farmer Registration"
               action="action_farmer"
+              sequence="1"
     />
 
     <menuitem id="menu_producer_sm"
               parent="menu_producer_type"
-              name="Social Manager"
-              action="action_sm"
+              name="Society Manager Survey"
+              action="action_sm_survey"
+              sequence="2"
     />
 
-    <!-- Producer Status Change Menus -->
+    <menuitem id="menu_producer_sm_registration"
+              parent="menu_producer_type"
+              name="Society Manager Registration"
+              action="action_sm"
+              sequence="3"
+    />
+
     <menuitem id="menu_producer_status"
               parent="menu_form_root"
-              name="Producer Status"/>
+              name="Producer Status"
+              sequence="40"/>
 
     <menuitem id="menu_producer_activation"
               parent="menu_producer_status"
-              name="Producer Activation"
+              name="Producer Re-Activation"
               action="producer_management.action_producer_activation"
     />
 
@@ -61,10 +119,10 @@
               action="producer_management.action_producer_deactivation"
     />
 
-    <menuitem id="menu_all_status_changes"
-              parent="menu_producer_status"
-              name="All Status Changes"
-              action="producer_management.action_producer_status_change"
-    />
+<!--    <menuitem id="menu_all_status_changes"-->
+<!--              parent="menu_producer_status"-->
+<!--              name="All Status Changes"-->
+<!--              action="producer_management.action_producer_status_change"-->
+<!--    />-->
 
 </odoo>
