@@ -1,4 +1,4 @@
-from odoo import models, fields, api
+from odoo import models, fields, api, _
 from odoo.exceptions import UserError
 
 
@@ -36,7 +36,11 @@ class ProducerRegistration(models.Model):
     present_milking_cow = fields.Char(string="Present Milking Cow", tracking=True)
 
 
-    company_id = fields.Many2one('res.company', string="Chilling Center", required=True)
+    company_id = fields.Many2one('res.company', string="Chilling Center", required=True, default=lambda self: self.env.company)
+    area_id = fields.Many2one('area.area', string="Area", tracking=True, related='company_id.area_id',
+                              store=True)
+    region_id = fields.Many2one('region.region', string="Region", tracking=True, related='area_id.region_id',
+                                store=True)
     remarks = fields.Text(string="Remarks")
 
     bank_information = fields.Boolean(string="Bank Information", default=False)
@@ -57,6 +61,7 @@ class ProducerRegistration(models.Model):
         ('draft', 'Draft'),
         ('in_progress', 'In Progress'),
         ('approved', 'Approved'),
+        ('confirmed', 'Confirmed'),
         ('cancel', 'Cancelled'),
     ], string="Status", default='draft', required=True, tracking=True)
 
@@ -70,7 +75,7 @@ class ProducerRegistration(models.Model):
     approval_stage_id = fields.Many2one(
         'approval.line',
         string="Approval Stage",
-        compute="_compute_producer_type",
+        compute="_compute_approval_stage",
         store=True,
         readonly=True,
         help="Current approval stage."
@@ -83,6 +88,25 @@ class ProducerRegistration(models.Model):
         "farmer_id",
         string="Farmer List",
     )
+
+    survey_id = fields.Many2one('producer.survey', string="Survey")
+    partner_id = fields.Many2one('res.partner', string="Partner")
+    registration_approval_history_line_ids = fields.One2many(
+        'producer.approval.history',
+        'registration_id',
+        string="Registration Approval History",
+    )
+
+    def action_view_partner(self):
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'res_model': 'res.partner',
+            'view_mode': 'form',
+            'res_id': self.partner_id.id,
+            'target': 'current',
+            'context': {'create': False, 'delete': False},
+        }
 
     def action_transfer(self):
         for rec in self:
@@ -108,13 +132,13 @@ class ProducerRegistration(models.Model):
                     vals["name"] = self.env["ir.sequence"].next_by_code("producer.registration.farmer") or "New"
         return super(ProducerRegistration, self).create(vals_list)
 
-    @api.depends('producer_type')
-    def _compute_producer_type(self):
+    @api.depends('producer_type', 'company_id')
+    def _compute_approval_stage(self):
         for rec in self:
-            if rec.producer_type:
-                approval = self.env['approval.line'].search(
+            if rec.producer_type and rec.company_id:
+                approval = self.env['approval.line'].sudo().search(
                     [
-                        ('config_id', '=', rec.producer_type),
+                        ('approval_type', '=', rec.producer_type),
                         ('company_id', '=', rec.company_id.id),
                     ],
                     order="sequence asc",
@@ -133,10 +157,10 @@ class ProducerRegistration(models.Model):
 
     def action_set_to_draft(self):
         for rec in self:
-            if rec.state in ['confirmed', 'cancel']:
+            if rec.state == 'cancel':
                 rec.state = 'draft'
             else:
-                raise UserError("Only confirmed or cancelled records can be set to draft.")
+                raise UserError("Only cancelled records can be set to draft.")
 
     def action_cancel(self):
         for rec in self:
@@ -145,38 +169,87 @@ class ProducerRegistration(models.Model):
             else:
                 raise UserError("Only draft or confirmed records can be cancelled.")
 
+    def _log_approval_history(self, from_stage, to_stage, note=''):
+        for rec in self:
+            self.env['producer.approval.history'].sudo().create({
+                'from_stage_id': from_stage.id if from_stage else False,
+                'to_stage_id': to_stage.id if to_stage else False,
+                'user_id': self.env.user.id,
+                'registration_id': rec.id,
+                'company_id': rec.company_id.id,
+                'note': note,
+                'date': fields.Datetime.now(),
+            })
+
+    def _create_partner_from_registration(self):
+        for rec in self:
+            if rec.partner_id:
+                raise UserError(_("Producer already exists!"))
+
+            partner_vals = {
+                'name': rec.producer_name or '',
+                'company_id': rec.company_id.id or False,
+                'mobile': rec.mobile_number or '',
+                'active_status': 'active',
+                'is_farmer': rec.producer_type == 'farmer',
+                'is_society_manager': rec.producer_type == 'sm',
+                'father_husband_name': rec.father_husband_name or '',
+                'village': rec.village or '',
+                'post_office': rec.post_office or '',
+                'upazila_id': rec.upazila_id.id or False,
+                'district_id': rec.district_id.id or False,
+                'division_id': rec.division_id.id or False,
+                'area_id': rec.area_id.id or False,
+                'region_id': rec.region_id.id or False,
+                'nationality': rec.nationality or 'bangladeshi',
+                'gender': rec.gender or 'male',
+                'marital_status': rec.marital_status or 'single',
+                'nid_number': rec.nid_number or '',
+                'dairy_milk_prod': rec.dairy_milk_prod or 0.0,
+                'present_milking_cow': rec.present_milking_cow or '',
+                'account_holder_name': rec.account_holder_name or '',
+                'account_number': rec.account_number or '',
+                'bank_id': rec.bank_id.id or False,
+                'branch_id': rec.branch_id.id or False,
+                'routing_number': rec.routing_number or '',
+                'bank_attachment': rec.bank_attachment or False,
+                'bkash_account_number': rec.bkash_account_number or '',
+                'bkash_account_holder_name': rec.bkash_account_holder_name or '',
+                'bkash_attachment': rec.bkash_attachment or False,
+                'registration_id': rec.id,
+                'image_1920': rec.producer_image or False
+            }
+
+            partner = self.env['res.partner'].sudo().create(partner_vals)
+            rec.partner_id = partner.id
+
+        return True
+
     def action_approve(self):
         for rec in self:
-
-            rec.ensure_one()
             current_stage = rec.approval_stage_id
-            next_stage = rec.env['approval.line'].search([
-                ('approval_type', '=', rec.producer_type), ('company_id', '=', rec.env.company.id),
-                # ('config_id.approval_subtype', '=', self.purchase_requisition_type),
+            next_stage = rec.env['approval.line'].sudo().search([
+                ('approval_type', '=', rec.producer_type),
+                ('company_id', '=', rec.env.company.id),
                 ('sequence', '>', current_stage.sequence)
             ], order='sequence', limit=1)
+
             if next_stage and rec.env.user in current_stage.user_ids:
-                # rec._create_history_data('approval', current_stage, next_stage)
+                rec._log_approval_history(current_stage, next_stage)
                 rec.approval_stage_id = next_stage.id
                 rec.state = 'confirmed'
-            elif next_stage and not rec.env.user in current_stage.user_ids:
+
+            elif next_stage and rec.env.user not in current_stage.user_ids:
                 raise UserError("You are not allowed to approve this stage.")
-            elif not next_stage and not rec.env.user in current_stage.user_ids:
+
+            elif not next_stage and rec.env.user not in current_stage.user_ids:
                 raise UserError("You are not allowed to approve this stage.")
+
             else:
-                # rec._create_history_data('approval', current_stage, next_stage)
-                rec.write({
+                rec._log_approval_history(current_stage, None)
+                rec.sudo().write({
                     'is_approved': True,
                     'state': 'approved',
-
                 })
-                partner_vals = {
-                    'name': rec.producer_name,
-                    'company_id': rec.company_id.id,
-                    'mobile': rec.mobile_number,
-                    'street': rec.address,
-                }
-
-
-                partner = self.env['res.partner'].create(partner_vals)
+                rec.sudo()._create_partner_from_registration()
 
