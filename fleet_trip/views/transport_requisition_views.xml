@@ -24,11 +24,11 @@
         <field name="arch" type="xml">
             <form string="Transport Requisition">
                 <header>
-                    <button name="action_submit" string="Submit" type="object" class="btn-primary" attrs="{'invisible': [('state', '!=', 'draft')]}"/>
-                    <button name="action_approve" string="Approve" type="object" class="btn-primary" attrs="{'invisible': [('state', '!=', 'submitted')]}"/>
-                    <button name="action_allocate" string="Allocate" type="object" attrs="{'invisible': [('state', '!=', 'approved')]}"/>
-                    <button name="action_done" string="Done" type="object" attrs="{'invisible': [('state', '!=', 'allocated')]}"/>
-                    <button name="action_cancel" string="Cancel" type="object" attrs="{'invisible': [('state', 'in', ['done', 'cancelled'])]}"/>
+                    <button name="action_submit" string="Submit" type="object" class="btn-primary" invisible = "[('state', '!=', 'draft')]}"/>
+                    <button name="action_approve" string="Approve" type="object" class="btn-primary" invisible= " [('state', '!=', 'submitted')]}"/>
+                    <button name="action_allocate" string="Allocate" type="object" invisible= " [('state', '!=', 'approved')]}"/>
+                    <button name="action_done" string="Done" type="object" invisible= " [('state', '!=', 'allocated')]}"/>
+                    <button name="action_cancel" string="Cancel" type="object" invisible= " [('state', 'in', ['done', 'cancelled'])]}"/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,submitted,approved,allocated,done"/>
                 </header>
                 <sheet>

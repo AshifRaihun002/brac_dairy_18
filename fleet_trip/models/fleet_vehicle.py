@@ -1,42 +1,92 @@
-from odoo import models, fields
+from odoo import models, fields, api
+from datetime import date
+
+class OperatingUnit(models.Model):
+    _name = 'operating.unit'
+    _description = 'Operating Unit'
+    _parent_store = True  # To efficiently compute parent/child relationships
+    name = fields.Char(string='Unit Name', index=True)
+    code = fields.Char(string='Code')
+    parent_id = fields.Many2one('operating.unit', string='Parent Unit', ondelete='cascade', index=True)
+    child_ids = fields.One2many('operating.unit', 'parent_id', string='Sub-units')
+    parent_path = fields.Char(index=True, unaccent=False)
+
+
+class FleetVehicleGroup(models.Model):
+    _name = 'fleet.vehicle.group'
+    _description = 'Fleet Vehicle Group'
+    name = fields.Char(string='Group Name')
+    description = fields.Text(string='Description')
+
+
+# class FleetVehicleModelBrand(models.Model):
+#     _name = 'fleet.vehicle.model.brand'
+#     _description = 'Vehicle Model Brand'
+#     _order = 'name'
+#     name = fields.Char(string='Brand Name')
+#     image_128 = fields.Image("Image", max_width=128, max_height=128)  # Add this field
+
+
+# class FleetVehicleModel(models.Model):
+#     _name = 'fleet.vehicle.model'
+#     _description = 'Fleet Vehicle Model'
+#     _order = 'brand_id, name'
+#     name = fields.Char(string='Model Name')
+#     brand_id = fields.Many2one('fleet.vehicle.model.brand', string='Brand', ondelete='restrict')
+#     display_name = fields.Char(string='Display Name', compute='_compute_display_name', store=True)
+#     image_128 = fields.Image(related='brand_id.image_128', readonly=True)  # Add this field
+
+    # @api.depends('name', 'brand_id.name')
+    # def _compute_display_name(self):
+    #     for record in self:
+    #         if record.brand_id and record.name:
+    #             record.display_name = f"{record.brand_id.name} / {record.name}"
+    #         else:
+    #             record.display_name = record.name
 
 
 class FleetVehicle(models.Model):
     _inherit = 'fleet.vehicle'
 
-    # 基本字段
-    vehicle_code = fields.Char(string='Vehicle Code', required=True)
-    operating_unit_id = fields.Many2one('operating.unit', string='Operating Unit', required=True)
+    # You correctly inherited fleet.vehicle.model.brand to add the image,
+    # and Odoo's fleet.vehicle.model already has a brand_id, so you don't
+    # need your custom fleet.vehicle.model.
+
+    image_128 = fields.Image(related='model_id.image_128', readonly=True)
+
+    helper_id = fields.Many2one('hr.employee', string='Helper')
+    bdfp_driver_id = fields.Many2one('hr.employee', string='Driver')
+    vehicle_code = fields.Char(string='Vehicle Code')
+    operating_unit_id = fields.Many2one('operating.unit', string='Operating Unit')
     op_sub_unit_id = fields.Many2one('operating.unit', string='Op Sub-Unit')
-    vehicle_group_id = fields.Many2one('fleet.vehicle.group', string='Veh. Group', required=True)
-    brand_model_id = fields.Many2one('fleet.vehicle.model', string='Brand & Model', required=True)
-    manuf_year = fields.Integer(string='Manuf. Yr', required=True)
-    reg_date = fields.Date(string='Reg. Date', required=True)
-    vehicle_rcv_date = fields.Date(string='Veh Rcv Date', required=True)
-    age = fields.Float(string='Age', compute='_compute_age', readonly=True)
+    vehicle_group_id = fields.Many2one('fleet.vehicle.group', string='Veh. Group')
+    manuf_year = fields.Integer(string='Manuf. Yr')
+    reg_date = fields.Date(string='Reg. Date')
+    vehicle_rcv_date = fields.Date(string='Veh Rcv Date')
+    age = fields.Float(string='Age', compute='_compute_age', readonly=True, store=True) # Added store=True for efficiency
     engine_cc = fields.Float(string='Engine CC')
-    body_type = fields.Selection([
+    fleet_body_type = fields.Selection([
         ('covered_van', 'Covered Van'),
         ('tanker', 'Tanker'),
         ('truck', 'Truck'),
         ('other', 'Other'),
-    ], string='Body Type', required=True)
+    ], string='Body Type')
     ac_status = fields.Selection([
         ('ac', 'AC'),
         ('non_ac', 'Non-AC'),
     ], string='AC Status')
-    capacity = fields.Float(string='Capacity (Kg/Ltr/Persn)', required=True)
+    capacity = fields.Float(string='Capacity (Kg/Ltr/Persn)')
     capacity_unit = fields.Selection([
         ('kg', 'Kg'),
         ('ltr', 'Liter'),
         ('person', 'Person'),
-    ], string='Capacity Unit', required=True, default='ltr')
+    ], string='Capacity Unit', default='ltr')
     fuel_type = fields.Selection([
         ('diesel', 'Diesel'),
         ('petrol', 'Petrol'),
         ('cng', 'CNG'),
         ('electric', 'Electric'),
-    ], string='Fuel Type', required=True)
+    ], string='Fuel Type')
     general_kpl = fields.Float(string='Genrl KPL')
     dhaka_kpl = fields.Float(string='Dhaka KPL')
     steering_sys = fields.Selection([
@@ -45,23 +95,52 @@ class FleetVehicle(models.Model):
     ], string='Stearing Sys.')
     racking_sys = fields.Char(string='Racking Sys.')
     remarks = fields.Text(string='Remarks')
-
-    # 合规日期字段
     fitness_expiry = fields.Date(string='Fitness Certificate Expiry')
     insurance_expiry = fields.Date(string='Insurance Expiry')
     pollution_expiry = fields.Date(string='Pollution Control Expiry')
 
-    # 状态字段
     state = fields.Selection([
-        ('available', 'Available'),
+        ('available', 'Ready for Trip'),
         ('in_trip', 'In Trip'),
-        ('maintenance', 'Under Maintenance'),
-        ('cleaning', 'Under Cleaning (CIP)'),
+        ('awaiting_gate_in','Awaiting for Gate In'),
+        ('awaiting_gross_weight','Awaiting for Gross Weight'),
+        ('awaiting_qc','Awaiting for QC'),
+        ('awaiting_unloading','Awaiting for Unloading'),
+        ('awaiting_cip','Awaiting for CIP'),
     ], string='Status', default='available')
+    trip_state = fields.Selection([
+        ('ready', 'Ready for Trip'),
+        ('in_trip', 'In Trip'),
+        ('finished', 'Finished Trip'),
+    ], string='Trip Status', default='ready')
 
+
+
+    @api.depends('manuf_year')
     def _compute_age(self):
+        current_year = fields.Datetime.now().year
         for vehicle in self:
-            if vehicle.manuf_year:
-                vehicle.age = fields.Date.today().year - vehicle.manuf_year
+            if vehicle.manuf_year and vehicle.manuf_year > 0:
+                vehicle.age = current_year - vehicle.manuf_year
             else:
                 vehicle.age = 0.0
+
+    # Override create and write methods to handle model_id
+    # @api.model_create_multi
+    # def create(self, vals_list):
+    #     vehicles = super(FleetVehicle, self).create(vals_list)
+    #     for vehicle in vehicles:
+    #         if vehicle.brand_model_id:
+    #             model_id = vehicle._get_model_id()
+    #             if model_id:
+    #                 vehicle.write({'model_id': model_id})
+    #     return vehicles
+    #
+    # def write(self, vals):
+    #     result = super(FleetVehicle, self).write(vals)
+    #     if 'brand_model_id' in vals:
+    #         for vehicle in self:
+    #             model_id = vehicle._get_model_id()
+    #             if model_id:
+    #                 vehicle.write({'model_id': model_id})
+    #     return result
