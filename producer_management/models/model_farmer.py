@@ -169,6 +169,7 @@ class ModelFarmer(models.Model):
         ('confirmed', 'Confirmed'),
         ('submit_for_approval', 'Submitted for Approval'),
         ('approved', 'Approved'),
+        ('rejected', 'Rejected'),
         ('cancel', 'Cancelled'),
     ], string="Status", default='draft', required=True, tracking=True, copy=False)
 
@@ -246,10 +247,15 @@ class ModelFarmer(models.Model):
 
     def action_set_to_draft(self):
         for rec in self:
-            if rec.state == 'cancel':
+            if rec.state in ['cancel', 'rejected']:
                 rec.state = 'draft'
+                rec.approval_stage_id = False
+                rec.is_approved = False
+                # Clear rejection reason from remarks if it was rejected
+                if 'Rejection Reason:' in (rec.remarks or ''):
+                    rec.remarks = rec.remarks.split('\n\nRejection Reason:')[0] if rec.remarks else ''
             else:
-                raise UserError("Only cancelled records can be set to draft.")
+                raise UserError("Only cancelled or rejected records can be set to draft.")
 
     def action_cancel(self):
         for rec in self:
@@ -408,9 +414,9 @@ class ModelFarmerRejectWizard(models.TransientModel):
                 note=f'Rejected: {self.rejection_reason}'
             )
 
-            # Update the application state
+            # Update the application state to rejected
             self.model_farmer_id.sudo().write({
-                'state': 'cancel',
+                'state': 'rejected',
                 'approval_stage_id': False,
                 'remarks': f"{self.model_farmer_id.remarks or ''}\n\nRejection Reason: {self.rejection_reason}".strip()
             })

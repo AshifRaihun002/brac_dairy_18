@@ -27,9 +27,10 @@
                             invisible="state not in ['draft', 'confirmed', 'submit_for_approval']"/>
                     <button name="action_set_to_draft" string="Set to Draft"
                             type="object" class="btn-secondary"
-                            invisible="state != 'cancel'"/>
+                            invisible="state not in ['cancel', 'rejected']"/>
 
-                    <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,submit_for_approval,approved"/>
+                    <field name="approval_stage_id" widget="statusbar" />
+                    <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,approved,rejected"/>
                 </header>
                 <sheet>
                     <div class="oe_button_box" name="button_box">
@@ -185,14 +186,16 @@
         <field name="model">model.farmer</field>
         <field name="arch" type="xml">
             <list string="Model Farmer Applications" decoration-success="state == 'approved'"
-                  decoration-danger="state == 'cancel'" decoration-warning="state == 'confirmed'">
+                  decoration-danger="state in ['cancel', 'rejected']" decoration-warning="state == 'confirmed'"
+                  decoration-info="state == 'submit_for_approval'">
                 <field name="name"/>
                 <field name="farmer_name"/>
                 <field name="company_id"/>
                 <field name="area_id"/>
                 <field name="approval_stage_id"/>
                 <field name="state" widget="badge" decoration-success="state == 'approved'"
-                       decoration-danger="state == 'cancel'" decoration-warning="state == 'confirmed'"/>
+                       decoration-danger="state in ['cancel', 'rejected']" decoration-warning="state == 'confirmed'"
+                       decoration-info="state == 'submit_for_approval'"/>
             </list>
         </field>
     </record>
@@ -211,6 +214,7 @@
                 <filter string="Confirmed" name="confirmed" domain="[('state', '=', 'confirmed')]"/>
                 <filter string="Approved" name="approved" domain="[('state', '=', 'approved')]"/>
                 <filter string="Cancelled" name="cancelled" domain="[('state', '=', 'cancel')]"/>
+                <filter string="Rejected" name="rejected" domain="[('state', '=', 'rejected')]"/>
                 <group expand="0" string="Group By">
                     <filter string="Status" name="group_state" context="{'group_by': 'state'}"/>
                     <filter string="Company" name="group_company" context="{'group_by': 'company_id'}"/>
