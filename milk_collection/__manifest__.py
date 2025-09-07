@@ -12,13 +12,15 @@
     'version': '18.0.0.1',
     'license': 'LGPL-3',
 
-    'depends': ['base', 'mail', 'portal', 'organizational_structure'],
+    'depends': ['base', 'mail', 'portal', 'organizational_structure', 'producer_management', 'product', 'stock'],
 
     'data': [
         'security/ir.model.access.csv',
         'security/record_rules.xml',
         'data/sequence.xml',
+        'views/res_config_settings.xml',
         'views/cleaning_view.xml',
-        # 'views/milk_collection_view.xml'
+        'views/milk_price_chart.xml',
+        'views/milk_collection_view.xml',
     ],
 }

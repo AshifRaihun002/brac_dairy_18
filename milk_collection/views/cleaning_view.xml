@@ -33,9 +33,9 @@
                 <sheet>
                     <div class="oe_title">
                         <label for="name">Milk Cleaning Reference</label>
-                        <h2>
+                        <h1>
                             <field name="name"/>
-                        </h2>
+                        </h1>
                     </div>
                     <group>
                         <field name="chilling_center_id" options="{'no_create': True, 'no_edit': True}"/>
@@ -111,7 +111,7 @@
     </record>
 
     <menuitem id="menu_milk_collection_root"
-              name="Milk Cleaning"
+              name="Milk Collection"
               web_icon="milk_collection,static/description/icon.png"/>
 
     <menuitem id="menu_milk_cleaning"
