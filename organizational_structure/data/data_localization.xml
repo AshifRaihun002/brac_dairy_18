@@ -1,85 +1,302 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <data noupdate="1">
-        <!-- Dhaka Division -->
-        <record id="district_dhaka" model="misl.district"><field name="name">Dhaka</field></record>
-        <record id="district_gazipur" model="misl.district"><field name="name">Gazipur</field></record>
-        <record id="district_kishoreganj" model="misl.district"><field name="name">Kishoreganj</field></record>
-        <record id="district_manikganj" model="misl.district"><field name="name">Manikganj</field></record>
-        <record id="district_munshiganj" model="misl.district"><field name="name">Munshiganj</field></record>
-        <record id="district_narayanganj" model="misl.district"><field name="name">Narayanganj</field></record>
-        <record id="district_narsingdi" model="misl.district"><field name="name">Narsingdi</field></record>
-        <record id="district_tangail" model="misl.district"><field name="name">Tangail</field></record>
-        <record id="district_faridpur" model="misl.district"><field name="name">Faridpur</field></record>
-        <record id="district_gopalganj" model="misl.district"><field name="name">Gopalganj</field></record>
-        <record id="district_madaripur" model="misl.district"><field name="name">Madaripur</field></record>
-        <record id="district_rajbari" model="misl.district"><field name="name">Rajbari</field></record>
-        <record id="district_shariatpur" model="misl.district"><field name="name">Shariatpur</field></record>
+        <!-- Divisions of Bangladesh -->
+        <record id="division_dhaka" model="misl.division">
+            <field name="name">Dhaka</field>
+        </record>
+        <record id="division_chattogram" model="misl.division">
+            <field name="name">Chattogram</field>
+        </record>
+        <record id="division_khulna" model="misl.division">
+            <field name="name">Khulna</field>
+        </record>
+        <record id="division_barishal" model="misl.division">
+            <field name="name">Barishal</field>
+        </record>
+        <record id="division_rajshahi" model="misl.division">
+            <field name="name">Rajshahi</field>
+        </record>
+        <record id="division_rangpur" model="misl.division">
+            <field name="name">Rangpur</field>
+        </record>
+        <record id="division_sylhet" model="misl.division">
+            <field name="name">Sylhet</field>
+        </record>
+        <record id="division_mymensingh" model="misl.division">
+            <field name="name">Mymensingh</field>
+        </record>
 
-        <!-- Chattogram Division -->
-        <record id="district_bandarban" model="misl.district"><field name="name">Bandarban</field></record>
-        <record id="district_brahmanbaria" model="misl.district"><field name="name">Brahmanbaria</field></record>
-        <record id="district_chandpur" model="misl.district"><field name="name">Chandpur</field></record>
-        <record id="district_chattogram" model="misl.district"><field name="name">Chattogram</field></record>
-        <record id="district_coxs_bazar" model="misl.district"><field name="name">Cox's Bazar</field></record>
-        <record id="district_comilla" model="misl.district"><field name="name">Cumilla</field></record>
-        <record id="district_feni" model="misl.district"><field name="name">Feni</field></record>
-        <record id="district_khagrachhari" model="misl.district"><field name="name">Khagrachhari</field></record>
-        <record id="district_lakshmipur" model="misl.district"><field name="name">Lakshmipur</field></record>
-        <record id="district_noakhali" model="misl.district"><field name="name">Noakhali</field></record>
-        <record id="district_rangamati" model="misl.district"><field name="name">Rangamati</field></record>
+        <!-- Dhaka Division districts -->
+        <record id="district_dhaka" model="misl.district">
+            <field name="name">Dhaka</field>
+            <field name="division_id" ref="division_dhaka"/>
+        </record>
+        <record id="district_gazipur" model="misl.district">
+            <field name="name">Gazipur</field>
+            <field name="division_id" ref="division_dhaka"/>
+        </record>
+        <record id="district_kishoreganj" model="misl.district">
+            <field name="name">Kishoreganj</field>
+            <field name="division_id" ref="division_dhaka"/>
+        </record>
+        <record id="district_manikganj" model="misl.district">
+            <field name="name">Manikganj</field>
+            <field name="division_id" ref="division_dhaka"/>
+        </record>
+        <record id="district_munshiganj" model="misl.district">
+            <field name="name">Munshiganj</field>
+            <field name="division_id" ref="division_dhaka"/>
+        </record>
+        <record id="district_narayanganj" model="misl.district">
+            <field name="name">Narayanganj</field>
+            <field name="division_id" ref="division_dhaka"/>
+        </record>
+        <record id="district_narsingdi" model="misl.district">
+            <field name="name">Narsingdi</field>
+            <field name="division_id" ref="division_dhaka"/>
+        </record>
+        <record id="district_tangail" model="misl.district">
+            <field name="name">Tangail</field>
+            <field name="division_id" ref="division_dhaka"/>
+        </record>
+        <record id="district_faridpur" model="misl.district">
+            <field name="name">Faridpur</field>
+            <field name="division_id" ref="division_dhaka"/>
+        </record>
+        <record id="district_gopalganj" model="misl.district">
+            <field name="name">Gopalganj</field>
+            <field name="division_id" ref="division_dhaka"/>
+        </record>
+        <record id="district_madaripur" model="misl.district">
+            <field name="name">Madaripur</field>
+            <field name="division_id" ref="division_dhaka"/>
+        </record>
+        <record id="district_rajbari" model="misl.district">
+            <field name="name">Rajbari</field>
+            <field name="division_id" ref="division_dhaka"/>
+        </record>
+        <record id="district_shariatpur" model="misl.district">
+            <field name="name">Shariatpur</field>
+            <field name="division_id" ref="division_dhaka"/>
+        </record>
 
-        <!-- Khulna Division -->
-        <record id="district_bagerhat" model="misl.district"><field name="name">Bagerhat</field></record>
-        <record id="district_chuadanga" model="misl.district"><field name="name">Chuadanga</field></record>
-        <record id="district_jashore" model="misl.district"><field name="name">Jashore</field></record>
-        <record id="district_jhenaidah" model="misl.district"><field name="name">Jhenaidah</field></record>
-        <record id="district_khulna" model="misl.district"><field name="name">Khulna</field></record>
-        <record id="district_kushtia" model="misl.district"><field name="name">Kushtia</field></record>
-        <record id="district_magura" model="misl.district"><field name="name">Magura</field></record>
-        <record id="district_meherpur" model="misl.district"><field name="name">Meherpur</field></record>
-        <record id="district_narail" model="misl.district"><field name="name">Narail</field></record>
-        <record id="district_satkhira" model="misl.district"><field name="name">Satkhira</field></record>
+        <!-- Chattogram Division districts -->
+        <record id="district_bandarban" model="misl.district">
+            <field name="name">Bandarban</field>
+            <field name="division_id" ref="division_chattogram"/>
+        </record>
+        <record id="district_brahmanbaria" model="misl.district">
+            <field name="name">Brahmanbaria</field>
+            <field name="division_id" ref="division_chattogram"/>
+        </record>
+        <record id="district_chandpur" model="misl.district">
+            <field name="name">Chandpur</field>
+            <field name="division_id" ref="division_chattogram"/>
+        </record>
+        <record id="district_chattogram" model="misl.district">
+            <field name="name">Chattogram</field>
+            <field name="division_id" ref="division_chattogram"/>
+        </record>
+        <record id="district_coxs_bazar" model="misl.district">
+            <field name="name">Cox's Bazar</field>
+            <field name="division_id" ref="division_chattogram"/>
+        </record>
+        <record id="district_comilla" model="misl.district">
+            <field name="name">Cumilla</field>
+            <field name="division_id" ref="division_chattogram"/>
+        </record>
+        <record id="district_feni" model="misl.district">
+            <field name="name">Feni</field>
+            <field name="division_id" ref="division_chattogram"/>
+        </record>
+        <record id="district_khagrachhari" model="misl.district">
+            <field name="name">Khagrachhari</field>
+            <field name="division_id" ref="division_chattogram"/>
+        </record>
+        <record id="district_lakshmipur" model="misl.district">
+            <field name="name">Lakshmipur</field>
+            <field name="division_id" ref="division_chattogram"/>
+        </record>
+        <record id="district_noakhali" model="misl.district">
+            <field name="name">Noakhali</field>
+            <field name="division_id" ref="division_chattogram"/>
+        </record>
+        <record id="district_rangamati" model="misl.district">
+            <field name="name">Rangamati</field>
+            <field name="division_id" ref="division_chattogram"/>
+        </record>
 
-        <!-- Barishal Division -->
-        <record id="district_barisal" model="misl.district"><field name="name">Barishal</field></record>
-        <record id="district_barguna" model="misl.district"><field name="name">Barguna</field></record>
-        <record id="district_bhola" model="misl.district"><field name="name">Bhola</field></record>
-        <record id="district_jhalokati" model="misl.district"><field name="name">Jhalokati</field></record>
-        <record id="district_patuakhali" model="misl.district"><field name="name">Patuakhali</field></record>
-        <record id="district_pirojpur" model="misl.district"><field name="name">Pirojpur</field></record>
+        <!-- Khulna Division districts -->
+        <record id="district_bagerhat" model="misl.district">
+            <field name="name">Bagerhat</field>
+            <field name="division_id" ref="division_khulna"/>
+        </record>
+        <record id="district_chuadanga" model="misl.district">
+            <field name="name">Chuadanga</field>
+            <field name="division_id" ref="division_khulna"/>
+        </record>
+        <record id="district_jashore" model="misl.district">
+            <field name="name">Jashore</field>
+            <field name="division_id" ref="division_khulna"/>
+        </record>
+        <record id="district_jhenaidah" model="misl.district">
+            <field name="name">Jhenaidah</field>
+            <field name="division_id" ref="division_khulna"/>
+        </record>
+        <record id="district_khulna" model="misl.district">
+            <field name="name">Khulna</field>
+            <field name="division_id" ref="division_khulna"/>
+        </record>
+        <record id="district_kushtia" model="misl.district">
+            <field name="name">Kushtia</field>
+            <field name="division_id" ref="division_khulna"/>
+        </record>
+        <record id="district_magura" model="misl.district">
+            <field name="name">Magura</field>
+            <field name="division_id" ref="division_khulna"/>
+        </record>
+        <record id="district_meherpur" model="misl.district">
+            <field name="name">Meherpur</field>
+            <field name="division_id" ref="division_khulna"/>
+        </record>
+        <record id="district_narail" model="misl.district">
+            <field name="name">Narail</field>
+            <field name="division_id" ref="division_khulna"/>
+        </record>
+        <record id="district_satkhira" model="misl.district">
+            <field name="name">Satkhira</field>
+            <field name="division_id" ref="division_khulna"/>
+        </record>
 
-        <!-- Rajshahi Division -->
-        <record id="district_bogra" model="misl.district"><field name="name">Bogura</field></record>
-        <record id="district_joypurhat" model="misl.district"><field name="name">Joypurhat</field></record>
-        <record id="district_naogaon" model="misl.district"><field name="name">Naogaon</field></record>
-        <record id="district_natore" model="misl.district"><field name="name">Natore</field></record>
-        <record id="district_chapai" model="misl.district"><field name="name">Chapai Nawabganj</field></record>
-        <record id="district_pabna" model="misl.district"><field name="name">Pabna</field></record>
-        <record id="district_rajshahi" model="misl.district"><field name="name">Rajshahi</field></record>
-        <record id="district_sirajganj" model="misl.district"><field name="name">Sirajganj</field></record>
+        <!-- Barishal Division districts -->
+        <record id="district_barisal" model="misl.district">
+            <field name="name">Barishal</field>
+            <field name="division_id" ref="division_barishal"/>
+        </record>
+        <record id="district_barguna" model="misl.district">
+            <field name="name">Barguna</field>
+            <field name="division_id" ref="division_barishal"/>
+        </record>
+        <record id="district_bhola" model="misl.district">
+            <field name="name">Bhola</field>
+            <field name="division_id" ref="division_barishal"/>
+        </record>
+        <record id="district_jhalokati" model="misl.district">
+            <field name="name">Jhalokati</field>
+            <field name="division_id" ref="division_barishal"/>
+        </record>
+        <record id="district_patuakhali" model="misl.district">
+            <field name="name">Patuakhali</field>
+            <field name="division_id" ref="division_barishal"/>
+        </record>
+        <record id="district_pirojpur" model="misl.district">
+            <field name="name">Pirojpur</field>
+            <field name="division_id" ref="division_barishal"/>
+        </record>
 
-        <!-- Rangpur Division -->
-        <record id="district_dinajpur" model="misl.district"><field name="name">Dinajpur</field></record>
-        <record id="district_gaibandha" model="misl.district"><field name="name">Gaibandha</field></record>
-        <record id="district_kurigram" model="misl.district"><field name="name">Kurigram</field></record>
-        <record id="district_lalmonirhat" model="misl.district"><field name="name">Lalmonirhat</field></record>
-        <record id="district_nilphamari" model="misl.district"><field name="name">Nilphamari</field></record>
-        <record id="district_panchagarh" model="misl.district"><field name="name">Panchagarh</field></record>
-        <record id="district_rangpur" model="misl.district"><field name="name">Rangpur</field></record>
-        <record id="district_thakurgaon" model="misl.district"><field name="name">Thakurgaon</field></record>
+        <!-- Rajshahi Division districts -->
+        <record id="district_bogra" model="misl.district">
+            <field name="name">Bogura</field>
+            <field name="division_id" ref="division_rajshahi"/>
+        </record>
+        <record id="district_joypurhat" model="misl.district">
+            <field name="name">Joypurhat</field>
+            <field name="division_id" ref="division_rajshahi"/>
+        </record>
+        <record id="district_naogaon" model="misl.district">
+            <field name="name">Naogaon</field>
+            <field name="division_id" ref="division_rajshahi"/>
+        </record>
+        <record id="district_natore" model="misl.district">
+            <field name="name">Natore</field>
+            <field name="division_id" ref="division_rajshahi"/>
+        </record>
+        <record id="district_chapai_nawabganj" model="misl.district">
+            <field name="name">Chapai Nawabganj</field>
+            <field name="division_id" ref="division_rajshahi"/>
+        </record>
+        <record id="district_pabna" model="misl.district">
+            <field name="name">Pabna</field>
+            <field name="division_id" ref="division_rajshahi"/>
+        </record>
+        <record id="district_rajshahi" model="misl.district">
+            <field name="name">Rajshahi</field>
+            <field name="division_id" ref="division_rajshahi"/>
+        </record>
+        <record id="district_sirajganj" model="misl.district">
+            <field name="name">Sirajganj</field>
+            <field name="division_id" ref="division_rajshahi"/>
+        </record>
 
-        <!-- Sylhet Division -->
-        <record id="district_habiganj" model="misl.district"><field name="name">Habiganj</field></record>
-        <record id="district_moulvibazar" model="misl.district"><field name="name">Moulvibazar</field></record>
-        <record id="district_sunamganj" model="misl.district"><field name="name">Sunamganj</field></record>
-        <record id="district_sylhet" model="misl.district"><field name="name">Sylhet</field></record>
+        <!-- Rangpur Division districts -->
+        <record id="district_dinajpur" model="misl.district">
+            <field name="name">Dinajpur</field>
+            <field name="division_id" ref="division_rangpur"/>
+        </record>
+        <record id="district_gaibandha" model="misl.district">
+            <field name="name">Gaibandha</field>
+            <field name="division_id" ref="division_rangpur"/>
+        </record>
+        <record id="district_kurigram" model="misl.district">
+            <field name="name">Kurigram</field>
+            <field name="division_id" ref="division_rangpur"/>
+        </record>
+        <record id="district_lalmonirhat" model="misl.district">
+            <field name="name">Lalmonirhat</field>
+            <field name="division_id" ref="division_rangpur"/>
+        </record>
+        <record id="district_nilphamari" model="misl.district">
+            <field name="name">Nilphamari</field>
+            <field name="division_id" ref="division_rangpur"/>
+        </record>
+        <record id="district_panchagarh" model="misl.district">
+            <field name="name">Panchagarh</field>
+            <field name="division_id" ref="division_rangpur"/>
+        </record>
+        <record id="district_rangpur" model="misl.district">
+            <field name="name">Rangpur</field>
+            <field name="division_id" ref="division_rangpur"/>
+        </record>
+        <record id="district_thakurgaon" model="misl.district">
+            <field name="name">Thakurgaon</field>
+            <field name="division_id" ref="division_rangpur"/>
+        </record>
 
-        <!-- Mymensingh Division -->
-        <record id="district_jamalpur" model="misl.district"><field name="name">Jamalpur</field></record>
-        <record id="district_mymensingh" model="misl.district"><field name="name">Mymensingh</field></record>
-        <record id="district_netrokona" model="misl.district"><field name="name">Netrokona</field></record>
-        <record id="district_sherpur" model="misl.district"><field name="name">Sherpur</field></record>
+        <!-- Sylhet Division districts -->
+        <record id="district_habiganj" model="misl.district">
+            <field name="name">Habiganj</field>
+            <field name="division_id" ref="division_sylhet"/>
+        </record>
+        <record id="district_moulvibazar" model="misl.district">
+            <field name="name">Moulvibazar</field>
+            <field name="division_id" ref="division_sylhet"/>
+        </record>
+        <record id="district_sunamganj" model="misl.district">
+            <field name="name">Sunamganj</field>
+            <field name="division_id" ref="division_sylhet"/>
+        </record>
+        <record id="district_sylhet" model="misl.district">
+            <field name="name">Sylhet</field>
+            <field name="division_id" ref="division_sylhet"/>
+        </record>
+
+        <!-- Mymensingh Division districts -->
+        <record id="district_jamalpur" model="misl.district">
+            <field name="name">Jamalpur</field>
+            <field name="division_id" ref="division_mymensingh"/>
+        </record>
+        <record id="district_mymensingh" model="misl.district">
+            <field name="name">Mymensingh</field>
+            <field name="division_id" ref="division_mymensingh"/>
+        </record>
+        <record id="district_netrokona" model="misl.district">
+            <field name="name">Netrokona</field>
+            <field name="division_id" ref="division_mymensingh"/>
+        </record>
+        <record id="district_sherpur" model="misl.district">
+            <field name="name">Sherpur</field>
+            <field name="division_id" ref="division_mymensingh"/>
+        </record>
     </data>
 </odoo>
-
