@@ -119,7 +119,10 @@ class ModelFarmer(models.Model):
         ('not_done', 'Not Done')
     ], string="Fodder Cultivation (Dec)", tracking=True)
 
-    silage_making = fields.Float(string="Silage Making (kg)", tracking=True)
+    silage_making = fields.Selection([
+        ('done', 'Done'),
+        ('not_done', 'Not Done')
+    ], string="Silage Making (kg)", tracking=True)
 
     vaccination = fields.Selection([
         ('done', 'Done'),
