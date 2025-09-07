@@ -16,6 +16,7 @@
 
     'data': [
         'security/ir.model.access.csv',
+        'security/record_rules.xml',
         'data/sequence.xml',
         'views/cleaning_view.xml',
         # 'views/milk_collection_view.xml'
