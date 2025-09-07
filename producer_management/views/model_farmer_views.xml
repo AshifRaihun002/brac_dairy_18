@@ -29,8 +29,8 @@
                             type="object" class="btn-secondary"
                             invisible="state not in ['cancel', 'rejected']"/>
 
-                    <field name="approval_stage_id" widget="statusbar" />
-                    <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,approved,rejected"/>
+                    <field name="approval_stage_id" widget="statusbar"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,approved"/>
                 </header>
                 <sheet>
                     <div class="oe_button_box" name="button_box">
@@ -41,31 +41,37 @@
                         </button>
                     </div>
 
+                    <div class="oe_title">
+                        <h1 class="d-flex">
+                            <field name="name"/>
+                        </h1>
+                    </div>
+
                     <group>
                         <group>
-                            <field name="name"/>
                             <field name="farmer_id" options="{'no_create': True}" readonly="state not in ['draft']"/>
                             <field name="farmer_name"/>
                             <field name="company_id" readonly="state not in ['draft']"/>
                         </group>
-                        <group>
-                            <field name="area_id"/>
-                            <field name="region_id"/>
-                            <field name="approval_stage_id" invisible="state == 'draft'"/>
+                        <group string="address">
+                            <field name="address" readonly="1" force_save="1"/>
                         </group>
                     </group>
+
+                    <!-- Partner Address Information -->
+
 
                     <!-- Farm Details -->
                     <group string="Farm Details">
                         <group>
-                            <field name="code_no" readonly="state in ['approved', 'rejected', 'cancel']"/>
-                            <field name="address" readonly="state in ['approved', 'rejected', 'cancel']"/>
-                            <field name="total_cattle" readonly="state in ['approved', 'rejected', 'cancel']"/>
-                            <field name="milking_cow" readonly="state in ['approved', 'rejected', 'cancel']"/>
+                            <field name="code_no" readonly="state != 'draft'"/>
+
+                            <field name="total_cattle" readonly="state != 'draft'"/>
+                            <field name="milking_cow" readonly="state != 'draft'"/>
                         </group>
                         <group>
-                            <field name="heifer" readonly="state in ['approved', 'rejected', 'cancel']"/>
-                            <field name="calf" readonly="state in ['approved', 'rejected', 'cancel']"/>
+                            <field name="heifer" readonly="state != 'draft'"/>
+                            <field name="calf" readonly="state != 'draft'"/>
                         </group>
                     </group>
 
@@ -76,87 +82,87 @@
                                 <group class="border-start border-primary">
                                     <label for="good_housing_practice" string="1. Good Housing Practice"/>
                                     <field name="good_housing_practice" widget="radio" options="{'horizontal': true}"
-                                           nolabel="1" readonly="state in ['approved', 'rejected', 'cancel']"/>
+                                           nolabel="1" readonly="state != 'draft'"/>
 
                                     <label for="feed_trough_farm" string="2. Feed Trough (farm)"/>
                                     <field name="feed_trough_farm" widget="radio" options="{'horizontal': true}"
-                                           nolabel="1" readonly="state in ['approved', 'rejected', 'cancel']"/>
+                                           nolabel="1" readonly="state != 'draft'"/>
 
                                     <label for="production_card_keeping" string="3. Production Card Keeping"/>
                                     <field name="production_card_keeping" widget="radio" options="{'horizontal': true}"
-                                           nolabel="1" readonly="state in ['approved', 'rejected', 'cancel']"/>
+                                           nolabel="1" readonly="state != 'draft'"/>
 
                                     <label for="health_card_keeping" string="4. Health Card Keeping"/>
                                     <field name="health_card_keeping" widget="radio" options="{'horizontal': true}"
-                                           nolabel="1" readonly="state in ['approved', 'rejected', 'cancel']"/>
+                                           nolabel="1" readonly="state != 'draft'"/>
 
                                     <label for="ear_tagging_cow" string="5. Ear Tagging (Cow)"/>
                                     <field name="ear_tagging_cow" widget="radio" options="{'horizontal': true}"
-                                           nolabel="1" readonly="state in ['approved', 'rejected', 'cancel']"/>
+                                           nolabel="1" readonly="state != 'draft'"/>
 
                                     <label for="concentrate_feeding" string="6. Concentrate Feeding"/>
                                     <field name="concentrate_feeding" widget="radio" options="{'horizontal': true}"
-                                           nolabel="1" readonly="state in ['approved', 'rejected', 'cancel']"/>
+                                           nolabel="1" readonly="state != 'draft'"/>
 
                                     <label for="bucket_feeding_calf" string="7. Bucket Feeding for Calf"/>
                                     <field name="bucket_feeding_calf" widget="radio" options="{'horizontal': true}"
-                                           nolabel="1" readonly="state in ['approved', 'rejected', 'cancel']"/>
+                                           nolabel="1" readonly="state != 'draft'"/>
 
                                     <label for="separate_calf_pen" string="8. Separate Calf Pen"/>
                                     <field name="separate_calf_pen" widget="radio" options="{'horizontal': true}"
-                                           nolabel="1" readonly="state in ['approved', 'rejected', 'cancel']"/>
+                                           nolabel="1" readonly="state != 'draft'"/>
 
                                     <label for="tree_water_access" string="9. Tree Water Access"
                                            style="color: red; font-weight: bold;"/>
                                     <field name="tree_water_access" widget="radio" options="{'horizontal': true}"
-                                           nolabel="1" required="1" readonly="state in ['approved', 'rejected', 'cancel']"/>
+                                           nolabel="1" required="1" readonly="state != 'draft'"/>
 
                                     <label for="un_tie_up" string="10. Un Tie Up"
                                            style="color: red; font-weight: bold;"/>
                                     <field name="un_tie_up" widget="radio" options="{'horizontal': true}" nolabel="1"
-                                           required="1" readonly="state in ['approved', 'rejected', 'cancel']"/>
+                                           required="1" readonly="state != 'draft'"/>
                                 </group>
 
                                 <group style="padding-left: 30px; border-left: 2px solid black;">
                                     <label for="fodder_cultivation" string="11. Fodder Cultivation (Dec)"/>
                                     <field name="fodder_cultivation" widget="radio" options="{'horizontal': true}"
-                                           nolabel="1" readonly="state in ['approved', 'rejected', 'cancel']"/>
+                                           nolabel="1" readonly="state != 'draft'"/>
 
                                     <label for="silage_making" string="12. Silage Making (kg)"/>
                                     <field name="silage_making" widget="radio" options="{'horizontal': true}"
-                                           nolabel="1" readonly="state in ['approved', 'rejected', 'cancel']"/>
+                                           nolabel="1" readonly="state != 'draft'"/>
 
                                     <label for="vaccination" string="13. Vaccination"/>
                                     <field name="vaccination" widget="radio" options="{'horizontal': true}"
-                                           nolabel="1" readonly="state in ['approved', 'rejected', 'cancel']"/>
+                                           nolabel="1" readonly="state != 'draft'"/>
 
                                     <label for="de_worming" string="14. De Worming"/>
                                     <field name="de_worming" widget="radio" options="{'horizontal': true}" nolabel="1"
-                                           readonly="state in ['approved', 'rejected', 'cancel']"/>
+                                           readonly="state != 'draft'"/>
 
                                     <label for="bio_gas" string="15. Bio Gas"/>
                                     <field name="bio_gas" widget="radio" options="{'horizontal': true}" nolabel="1"
-                                           readonly="state in ['approved', 'rejected', 'cancel']"/>
+                                           readonly="state != 'draft'"/>
 
                                     <label for="artificial_insemination" string="16. Artificial Insemination"/>
                                     <field name="artificial_insemination" widget="radio" options="{'horizontal': true}"
-                                           nolabel="1" readonly="state in ['approved', 'rejected', 'cancel']"/>
+                                           nolabel="1" readonly="state != 'draft'"/>
 
                                     <label for="record_keeping" string="17. Record Keeping"/>
                                     <field name="record_keeping" widget="radio" options="{'horizontal': true}"
-                                           nolabel="1" readonly="state in ['approved', 'rejected', 'cancel']"/>
+                                           nolabel="1" readonly="state != 'draft'"/>
 
                                     <label for="farm_management_training" string="18. Farm Management Training"/>
                                     <field name="farm_management_training" widget="radio" options="{'horizontal': true}"
-                                           nolabel="1" readonly="state in ['approved', 'rejected', 'cancel']"/>
+                                           nolabel="1" readonly="state != 'draft'"/>
 
                                     <label for="aluminum_can_milk" string="19. Use of Aluminum Can for Milk Carrying"/>
                                     <field name="aluminum_can_milk" widget="radio" options="{'horizontal': true}"
-                                           nolabel="1" readonly="state in ['approved', 'rejected', 'cancel']"/>
+                                           nolabel="1" readonly="state != 'draft'"/>
 
                                     <label for="mastitis_management" string="20. Mastitis Management Program"/>
                                     <field name="mastitis_management" widget="radio" options="{'horizontal': true}"
-                                           nolabel="1" readonly="state in ['approved', 'rejected', 'cancel']"/>
+                                           nolabel="1" readonly="state != 'draft'"/>
                                 </group>
                             </group>
                         </page>
@@ -175,7 +181,7 @@
                     </notebook>
 
                     <group string="Additional Information">
-                        <field name="remarks" colspan="2" readonly="state in ['approved', 'rejected', 'cancel']"/>
+                        <field name="remarks" colspan="2" readonly="state != 'draft'"/>
                     </group>
                 </sheet>
                 <chatter/>
@@ -194,7 +200,6 @@
                 <field name="name"/>
                 <field name="farmer_name"/>
                 <field name="company_id"/>
-                <field name="area_id"/>
                 <field name="approval_stage_id"/>
                 <field name="state" widget="badge" decoration-success="state == 'approved'"
                        decoration-danger="state in ['cancel', 'rejected']" decoration-warning="state == 'confirmed'"
@@ -221,7 +226,6 @@
                 <group expand="0" string="Group By">
                     <filter string="Status" name="group_state" context="{'group_by': 'state'}"/>
                     <filter string="Company" name="group_company" context="{'group_by': 'company_id'}"/>
-                    <filter string="Area" name="group_area" context="{'group_by': 'area_id'}"/>
                 </group>
             </search>
         </field>
@@ -230,7 +234,6 @@
     <!-- Model Farmer Kanban View -->
     <record id="view_model_farmer_kanban" model="ir.ui.view">
         <field name="name">model.farmer.kanban</field>
-        <field name="model">model.farmer</field>
         <field name="arch" type="xml">
             <kanban default_group_by="state" class="o_kanban_small_column">
                 <field name="state"/>

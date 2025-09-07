@@ -38,22 +38,6 @@ class ModelFarmer(models.Model):
         default=lambda self: self.env.company
     )
 
-    area_id = fields.Many2one(
-        'area.area',
-        string="Area",
-        tracking=True,
-        related='company_id.area_id',
-        store=True
-    )
-
-    region_id = fields.Many2one(
-        'region.region',
-        string="Region",
-        tracking=True,
-        related='area_id.region_id',
-        store=True
-    )
-
     # Farm Details
     farmers_name = fields.Char(string="Farmer's Name", related="farmer_id.name", store=True)
     code_no = fields.Char(string="Code No", tracking=True)
