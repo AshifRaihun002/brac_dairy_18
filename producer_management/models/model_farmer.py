@@ -1,0 +1,314 @@
+from odoo import models, fields, api, _
+from odoo.exceptions import UserError
+
+
+class ModelFarmer(models.Model):
+    _name = "model.farmer"
+    _description = "Model Farmer Application"
+    _inherit = ["mail.thread", "mail.activity.mixin"]
+    _order = "name"
+
+    name = fields.Char(
+        string="Reference",
+        required=True,
+        copy=False,
+        readonly=True,
+        default="New"
+    )
+
+    farmer_id = fields.Many2one(
+        "res.partner",
+        string="Farmer",
+        required=True,
+        domain="[('is_farmer', '=', True), ('is_model_farmer', '=', False)]",
+        tracking=True
+    )
+
+    farmer_name = fields.Char(
+        string="Farmer Name",
+        related="farmer_id.name",
+        store=True,
+        readonly=True
+    )
+
+    company_id = fields.Many2one(
+        "res.company",
+        string="Chilling Center",
+        required=True,
+        default=lambda self: self.env.company
+    )
+
+    area_id = fields.Many2one(
+        'area.area',
+        string="Area",
+        tracking=True,
+        related='company_id.area_id',
+        store=True
+    )
+
+    region_id = fields.Many2one(
+        'region.region',
+        string="Region",
+        tracking=True,
+        related='area_id.region_id',
+        store=True
+    )
+
+    # Farm Details
+    farmers_name = fields.Char(string="Farmer's Name", related="farmer_id.name", store=True)
+    code_no = fields.Char(string="Code No", tracking=True)
+    address = fields.Text(string="Address")
+    total_cattle = fields.Integer(string="Total Cattle", tracking=True)
+    milking_cow = fields.Integer(string="Milking Cow", tracking=True)
+    heifer = fields.Integer(string="Heifer", tracking=True)
+    calf = fields.Integer(string="Calf", tracking=True)
+
+    # Model Farm Criteria Fields with Selection (Done/Not Done)
+    good_housing_practice = fields.Selection([
+        ('done', 'Done'),
+        ('not_done', 'Not Done')
+    ], string="Good Housing Practice", tracking=True)
+
+    feed_trough_farm = fields.Selection([
+        ('done', 'Done'),
+        ('not_done', 'Not Done')
+    ], string="Feed Trough (farm)", tracking=True)
+
+    production_card_keeping = fields.Selection([
+        ('done', 'Done'),
+        ('not_done', 'Not Done')
+    ], string="Production Card Keeping", tracking=True)
+
+    health_card_keeping = fields.Selection([
+        ('done', 'Done'),
+        ('not_done', 'Not Done')
+    ], string="Health Card Keeping", tracking=True)
+
+    ear_tagging_cow = fields.Selection([
+        ('done', 'Done'),
+        ('not_done', 'Not Done')
+    ], string="Ear Tagging (Cow)", tracking=True)
+
+    concentrate_feeding = fields.Selection([
+        ('done', 'Done'),
+        ('not_done', 'Not Done')
+    ], string="Concentrate Feeding", tracking=True)
+
+    bucket_feeding_calf = fields.Selection([
+        ('done', 'Done'),
+        ('not_done', 'Not Done')
+    ], string="Bucket Feeding for Calf", tracking=True)
+
+    separate_calf_pen = fields.Selection([
+        ('done', 'Done'),
+        ('not_done', 'Not Done')
+    ], string="Separate Calf Pen", tracking=True)
+
+    tree_water_access = fields.Selection([
+        ('done', 'Done'),
+        ('not_done', 'Not Done')
+    ], string="Tree Water Access", required=True, tracking=True)
+
+    un_tie_up = fields.Selection([
+        ('done', 'Done'),
+        ('not_done', 'Not Done')
+    ], string="Un Tie Up", required=True, tracking=True)
+
+    fodder_cultivation = fields.Selection([
+        ('done', 'Done'),
+        ('not_done', 'Not Done')
+    ], string="Fodder Cultivation (Dec)", tracking=True)
+
+    silage_making = fields.Float(string="Silage Making (kg)", tracking=True)
+
+    vaccination = fields.Selection([
+        ('done', 'Done'),
+        ('not_done', 'Not Done')
+    ], string="Vaccination", tracking=True)
+
+    de_worming = fields.Selection([
+        ('done', 'Done'),
+        ('not_done', 'Not Done')
+    ], string="De Worming", tracking=True)
+
+    bio_gas = fields.Selection([
+        ('done', 'Done'),
+        ('not_done', 'Not Done')
+    ], string="Bio Gas", tracking=True)
+
+    artificial_insemination = fields.Selection([
+        ('done', 'Done'),
+        ('not_done', 'Not Done')
+    ], string="Artificial Insemination", tracking=True)
+
+    record_keeping = fields.Selection([
+        ('done', 'Done'),
+        ('not_done', 'Not Done')
+    ], string="Record Keeping", tracking=True)
+
+    farm_management_training = fields.Selection([
+        ('done', 'Done'),
+        ('not_done', 'Not Done')
+    ], string="Farm Management Training", tracking=True)
+
+    aluminum_can_milk = fields.Selection([
+        ('done', 'Done'),
+        ('not_done', 'Not Done')
+    ], string="Use of Aluminum Can for Milk Carrying", tracking=True)
+
+    mastitis_management = fields.Selection([
+        ('done', 'Done'),
+        ('not_done', 'Not Done')
+    ], string="Mastitis Management Program", tracking=True)
+
+    remarks = fields.Text(string="Remarks", tracking=True)
+
+    # Status and Approval
+    state = fields.Selection([
+        ('draft', 'Draft'),
+        ('confirmed', 'Confirmed'),
+        ('in_progress', 'In Progress'),
+        ('approved', 'Approved'),
+        ('cancel', 'Cancelled'),
+    ], string="Status", default='draft', required=True, tracking=True)
+
+    is_approved = fields.Boolean(string="Is Approved", default=False)
+
+    approval_stage_id = fields.Many2one(
+        'approval.line',
+        string="Approval Stage",
+        compute="_compute_approval_stage",
+        store=True,
+        readonly=True,
+        help="Current approval stage."
+    )
+
+    model_farmer_approval_history_line_ids = fields.One2many(
+        'producer.approval.history',
+        'model_farmer_id',
+        string="Model Farmer Approval History",
+    )
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get("name", "New") == "New":
+                vals["name"] = self.env["ir.sequence"].next_by_code("model.farmer.seq") or "New"
+        return super().create(vals_list)
+
+    @api.depends('company_id')
+    def _compute_approval_stage(self):
+        for rec in self:
+            if rec.company_id:
+                approval = self.env['approval.line'].sudo().search(
+                    [
+                        ('approval_type', '=', 'model_farmer'),
+                        ('company_id', '=', rec.company_id.id),
+                    ],
+                    order="sequence asc",
+                    limit=1,
+                )
+                rec.approval_stage_id = approval
+            else:
+                rec.approval_stage_id = False
+
+    @api.onchange('farmer_id')
+    def _onchange_farmer_id(self):
+        if self.farmer_id:
+            self.farmers_name = self.farmer_id.name
+            self.address = self.farmer_id.contact_address
+
+    def action_confirm(self):
+        for rec in self:
+            if rec.state == 'draft':
+                rec.state = 'confirmed'
+            else:
+                raise UserError("Only draft records can be confirmed.")
+
+    def action_set_to_draft(self):
+        for rec in self:
+            if rec.state == 'cancel':
+                rec.state = 'draft'
+            else:
+                raise UserError("Only cancelled records can be set to draft.")
+
+    def action_cancel(self):
+        for rec in self:
+            if rec.state in ['draft', 'confirmed']:
+                rec.state = 'cancel'
+            else:
+                raise UserError("Only draft or confirmed records can be cancelled.")
+
+    def _log_approval_history(self, from_stage, to_stage, note=''):
+        for rec in self:
+            self.env['producer.approval.history'].sudo().create({
+                'from_stage_id': from_stage.id if from_stage else False,
+                'to_stage_id': to_stage.id if to_stage else False,
+                'user_id': self.env.user.id,
+                'model_farmer_id': rec.id,
+                'company_id': rec.company_id.id,
+                'note': note,
+                'date': fields.Datetime.now(),
+            })
+
+    def _execute_model_farmer_approval(self):
+        """Set is_model_farmer to True on the partner record"""
+        for rec in self:
+            if rec.farmer_id:
+                rec.farmer_id.sudo().write({'is_model_farmer': True})
+
+    def action_approve(self):
+        for rec in self:
+            current_stage = rec.approval_stage_id
+            next_stage = rec.env['approval.line'].sudo().search([
+                ('approval_type', '=', 'model_farmer'),
+                ('company_id', '=', rec.env.company.id),
+                ('sequence', '>', current_stage.sequence)
+            ], order='sequence', limit=1)
+
+            if next_stage and rec.env.user in current_stage.user_ids:
+                rec._log_approval_history(current_stage, next_stage)
+                rec.approval_stage_id = next_stage.id
+                rec.state = 'confirmed'
+
+            elif next_stage and rec.env.user not in current_stage.user_ids:
+                raise UserError("You are not allowed to approve this stage.")
+
+            elif not next_stage and rec.env.user not in current_stage.user_ids:
+                raise UserError("You are not allowed to approve this stage.")
+
+            else:
+                rec._log_approval_history(current_stage, None)
+                rec.sudo().write({
+                    'is_approved': True,
+                    'state': 'approved',
+                })
+                rec.sudo()._execute_model_farmer_approval()
+
+    def action_view_farmer(self):
+        """View the farmer record"""
+        self.ensure_one()
+        return {
+            'name': f'Farmer: {self.farmer_name}',
+            'type': 'ir.actions.act_window',
+            'res_model': 'res.partner',
+            'res_id': self.farmer_id.id,
+            'view_mode': 'form',
+            'target': 'current',
+        }
+
+    @api.constrains('farmer_id', 'state')
+    def _check_farmer_validity(self):
+        """Validate if the farmer is eligible for model farmer status"""
+        for rec in self:
+            if rec.state in ['draft', 'confirmed'] and rec.farmer_id:
+                if rec.farmer_id.is_model_farmer:
+                    raise UserError(f"Farmer {rec.farmer_id.name} is already a model farmer.")
+
+                existing_requests = self.search([
+                    ('farmer_id', '=', rec.farmer_id.id),
+                    ('state', 'in', ['draft', 'confirmed', 'in_progress']),
+                    ('id', '!=', rec.id)
+                ])
+                if existing_requests:
+                    raise UserError(f"There is already a pending model farmer request for {rec.farmer_id.name}")

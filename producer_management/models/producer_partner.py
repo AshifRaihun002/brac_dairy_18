@@ -1,5 +1,4 @@
 from odoo import api, models, fields, _
-from odoo.odoo.api import readonly
 
 
 class ResPartner(models.Model):

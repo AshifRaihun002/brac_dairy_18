@@ -16,11 +16,13 @@
         'security/ir.model.access.csv',
         'security/record_rules.xml',
         'data/data_sequence.xml',
+        'data/model_farmer_data.xml',
         # 'data/producer_activation_sequence.xml',
         'views/producer_registration_views.xml',
         'views/producer_survey.xml',
         'views/producer_transfer_views.xml',
         'views/producer_status_change_views.xml',
+        'views/model_farmer_views.xml',
         'views/action_menu_views.xml',
         'views/res_partner_view.xml'
     ],

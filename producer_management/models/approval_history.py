@@ -15,5 +15,11 @@ class ProducerApprovalHistory(models.Model):
         copy=False,
         ondelete='cascade'
     )
+    model_farmer_id = fields.Many2one(
+        comodel_name='model.farmer',
+        string="Model Farmer Reference",
+        copy=False,
+        ondelete='cascade'
+    )
     company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company)
     note = fields.Text(string='Note')
