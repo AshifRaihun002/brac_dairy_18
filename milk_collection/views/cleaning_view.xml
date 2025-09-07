@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="view_milk_cleaning_tree" model="ir.ui.view">
+        <field name="name">milk.cleaning.tree</field>
+        <field name="model">milk.cleaning</field>
+        <field name="arch" type="xml">
+            <list decoration-success="state == 'submit'" decoration-info="state == 'draft'">
+                <field name="name"/>
+                <field name="date"/>
+                <field name="chilling_center_id"/>
+                <field name="cip_start_time"/>
+                <field name="cip_end_time"/>
+                <field name="total_time"/>
+                <field name="lab_assiatant"/>
+                <field name="in_charge"/>
+                <field name="state" widget="badge" decoration-success="state == 'submit'"
+                       decoration-info="state == 'draft'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_milk_cleaning_form" model="ir.ui.view">
+        <field name="name">milk.cleaning.form</field>
+        <field name="model">milk.cleaning</field>
+        <field name="arch" type="xml">
+            <form string="Milk Cleaning">
+                <header>
+                    <button name="button_submit" string="Submit" type="object" class="btn-outline-info" icon="fa-check"
+                            invisible="state != 'draft'"/>
+
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <label for="name">Milk Cleaning Reference</label>
+                        <h2>
+                            <field name="name"/>
+                        </h2>
+                    </div>
+                    <group>
+                        <field name="chilling_center_id" options="{'no_create': True, 'no_edit': True}"/>
+                        <field name="date"/>
+                    </group>
+
+                    <group string="Cleaning Information">
+                        <group>
+                            <field name="cip_start_time"/>
+                            <field name="cip_end_time"/>
+                            <field name="total_time"/>
+                            <field name="seventy_five_hot_water"/>
+                            <field name="three_su_one_twenty"/>
+                            <field name="seventy_eighty_hot_water"/>
+                            <field name="normal_water"/>
+                        </group>
+
+                        <group>
+                            <field name="worker_health"/>
+                            <field name="dress"/>
+                            <field name="nail"/>
+                            <field name="hair"/>
+                            <field name="appron"/>
+                            <field name="hair_cap"/>
+                            <field name="mask"/>
+                            <field name="gamboot"/>
+                        </group>
+
+                        <group>
+                            <field name="lacto_meter"/>
+                            <field name="cylinder"/>
+                            <field name="pipette"/>
+                            <field name="test_tube"/>
+                            <field name="test_tube_rack"/>
+                            <field name="beutaro_meter"/>
+                            <field name="beutaro_meter_rack"/>
+                            <field name="lab_table"/>
+                        </group>
+
+                        <group>
+                            <field name="milk_can"/>
+                            <field name="chakni_kapor"/>
+                            <field name="milk_receive_tank"/>
+                            <field name="delivery_pipe"/>
+                            <field name="delivery_pipe_mukh"/>
+                            <field name="generator"/>
+                            <field name="cetrifuse_machine"/>
+                            <field name="other_equipment"/>
+                        </group>
+                    </group>
+
+                    <group string="Lab Information">
+                        <field name="lab_assiatant"/>
+                        <field name="in_charge"/>
+                        <field name="remark"/>
+                    </group>
+                </sheet>
+
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_milk_cleaning" model="ir.actions.act_window">
+        <field name="name">Milk Cleaning</field>
+        <field name="res_model">milk.cleaning</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first Milk Cleaning record
+            </p>
+        </field>
+    </record>
+
+    <menuitem id="menu_milk_collection_root"
+              name="Milk Cleaning"
+              web_icon="milk_collection,static/description/icon.png"/>
+
+    <menuitem id="menu_milk_cleaning"
+              name="Milk Cleaning"
+              parent="menu_milk_collection_root"
+              action="action_milk_cleaning"
+              sequence="10"/>
+</odoo>

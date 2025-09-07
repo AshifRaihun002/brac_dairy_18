@@ -1,0 +1,2 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+milk_collection.access_milk_cleaning,access_milk_cleaning,milk_collection.model_milk_cleaning,base.group_user,1,1,1,1
