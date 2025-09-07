@@ -167,10 +167,10 @@ class ModelFarmer(models.Model):
     state = fields.Selection([
         ('draft', 'Draft'),
         ('confirmed', 'Confirmed'),
-        ('in_progress', 'In Progress'),
+        ('submit_for_approval', 'Submitted for Approval'),
         ('approved', 'Approved'),
         ('cancel', 'Cancelled'),
-    ], string="Status", default='draft', required=True, tracking=True)
+    ], string="Status", default='draft', required=True, tracking=True, copy=False)
 
     is_approved = fields.Boolean(string="Is Approved", default=False)
 
@@ -225,6 +225,25 @@ class ModelFarmer(models.Model):
             else:
                 raise UserError("Only draft records can be confirmed.")
 
+    def action_submit_for_approval(self):
+        """Submit the application for approval workflow"""
+        for rec in self:
+            if rec.state == 'confirmed':
+                # Validate mandatory criteria before submission
+                if rec.tree_water_access != 'done':
+                    raise UserError("Tree water access must be marked as 'Done' before submission.")
+                if rec.un_tie_up != 'done':
+                    raise UserError("Un tie up must be marked as 'Done' before submission.")
+
+                # Initialize approval stage when submitting
+                if not rec.approval_stage_id:
+                    rec._compute_approval_stage()
+
+                # Always move to submit_for_approval state
+                rec.state = 'submit_for_approval'
+            else:
+                raise UserError("Only confirmed records can be submitted for approval.")
+
     def action_set_to_draft(self):
         for rec in self:
             if rec.state == 'cancel':
@@ -234,10 +253,10 @@ class ModelFarmer(models.Model):
 
     def action_cancel(self):
         for rec in self:
-            if rec.state in ['draft', 'confirmed']:
+            if rec.state in ['draft', 'confirmed', 'submit_for_approval']:
                 rec.state = 'cancel'
             else:
-                raise UserError("Only draft or confirmed records can be cancelled.")
+                raise UserError("Only draft, confirmed, or submitted records can be cancelled.")
 
     def _log_approval_history(self, from_stage, to_stage, note=''):
         for rec in self:
@@ -259,25 +278,29 @@ class ModelFarmer(models.Model):
 
     def action_approve(self):
         for rec in self:
+            if rec.state != 'submit_for_approval':
+                raise UserError("Only records submitted for approval can be approved.")
+
             current_stage = rec.approval_stage_id
+            if not current_stage:
+                raise UserError("No approval stage configured for this operation.")
+
             next_stage = rec.env['approval.line'].sudo().search([
                 ('approval_type', '=', 'model_farmer'),
-                ('company_id', '=', rec.env.company.id),
+                ('company_id', '=', rec.company_id.id),
                 ('sequence', '>', current_stage.sequence)
             ], order='sequence', limit=1)
 
-            if next_stage and rec.env.user in current_stage.user_ids:
+            if rec.env.user not in current_stage.user_ids:
+                raise UserError("You are not allowed to approve this stage.")
+
+            if next_stage:
+                # Move to next approval stage
                 rec._log_approval_history(current_stage, next_stage)
                 rec.approval_stage_id = next_stage.id
-                rec.state = 'confirmed'
-
-            elif next_stage and rec.env.user not in current_stage.user_ids:
-                raise UserError("You are not allowed to approve this stage.")
-
-            elif not next_stage and rec.env.user not in current_stage.user_ids:
-                raise UserError("You are not allowed to approve this stage.")
-
+                rec.state = 'submit_for_approval'  # Stay in submit_for_approval for next stage
             else:
+                # Final approval - complete the process
                 rec._log_approval_history(current_stage, None)
                 rec.sudo().write({
                     'is_approved': True,
@@ -307,8 +330,89 @@ class ModelFarmer(models.Model):
 
                 existing_requests = self.search([
                     ('farmer_id', '=', rec.farmer_id.id),
-                    ('state', 'in', ['draft', 'confirmed', 'in_progress']),
+                    ('state', 'in', ['draft', 'confirmed', 'submit_for_approval']),
                     ('id', '!=', rec.id)
                 ])
                 if existing_requests:
                     raise UserError(f"There is already a pending model farmer request for {rec.farmer_id.name}")
+
+    def action_reject(self):
+        """Open reject wizard"""
+        for rec in self:
+            if rec.state != 'submit_for_approval':
+                raise UserError("Only records submitted for approval can be rejected.")
+
+            current_stage = rec.approval_stage_id
+            if not current_stage:
+                raise UserError("No approval stage configured for this operation.")
+
+            if rec.env.user not in current_stage.user_ids:
+                raise UserError("You are not allowed to reject at this stage.")
+
+        return {
+            'name': 'Reject Model Farmer Application',
+            'type': 'ir.actions.act_window',
+            'res_model': 'model.farmer.reject.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'default_model_farmer_id': self.id}
+        }
+
+    def action_go_back_approval(self):
+        """Go back to previous approval stage"""
+        for rec in self:
+            if rec.state != 'submit_for_approval':
+                raise UserError("Only records submitted for approval can be sent back.")
+
+            current_stage = rec.approval_stage_id
+            if not current_stage:
+                raise UserError("No approval stage configured for this operation.")
+
+            if rec.env.user not in current_stage.user_ids:
+                raise UserError("You are not allowed to send back at this stage.")
+
+            # Find previous stage
+            previous_stage = rec.env['approval.line'].sudo().search([
+                ('approval_type', '=', 'model_farmer'),
+                ('company_id', '=', rec.company_id.id),
+                ('sequence', '<', current_stage.sequence)
+            ], order='sequence desc', limit=1)
+
+            if previous_stage:
+                # Move to previous approval stage
+                rec._log_approval_history(current_stage, previous_stage, note='Sent back for revision')
+                rec.approval_stage_id = previous_stage.id
+                rec.state = 'submit_for_approval'  # Stay in submit_for_approval
+            else:
+                # If no previous stage, send back to confirmed state
+                rec._log_approval_history(current_stage, None, note='Sent back to confirmation stage')
+                rec.approval_stage_id = False
+                rec.state = 'confirmed'
+
+
+class ModelFarmerRejectWizard(models.TransientModel):
+    _name = 'model.farmer.reject.wizard'
+    _description = 'Model Farmer Reject Wizard'
+
+    model_farmer_id = fields.Many2one('model.farmer', string='Model Farmer Application', required=True)
+    rejection_reason = fields.Text(string='Rejection Reason', required=True)
+
+    def action_reject_application(self):
+        """Reject the model farmer application with reason"""
+        self.ensure_one()
+        if self.model_farmer_id:
+            # Log rejection in approval history
+            self.model_farmer_id._log_approval_history(
+                self.model_farmer_id.approval_stage_id,
+                None,
+                note=f'Rejected: {self.rejection_reason}'
+            )
+
+            # Update the application state
+            self.model_farmer_id.sudo().write({
+                'state': 'cancel',
+                'approval_stage_id': False,
+                'remarks': f"{self.model_farmer_id.remarks or ''}\n\nRejection Reason: {self.rejection_reason}".strip()
+            })
+
+        return {'type': 'ir.actions.act_window_close'}

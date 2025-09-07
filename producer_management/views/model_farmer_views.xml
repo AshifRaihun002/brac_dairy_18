@@ -10,16 +10,26 @@
                     <button name="action_confirm" string="Confirm"
                             type="object" class="btn-primary"
                             invisible="state != 'draft'"/>
+                    <button name="action_submit_for_approval" string="Submit for Approval"
+                            type="object" class="btn-warning"
+                            invisible="state != 'confirmed'"/>
                     <button name="action_approve" string="Approve"
                             type="object" class="btn-success"
-                            invisible="state != 'confirmed'"/>
+                            invisible="state != 'submit_for_approval'"/>
+                    <button name="action_reject" string="Reject"
+                            type="object" class="btn-danger"
+                            invisible="state != 'submit_for_approval'"/>
+                    <button name="action_go_back_approval" string="Go Back"
+                            type="object" class="btn-info"
+                            invisible="state != 'submit_for_approval'"/>
                     <button name="action_cancel" string="Cancel"
                             type="object" class="btn-secondary"
-                            invisible="state not in ['draft', 'confirmed']"/>
+                            invisible="state not in ['draft', 'confirmed', 'submit_for_approval']"/>
                     <button name="action_set_to_draft" string="Set to Draft"
                             type="object" class="btn-secondary"
                             invisible="state != 'cancel'"/>
-                    <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,approved"/>
+
+                    <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,submit_for_approval,approved"/>
                 </header>
                 <sheet>
                     <div class="oe_button_box" name="button_box">
@@ -64,45 +74,59 @@
                             <group string="Criteria of Model Farm">
                                 <group class="border-start border-primary">
                                     <label for="good_housing_practice" string="1. Good Housing Practice"/>
-                                    <field name="good_housing_practice" widget="radio" options="{'horizontal': true}" nolabel="1"/>
+                                    <field name="good_housing_practice" widget="radio" options="{'horizontal': true}"
+                                           nolabel="1"/>
 
                                     <label for="feed_trough_farm" string="2. Feed Trough (farm)"/>
-                                    <field name="feed_trough_farm" widget="radio" options="{'horizontal': true}" nolabel="1"/>
+                                    <field name="feed_trough_farm" widget="radio" options="{'horizontal': true}"
+                                           nolabel="1"/>
 
                                     <label for="production_card_keeping" string="3. Production Card Keeping"/>
-                                    <field name="production_card_keeping" widget="radio" options="{'horizontal': true}" nolabel="1"/>
+                                    <field name="production_card_keeping" widget="radio" options="{'horizontal': true}"
+                                           nolabel="1"/>
 
                                     <label for="health_card_keeping" string="4. Health Card Keeping"/>
-                                    <field name="health_card_keeping" widget="radio" options="{'horizontal': true}" nolabel="1"/>
+                                    <field name="health_card_keeping" widget="radio" options="{'horizontal': true}"
+                                           nolabel="1"/>
 
                                     <label for="ear_tagging_cow" string="5. Ear Tagging (Cow)"/>
-                                    <field name="ear_tagging_cow" widget="radio" options="{'horizontal': true}" nolabel="1"/>
+                                    <field name="ear_tagging_cow" widget="radio" options="{'horizontal': true}"
+                                           nolabel="1"/>
 
                                     <label for="concentrate_feeding" string="6. Concentrate Feeding"/>
-                                    <field name="concentrate_feeding" widget="radio" options="{'horizontal': true}" nolabel="1"/>
+                                    <field name="concentrate_feeding" widget="radio" options="{'horizontal': true}"
+                                           nolabel="1"/>
 
                                     <label for="bucket_feeding_calf" string="7. Bucket Feeding for Calf"/>
-                                    <field name="bucket_feeding_calf" widget="radio" options="{'horizontal': true}" nolabel="1"/>
+                                    <field name="bucket_feeding_calf" widget="radio" options="{'horizontal': true}"
+                                           nolabel="1"/>
 
                                     <label for="separate_calf_pen" string="8. Separate Calf Pen"/>
-                                    <field name="separate_calf_pen" widget="radio" options="{'horizontal': true}" nolabel="1"/>
+                                    <field name="separate_calf_pen" widget="radio" options="{'horizontal': true}"
+                                           nolabel="1"/>
 
-                                    <label for="tree_water_access" string="9. Tree Water Access" style="color: red; font-weight: bold;"/>
-                                    <field name="tree_water_access" widget="radio" options="{'horizontal': true}" nolabel="1" required="1"/>
+                                    <label for="tree_water_access" string="9. Tree Water Access"
+                                           style="color: red; font-weight: bold;"/>
+                                    <field name="tree_water_access" widget="radio" options="{'horizontal': true}"
+                                           nolabel="1" required="1"/>
 
-                                    <label for="un_tie_up" string="10. Un Tie Up" style="color: red; font-weight: bold;"/>
-                                    <field name="un_tie_up" widget="radio" options="{'horizontal': true}" nolabel="1" required="1"/>
+                                    <label for="un_tie_up" string="10. Un Tie Up"
+                                           style="color: red; font-weight: bold;"/>
+                                    <field name="un_tie_up" widget="radio" options="{'horizontal': true}" nolabel="1"
+                                           required="1"/>
                                 </group>
 
                                 <group style="margin: 2px; border-left: 2px solid black;">
                                     <label for="fodder_cultivation" string="11. Fodder Cultivation (Dec)"/>
-                                    <field name="fodder_cultivation" widget="radio" options="{'horizontal': true}" nolabel="1"/>
+                                    <field name="fodder_cultivation" widget="radio" options="{'horizontal': true}"
+                                           nolabel="1"/>
 
                                     <label for="silage_making" string="12. Silage Making (kg)"/>
                                     <field name="silage_making" nolabel="1"/>
 
                                     <label for="vaccination" string="13. Vaccination"/>
-                                    <field name="vaccination" widget="radio" options="{'horizontal': true}" nolabel="1"/>
+                                    <field name="vaccination" widget="radio" options="{'horizontal': true}"
+                                           nolabel="1"/>
 
                                     <label for="de_worming" string="14. De Worming"/>
                                     <field name="de_worming" widget="radio" options="{'horizontal': true}" nolabel="1"/>
@@ -111,19 +135,24 @@
                                     <field name="bio_gas" widget="radio" options="{'horizontal': true}" nolabel="1"/>
 
                                     <label for="artificial_insemination" string="16. Artificial Insemination"/>
-                                    <field name="artificial_insemination" widget="radio" options="{'horizontal': true}" nolabel="1"/>
+                                    <field name="artificial_insemination" widget="radio" options="{'horizontal': true}"
+                                           nolabel="1"/>
 
                                     <label for="record_keeping" string="17. Record Keeping"/>
-                                    <field name="record_keeping" widget="radio" options="{'horizontal': true}" nolabel="1"/>
+                                    <field name="record_keeping" widget="radio" options="{'horizontal': true}"
+                                           nolabel="1"/>
 
                                     <label for="farm_management_training" string="18. Farm Management Training"/>
-                                    <field name="farm_management_training" widget="radio" options="{'horizontal': true}" nolabel="1"/>
+                                    <field name="farm_management_training" widget="radio" options="{'horizontal': true}"
+                                           nolabel="1"/>
 
                                     <label for="aluminum_can_milk" string="19. Use of Aluminum Can for Milk Carrying"/>
-                                    <field name="aluminum_can_milk" widget="radio" options="{'horizontal': true}" nolabel="1"/>
+                                    <field name="aluminum_can_milk" widget="radio" options="{'horizontal': true}"
+                                           nolabel="1"/>
 
                                     <label for="mastitis_management" string="20. Mastitis Management Program"/>
-                                    <field name="mastitis_management" widget="radio" options="{'horizontal': true}" nolabel="1"/>
+                                    <field name="mastitis_management" widget="radio" options="{'horizontal': true}"
+                                           nolabel="1"/>
                                 </group>
                             </group>
                         </page>
@@ -237,6 +266,26 @@
             <p>
                 Apply for model farmer status for qualified farmers who meet the criteria.
             </p>
+        </field>
+    </record>
+
+    <!-- Model Farmer Reject Wizard Form -->
+    <record id="view_model_farmer_reject_wizard_form" model="ir.ui.view">
+        <field name="name">model.farmer.reject.wizard.form</field>
+        <field name="model">model.farmer.reject.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Reject Model Farmer Application">
+                <group>
+                    <field name="model_farmer_id" invisible="1"/>
+                    <field name="rejection_reason"
+                           placeholder="Please provide the reason for rejecting this application..." required="1"/>
+                </group>
+                <footer>
+                    <button name="action_reject_application" string="Reject Application" type="object"
+                            class="btn-danger"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
         </field>
     </record>
 

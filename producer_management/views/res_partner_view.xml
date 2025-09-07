@@ -19,6 +19,12 @@
                 <field name="is_farmer" widget="boolean_toggle" readonly="1" force_save="1"/>
                 <field name="is_society_manager" widget="boolean_toggle" readonly="1" force_save="1"/>
                 <field name="is_model_farmer" widget="boolean_toggle" readonly="1" force_save="1"/>
+                <button name="action_cancel_model_farmer_status"
+                        string="Cancel Model Farmer Status"
+                        type="object"
+                        class="btn-warning"
+                        invisible="not is_model_farmer"
+                        confirm="Are you sure you want to cancel the model farmer status? This action cannot be undone."/>
             </xpath>
 
             <xpath expr="//sheet/group[1]/group[1]/div[1]/field[@name='street2']" position="after">
