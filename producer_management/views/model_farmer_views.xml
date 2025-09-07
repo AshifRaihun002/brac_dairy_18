@@ -263,7 +263,7 @@
     </record>
 
     <!-- Model Farmer Action -->
-    <record id="action_model_farmer_action" model="ir.actions.act_window">
+    <record id="action_model_farmer" model="ir.actions.act_window">
         <field name="name">Model Farmer Applications</field>
         <field name="res_model">model.farmer</field>
         <field name="view_mode">list,form</field>
@@ -299,16 +299,5 @@
         </field>
     </record>
 
-    <!-- Menu Items -->
-    <menuitem id="menu_model_farmer_root"
-              name="Model Farmer"
-              parent="producer_management.menu_form_root"
-              sequence="15"/>
-
-    <menuitem id="menu_model_farmer_applications"
-              name="Applications"
-              parent="menu_model_farmer_root"
-              action="action_model_farmer_action"
-              sequence="10"/>
 
 </odoo>
