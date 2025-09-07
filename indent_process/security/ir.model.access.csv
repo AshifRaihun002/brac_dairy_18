@@ -1,1 +1,4 @@
 id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+
+indent_process.access_indent_process,access_indent_process,indent_process.model_indent_process,base.group_user,1,1,1,1
+indent_process.access_indent_line,access_indent_line,indent_process.model_indent_line,base.group_user,1,1,1,1
