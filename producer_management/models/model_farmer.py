@@ -352,7 +352,7 @@ class ModelFarmer(models.Model):
         }
 
     def action_go_back_approval(self):
-        """Go back to previous approval stage"""
+        """Send Back to previous approval stage"""
         for rec in self:
             if rec.state != 'submit_for_approval':
                 raise UserError("Only records submitted for approval can be sent back.")

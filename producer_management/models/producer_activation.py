@@ -227,7 +227,7 @@ class ProducerStatusChange(models.Model):
                 rec._execute_operation()
 
     def action_go_back_approval(self):
-        """Go back to previous approval stage"""
+        """Send Back to previous approval stage"""
         for rec in self:
             if rec.state != 'in_progress':
                 raise UserError("Only records in progress can be sent back.")

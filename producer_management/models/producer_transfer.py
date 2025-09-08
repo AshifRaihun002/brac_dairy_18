@@ -147,7 +147,7 @@ class ProducerTransfer(models.Model):
                 })
 
     def action_go_back_approval(self):
-        """Go back to previous approval stage"""
+        """Send Back to previous approval stage"""
         for rec in self:
             if rec.state not in ['confirmed', 'approved']:
                 raise UserError("Only confirmed or approved records can be sent back.")

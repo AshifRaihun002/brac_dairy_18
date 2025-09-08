@@ -19,7 +19,7 @@
                     <button name="action_reject" string="Reject"
                             type="object" class="btn-danger"
                             invisible="state != 'submit_for_approval'"/>
-                    <button name="action_go_back_approval" string="Go Back"
+                    <button name="action_go_back_approval" string="Send Back"
                             type="object" class="btn-info"
                             invisible="state != 'submit_for_approval'"/>
                     <button name="action_cancel" string="Cancel"
