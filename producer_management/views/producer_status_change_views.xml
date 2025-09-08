@@ -53,12 +53,12 @@
                             <field name="producer_name"/>
                             <field name="producer_type"/>
                             <field name="company_id"/>
-                            <field name="current_status"/>
+                            <field name="current_status" widget="badge" decoration-success="current_status == 'active'" decoration-danger="current_status == 'inactive'"/>
                         </group>
                         <group>
-                            <field name="operation_type" readonly="state != 'draft'"/>
+                            <field name="operation_type" invisible="True"/>
                             <field name="effective_date" readonly="state != 'draft'"/>
-                            <field name="is_approved"/>
+                            <field name="is_approved" invisible="True"/>
                         </group>
                     </group>
 

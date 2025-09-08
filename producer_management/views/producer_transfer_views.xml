@@ -38,7 +38,7 @@
                             <field name="transfer_date" readonly="state != 'draft'"/>
                         </group>
                         <group>
-                            <field name="is_approved"/>
+                            <field name="is_approved" invisible="True"/>
                         </group>
                     </group>
 
