@@ -1,5 +1,5 @@
 from odoo import api, models, fields, _
-from odoo.odoo.api import readonly
+from odoo.exceptions import UserError
 
 
 class ResPartner(models.Model):
@@ -50,3 +50,38 @@ class ResPartner(models.Model):
     bkash_attachment = fields.Binary(string="Bkash Attachment")
     registration_id = fields.Many2one(comodel_name='producer.registration', string="Registration Reference", copy=False)
 
+    def action_cancel_model_farmer_status(self):
+        """Cancel model farmer status and set is_model_farmer to False"""
+        for partner in self:
+            if not partner.is_model_farmer:
+                raise UserError(_("This partner is not a model farmer."))
+
+            # Check if there are any active model farmer applications
+            active_applications = self.env['model.farmer'].search([
+                ('farmer_id', '=', partner.id),
+                ('state', 'in', ['draft', 'confirmed', 'submit_for_approval'])
+            ])
+
+            if active_applications:
+                raise UserError(_("Cannot cancel model farmer status. There are active model farmer applications for this partner."))
+
+            # Set is_model_farmer to False
+            partner.write({'is_model_farmer': False})
+
+            # Log the cancellation in chatter
+            partner.message_post(
+                body=_("Model farmer status has been cancelled by %s") % self.env.user.name,
+                message_type='notification'
+            )
+
+            # Return notification with reload
+            return {
+                'type': 'ir.actions.client',
+                'tag': 'display_notification',
+                'params': {
+                    'title': _('Success'),
+                    'message': _('Model farmer status has been cancelled successfully. The page will refresh.'),
+                    'type': 'success',
+                    'next': {'type': 'ir.actions.client', 'tag': 'reload'}
+                }
+            }

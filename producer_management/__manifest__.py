@@ -21,7 +21,14 @@
         'views/producer_survey.xml',
         'views/producer_transfer_views.xml',
         'views/producer_status_change_views.xml',
+        'views/model_farmer_views.xml',
         'views/action_menu_views.xml',
         'views/res_partner_view.xml'
     ],
+    'demo': [
+        'demo/model_farmer_data.xml',
+    ],
+    'installable': True,
+    'application': True,
+    'auto_install': False,
 }

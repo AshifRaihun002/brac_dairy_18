@@ -37,13 +37,6 @@
         <field name="domain">[('is_farmer', '=', True)]</field>
     </record>
 
-    <record id="action_model_farmer" model="ir.actions.act_window">
-        <field name="name">Model Farmers</field>
-        <field name="res_model">res.partner</field>
-        <field name="view_mode">list,form</field>
-        <field name="context">{'create': False}</field>
-        <field name="domain">[('is_farmer', '=', True), ('is_model_farmer', '=', True)]</field>
-    </record>
 
     <menuitem id="menu_form_root"
               name="Producer Management"
