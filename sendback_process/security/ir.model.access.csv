@@ -1,4 +1,0 @@
-id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
-
-access_approval_history,access_approval_history,model_approval_history,base.group_user,1,1,1,1
-access_send_back_wizard,access_send_back_wizard,model_send_back_wizard,base.group_user,1,1,1,1

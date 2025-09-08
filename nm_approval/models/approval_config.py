@@ -41,6 +41,13 @@ class ApprovalLine(models.Model):
         required=True,
     )
 
+    def first_stage(self, config_id):
+        """Return the first (lowest sequence) stage for a given approval config."""
+        return self.sudo().search(
+            [('config_id', '=', config_id)],
+            order="sequence asc",
+            limit=1
+        )
 
     def get_next_stage(self, config_id, current_stage_sequence, company_id):
         """Get the next stage based on the current stage sequence."""

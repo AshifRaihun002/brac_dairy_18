@@ -7,7 +7,7 @@ class IndentProcess(models.Model):
     _name = 'indent.process'
     _description = 'Indent Process'
     _order = 'id desc'
-    _inherit = ['mail.thread', 'mail.activity.mixin']
+    _inherit = ['mail.thread', 'mail.activity.mixin', 'approval.history.mixin']
 
     name = fields.Char(string='Indent Number', default="New", copy=True)
     company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company, tracking=True)
@@ -33,47 +33,23 @@ class IndentProcess(models.Model):
         domain=lambda self: [('res_model', '=', self._name), ('company_id', '=', self.company_id.id)],
     )
 
-    def _log_approval_history(self, action_type, note=None, stage_id=None):
-        """
-        Create a generic approval history record for the current record.
-        :param action_type: str ('create', 'authorized', 'sent_back', 'review')
-        :param note: Optional text note
-        :param stage_id: Optional stage (defaults to self.stage_id if available)
-        """
+    def send_back_indent(self):
+        """Open wizard to capture send-back note"""
         self.ensure_one()
-        self.env['approval.history'].sudo().create({
-            'company_id': self.company_id.id if hasattr(self, "company_id") else self.env.company.id,
-            'stage_id': stage_id or (self.stage_id.id if hasattr(self, "stage_id") else False),
-            'user_id': self.env.user.id,
-            'action_type': action_type,
-            'res_model': self._name,
-            'res_id': self.id,
-            'note': note or _("Action %s executed by %s") % (action_type, self.env.user.name),
-        })
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Send Back Note'),
+            'res_model': 'send.back.wizard',
+            'target': 'new',
+            'view_mode': 'form',
+            'view_type': 'form',
+            'context': {
+                'default_note': '',
+                'active_id': self.id,
+                'active_model': self._name
+            },
+        }
 
-    def send_back_indent(self, note=None):
-        """Send Back Indent to Previous Stage and log history"""
-        self.ensure_one()
-        if not self.approval_config_id:
-            raise ValidationError(_("No Approval Config found. Cannot send back."))
-
-        # Get current stage sequence
-        current_stage_sequence = self.get_current_stage_sequence()
-
-        # Find previous stage
-        previous_stage = self.stage_id.get_previous_stage(self.approval_config_id.id, current_stage_sequence, self.company_id.id)
-
-        if not previous_stage:
-            raise ValidationError(_("No previous stage found to send back."))
-
-        # Update stage
-        self.stage_id = previous_stage.id
-
-        # Log history
-        self._log_approval_history(
-            action_type='sent_back',
-            note=note or _("Indent sent back to previous stage.")
-        )
 
     def get_current_stage_sequence(self):
         """Return the sequence of the current stage."""
@@ -103,11 +79,13 @@ class IndentProcess(models.Model):
         if next_stage:
             self.write({'stage_id': next_stage.id, 'state': 'draft'})  # Keep state draft until final stage
         else:
-            self.write({'stage_id': False, 'state': 'approved'})  # Final approval
+            self.write({'stage_id': self.stage_id.id, 'state': 'approved'})  # Final approval
 
         # Log to generic approval history
         self._log_approval_history(
             action_type='authorized',
+            stage_id=self.stage_id.id,
+            to_stage_id=next_stage.id if next_stage else False,
             note=_("Approved by %s") % self.env.user.name
         )
 

@@ -8,7 +8,7 @@
     'author': 'Mehedi Khan',
     'maintainer': 'Mehedi Khan',
     'license': 'OPL-1',
-    'depends': ['base', 'mail', 'nm_approval', 'product', 'hr', 'stock', 'sendback_process'],
+    'depends': ['base', 'mail', 'nm_approval', 'product', 'hr', 'stock'],
     'data': [
         'data/index_process_seq.xml',
 

@@ -24,8 +24,8 @@
             <form string="Indent">
                 <header>
                     <button name="approve_indent" string="Approve" type="object" class="oe_highlight"/>
-                    <button name="send_back_indent" string="Send Back" type="object" class="btn-secondary"/>
-                    <field name="state" widget="statusbar"/>
+                    <button name="send_back_indent" string="Send Back" type="object" class="btn-warning"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,approved"/>
                     <field name="stage_id" widget="statusbar"/>
                 </header>
                 <sheet>
@@ -71,6 +71,7 @@
                                 <list>
                                     <field name="date"/>
                                     <field name="stage_id"/>
+                                    <field name="to_stage_id"/>
                                     <field name="user_id"/>
                                     <field name="action_type"/>
                                     <field name="note"/>

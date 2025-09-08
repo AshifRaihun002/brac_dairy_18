@@ -61,5 +61,5 @@
               parent="nm_approval.root_approval_menu"
               name="Approval Configuration"
               action="action_approval_config"
-              sequence="50" groups="base.group_erp_manager"/>
+              sequence="1" groups="base.group_erp_manager"/>
 </odoo>

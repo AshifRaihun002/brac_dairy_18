@@ -8,7 +8,8 @@ class ApprovalHistory(models.Model):
 
     company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company)
     date = fields.Datetime('Date', default=fields.Datetime.now)
-    stage_id = fields.Many2one('approval.line', string='Approval Stage')
+    stage_id = fields.Many2one('approval.line', string='From Stage')
+    to_stage_id = fields.Many2one('approval.line', string='To Stage')
     user_id = fields.Many2one('res.users', string='Action Taken By', default=lambda self: self.env.user)
     action_type = fields.Selection(
         [
