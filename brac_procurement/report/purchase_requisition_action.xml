@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_report_purchase_requisition" model="ir.actions.report">
+        <field name="name">Purchase Requisition</field>
+        <field name="model">brac.purchase.requisition</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">brac_procurement.report_purchase_requisition</field>
+        <field name="report_file">brac_procurement.report_purchase_requisition</field>
+        <field name="print_report_name">'Purchase Requisition - %s' % (object.name)</field>
+        <field name="binding_model_id" ref="model_brac_purchase_requisition"/>
+        <field name="paperformat_id" ref="brac_procurement.brac_purchase_requisition_report_template"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <record id="action_report_notification_award" model="ir.actions.report">
+        <field name="name">Notification Award Letter</field>
+        <field name="model">notification.award.letter</field>
+        <field name="report_type">qweb-html</field>
+        <field name="report_name">brac_procurement.report_notification_award_letter</field>
+        <field name="report_file">brac_procurement.report_notification_award_letter</field>
+        <field name="print_report_name">'Notification Award Letter - %s' % (object.name)</field>
+        <field name="binding_model_id" ref="model_notification_award_letter"/>
+        <field name="paperformat_id" ref="brac_procurement.brac_purchase_requisition_report_template"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <record id="action_report_brac_purchase_order" model="ir.actions.report">
+        <field name="name"> BRAC Purchase Order</field>
+        <field name="model">purchase.order</field>
+        <field name="report_type">qweb-html</field>
+        <field name="report_name">brac_procurement.report_purchase_order</field>
+        <field name="report_file">brac_procurement.report_purchase_order</field>
+        <field name="print_report_name">'Purchase Order- %s' % (object.name)</field>
+        <field name="binding_model_id" ref ="model_purchase_order"/>
+        <field name="paperformat_id" ref="brac_procurement.brac_purchase_requisition_report_template"/>
+        <field name="binding_type">report</field>
+    </record>
+
+
+</odoo>

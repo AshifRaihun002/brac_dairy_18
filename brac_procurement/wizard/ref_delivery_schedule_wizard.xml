@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="rfq_delivery_schedule_form" model="ir.ui.view">
+            <field name="name">rfq.delivery.schedule.form</field>
+            <field name="model">rfq.delivery.schedule.wizard</field>
+            <field name="arch" type="xml">
+                <form string="Delivery Schedule">
+                    <sheet>
+                        <group>
+                            <field invisible="1" name="rfq_id"/>
+                            <field invisible="1" name="rfq_line"/>
+                            <field force_save="1" name="product_id" readonly="1"/>
+                            <field name="uom_id"/>
+                            <field name="assign_person" required="1"/>
+                            <field name="receive_date" required="1"/>
+                            <field name="selected_qty"/>
+                            <field name="delivery_qty"/>
+                            <field name="assigned_date"/>
+                            <field name="accepted_date"/>
+                            <field name="delivery_place" required="1"/>
+                        </group>
+                    </sheet>
+                    <footer>
+                        <button class="btn-primary" name="action_create_delivery_schedule_rfq" string="Save Data"
+                                type="object"/>
+                        <button class="btn-secondary" special="cancel" string="Cancel"/>
+                    </footer>
+                </form>
+            </field>
+        </record>
+        <record id="action_rfq_delivery_schedule" model="ir.actions.act_window">
+            <field name="name">Delivery Schedule</field>
+            <field name="res_model">rfq.delivery.schedule.wizard</field>
+            <field name="view_mode">form</field>
+            <field name="view_id" ref="rfq_delivery_schedule_form"/>
+            <field name="target">new</field>
+        </record>
+    </data>
+</odoo>

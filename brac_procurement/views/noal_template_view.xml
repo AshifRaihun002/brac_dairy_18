@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Form View for BRAC Evaluation Criteria -->
+    <record id="view_brac_noal_template_form" model="ir.ui.view">
+        <field name="name">brac.noal.template.form</field>
+        <field name="model">noal.template</field>
+        <field name="arch" type="xml">
+            <form create="true" edit="true" string="BRAC NOAL Template">
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="company_id" widget="many2one"/>
+                        <field name="noal_template" widget="html"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <!-- Tree View for BRAC Evaluation Criteria -->
+    <record id="view_brac_noal_template_tree" model="ir.ui.view">
+        <field name="name">brac.noal_template.tree</field>
+        <field name="model">noal.template</field>
+        <field name="arch" type="xml">
+            <list string="BRAC NOAL Template">
+                <field name="name"/>
+                <field name="company_id"/>
+            </list>
+        </field>
+    </record>
+    <!-- Action to open the views -->
+    <record id="action_brac_noal_template" model="ir.actions.act_window">
+        <field name="name">NOAL Template</field>
+        <field name="res_model">noal.template</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_id" ref="view_brac_noal_template_tree"/>
+    </record>
+    <!-- Menu Item to access BRAC Evaluation Criteria -->
+    <menuitem action="action_brac_noal_template" id="menu_brac_noal_template" name="NOAL Template"
+              parent="purchase.menu_purchase_config" sequence="19"/>
+</odoo>

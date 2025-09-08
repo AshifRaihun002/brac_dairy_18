@@ -4,3 +4,6 @@ nm_approval.access_approval_line_user,access_approval_line_user,nm_approval.mode
 
 nm_approval.access_approval_config_manager,access_approval_config,nm_approval.model_approval_config,base.group_erp_manager,1,1,1,1
 nm_approval.access_approval_line_manager,access_approval_line,nm_approval.model_approval_line,base.group_erp_manager,1,1,1,1
+
+access_approval_history,access_approval_history,model_approval_history,base.group_user,1,1,1,1
+access_send_back_wizard,access_send_back_wizard,model_send_back_wizard,base.group_user,1,1,1,1

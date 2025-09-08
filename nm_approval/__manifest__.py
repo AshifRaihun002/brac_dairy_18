@@ -21,7 +21,11 @@ Long description of module's purpose
     'data': [
         'security/ir.model.access.csv',
         'security/approval_multi_company_security_groups.xml',
+
         'views/approval_view.xml',
+        'views/approval_history_views.xml',
+
+        'wizard/send_back_wizard_views.xml',
     ],
     'license': 'LGPL-3',
 }

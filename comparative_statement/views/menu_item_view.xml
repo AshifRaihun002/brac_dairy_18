@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Menu ROOT -->
+    <menuitem id="menu_comparative_statement_root"
+              web_icon="comparative_statement,static/description/compare.png"
+              name="CS" sequence="10"/>
+
+    <menuitem id="menu_rfq_quotation_order" name="Quotation Order" parent="brac_procurement.menu_procurement"
+              action="quotation_order_action" sequence="16"
+              groups="group_qo_user,group_qo_view,group_qo_request,group_qo_manager"
+    />
+
+    <!-- Menu Item -->
+    <menuitem id="menu_comparative_statement" name="Comparative Statement" parent="brac_procurement.menu_procurement"
+              action="comparative_statement_action" sequence="20"
+              groups="comparative_statement.group_cs_user,comparative_statement.group_cs_request,comparative_statement.group_cs_manager"
+    />
+
+</odoo>

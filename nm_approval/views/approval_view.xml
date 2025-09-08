@@ -22,6 +22,7 @@
                                     <field name="name"/>
                                     <field name="user_ids" widget="many2many_tags" options="{'no_create': True, 'no_create_edit': True, 'no_open': True}"/>
                                     <field name="company_id" readonly="True"/>
+                                    <field name="type"/>
                                 </list>
                             </field>
                         </page>
@@ -60,5 +61,5 @@
               parent="nm_approval.root_approval_menu"
               name="Approval Configuration"
               action="action_approval_config"
-              sequence="50" groups="base.group_erp_manager"/>
+              sequence="1" groups="base.group_erp_manager"/>
 </odoo>

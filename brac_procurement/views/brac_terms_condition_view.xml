@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Form View for BRAC Evaluation Criteria -->
+    <record id="view_brac_terms_condition_form" model="ir.ui.view">
+        <field name="name">brac.terms.condition.form</field>
+        <field name="model">brac.terms.condition</field>
+        <field name="arch" type="xml">
+            <form create="true" edit="true" string="BRAC Terms And Condition">
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="company_id"/>
+                        <field name="terms_type" widget="radio"/>
+                        <field name="subject"/>
+                        <field name="body"/>
+                        <field name="assign_user_id" widget="many2many_tags"/>
+                        <field name="brac_terms_condition" widget="html"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <!-- Tree View for BRAC Evaluation Criteria -->
+    <record id="view_brac_terms_condition_tree" model="ir.ui.view">
+        <field name="name">brac.terms_condition.tree</field>
+        <field name="model">brac.terms.condition</field>
+        <field name="arch" type="xml">
+            <list string="BRAC Terms And Condition">
+                <field name="name"/>
+                <field name="company_id"/>
+                <field name="terms_type"/>
+            </list>
+        </field>
+    </record>
+    <!-- Action to open the views -->
+    <record id="action_brac_terms_condition" model="ir.actions.act_window">
+        <field name="name">BRAC Terms And Condition</field>
+        <field name="res_model">brac.terms.condition</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_id" ref="view_brac_terms_condition_tree"/>
+    </record>
+    <!-- Menu Item to access BRAC Evaluation Criteria -->
+    <menuitem action="action_brac_terms_condition" id="menu_brac_terms_condition" name="Terms And Condition"
+              parent="purchase.menu_purchase_config" sequence="17"/>
+</odoo>

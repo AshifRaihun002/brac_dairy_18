@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="po_delivery_schedule_wizard_form" model="ir.ui.view">
+            <field name="name">Delivery Time Extension Wizard</field>
+            <field name="model">po.delivery.schedule.wizard</field>
+            <field name="arch" type="xml">
+                <form string="Time Extension Form">
+                    <sheet>
+                        <group>
+                            <field invisible="1" name="purchase_id"/>
+                            <field invisible="1" name="po_line_id"/>
+                            <field invisible="1" name="delivery_schedule_id"/>
+                            <field name="receive_date" widget="date"/>
+                            <field name="po_receive_date" widget="date"/>
+                        </group>
+                    </sheet>
+                    <footer>
+                        <button class="btn-primary" name="delivery_time_extension" string="Save Data" type="object"/>
+                        <button class="btn-secondary" special="cancel" string="Cancel"/>
+                    </footer>
+                </form>
+            </field>
+        </record>
+        <record id="po_delivery_schedule_wizard_action" model="ir.actions.act_window">
+            <field name="name">Delivery Time Extension</field>
+            <field name="res_model">po.delivery.schedule.wizard</field>
+            <field name="view_mode">form</field>
+            <field name="view_id" ref="rfq_time_extension_form"/>
+            <field name="target">new</field>
+        </record>
+    </data>
+</odoo>
