@@ -7,10 +7,16 @@
         <field name="arch" type="xml">
             <xpath expr="//form" postition="inside">
                 <app data-string="Milk Collection" string="Milk Collection"
-                     name="tender_settings" logo="/milk_collection/static/description/icon.png">
+                     name="milk_collection_settings" logo="/milk_collection/static/description/icon.png">
                     <block title="Active Price Chart" name="active_price_chart">
                         <group>
                             <field name="active_price_chart_id" options="{'no_create': True}"/>
+                        </group>
+                    </block>
+
+                    <block title="Active Chemical Consumption" name="active_chemical_consumption">
+                        <group>
+                            <field name="active_chemical_consumption_id" options="{'no_create': True}"/>
                         </group>
                     </block>
                 </app>
