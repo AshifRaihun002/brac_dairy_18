@@ -44,6 +44,8 @@
                       invisible="not is_farmer and not is_society_manager">
                     <group>
                         <group>
+                            <field name="producer_code" readonly="1" force_save="1"/>
+                            <field name="chilling_center_producer_code"/>
                             <field name="father_husband_name"/>
                             <field name="nationality"/>
                             <field name="gender"/>

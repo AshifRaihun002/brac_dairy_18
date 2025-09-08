@@ -4,6 +4,7 @@ from odoo.exceptions import UserError
 
 class ResPartner(models.Model):
     _inherit = "res.partner"
+    _rec_names_search = ['complete_name', 'email', 'ref', 'vat', 'company_registry', "producer_code", "mobile", "chilling_center_producer_code"]
 
     is_farmer = fields.Boolean(string="Is Farmer", default=False)
     is_society_manager = fields.Boolean(string="Is Society Manager", default=False)
@@ -49,6 +50,38 @@ class ResPartner(models.Model):
     bkash_account_holder_name = fields.Char(string="Bkash Account Holder Name", tracking=True)
     bkash_attachment = fields.Binary(string="Bkash Attachment")
     registration_id = fields.Many2one(comodel_name='producer.registration', string="Registration Reference", copy=False)
+    producer_code = fields.Char(string="Producer Code", tracking=True)
+    chilling_center_producer_code = fields.Char(string="Chilling Center Producer Code", tracking=True)
+
+    @api.constrains('producer_code')
+    def _check_producer_code(self):
+        for record in self:
+            if record.producer_code:
+                existing_record = self.sudo().search(
+                    [('producer_code', '=', record.producer_code), ('id', '!=', record.id)])
+                if existing_record:
+                    raise UserError(_("Producer code must be unique!"))
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if not vals.get("producer_code"):
+                company = vals.get("company_id") and self.env["res.company"].sudo().browse(
+                    vals["company_id"]) or self.env.company
+
+                prefix = ''.join(word[0] for word in company.name.split() if word).upper()
+
+                role_suffix = ""
+                if vals.get("is_farmer"):
+                    role_suffix = "FM"
+                elif vals.get("is_society_manager"):
+                    role_suffix = "SM"
+
+                seq = self.env["ir.sequence"].next_by_code("producer.code") or "000001"
+
+                vals["producer_code"] = f"{prefix}-{role_suffix}-{seq}"
+
+        return super().create(vals_list)
 
     def action_cancel_model_farmer_status(self):
         """Cancel model farmer status and set is_model_farmer to False"""
