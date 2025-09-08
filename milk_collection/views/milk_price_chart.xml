@@ -1,0 +1,57 @@
+<odoo>
+    <record id="view_milk_price_chart_form" model="ir.ui.view">
+        <field name="name">milk.price.chart.form</field>
+        <field name="model">milk.price.chart</field>
+        <field name="arch" type="xml">
+            <form string="Milk Price Chart">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Price Chart">
+                            <field name="line_ids">
+                                <list editable="bottom">
+                                    <field name="fat"/>
+                                    <field name="clr"/>
+                                    <field name="price"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_milk_price_chart_list" model="ir.ui.view">
+        <field name="name">milk.price.chart.list</field>
+        <field name="model">milk.price.chart</field>
+        <field name="arch" type="xml">
+            <list string="Milk Price Charts">
+                <field name="name"/>
+                <field name="line_ids" widget="one2many_list" readonly="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_milk_price_chart" model="ir.actions.act_window">
+        <field name="name">Milk Price Charts</field>
+        <field name="res_model">milk.price.chart</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="oe_view_nocontent_create">
+                Create a new Milk Price Chart
+            </p>
+        </field>
+    </record>
+
+    <menuitem id="menu_milk_price_chart"
+              name="Price Charts"
+              parent="menu_milk_collection_config"
+              action="action_milk_price_chart"
+              sequence="10"
+              groups="base.group_erp_manager"/>
+</odoo>

@@ -1,0 +1,201 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Producer Status Change list View -->
+    <record id="view_producer_status_change_list" model="ir.ui.view">
+        <field name="name">producer.status.change.list</field>
+        <field name="model">producer.status.change</field>
+        <field name="arch" type="xml">
+            <list string="Producer Status Changes" decoration-info="state=='draft'"
+                  decoration-warning="state=='in_progress'" decoration-success="state=='approved'"
+                  decoration-danger="state=='rejected'" decoration-muted="state=='cancelled'">
+                <field name="name"/>
+                <field name="producer_name"/>
+                <field name="producer_type"/>
+                <field name="operation_type"/>
+                <field name="current_status"/>
+                <field name="company_id"/>
+                <field name="effective_date"/>
+                <field name="state" widget="badge"/>
+                <field name="create_date"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Producer Status Change Form View -->
+    <record id="view_producer_status_change_form" model="ir.ui.view">
+        <field name="name">producer.status.change.form</field>
+        <field name="model">producer.status.change</field>
+        <field name="arch" type="xml">
+            <form string="Producer Status Change">
+                <header>
+                    <button name="action_submit_for_approval" string="Submit for Approval"
+                            type="object" class="oe_highlight" invisible="state != 'draft'"/>
+                    <button name="action_approve" string="Approve" type="object"
+                            class="oe_highlight" invisible="state != 'in_progress'"/>
+                    <button name="action_reject" string="Reject" type="object"
+                            invisible="state != 'in_progress'"/>
+                    <button name="action_cancel" string="Cancel" type="object"
+                            invisible="state not in ['draft','in_progress']"/>
+                    <button name="action_reset_to_draft" string="Reset to Draft"
+                            type="object" invisible="state not in ['rejected', 'cancelled']"/>
+                    <field name="approval_stage_id" widget="statusbar" domain="[('approval_type', '=', operation_type)]"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="draft,in_progress,approved"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button class="oe_stat_button" type="object"
+                                name="action_view_producer" icon="fa-user">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_text">View</span>
+                                <span class="o_stat_text">Producer</span>
+                            </div>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" readonly="1"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="producer_id" options="{'no_create': True}"/>
+                            <field name="producer_name"/>
+                            <field name="producer_type"/>
+                            <field name="current_status" widget="badge"/>
+                        </group>
+                        <group>
+                            <field name="operation_type" invisible="True"/>
+                            <field name="company_id"/>
+                            <field name="effective_date"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Details" name="details">
+                            <group>
+                                <field name="reason" nolabel="1" placeholder="Enter reason for this operation..."/>
+                            </group>
+                        </page>
+                        <page string="Approval Information" name="approval_info">
+                            <group>
+                                <group string="Approval Details">
+                                    <field name="is_approved"/>
+                                    <field name="approved_by" readonly="1"/>
+                                    <field name="approved_date" readonly="1"/>
+                                </group>
+                                <group string="Rejection Details">
+                                    <field name="rejected_by" readonly="1"/>
+                                    <field name="rejected_date" readonly="1"/>
+                                    <field name="rejection_reason" readonly="1"/>
+                                </group>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+            <chatter/>
+
+            </form>
+        </field>
+    </record>
+
+    <!-- Producer Status Change Search View -->
+    <record id="view_producer_status_change_search" model="ir.ui.view">
+        <field name="name">producer.status.change.search</field>
+        <field name="model">producer.status.change</field>
+        <field name="arch" type="xml">
+            <search string="Producer Status Changes">
+                <field name="name"/>
+                <field name="producer_name"/>
+                <field name="producer_id"/>
+                <field name="company_id"/>
+                <separator/>
+                <filter string="Draft" name="draft" domain="[('state','=','draft')]"/>
+                <filter string="In Progress" name="in_progress" domain="[('state','=','in_progress')]"/>
+                <filter string="Approved" name="approved" domain="[('state','=','approved')]"/>
+                <filter string="Rejected" name="rejected" domain="[('state','=','rejected')]"/>
+                <separator/>
+                <filter string="Activation" name="activation" domain="[('operation_type','=','activate')]"/>
+                <filter string="Deactivation" name="deactivation" domain="[('operation_type','=','deactivate')]"/>
+                <separator/>
+                <filter string="My Requests" name="my_requests" domain="[('create_uid','=',uid)]"/>
+                <group expand="0" string="Group By">
+                    <filter string="Producer" name="group_producer" domain="[]" context="{'group_by':'producer_id'}"/>
+                    <filter string="Operation Type" name="group_operation" domain="[]" context="{'group_by':'operation_type'}"/>
+                    <filter string="Status" name="group_status" domain="[]" context="{'group_by':'state'}"/>
+                    <filter string="Company" name="group_company" domain="[]" context="{'group_by':'company_id'}"/>
+                    <filter string="Effective Date" name="group_date" domain="[]" context="{'group_by':'effective_date'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Rejection Wizard View -->
+    <record id="view_producer_status_change_reject_wizard" model="ir.ui.view">
+        <field name="name">producer.status.change.reject.wizard.form</field>
+        <field name="model">producer.status.change.reject.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Reject Request">
+                <group>
+                    <field name="status_change_id" invisible="1"/>
+                    <field name="rejection_reason" nolabel="1" placeholder="Enter rejection reason..." required="1"/>
+                </group>
+                <footer>
+                    <button name="action_reject" string="Reject" type="object" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Actions -->
+    <record id="action_producer_status_change" model="ir.actions.act_window">
+        <field name="name">Producer Status Changes</field>
+        <field name="res_model">producer.status.change</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_producer_status_change_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create a new producer status change request
+            </p>
+            <p>
+                Manage producer activation and deactivation requests with proper approval workflow.
+            </p>
+        </field>
+    </record>
+
+    <!-- Separate Actions for Activation and Deactivation -->
+    <record id="action_producer_activation" model="ir.actions.act_window">
+        <field name="name">Producer Activation</field>
+        <field name="res_model">producer.status.change</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('operation_type', '=', 'activate')]</field>
+        <field name="context">{'default_operation_type': 'activate'}</field>
+        <field name="search_view_id" ref="view_producer_status_change_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create a new producer activation request
+            </p>
+            <p>
+                Activate producers who were previously deactivated.
+            </p>
+        </field>
+    </record>
+
+    <record id="action_producer_deactivation" model="ir.actions.act_window">
+        <field name="name">Producer Deactivation</field>
+        <field name="res_model">producer.status.change</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('operation_type', '=', 'deactivate')]</field>
+        <field name="context">{'default_operation_type': 'deactivate'}</field>
+        <field name="search_view_id" ref="view_producer_status_change_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create a new producer deactivation request
+            </p>
+            <p>
+                Deactivate producers who are no longer active.
+            </p>
+        </field>
+    </record>
+
+</odoo>

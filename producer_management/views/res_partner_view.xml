@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+
+    <record id="view_res_partner_form_inherit_producer" model="ir.ui.view">
+        <field name="name">res.partner.form.producer</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='warning_tax']" position="before">
+                <header>
+                    <field name="active_status" widget="statusbar" invisible="not is_farmer and not is_society_manager"/>
+                </header>
+            </xpath>
+            <!--            <xpath expr="//widget[@name='web_ribbon']" position="after">-->
+            <!--                <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active_status == 'active'"/>-->
+            <!--            </xpath>-->
+
+            <xpath expr="//sheet/group[1]/group[2]/field[@name='category_id']" position="after">
+                <field name="is_farmer" widget="boolean_toggle" readonly="1" force_save="1"/>
+                <field name="is_society_manager" widget="boolean_toggle" readonly="1" force_save="1"/>
+                <field name="is_model_farmer" widget="boolean_toggle" readonly="1" force_save="1"/>
+                <button name="action_cancel_model_farmer_status"
+                        string="Cancel Model Farmer Status"
+                        type="object"
+                        class="btn-warning"
+                        invisible="not is_model_farmer"
+                        confirm="Are you sure you want to cancel the model farmer status? This action cannot be undone."/>
+            </xpath>
+
+            <xpath expr="//sheet/group[1]/group[1]/div[1]/field[@name='street2']" position="after">
+                <field name="village" class="o_address_state" placeholder="Village"/>
+                <field name="post_office" class="o_address_state" placeholder="Post Office"/>
+                <field name="upazila_id" class="o_address_state" placeholder="Upazila"
+                       required="is_farmer == True or is_society_manager == True"
+                       options="{'no_quick_create': True}"/>
+                <field name="district_id" class="o_address_state" placeholder="District"
+                       options="{'no_quick_create': True}"/>
+                <field name="division_id" class="o_address_state" placeholder="Division"
+                       options="{'no_quick_create': True}"/>
+            </xpath>
+
+            <xpath expr="//sheet/notebook/page[@name='internal_notes']" position="after">
+                <page string="Producer Information" name="producer_info_page"
+                      invisible="not is_farmer and not is_society_manager">
+                    <group>
+                        <group>
+                            <field name="producer_code" readonly="1" force_save="1"/>
+                            <field name="chilling_center_producer_code"/>
+                            <field name="father_husband_name"/>
+                            <field name="nationality"/>
+                            <field name="gender"/>
+                            <field name="marital_status"/>
+                            <field name="nid_number"/>
+                            <field name="dairy_milk_prod"/>
+                            <field name="present_milking_cow"/>
+                        </group>
+                    </group>
+                </page>
+
+                <page string="Payment Information" name="payment_information_page"
+                      invisible="not is_farmer and not is_society_manager">
+                    <group>
+                        <group>
+                            <field name="account_holder_name"/>
+                            <field name="account_number"/>
+                            <field name="bank_id"/>
+                            <field name="branch_id"/>
+                            <field name="routing_number"/>
+                            <field name="bank_attachment"/>
+                        </group>
+                        <group>
+                            <field name="bkash_account_number"/>
+                            <field name="bkash_account_holder_name"/>
+                            <field name="bkash_attachment"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>

@@ -51,7 +51,8 @@
             </xpath>
 
             <field name="currency_id" position="after">
-                <field name="area_id" options="{'no_edit': True, 'no_create': True}" invisible="is_chilling_center == False"/>
+                <field name="area_id" options="{'no_edit': True, 'no_create': True}" invisible="is_chilling_center == False"
+                       required="is_chilling_center == True"/>
                 <field name="region_id" options="{'no_edit': True, 'no_create': True}" invisible="is_chilling_center == False"/>
             </field>
         </field>

@@ -8,11 +8,16 @@ class ApprovalConfig(models.Model):
             ('farmer', 'Farmer Registration'),
             ('sm', 'Society Manager Registration'),
             ('pt', 'Producer Transfer'),
+            ('activate', 'Producer Reactivation'),
+            ('deactivate', 'Producer Deactivation'),
+            ('model_farmer', 'Model Farmer Application')
         ],
         ondelete={
             'farmer': 'set default',
             'sm': 'set default',
-            'pt': 'set default'
+            'pt': 'set default',
+            'activate': 'set default',
+            'deactivate': 'set default',
+            'model_farmer': 'set default',
         }
     )
-

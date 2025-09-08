@@ -14,4 +14,29 @@
         <field name="padding">5</field>
         <field name="company_id" eval="False"/>
     </record>
+
+    <record id="seq_producer_sm_survey" model="ir.sequence">
+        <field name="name">Society Manager Survey Sequence</field>
+        <field name="code">producer.survey</field>
+        <field name="prefix">SM-S-</field>
+        <field name="padding">5</field>
+        <field name="company_id" eval="False"/>
+    </record>
+
+    <record id="seq_model_farmer" model="ir.sequence">
+        <field name="name">Model Farmer Sequence</field>
+        <field name="code">model.farmer.seq</field>
+        <field name="prefix">MF-</field>
+        <field name="padding">5</field>
+        <field name="company_id" eval="False"/>
+    </record>
+
+    <record id="seq_producer_code" model="ir.sequence">
+        <field name="name">Producer Code</field>
+        <field name="code">producer.code</field>
+        <field name="prefix"></field>
+        <field name="padding">6</field>
+        <field name="company_id" eval="False"/>
+    </record>
+
 </odoo>
