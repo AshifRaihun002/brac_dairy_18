@@ -1,0 +1,8 @@
+<odoo>
+    <record id="seq_milk_tanker_requisition" model="ir.sequence">
+        <field name="name">Milk Tanker Requisition</field>
+        <field name="code">milk.tanker.requisition</field>
+        <field name="padding">5</field>
+        <field name="implementation">no_gap</field>
+    </record>
+</odoo>
