@@ -8,19 +8,27 @@ class FleetVehicleLog(models.Model):
     _inherit = ['mail.thread', 'mail.activity.mixin']
 
     trip_id = fields.Many2one('fleet.trip', string='Trip', required=True)
-    location_id = fields.Many2one('res.company', string='Location', required=True,
+    location_id = fields.Many2one('res.company', string='Location', 
                                   domain=['|', ('is_chilling_center', '=', True), ('is_factory', '=', True)])
-    event = fields.Selection([
+    event_type = fields.Selection([
         ('gate_in', 'Gate In'),
         ('gate_out', 'Gate Out'),
-        ('start_loading', 'Start Loading'),
-        ('finish_loading', 'Finish Loading'),
-        ('start_unloading', 'Start Unloading'),
-        ('finish_unloading', 'Finish Unloading'),
+        ('awaiting_gate_in', 'Awaiting for Gate In'),
+        ('awaiting_gross_weight', 'Awaiting for Gross Weight'),
+        ('awaiting_qc', 'Awaiting for QC'),
+        ('awaiting_unloading', 'Awaiting for Unloading'),
+        ('awaiting_cip', 'Awaiting for CIP'),
         ('breakdown', 'Breakdown'),
         ('accident', 'Accident'),
+        ('factory_out', 'Factory Gate Out'),
+        ('factory_in', 'Factory Gate In'),
+        ('fuel_in', 'Fuel Pump Entry'),
+        ('fuel_out', 'Fuel Pump Exit'),
+        ('workshop_in', 'Workshop Entry'),
+        ('workshop_out', 'Workshop Exit'),
+        ('extension', 'Trip Extended'),
         ('other', 'Other'),
     ], string='Event', required=True)
-    timestamp = fields.Datetime(string='Timestamp', required=True, default=fields.Datetime.now)
+    timestamp = fields.Datetime(string='Timestamp',  default=fields.Datetime.now)
     odometer_reading = fields.Float(string='Odometer Reading')
     remarks = fields.Text(string='Remarks')

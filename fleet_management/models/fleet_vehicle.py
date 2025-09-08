@@ -1,3 +1,5 @@
+from email.policy import default
+
 from odoo import models, fields, api
 from datetime import date
 
@@ -113,6 +115,18 @@ class FleetVehicle(models.Model):
         ('in_trip', 'In Trip'),
         ('finished', 'Finished Trip'),
     ], string='Trip Status', default='ready')
+    idle_time = fields.Float(string='Idle Time', store=True)
+    idle_time_start = fields.Datetime(string='Idle Time Start',default=fields.Datetime.now)
+    # idle_time_end = fields.Datetime(string='Idle Time End')
+
+    # @api.depends('state')
+    # def _compute_idle_time(self):
+    #     for vehicle in self:
+    #         if vehicle.state == 'available':
+    #             idle_time_start = fields.Datetime.now()
+    #         elif vehicle.state != 'available':
+    #             idle_time_start = vehicle.idle_time_start
+    #         vehicle.idle_time = (fields.Datetime.now() - idle_time_start).total_seconds() / 3600.0
 
 
 
