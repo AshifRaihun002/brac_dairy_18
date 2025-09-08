@@ -66,6 +66,7 @@
                                     <field name="chilling_center_id" invisible="1" force_save="1"/>
                                     <field name="partner_id" options="{'no_create': True, 'no_edit': True}"
                                            domain="['|', '|', ('is_farmer', '=', True), ('is_society_manager', '=', True), ('active_status', '=', 'active'), ('company_id', '=', chilling_center_id)]"/>
+                                    <field name="producer_code"/>
                                     <field name="total_can" required="1"/>
                                     <field name="product_id" options="{'no_create': True, 'no_edit': True}"
                                            domain="[('is_milk', '=', True)]" readonly="1" force_save="1"/>

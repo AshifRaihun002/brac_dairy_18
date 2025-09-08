@@ -6,6 +6,7 @@ class MilkCollection(models.Model):
     _name = 'milk.collection'
     _inherit = ['mail.thread', 'mail.activity.mixin']
     _description = 'Milk Collection'
+    _order = 'date desc'
 
     name = fields.Char(string='Milk Collection Reference', required=True, default='New', readonly=True, copy=False)
     date = fields.Date(string='Date', required=True, default=fields.Date.context_today, tracking=True)
@@ -100,6 +101,7 @@ class MilkCollectionLine(models.Model):
     chilling_center_id = fields.Many2one('res.company', string="Chilling Center",
                                          related='milk_collection_id.chilling_center_id', store=True)
     partner_id = fields.Many2one('res.partner', string="Producer", required=True)
+    producer_code = fields.Char(string="Producer Code", related='partner_id.producer_code', store=True)
     total_can = fields.Float(string="Total Can", default=0.0)
     product_id = fields.Many2one('product.product', string="Product", required=True, default=_get_default_product)
     uom_id = fields.Many2one('uom.uom', string="UoM", related='product_id.uom_id', store=True)

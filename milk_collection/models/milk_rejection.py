@@ -5,6 +5,7 @@ class MilkRejection(models.Model):
     _name = 'milk.rejection'
     _inherit = ['mail.thread', 'mail.activity.mixin']
     _description = 'Milk Rejection'
+    _order = 'date desc'
 
     name = fields.Char(string='Milk Rejection Reference', required=True, default='New', readonly=True, copy=False)
     date = fields.Date(string='Date', required=True, default=fields.Date.context_today, tracking=True)
@@ -20,6 +21,13 @@ class MilkRejection(models.Model):
     reason = fields.Selection([('adulteration', 'Adulteration'), ('temperature', 'Temperature'),
                                ('acidity', 'Acidity'), ('others', 'Others')], string="Reason", tracking=True)
     producer_id = fields.Many2one('res.partner', string="Producer", tracking=True)
+    producer_code = fields.Char(string="Producer Code", related='producer_id.producer_code', store=True)
+    state = fields.Selection([('draft', 'Draft'), ('confirm', 'Confirm')], string="State", default='draft', tracking=True)
+
+    def button_confirm(self):
+        for rec in self:
+            if rec.state == 'draft':
+                rec.state = 'confirm'
 
     @api.model_create_multi
     def create(self, vals_list):
