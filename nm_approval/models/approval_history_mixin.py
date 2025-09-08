@@ -2,11 +2,11 @@ from odoo import models, fields, _
 
 
 class ApprovalHistoryMixin(models.AbstractModel):
-    _name = "approval.history.mixin"
+    _name = "log.history.mixin"
     _description = "Mixin to Log Approval History"
 
 
-    def _log_approval_history(self, action_type, note=None, stage_id=None, to_stage_id=None):
+    def _log_history(self, action_type, note=None, stage_id=None, to_stage_id=None):
         """
         Create a generic approval history record for the current record.
         :param action_type: str ('create', 'authorized', 'sent_back', 'review')

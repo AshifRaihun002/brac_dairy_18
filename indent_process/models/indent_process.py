@@ -7,7 +7,7 @@ class IndentProcess(models.Model):
     _name = 'indent.process'
     _description = 'Indent Process'
     _order = 'id desc'
-    _inherit = ['mail.thread', 'mail.activity.mixin', 'approval.history.mixin']
+    _inherit = ['mail.thread', 'mail.activity.mixin', 'log.history.mixin']
 
     name = fields.Char(string='Indent Number', default="New", copy=True)
     company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company, tracking=True)
@@ -82,7 +82,7 @@ class IndentProcess(models.Model):
             self.write({'stage_id': self.stage_id.id, 'state': 'approved'})  # Final approval
 
         # Log to generic approval history
-        self._log_approval_history(
+        self._log_history(
             action_type='authorized',
             stage_id=self.stage_id.id,
             to_stage_id=next_stage.id if next_stage else False,

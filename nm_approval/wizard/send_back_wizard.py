@@ -5,7 +5,7 @@ from odoo.exceptions import ValidationError
 class SendBackWizard(models.TransientModel):
     _name = 'send.back.wizard'
     _description = 'Send Back Wizard'
-    _inherit = ['approval.history.mixin']
+    _inherit = ['log.history.mixin']
 
     company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company)
     note = fields.Text(string='Note')
@@ -29,7 +29,7 @@ class SendBackWizard(models.TransientModel):
             raise ValidationError(_("No first stage found to send back."))
 
         # Log in generic approval history
-        record._log_approval_history(
+        record._log_history(
             action_type='sent_back',
             note=self.note,
             stage_id=record.stage_id.id,
