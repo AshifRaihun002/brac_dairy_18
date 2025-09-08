@@ -6,6 +6,7 @@ class ProductTemplate(models.Model):
     _inherit = 'product.template'
 
     is_milk = fields.Boolean('Is Milk', default=False, tracking=True)
+    is_chemical = fields.Boolean('Is Chemical', default=False, tracking=True)
 
     @api.constrains('is_milk')
     def _check_unique_is_milk(self):
