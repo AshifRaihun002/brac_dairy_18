@@ -37,4 +37,3 @@ class SendBackWizard(models.TransientModel):
         )
         # Move back stage
         record.write({'stage_id': first_stage.id, 'state': 'draft'})
-        return {'type': 'ir.actions.client', 'tag': 'reload'}

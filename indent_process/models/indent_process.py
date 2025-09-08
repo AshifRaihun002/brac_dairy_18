@@ -76,11 +76,6 @@ class IndentProcess(models.Model):
         if next_stage and self.env.user not in self.stage_id.user_ids:
             raise UserError(_("You are not allowed to approve this stage."))
 
-        if next_stage:
-            self.write({'stage_id': next_stage.id, 'state': 'draft'})  # Keep state draft until final stage
-        else:
-            self.write({'stage_id': self.stage_id.id, 'state': 'approved'})  # Final approval
-
         # Log to generic approval history
         self._log_history(
             action_type='authorized',
@@ -88,6 +83,11 @@ class IndentProcess(models.Model):
             to_stage_id=next_stage.id if next_stage else False,
             note=_("Approved by %s") % self.env.user.name
         )
+
+        if next_stage:
+            self.write({'stage_id': next_stage.id, 'state': 'draft'})  # Keep state draft until final stage
+        else:
+            self.write({'stage_id': self.stage_id.id, 'state': 'approved'})  # Final approval
 
     @api.onchange('approval_config_id')
     def onchange_approval_config_id(self):
