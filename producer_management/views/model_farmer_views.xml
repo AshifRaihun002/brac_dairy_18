@@ -235,6 +235,7 @@
     <!-- Model Farmer Kanban View -->
     <record id="view_model_farmer_kanban" model="ir.ui.view">
         <field name="name">model.farmer.kanban</field>
+        <field name="model">model.farmer</field>
         <field name="arch" type="xml">
             <kanban default_group_by="state" class="o_kanban_small_column">
                 <field name="state"/>
