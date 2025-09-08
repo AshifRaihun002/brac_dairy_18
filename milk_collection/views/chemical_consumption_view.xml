@@ -18,9 +18,10 @@
                 <sheet>
                     <group>
                         <field name="name"/>
+                        <field name="chilling_center_id" options="{'no_create': True, 'no_edit': True}"/>
                     </group>
                     <notebook>
-                        <page string="Chemical Consumption Lines">
+                        <page string="Chemical Consumption (Can Based)">
                             <field name="consumption_line_ids">
                                 <list editable="bottom">
                                     <field name="name"/>
@@ -28,6 +29,19 @@
                                            domain="[('is_chemical', '=', True)]"/>
                                     <field name="quantity"/>
                                     <field name="uom_id"/>
+                                </list>
+                            </field>
+                        </page>
+
+                        <page string="Chemical Consumption (Volume Based)">
+                            <field name="volume_consumption_ids">
+                                <list editable="bottom">
+                                    <field name="name"/>
+                                    <field name="product_id" options="{'no_create': True, 'no_edit': True}"
+                                           domain="[('is_chemical', '=', True)]"/>
+                                    <field name="quantity"/>
+                                    <field name="uom_id"/>
+                                    <field name="minimum_volume"/>
                                 </list>
                             </field>
                         </page>
