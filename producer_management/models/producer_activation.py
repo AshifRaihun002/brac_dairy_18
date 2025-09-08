@@ -132,10 +132,10 @@ class ProducerStatusChange(models.Model):
     @api.depends("company_id", "operation_type")
     def _compute_approval_stage(self):
         for rec in self:
-            if rec.company_id and rec.operation_type:
+            if rec.env.company.id and rec.operation_type:
                 first_stage = self.env["approval.line"].search([
                     ("approval_type", "=", rec.operation_type),
-                    ("company_id", "=", rec.company_id.id),
+                    ("company_id", "=", rec.env.company.id),
                 ], order="sequence asc", limit=1)
                 rec.approval_stage_id = first_stage
             else:

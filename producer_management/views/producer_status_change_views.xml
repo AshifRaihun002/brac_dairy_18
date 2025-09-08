@@ -38,6 +38,7 @@
                             invisible="state not in ['draft','in_progress']"/>
                     <button name="action_reset_to_draft" string="Reset to Draft"
                             type="object" invisible="state not in ['rejected', 'cancelled']"/>
+                    <field name="approval_stage_id" widget="statusbar" domain="[('approval_type', '=', operation_type)]"/>
                     <field name="state" widget="statusbar"
                            statusbar_visible="draft,in_progress,approved"/>
                 </header>
@@ -64,10 +65,9 @@
                             <field name="current_status" widget="badge"/>
                         </group>
                         <group>
-                            <field name="operation_type"/>
+                            <field name="operation_type" invisible="True"/>
                             <field name="company_id"/>
                             <field name="effective_date"/>
-                            <field name="approval_stage_id" readonly="1"/>
                         </group>
                     </group>
                     <notebook>
