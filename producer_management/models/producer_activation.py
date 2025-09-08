@@ -116,6 +116,13 @@ class ProducerStatusChange(models.Model):
         string="Rejection Reason"
     )
 
+    # Add approval history
+    producer_status_approval_history_line_ids = fields.One2many(
+        'producer.approval.history',
+        'producer_status_change_id',
+        string="Producer Status Change Approval History",
+    )
+
     @api.depends("producer_id")
     def _compute_producer_type(self):
         for record in self:
@@ -170,6 +177,20 @@ class ProducerStatusChange(models.Model):
                 'state': 'in_progress'
             })
 
+    def _log_approval_history(self, from_stage, to_stage, note=''):
+        """Log approval history for status change"""
+        for rec in self:
+            self.env['producer.approval.history'].sudo().create({
+                'from_stage_id': from_stage.id if from_stage else False,
+                'to_stage_id': to_stage.id if to_stage else False,
+                'user_id': self.env.user.id,
+                'producer_status_change_id': rec.id,
+                'company_id': rec.company_id.id,
+                'note': note,
+                'date': fields.Datetime.now(),
+            })
+
+
     def action_approve(self):
         """Approve current stage and move to next or complete"""
         for rec in self:
@@ -189,12 +210,14 @@ class ProducerStatusChange(models.Model):
 
             if next_stage:
                 # Move to next stage
+                rec._log_approval_history(current_stage, next_stage)
                 rec.write({
                     'approval_stage_id': next_stage.id,
                     'state': 'in_progress'
                 })
             else:
                 # Final approval - execute the operation
+                rec._log_approval_history(current_stage, None)
                 rec.write({
                     'is_approved': True,
                     'state': 'approved',
@@ -202,6 +225,41 @@ class ProducerStatusChange(models.Model):
                     'approved_date': fields.Datetime.now()
                 })
                 rec._execute_operation()
+
+    def action_go_back_approval(self):
+        """Go back to previous approval stage"""
+        for rec in self:
+            if rec.state != 'in_progress':
+                raise UserError("Only records in progress can be sent back.")
+
+            current_stage = rec.approval_stage_id
+            if not current_stage:
+                raise UserError("No approval stage configured for this operation.")
+
+            if rec.env.user not in current_stage.user_ids:
+                raise UserError("You are not allowed to send back at this stage.")
+
+            # Find previous stage
+            previous_stage = rec.env['approval.line'].sudo().search([
+                ('approval_type', '=', rec.operation_type),
+                ('company_id', '=', rec.company_id.id),
+                ('sequence', '<', current_stage.sequence)
+            ], order='sequence desc', limit=1)
+
+            if previous_stage:
+                # Move to previous approval stage
+                rec._log_approval_history(current_stage, previous_stage, note='Sent back for revision')
+                rec.write({
+                    'approval_stage_id': previous_stage.id,
+                    'state': 'in_progress'
+                })
+            else:
+                # If no previous stage, send back to draft state
+                rec._log_approval_history(current_stage, None, note='Sent back to draft stage')
+                rec.write({
+                    'approval_stage_id': False,
+                    'state': 'draft'
+                })
 
     def action_reject(self):
         """Reject the request"""
@@ -236,6 +294,8 @@ class ProducerStatusChange(models.Model):
                 'rejected_date': False,
                 'rejection_reason': False
             })
+            rec._compute_approval_stage()
+
 
     def _execute_operation(self):
         """Execute the activation/deactivation operation"""
@@ -279,10 +339,18 @@ class ProducerStatusChangeRejectWizard(models.TransientModel):
     rejection_reason = fields.Text(string='Rejection Reason', required=True)
 
     def action_reject(self):
+        # Log rejection in approval history
+        self.status_change_id._log_approval_history(
+            self.status_change_id.approval_stage_id,
+            None,
+            note=f'Rejected: {self.rejection_reason}'
+        )
+
         self.status_change_id.write({
             'state': 'rejected',
             'rejected_by': self.env.user.id,
             'rejected_date': fields.Datetime.now(),
-            'rejection_reason': self.rejection_reason
+            'rejection_reason': self.rejection_reason,
+            'approval_stage_id': False
         })
         return {'type': 'ir.actions.act_window_close'}
