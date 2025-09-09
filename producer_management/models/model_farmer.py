@@ -24,13 +24,6 @@ class ModelFarmer(models.Model):
         tracking=True
     )
 
-    farmer_name = fields.Char(
-        string="Farmer Name",
-        related="farmer_id.name",
-        store=True,
-        readonly=True
-    )
-
     company_id = fields.Many2one(
         "res.company",
         string="Chilling Center",

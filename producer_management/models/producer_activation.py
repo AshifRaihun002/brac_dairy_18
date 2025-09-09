@@ -25,12 +25,6 @@ class ProducerStatusChange(models.Model):
         tracking=True
     )
 
-    producer_name = fields.Char(
-        string="Producer Name",
-        related="producer_id.name",
-        store=True,
-        readonly=True
-    )
 
     producer_type = fields.Char(
         string="Producer Type",
