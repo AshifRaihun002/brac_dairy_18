@@ -12,7 +12,7 @@
     'version': '18.0.0.1',
     'license': 'LGPL-3',
 
-    'depends': ['base', 'mail', 'portal', 'organizational_structure', 'producer_management', 'product', 'stock', 'bdfp_stock'],
+    'depends': ['base', 'mail', 'portal', 'organizational_structure', 'producer_management', 'product', 'stock', 'bdfp_stock', 'nm_approval'],
 
     'data': [
         'security/ir.model.access.csv',

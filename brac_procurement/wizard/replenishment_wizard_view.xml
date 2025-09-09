@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Wizard Form View -->
+    <record id="view_replenishment_report_wizard_form" model="ir.ui.view">
+        <field name="name">replenishment.report.wizard.form</field>
+        <field name="model">replenishment.report.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Generate Replenishment Report">
+                <sheet>
+                    <div class="alert alert-info" role="alert">
+                        <i class="fa fa-info-circle mr-2"/>
+                        <span>Generate a report of products that need replenishment based on minimum quantity rules.
+                        </span>
+                    </div>
+
+                    <group>
+                        <group string="Date Range" col="6">
+
+                            <field name="date_from" required="1" />
+                            <field name="date_to" required="1"/>
+
+                        </group>
+
+                        <group string="Location Filter" col="6">
+                            <field name="include_all_locations"/>
+                            <!-- Hide location_id when include_all_locations is True -->
+                            <field name="location_id" invisible="include_all_locations == True"/>
+
+                            <!-- Show label only when include_all_locations is True -->
+                            <label for="location_id"
+                                   string="Leave empty to include all locations"
+                                   class="text-muted o_form_label"
+                                   invisible="include_all_locations == False"/>
+                        </group>
+                    </group>
+
+                    <group>
+                        <group string="Report Options" col="6">
+                            <field name="show_only_critical"/>
+                            <!--                            <label string="Show only products with critically low stock (below 30% of minimum)" class="text-muted o_form_label" for=""/>-->
+                        </group>
+
+                        <group string="Report Preview" col="6">
+                            <!-- Section heading -->
+                            <div class="o_form_label">
+                                This report will include:
+                            </div>
+
+                            <!-- Show only when include_all_locations is True -->
+                            <div class="o_form_label text-success"
+                                 invisible="include_all_locations == False">
+                                <i class="fa fa-check mr-2"/>
+                                All locations
+                            </div>
+
+                            <!-- Show only when include_all_locations is False -->
+                            <div class="o_form_label text-success"
+                                 invisible="include_all_locations == True">
+                                <i class="fa fa-check mr-2"/>
+                                Location:
+                                <field name="location_id" nolabel="1"/>
+                            </div>
+
+                            <!-- Show only when show_only_critical is True -->
+                            <div class="o_form_label text-success"
+                                 invisible="show_only_critical == False">
+                                <i class="fa fa-check mr-2"/>
+                                Only critical products
+                            </div>
+
+                            <!-- Show only when show_only_critical is False -->
+                            <div class="o_form_label text-success"
+                                 invisible="show_only_critical == True">
+                                <i class="fa fa-check mr-2"/>
+                                All products needing replenishment
+                            </div>
+
+                            <!-- Period display -->
+                            <div class="o_form_label text-success">
+                                <i class="fa fa-check mr-2"/>
+                                Period:
+                                <field name="date_from" nolabel="1" readonly="1"/>
+                                to
+                                <field name="date_to" nolabel="1" readonly="1"/>
+                            </div>
+                        </group>
+                    </group>
+
+                    <footer>
+                        <button name="action_generate_report"
+                                string="Generate PDF Report"
+                                type="object"
+                                class="btn-primary"
+                                icon="fa-download"/>
+                        <button string="Cancel"
+                                class="btn-secondary"
+                                special="cancel"
+                                icon="fa-times"/>
+                    </footer>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Action for Wizard -->
+    <record id="action_replenishment_report_wizard" model="ir.actions.act_window">
+        <field name="name">Generate Replenishment Report</field>
+        <field name="res_model">replenishment.report.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="view_id" ref="view_replenishment_report_wizard_form"/>
+        <field name="context">{'default_include_all_locations': True, 'default_show_only_critical': True}</field>
+    </record>
+
+    <!-- Report Action -->
+    <record id="action_report_replenishment_summary" model="ir.actions.report">
+        <field name="name">Replenishment Summary Report</field>
+        <field name="model">replenishment.report.wizard</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">replenishment_module.report_replenishment_summary</field>
+        <field name="report_file">replenishment_module.report_replenishment_summary</field>
+        <field name="print_report_name">'Replenishment_Report_%s' % (datetime.now().strftime('%Y%m%d_%H%M%S'))</field>
+    </record>
+
+    <menuitem id="menu_purchase_replenishment_report"
+              name="Replenishment Report"
+              parent="purchase.menu_purchase_root"
+              action="action_replenishment_report_wizard"
+              sequence="25"/>
+
+    <!-- Also keep the existing menu in Inventory for flexibility -->
+    <menuitem id="menu_stock_replenishment" name="Replenishment"
+              parent="stock.menu_stock_root" sequence="25"/>
+
+    <menuitem id="menu_replenishment_reports" name="Reports"
+              parent="menu_stock_replenishment" sequence="10"/>
+
+    <menuitem id="menu_inventory_replenishment_report" name="Generate Replenishment Report"
+              parent="menu_replenishment_reports"
+              action="action_replenishment_report_wizard"
+              sequence="10"/>
+</odoo>

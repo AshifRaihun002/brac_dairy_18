@@ -41,7 +41,7 @@
 
                     <group>
                         <group string="Chilling Center Details">
-                            <field name="chilling_center_id" options="{'no_create': True, 'no_edit': True}"/>
+                            <field name="chilling_center_id" options="{'no_create': True, 'no_edit': True}" force_save="1"/>
                             <field name="date"/>
                             <field name="shift"/>
                             <field name="area_id" readonly="1" force_save="1"/>
@@ -56,6 +56,7 @@
                             <field name="avg_fat"/>
                             <field name="avg_clr"/>
                             <field name="avg_snf"/>
+                            <field name="total_number_of_can"/>
                         </group>
                     </group>
 
@@ -63,7 +64,7 @@
                         <page string="Collection Lines">
                             <field name="milk_collection_line_ids" readonly="state != 'draft'">
                                 <list editable="bottom">
-                                    <field name="chilling_center_id" invisible="1" force_save="1"/>
+                                    <field name="chilling_center_id" column_invisible="1" force_save="1"/>
                                     <field name="partner_id" options="{'no_create': True, 'no_edit': True}"
                                            domain="['|', '|', ('is_farmer', '=', True), ('is_society_manager', '=', True), ('active_status', '=', 'active'), ('company_id', '=', chilling_center_id)]"/>
                                     <field name="producer_code"/>
@@ -83,11 +84,24 @@
                         </page>
 
                         <page string="Test (Can Based)">
-
+                            <field name="chemical_consumption_line_ids" readonly="1">
+                                <list delete="false" edit="false">
+                                    <field name="name"/>
+                                    <field name="product_id" options="{'no_create': True, 'no_edit': True}"/>
+                                    <field name="quantity"/>
+                                    <field name="uom_id"/>
+                                </list>
+                            </field>
                         </page>
 
                         <page string="Test (Volume Based)">
-
+                            <field name="volume_consumption_line_ids" readonly="1">
+                                <list delete="false" edit="false">
+                                    <field name="product_id" options="{'no_create': True, 'no_edit': True}"/>
+                                    <field name="quantity"/>
+                                    <field name="uom_id"/>
+                                </list>
+                            </field>
                         </page>
                     </notebook>
                 </sheet>
