@@ -36,7 +36,26 @@ class MilkCollection(models.Model):
     warehouse_id = fields.Many2one('stock.warehouse', string="Collection Stock", tracking=True,
                                    domain="[('company_id', '=', chilling_center_id)]")
     picking_count = fields.Integer(string="Picking Count", compute="_compute_picking_count", store=True)
+    account_move_ids = fields.One2many('account.move', 'milk_collection_id', string="Collection Journal Entries")
+    account_move_count = fields.Integer(string="Journal Count", compute="_compute_account_move_count", store=True)
 
+    @api.depends('account_move_ids')
+    def _compute_account_move_count(self):
+        for rec in self:
+            rec.account_move_count = len(rec.account_move_ids) if rec.account_move_ids else 0
+
+    def action_view_account_move(self):
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Journal Entries',
+            'view_mode': 'list,form',
+            'res_model': 'account.move',
+            'domain': [('milk_collection_id', '=', self.id)],
+            'context': {'create': False, 'delete': False, 'edit': False},
+        }
+
+    @api.depends('stock_picking_ids')
     def _compute_picking_count(self):
         for rec in self:
             rec.picking_count = len(rec.stock_picking_ids) if rec.stock_picking_ids else 0
@@ -100,8 +119,8 @@ class MilkCollection(models.Model):
 
     def unlink(self):
         for rec in self:
-            if rec.state == 'submit':
-                raise UserError(_('You can not delete any submitted record!'))
+            if rec.state == 'complete':
+                raise UserError(_('You can not delete any completed record!'))
 
         return super(MilkCollection, self).unlink()
 
@@ -214,6 +233,7 @@ class MilkCollection(models.Model):
         self._create_milk_picking()
         self._create_chemical_consumption_picking()
         self._create_volume_consumption_picking()
+        self._create_account_move()
 
         self.state = 'complete'
 
@@ -317,6 +337,42 @@ class MilkCollection(models.Model):
                 raise UserError(_("You can't cancel a completed record!"))
 
             rec.state = 'cancel'
+
+    def _create_account_move(self):
+        journal = self.env['account.journal'].sudo().search([('type', '=', 'purchase')], limit=1)
+
+        for line in self.milk_collection_line_ids:
+            move = self.env['account.move'].sudo().create({
+                'ref': self.name,
+                'date': self.date,
+                'journal_id': journal.id,
+                'company_id': self.chilling_center_id.id,
+                'milk_collection_id': self.id,
+                'line_ids': [
+                    (0, 0, {
+                        'partner_id': line.partner_id.id,
+                        'account_id': line.partner_id.property_account_payable_id.id,
+                        'name': f"{line.partner_id.name} - Collection - {self.name}",
+                        'debit': 0.0,
+                        'credit': line.amount,
+                        'company_id': self.chilling_center_id.id,
+                        'milk_collection_line_id': line.id,
+                        'milk_collection_id': self.id
+                    }),
+                    (0, 0, {
+                        'partner_id': line.partner_id.id,
+                        'account_id': line.product_id.property_account_expense_id.id or line.product_id.categ_id.property_account_expense_categ_id.id,
+                        'name': f"{line.partner_id.name} - Collection - {self.name}",
+                        'debit': line.amount,
+                        'credit': 0.0,
+                        'company_id': self.chilling_center_id.id,
+                        'milk_collection_line_id': line.id,
+                        'milk_collection_id': self.id
+                    }),
+                ],
+            })
+
+            move.action_post()
 
 
 class MilkCollectionLine(models.Model):

@@ -47,6 +47,14 @@
                                 invisible="picking_count == 0">
                             <field name="picking_count" widget="statinfo" string="Transfers"/>
                         </button>
+
+                        <button name="action_view_account_move"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-file-text-o"
+                                invisible="account_move_count == 0">
+                            <field name="account_move_count" widget="statinfo" string="Farmer Payables"/>
+                        </button>
                     </div>
 
                     <div class="oe_title">
