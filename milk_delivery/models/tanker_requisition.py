@@ -67,6 +67,14 @@ class MilkTankerRequisition(models.Model):
         help="Current approval stage."
     )
 
+    approval_history_ids = fields.One2many(
+        'approval.history',
+        'tanker_requisition_id',
+        # domain=lambda self: [('res_model', '=', 'milk.tanker.requisition')],
+        string="Approval History",
+        readonly=True
+    )
+
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
@@ -118,22 +126,50 @@ class MilkTankerRequisition(models.Model):
 
             if next_stage:
                 rec.approval_stage_id = next_stage
+                rec._log_history(action_type='authorized', stage_id=current_stage.id, to_stage_id=next_stage.id,
+                                 note=f"Requisition moved to stage: {next_stage.name}.")
             else:
                 rec.write({"state": "approved"})
+                rec._log_history(action_type='authorized', note="Requisition approved.")
+
 
     def action_cancel(self):
         self.write({'state': 'cancel'})
+        self._log_history(action_type='cancel', note="Requisition cancelled.")
 
     def action_send_back(self):
-        self.write({
-            "state": "draft",
-            "approval_stage_id": False,
-        })
+        for rec in self:
+            current_stage = rec.approval_stage_id
+            if not current_stage:
+                raise UserError(_("No approval stage configured."))
+
+            if rec.env.user not in current_stage.user_ids:
+                raise UserError(_("You are not allowed to send back this stage."))
+
+            previous_stage = self.env['approval.line'].search([
+                ('approval_type', '=', 'milk_tanker_requisition'),
+                ('company_id', '=', rec.company_id.id),
+                ('sequence', '<', current_stage.sequence)
+            ], order="sequence desc", limit=1)
+            if previous_stage:
+                rec.approval_stage_id = previous_stage
+                rec._log_history(action_type='sent_back', stage_id=current_stage.id, to_stage_id=previous_stage.id,
+                                 note=f"Requisition sent back to stage: {previous_stage.name}.")
+            else:
+                rec.write({"state": "draft"})
+                rec._log_history(action_type='sent_back', note="Requisition sent back to draft.")
 
     def action_set_to_draft(self):
         for rec in self:
             if rec.state in ['approved', 'cancel']:
                 rec.state = 'draft'
+                first_stage = self.env['approval.line'].search([
+                    ('approval_type', '=', 'milk_tanker_requisition'),
+                    ('company_id', '=', rec.company_id.id)
+                ], order="sequence asc", limit=1)
+                rec.approval_stage_id = first_stage
+                rec._log_history(action_type='draft', to_stage_id=first_stage.id if first_stage else None,
+                                 note="Requisition reset to draft.")
             else:
                 raise UserError(_("Only approved or cancelled requisitions can be reset to draft."))
 
@@ -141,3 +177,16 @@ class MilkTankerRequisition(models.Model):
     def _onchange_product_id(self):
         if self.product_id:
             self.uom_id = self.product_id.uom_id.id
+
+    def _log_history(self, action_type, stage_id=None, to_stage_id=None, note=''):
+        history_vals = {
+            'res_model': 'milk.tanker.requisition',
+            'res_id': self.id,
+            'tanker_requisition_id': self.id,
+            'stage_id':  stage_id if stage_id else self.approval_stage_id.id,
+            'to_stage_id': to_stage_id if to_stage_id else self.approval_stage_id.id,
+            'user_id': self.env.user.id,
+            'action_type': action_type,
+            'note': note,
+        }
+        self.env['approval.history'].create(history_vals)

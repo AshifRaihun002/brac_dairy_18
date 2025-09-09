@@ -46,7 +46,25 @@
                         <field name="uom_id" readonly="state == 'cancel'"/>
                         <field name="remarks" readonly="state == 'cancel'"/>
                     </group>
+
+                    <notebook>
+                        <page string="Approval History">
+                            <!-- Page content goes here -->
+                            <field name="approval_history_ids" readonly="1">
+                                <list>
+                                    <field name="action_type"/>
+                                    <field name="user_id"/>
+                                    <field name="date"/>
+                                    <field name="stage_id"/>
+                                    <field name="to_stage_id"/>
+                                    <field name="note"/>
+                                    <field name="company_id"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
                 </sheet>
+                <chatter/>
 
             </form>
         </field>
