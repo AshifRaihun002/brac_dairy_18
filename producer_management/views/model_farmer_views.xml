@@ -1,0 +1,305 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Model Farmer Form View -->
+    <record id="view_model_farmer_form" model="ir.ui.view">
+        <field name="name">model.farmer.form</field>
+        <field name="model">model.farmer</field>
+        <field name="arch" type="xml">
+            <form string="Model Farmer Application">
+                <header>
+                    <button name="action_confirm" string="Confirm"
+                            type="object" class="btn-primary"
+                            invisible="state != 'draft'"/>
+                    <button name="action_submit_for_approval" string="Submit for Approval"
+                            type="object" class="btn-warning"
+                            invisible="state != 'confirmed'"/>
+                    <button name="action_approve" string="Approve"
+                            type="object" class="btn-success"
+                            invisible="state != 'submit_for_approval'"/>
+                    <button name="action_reject" string="Reject"
+                            type="object" class="btn-danger"
+                            invisible="state != 'submit_for_approval'"/>
+                    <button name="action_go_back_approval" string="Go Back"
+                            type="object" class="btn-info"
+                            invisible="state != 'submit_for_approval'"/>
+                    <button name="action_cancel" string="Cancel"
+                            type="object" class="btn-secondary"
+                            invisible="state not in ['draft', 'confirmed', 'submit_for_approval']"/>
+                    <button name="action_set_to_draft" string="Set to Draft"
+                            type="object" class="btn-secondary"
+                            invisible="state not in ['cancel', 'rejected']"/>
+
+                    <field name="approval_stage_id" widget="statusbar" domain="[('approval_type', '=', 'model_farmer')]"
+                           invisible="state == 'draft'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,approved"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_farmer" type="object" class="oe_stat_button" icon="fa-user">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_text">View Farmer</span>
+                            </div>
+                        </button>
+                    </div>
+
+                    <div class="oe_title">
+                        <h1 class="d-flex">
+                            <field name="name"/>
+                        </h1>
+                    </div>
+
+                    <group>
+                        <group>
+                            <field name="farmer_id" options="{'no_create': True}" readonly="state not in ['draft']"/>
+                            <field name="farmer_name"/>
+                            <field name="company_id" readonly="state not in ['draft']"/>
+                        </group>
+                        <group string="address">
+                            <field name="address" readonly="1" force_save="1"/>
+                        </group>
+                    </group>
+
+                    <!-- Partner Address Information -->
+
+
+                    <!-- Farm Details -->
+                    <group string="Farm Details">
+                        <group>
+                            <field name="code_no" readonly="state != 'draft'"/>
+
+                            <field name="total_cattle" readonly="state != 'draft'"/>
+                            <field name="milking_cow" readonly="state != 'draft'"/>
+                        </group>
+                        <group>
+                            <field name="heifer" readonly="state != 'draft'"/>
+                            <field name="calf" readonly="state != 'draft'"/>
+                        </group>
+                    </group>
+
+                    <!-- Model Farm Criteria Table -->
+                    <notebook>
+                        <page string="Model Farm Criteria">
+                            <group string="Criteria of Model Farm">
+                                <group class="border-start border-primary">
+                                    <label for="good_housing_practice" string="1. Good Housing Practice"/>
+                                    <field name="good_housing_practice" widget="radio" options="{'horizontal': true}"
+                                           nolabel="1" readonly="state != 'draft'"/>
+
+                                    <label for="feed_trough_farm" string="2. Feed Trough (farm)"/>
+                                    <field name="feed_trough_farm" widget="radio" options="{'horizontal': true}"
+                                           nolabel="1" readonly="state != 'draft'"/>
+
+                                    <label for="production_card_keeping" string="3. Production Card Keeping"/>
+                                    <field name="production_card_keeping" widget="radio" options="{'horizontal': true}"
+                                           nolabel="1" readonly="state != 'draft'"/>
+
+                                    <label for="health_card_keeping" string="4. Health Card Keeping"/>
+                                    <field name="health_card_keeping" widget="radio" options="{'horizontal': true}"
+                                           nolabel="1" readonly="state != 'draft'"/>
+
+                                    <label for="ear_tagging_cow" string="5. Ear Tagging (Cow)"/>
+                                    <field name="ear_tagging_cow" widget="radio" options="{'horizontal': true}"
+                                           nolabel="1" readonly="state != 'draft'"/>
+
+                                    <label for="concentrate_feeding" string="6. Concentrate Feeding"/>
+                                    <field name="concentrate_feeding" widget="radio" options="{'horizontal': true}"
+                                           nolabel="1" readonly="state != 'draft'"/>
+
+                                    <label for="bucket_feeding_calf" string="7. Bucket Feeding for Calf"/>
+                                    <field name="bucket_feeding_calf" widget="radio" options="{'horizontal': true}"
+                                           nolabel="1" readonly="state != 'draft'"/>
+
+                                    <label for="separate_calf_pen" string="8. Separate Calf Pen"/>
+                                    <field name="separate_calf_pen" widget="radio" options="{'horizontal': true}"
+                                           nolabel="1" readonly="state != 'draft'"/>
+
+                                    <label for="tree_water_access" string="9. Tree Water Access"
+                                           style="color: red; font-weight: bold;"/>
+                                    <field name="tree_water_access" widget="radio" options="{'horizontal': true}"
+                                           nolabel="1" required="1" readonly="state != 'draft'"/>
+
+                                    <label for="un_tie_up" string="10. Un Tie Up"
+                                           style="color: red; font-weight: bold;"/>
+                                    <field name="un_tie_up" widget="radio" options="{'horizontal': true}" nolabel="1"
+                                           required="1" readonly="state != 'draft'"/>
+                                </group>
+
+                                <group style="padding-left: 30px; border-left: 2px solid black;">
+                                    <label for="fodder_cultivation" string="11. Fodder Cultivation (Dec)"/>
+                                    <field name="fodder_cultivation" widget="radio" options="{'horizontal': true}"
+                                           nolabel="1" readonly="state != 'draft'"/>
+
+                                    <label for="silage_making" string="12. Silage Making (kg)"/>
+                                    <field name="silage_making" widget="radio" options="{'horizontal': true}"
+                                           nolabel="1" readonly="state != 'draft'"/>
+
+                                    <label for="vaccination" string="13. Vaccination"/>
+                                    <field name="vaccination" widget="radio" options="{'horizontal': true}"
+                                           nolabel="1" readonly="state != 'draft'"/>
+
+                                    <label for="de_worming" string="14. De Worming"/>
+                                    <field name="de_worming" widget="radio" options="{'horizontal': true}" nolabel="1"
+                                           readonly="state != 'draft'"/>
+
+                                    <label for="bio_gas" string="15. Bio Gas"/>
+                                    <field name="bio_gas" widget="radio" options="{'horizontal': true}" nolabel="1"
+                                           readonly="state != 'draft'"/>
+
+                                    <label for="artificial_insemination" string="16. Artificial Insemination"/>
+                                    <field name="artificial_insemination" widget="radio" options="{'horizontal': true}"
+                                           nolabel="1" readonly="state != 'draft'"/>
+
+                                    <label for="record_keeping" string="17. Record Keeping"/>
+                                    <field name="record_keeping" widget="radio" options="{'horizontal': true}"
+                                           nolabel="1" readonly="state != 'draft'"/>
+
+                                    <label for="farm_management_training" string="18. Farm Management Training"/>
+                                    <field name="farm_management_training" widget="radio" options="{'horizontal': true}"
+                                           nolabel="1" readonly="state != 'draft'"/>
+
+                                    <label for="aluminum_can_milk" string="19. Use of Aluminum Can for Milk Carrying"/>
+                                    <field name="aluminum_can_milk" widget="radio" options="{'horizontal': true}"
+                                           nolabel="1" readonly="state != 'draft'"/>
+
+                                    <label for="mastitis_management" string="20. Mastitis Management Program"/>
+                                    <field name="mastitis_management" widget="radio" options="{'horizontal': true}"
+                                           nolabel="1" readonly="state != 'draft'"/>
+                                </group>
+                            </group>
+                        </page>
+
+                        <page string="Approval History" invisible="state == 'draft'">
+                            <field name="model_farmer_approval_history_line_ids" readonly="1">
+                                <list>
+                                    <field name="date"/>
+                                    <field name="from_stage_id"/>
+                                    <field name="to_stage_id"/>
+                                    <field name="user_id"/>
+                                    <field name="note"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+
+                    <group string="Additional Information">
+                        <field name="remarks" colspan="2" readonly="state != 'draft'"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Model Farmer List View -->
+    <record id="view_model_farmer_list" model="ir.ui.view">
+        <field name="name">model.farmer.list</field>
+        <field name="model">model.farmer</field>
+        <field name="arch" type="xml">
+            <list string="Model Farmer Applications" decoration-success="state == 'approved'"
+                  decoration-danger="state in ['cancel', 'rejected']" decoration-warning="state == 'confirmed'"
+                  decoration-info="state == 'submit_for_approval'">
+                <field name="name"/>
+                <field name="farmer_name"/>
+                <field name="company_id"/>
+                <field name="approval_stage_id"/>
+                <field name="state" widget="badge" decoration-success="state == 'approved'"
+                       decoration-danger="state in ['cancel', 'rejected']" decoration-warning="state == 'confirmed'"
+                       decoration-info="state == 'submit_for_approval'"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Model Farmer Search View -->
+    <record id="view_model_farmer_search" model="ir.ui.view">
+        <field name="name">model.farmer.search</field>
+        <field name="model">model.farmer</field>
+        <field name="arch" type="xml">
+            <search string="Model Farmer Applications">
+                <field name="name"/>
+                <field name="farmer_name"/>
+                <field name="company_id"/>
+                <field name="state"/>
+                <filter string="Draft" name="draft" domain="[('state', '=', 'draft')]"/>
+                <filter string="Confirmed" name="confirmed" domain="[('state', '=', 'confirmed')]"/>
+                <filter string="Approved" name="approved" domain="[('state', '=', 'approved')]"/>
+                <filter string="Cancelled" name="cancelled" domain="[('state', '=', 'cancel')]"/>
+                <filter string="Rejected" name="rejected" domain="[('state', '=', 'rejected')]"/>
+                <group expand="0" string="Group By">
+                    <filter string="Status" name="group_state" context="{'group_by': 'state'}"/>
+                    <filter string="Company" name="group_company" context="{'group_by': 'company_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Model Farmer Kanban View -->
+    <record id="view_model_farmer_kanban" model="ir.ui.view">
+        <field name="name">model.farmer.kanban</field>
+        <field name="model">model.farmer</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" class="o_kanban_small_column">
+                <field name="state"/>
+                <field name="farmer_name"/>
+                <field name="company_id"/>
+                <templates>
+                    <t t-name="kanban-box">
+                        <div class="oe_kanban_card oe_kanban_global_click">
+                            <div class="oe_kanban_content">
+                                <div class="oe_kanban_details">
+                                    <strong class="o_kanban_record_title"><field name="name"/></strong>
+                                    <div class="o_kanban_record_subtitle">
+                                        <field name="farmer_name"/>
+                                    </div>
+                                    <div class="o_kanban_record_bottom">
+                                        <div class="oe_kanban_bottom_left">
+                                            <field name="company_id"/>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- Model Farmer Action -->
+    <record id="action_model_farmer" model="ir.actions.act_window">
+        <field name="name">Model Farmer Applications</field>
+        <field name="res_model">model.farmer</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_model_farmer_search"/>
+        <field name="context">{}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create a new Model Farmer Application
+            </p>
+            <p>
+                Apply for model farmer status for qualified farmers who meet the criteria.
+            </p>
+        </field>
+    </record>
+
+    <!-- Model Farmer Reject Wizard Form -->
+    <record id="view_model_farmer_reject_wizard_form" model="ir.ui.view">
+        <field name="name">model.farmer.reject.wizard.form</field>
+        <field name="model">model.farmer.reject.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Reject Model Farmer Application">
+                <group>
+                    <field name="model_farmer_id" invisible="1"/>
+                    <field name="rejection_reason"
+                           placeholder="Please provide the reason for rejecting this application..." required="1"/>
+                </group>
+                <footer>
+                    <button name="action_reject_application" string="Reject Application" type="object"
+                            class="btn-danger"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+
+</odoo>

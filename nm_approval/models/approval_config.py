@@ -41,6 +41,37 @@ class ApprovalLine(models.Model):
         required=True,
     )
 
+    def first_stage(self, config_id):
+        """Return the first (lowest sequence) stage for a given approval config."""
+        return self.sudo().search(
+            [('config_id', '=', config_id)],
+            order="sequence asc",
+            limit=1
+        )
+
+    def get_next_stage(self, config_id, current_stage_sequence, company_id):
+        """Get the next stage based on the current stage sequence."""
+        self.ensure_one()
+        next_stage = self.sudo().search(
+            [
+                ('config_id', '=', config_id),
+                ('company_id', '=', company_id),
+                ('sequence', '>', current_stage_sequence),
+            ],
+            order='sequence asc', limit=1
+        )
+        return next_stage
+
+    def get_previous_stage(self, config_id, current_stage_sequence, company_id):
+        """Get the previous stage based on the current stage sequence."""
+        self.ensure_one()
+        previous_stage = self.sudo().search([
+            ('config_id', '=', config_id),
+            ('company_id', '=', company_id),
+            ('sequence', '<', current_stage_sequence),
+        ], order="sequence desc", limit=1)
+        return previous_stage
+
     def is_initial(self):
         """Check if this line is the initial approval stage."""
         # Find the line with the lowest sequence in the same approval config

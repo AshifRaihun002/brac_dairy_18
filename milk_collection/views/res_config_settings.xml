@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="res_config_settings_view" model="ir.ui.view">
+        <field name="name">Res Config Settings</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" postition="inside">
+                <app data-string="Milk Collection" string="Milk Collection"
+                     name="milk_collection_settings" logo="/milk_collection/static/description/icon.png">
+                    <block title="Active Price Chart" name="active_price_chart">
+                        <group>
+                            <field name="active_price_chart_id" options="{'no_create': True}"/>
+                        </group>
+                    </block>
+
+                    <block title="Active Chemical Consumption" name="active_chemical_consumption">
+                        <group>
+                            <field name="active_chemical_consumption_id" options="{'no_create': True}"/>
+                        </group>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+</odoo>
+

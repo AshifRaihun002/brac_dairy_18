@@ -15,5 +15,11 @@
             <field name="domain_force">[('company_id', 'in', company_ids)]</field>
             <field name="groups" eval="[(4, ref('base.group_user'))]"/>
         </record>
+        <record id="send_back_wizard_multi_company_rule" model="ir.rule">
+            <field name="name">SB: Multi-company</field>
+            <field name="model_id" ref="nm_approval.model_send_back_wizard"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+            <field name="groups" eval="[(4, ref('base.group_user'))]"/>
+        </record>
     </data>
 </odoo>

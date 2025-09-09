@@ -15,6 +15,7 @@
     'depends': ['base', 'mail', 'portal', 'stock'],
 
     'data': [
+        'data/data_localization.xml',
         'security/ir.model.access.csv',
         'views/district_view.xml',
         'views/bank_views.xml',

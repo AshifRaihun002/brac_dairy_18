@@ -1,0 +1,10 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+milk_collection.access_milk_cleaning,access_milk_cleaning,milk_collection.model_milk_cleaning,base.group_user,1,1,1,1
+milk_collection.access_milk_collection,access_milk_collection,milk_collection.model_milk_collection,base.group_user,1,1,1,1
+milk_collection.access_milk_collection_line,access_milk_collection_line,milk_collection.model_milk_collection_line,base.group_user,1,1,1,1
+milk_collection.access_milk_price_chart,access_milk_price_chart,milk_collection.model_milk_price_chart,base.group_user,1,1,1,1
+milk_collection.access_milk_price_chart_line,access_milk_price_chart_line,milk_collection.model_milk_price_chart_line,base.group_user,1,1,1,1
+milk_collection.access_chemical_consumption,access_chemical_consumption,milk_collection.model_chemical_consumption,base.group_user,1,1,1,1
+milk_collection.access_chemical_consumption_line,access_chemical_consumption_line,milk_collection.model_chemical_consumption_line,base.group_user,1,1,1,1
+milk_collection.access_milk_rejection,access_milk_rejection,milk_collection.model_milk_rejection,base.group_user,1,1,1,1
+

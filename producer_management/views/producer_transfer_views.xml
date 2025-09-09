@@ -9,6 +9,10 @@
                             invisible="state != 'draft'"/>
                     <button name="action_approve" string="Approve" type="object" class="btn-success"
                             invisible="state != 'confirmed'"/>
+                    <button name="action_reject" string="Reject" type="object" class="btn-danger"
+                            invisible="state != 'confirmed'"/>
+                    <button name="action_go_back_approval" string="Go Back" type="object" class="btn-info"
+                            invisible="state != 'confirmed'"/>
                     <button name="action_transfer" string="Transfer" type="object" class="btn-primary"
                             invisible="state != 'approved'"/>
                     <button name="action_cancel" string="Cancel" type="object" class="btn-danger"
@@ -18,7 +22,8 @@
 
                     <field name="approval_stage_id"
                            widget="statusbar"
-                           domain="[('approval_type', '=', 'pt'),('company_id', '=', company_id)]"/>
+                           domain="[('approval_type', '=', 'pt'),('company_id', '=', company_id)]"
+                           invisible="state == 'draft'"/>
                     <field name="state" widget="statusbar"
                            statusbar_visible="draft,confirmed,approved,done,cancel"
                            statusbar_colors="{'done':'blue','cancel':'red','approved':'green'}"/>
@@ -27,15 +32,35 @@
                 <sheet>
                     <group>
                         <group>
-                            <field name="producer_id"/>
+                            <field name="producer_id" readonly="state != 'draft'"/>
                             <field name="company_id"/>
-                            <field name="new_chilling_center_id"/>
-                            <field name="transfer_date"/>
+                            <field name="new_chilling_center_id" readonly="state != 'draft'"/>
+                            <field name="transfer_date" readonly="state != 'draft'"/>
                         </group>
                         <group>
-                            <field name="remarks"/>
+                            <field name="is_approved"/>
                         </group>
                     </group>
+
+                    <notebook>
+                        <page string="Details">
+                            <group>
+                                <field name="remarks" readonly="state not in ['draft', 'confirmed']"/>
+                            </group>
+                        </page>
+
+                        <page string="Approval History" invisible="state == 'draft'">
+                            <field name="producer_transfer_approval_history_line_ids" readonly="1">
+                                <list>
+                                    <field name="date"/>
+                                    <field name="from_stage_id"/>
+                                    <field name="to_stage_id"/>
+                                    <field name="user_id"/>
+                                    <field name="note"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
                 </sheet>
 
                 <chatter/>
@@ -87,5 +112,26 @@
     <menuitem id="menu_producer_transfer_root"
               name="Producer Transfers"
               parent="producer_management.menu_form_root"
-              action="action_producer_transfer"/>
+              action="action_producer_transfer"
+              sequence="30"/>
+
+    <!-- Producer Transfer Reject Wizard Form -->
+    <record id="view_producer_transfer_reject_wizard_form" model="ir.ui.view">
+        <field name="name">producer.transfer.reject.wizard.form</field>
+        <field name="model">producer.transfer.reject.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Reject Producer Transfer">
+                <group>
+                    <field name="producer_transfer_id" invisible="1"/>
+                    <field name="rejection_reason"
+                           placeholder="Please provide the reason for rejecting this transfer..." required="1"/>
+                </group>
+                <footer>
+                    <button name="action_reject" string="Reject Transfer" type="object"
+                            class="btn-danger"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
 </odoo>
