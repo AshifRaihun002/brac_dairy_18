@@ -14,9 +14,15 @@
                         </group>
                     </block>
 
-                    <block title="Active Chemical Consumption" name="active_chemical_consumption">
+                    <block title="Chemical Consumption" name="active_chemical_consumption">
                         <group>
                             <field name="active_chemical_consumption_id" options="{'no_create': True}"/>
+                        </group>
+                        <group>
+                            <field name="chemical_consumption_location_id" options="{'no_create': True}"/>
+                        </group>
+                        <group>
+                            <field name="milk_source_location_id" options="{'no_create': True}"/>
                         </group>
                     </block>
                 </app>

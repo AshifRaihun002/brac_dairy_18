@@ -27,6 +27,11 @@ class MilkCollection(models.Model):
     total_price = fields.Float(string="Total Price", compute="_compute_total_amount", store=True)
     avg_rate = fields.Float(string="Average Rate", compute="_compute_total_amount", store=True)
     total_number_of_can = fields.Float(string="Total Number of Can", compute="_compute_total_amount", store=True)
+    chemical_consumption_line_ids = fields.One2many('milk.chemical.consumption.line', 'collection_id',
+                                                    string="Chemical Consumption Lines")
+    volume_consumption_line_ids = fields.One2many('milk.volume.chemical.consumption.line', 'collection_id',
+                                                  string="Volume Consumption Lines")
+    stock_picking_ids = fields.One2many('stock.picking', 'milk_collection_id', string="Transfers")
 
     @api.depends('milk_collection_line_ids.quantity',
                  'milk_collection_line_ids.fat',
@@ -51,10 +56,6 @@ class MilkCollection(models.Model):
             rec.avg_rate = (total_amt / total_qty) if total_qty else 0.0
             rec.avg_price = (sum(l.rate_per_ltr for l in lines) / len(lines)) if lines else 0.0
 
-
-    def button_confirm(self):
-        pass
-
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
@@ -70,6 +71,20 @@ class MilkCollection(models.Model):
             if not cleaning_exists:
                 raise UserError(_("Please enter the milk cleaning record for the selected date."))
 
+            chilling_center = self.env['res.company'].sudo().browse(chilling_center_id) or self.env.company
+            chemical_consumption = chilling_center.active_chemical_consumption_id
+            if not chemical_consumption:
+                raise UserError(_("Please set Chemical Consumption in Configuration!"))
+
+            chemical_lines = []
+            for line in chemical_consumption.consumption_line_ids:
+                chemical_lines.append((0, 0, {
+                    'consumption_line_id': line.id,
+                    'name': line.name,
+                    'product_id': line.product_id.id,
+                }))
+            vals['chemical_consumption_line_ids'] = chemical_lines
+
             if vals.get('name', 'New') == 'New':
                 company = self.env['res.company'].sudo().browse(chilling_center_id)
                 prefix = ''.join(word[0].upper() for word in company.name.split() if word)
@@ -84,6 +99,62 @@ class MilkCollection(models.Model):
                 raise UserError(_('You can not delete any submitted record!'))
 
         return super(MilkCollection, self).unlink()
+
+    def button_confirm(self):
+        self.ensure_one()
+        StockPicking = self.env['stock.picking'].sudo()
+
+        if self.state != 'draft':
+            raise UserError(_("Only draft records can be confirmed."))
+
+        milk_moves = []
+        for line in self.milk_collection_line_ids:
+            if line.quantity > 0:
+                milk_moves.append((0, 0, {
+                    'name': f"Milk Collection - {line.partner_id.name}",
+                    'milk_collection_line_id': line.id,
+                    'product_id': line.product_id.id,
+                    'product_uom_qty': line.quantity,
+                    'quantity': line.quantity,
+                    'product_uom': line.uom_id.id,
+                    # 'location_id': self.chilling_center_id.stock_location_source_id.id,
+                    # 'location_dest_id': self.chilling_center_id.stock_location_dest_id.id,
+                }))
+
+        if milk_moves:
+            collection_picking = StockPicking.create({
+                'picking_type_id': self.env.ref('stock.picking_type_in').id,
+                'origin': self.name,
+                'move_ids_without_package': milk_moves,
+                'milk_collection_id': self.id
+            })
+
+            collection_picking.button_validate()
+
+        chemical_moves = []
+        for line in self.chemical_consumption_line_ids:
+            if line.quantity > 0:
+                chemical_moves.append((0, 0, {
+                    'name': f"Chemical Consumption - {line.product_id.name}",
+                    'product_id': line.product_id.id,
+                    'product_uom_qty': line.quantity,
+                    'quantity': line.quantity,
+                    'product_uom': line.uom_id.id,
+                    # 'location_id': self.chilling_center_id.stock_location_dest_id.id,
+                    # 'location_dest_id': self.env.ref('stock.stock_location_stock').id,
+                }))
+
+        if chemical_moves:
+            consumption_picking = StockPicking.create({
+                'picking_type_id': self.env.ref('stock.picking_type_out').id,
+                'origin': self.name,
+                'move_ids_without_package': chemical_moves,
+                'milk_collection_id': self.id
+            })
+
+            consumption_picking.button_validate()
+
+        self.state = 'confirm'
 
 
 class MilkCollectionLine(models.Model):
@@ -141,3 +212,38 @@ class MilkCollectionLine(models.Model):
     def _compute_amount(self):
         for line in self:
             line.amount = line.quantity * line.rate_per_ltr if line.quantity and line.rate_per_ltr else 0.0
+
+
+class MilkChemicalConsumptionLine(models.Model):
+    _name = 'milk.chemical.consumption.line'
+    _description = 'Milk Chemical Consumption Line'
+
+    collection_id = fields.Many2one('milk.collection', string="Collection", ondelete='cascade')
+    consumption_line_id = fields.Many2one('chemical.consumption.line', string="Consumption Line")
+    name = fields.Char(string="Test Name")
+    product_id = fields.Many2one('product.product', string="Product")
+    uom_id = fields.Many2one('uom.uom', string="Unit of Measure", related='product_id.uom_id', store=True)
+    quantity = fields.Float(string="Quantity", compute='_compute_quantity', store=True)
+
+    @api.depends('collection_id.total_number_of_can', 'consumption_line_id.quantity')
+    def _compute_quantity(self):
+        for line in self:
+            cans = line.collection_id.total_number_of_can or 0.0
+            per_can = line.consumption_line_id.quantity or 0.0
+            if cans and per_can:
+                line.quantity = cans * per_can
+            else:
+                line.quantity = 0.0
+
+
+
+class MilkVolumeChemicalConsumptionLine(models.Model):
+    _name = 'milk.volume.chemical.consumption.line'
+    _description = 'Milk Volume Chemical Consumption Line'
+
+    collection_id = fields.Many2one('milk.collection', string="Collection", ondelete='cascade')
+    consumption_line_id = fields.Many2one('volume.chemical.consumption', string="Consumption Line")
+    name = fields.Char(string="Test Name")
+    product_id = fields.Many2one('product.product', string="Product")
+    uom_id = fields.Many2one('uom.uom', string="Unit of Measure", related='product_id.uom_id', store=True)
+    quantity = fields.Float(string="Quantity")
