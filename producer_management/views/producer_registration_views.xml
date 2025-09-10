@@ -9,7 +9,10 @@
                             invisible="state != 'draft'"/>
 
                     <button name="action_approve" string="Approve" type="object" class="btn-success"
-                            invisible="state != 'confirmed'"/>
+                            invisible="state not in ('confirmed', 'in_progress')"/>
+
+                     <button name="button_sent_back" type="object" string="Sent Back" class="btn-info"
+                            invisible="state in ('cancel', 'approved', 'draft')"/>
 
                     <button name="action_cancel" string="Cancel" type="object" class="btn-danger"
                             invisible="state in ['cancel','approved','done']"/>
