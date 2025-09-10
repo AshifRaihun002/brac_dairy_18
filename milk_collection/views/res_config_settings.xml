@@ -7,10 +7,40 @@
         <field name="arch" type="xml">
             <xpath expr="//form" postition="inside">
                 <app data-string="Milk Collection" string="Milk Collection"
-                     name="tender_settings" logo="/milk_collection/static/description/icon.png">
+                     name="milk_collection_settings" logo="/milk_collection/static/description/icon.png">
                     <block title="Active Price Chart" name="active_price_chart">
                         <group>
                             <field name="active_price_chart_id" options="{'no_create': True}"/>
+                        </group>
+                    </block>
+
+                    <block title="Chemical Consumption" name="active_chemical_consumption">
+                        <group>
+                            <field name="active_chemical_consumption_id" options="{'no_create': True}"/>
+                        </group>
+                        <group>
+                            <field name="chemical_consumption_location_id" options="{'no_create': True}"/>
+                        </group>
+                        <group>
+                            <field name="milk_source_location_id" options="{'no_create': True}"/>
+                        </group>
+                    </block>
+
+                    <block title="Milk Collection Accounts" name="milk_collection_accounts">
+                        <group>
+                            <field name="milk_collection_journal_id" options="{'no_create': True}"/>
+                        </group>
+                        <group>
+                            <field name="collection_bonus_journal_id" options="{'no_create': True}"/>
+                        </group>
+                        <group>
+                            <field name="collection_bonus_payable_account_id" options="{'no_create': True}"/>
+                        </group>
+                    </block>
+
+                    <block title="Bonus Amount" name="milk_collection_bonus_amount">
+                        <group>
+                            <field name="bonus_amount"/>
                         </group>
                     </block>
                 </app>

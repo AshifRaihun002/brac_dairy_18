@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="rfq_time_extension_form" model="ir.ui.view">
+            <field name="name">rfq.time.extension.form</field>
+            <field name="model">rfq.time.extension.wizard</field>
+            <field name="arch" type="xml">
+                <form string="Time Extension Form">
+                    <sheet>
+                        <group>
+                            <field invisible="1" name="rfq_id"/>
+                            <field force_save="1" name="submission_date" readonly="1" string="Previous Submission Date"
+                                   widget="date"/>
+                            <field force_save="1" name="opening_date" readonly="1" string="Previous Opening Date"
+                                   widget="date"/>
+                            <field name="proposal_submission_date" widget="date"/>
+                            <field name="proposal_opening_date" widget="date"/>
+                        </group>
+                    </sheet>
+                    <footer>
+                        <button class="btn-primary" name="action_time_extension" string="Save Data" type="object"/>
+                        <button class="btn-secondary" special="cancel" string="Cancel"/>
+                    </footer>
+                </form>
+            </field>
+        </record>
+        <record id="action_rfq_time_extension" model="ir.actions.act_window">
+            <field name="name">RFQ Time Extension</field>
+            <field name="res_model">rfq.time.extension.wizard</field>
+            <field name="view_mode">form</field>
+            <field name="view_id" ref="rfq_time_extension_form"/>
+            <field name="target">new</field>
+        </record>
+    </data>
+</odoo>

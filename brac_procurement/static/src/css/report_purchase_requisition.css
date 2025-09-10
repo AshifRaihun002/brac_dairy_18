@@ -1,0 +1,61 @@
+/* title/head section */
+
+/* End title/head section */
+
+/* sub title section */
+.sub-title>div>strong,
+.sour>strong,
+.req-date>strong {
+    display: block;
+    width: 180px;
+    padding: 5px;
+    background-color: gray;
+    color: white;
+    margin-right: 5px;
+}
+
+.sub-title>div {
+    display: flex;
+    margin-bottom: 10px;
+}
+
+.sub-title-sr {
+    display: flex;
+    justify-content: space-between;
+}
+
+.sour,
+.req-date {
+    display: flex;
+}
+
+/* End sub title section */
+
+/* Table section */
+table,
+th,
+td {
+    border: 1px solid black;
+    border-collapse: collapse;
+    text-align: center;
+}
+
+th {
+    vertical-align: middle;
+}
+
+.b-rm-r {
+    border-right-style: none;
+}
+
+.b-rm-l {
+    border-left-style: none;
+}
+
+.b-rm-t {
+    border-top-style: none;
+}
+
+.b-rm-b {
+    border-bottom-style: none;
+}

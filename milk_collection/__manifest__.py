@@ -12,7 +12,7 @@
     'version': '18.0.0.1',
     'license': 'LGPL-3',
 
-    'depends': ['base', 'mail', 'portal', 'organizational_structure', 'producer_management', 'product', 'stock'],
+    'depends': ['base', 'mail', 'portal', 'organizational_structure', 'producer_management', 'product', 'stock', 'bdfp_stock', 'nm_approval', 'account', 'account_accountant'],
 
     'data': [
         'security/ir.model.access.csv',
@@ -22,5 +22,7 @@
         'views/cleaning_view.xml',
         'views/milk_price_chart.xml',
         'views/milk_collection_view.xml',
+        'views/milk_rejection.xml',
+        'views/chemical_consumption_view.xml',
     ],
 }

@@ -11,6 +11,11 @@
                         <field name="is_milk"/>
                         <label for="is_milk"/>
                     </span>
+
+                    <span class="d-inline-block">
+                        <field name="is_chemical"/>
+                        <label for="is_chemical"/>
+                    </span>
                 </xpath>
             </data>
         </field>

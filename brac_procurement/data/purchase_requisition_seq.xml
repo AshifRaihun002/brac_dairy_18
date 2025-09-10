@@ -1,0 +1,100 @@
+<odoo>
+    <data noupdate="0">
+        <!-- Define the sequence for procurement.plan -->
+        <record id="seq_purchase_requisition" model="ir.sequence">
+            <field name="name">Purchase Requisition</field>
+            <field name="code">brac.purchase.requisition</field>
+            <field name="prefix">REQ/%(year)s/%(month)s/</field>
+            <field name="padding">5</field>
+            <field name="number_increment">1</field>
+            <field name="implementation">no_gap</field>
+            <!--            <field name="prefix_date">year</field>-->
+        </record>
+<!--        <record id="seq_purchase_order" model="ir.sequence">-->
+<!--            <field name="name">Purchase Order</field>-->
+<!--            <field name="code">purchase.order</field>-->
+<!--            <field name="prefix">Brac/AI/%(year)s/PO/</field> &lt;!&ndash; Dynamic year in the format brac/AI/Year/PO/ &ndash;&gt;-->
+<!--            <field name="padding">5</field> &lt;!&ndash; Unique number with padding of 5 digits (e.g., 00001) &ndash;&gt;-->
+<!--            <field name="company_id" eval="False"/>-->
+<!--        </record>-->
+
+        <record id="seq_lot_number" model="ir.sequence">
+            <field name="name">Lot Number Sequence</field>
+            <field name="code">seq.lot.number</field>
+            <field name="prefix">LOT-</field>
+            <field name="padding">3</field>
+            <field name="number_next">1</field>
+            <field name="number_increment">1</field>
+        </record>
+
+        <record id="seq_procurement_process" model="ir.sequence">
+            <field name="name">Procurement Process</field>
+            <field name="code">procurement.process</field>
+            <field name="prefix">PP-%(year)s-</field>
+            <field name="padding">5</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
+        <record id="seq_request_for_quotation" model="ir.sequence">
+            <field name="name">Request for Quotation</field>
+            <field name="code">request.for.quotation</field>
+            <field name="prefix">RFQ/%(year)s/%(month)s/</field> <!-- Prefix in the desired format: REQ-MONTH-YEAR- -->
+            <field name="padding">5</field>  <!-- Sequence padding (e.g., 00001 for UNIQUE part) -->
+            <field name="company_id" eval="False"/>
+        </record>
+
+        <record id="seq_notification_award_letter" model="ir.sequence">
+            <field name="name">Notification Award Letter</field>
+            <field name="code">notification.award.letter</field>
+            <field name="prefix">NOAL-%(year)s-</field>
+            <field name="padding">5</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
+        <record id="seq_lot_number" model="ir.sequence">
+            <field name="name">Lot Number Sequence</field>
+            <field name="code">seq.lot.number</field>
+            <field name="prefix">LOT-</field>
+            <field name="padding">3</field>
+            <field name="number_next">1</field>
+            <field name="number_increment">1</field>
+        </record>
+
+        <record id="seq_framework_agreement" model="ir.sequence">
+            <field name="name">Framework Agreement</field>
+            <field name="code">framework.agreement</field>
+            <field name="prefix">FP-%(year)s-</field>
+            <field name="padding">5</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
+        <record id="seq_single_source_req" model="ir.sequence">
+            <field name="name">Single Source REQ</field>
+            <field name="code">single.source.req</field>
+            <field name="prefix">SS-DP-%(year)s-</field>
+            <field name="padding">5</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
+        <record id="seq_procurement_plan" model="ir.sequence">
+            <field name="name">Procurement Plan</field>
+            <field name="code">procurement.plan</field>
+            <field name="prefix">ProcurementPlan-%(year)s-</field>
+            <field name="padding">5</field>
+            <field name="number_increment">1</field>
+            <field name="implementation">no_gap</field>
+            <!--            <field name="prefix_date">year</field>-->
+        </record>
+        <function name="write" model="ir.model.data">
+            <function name="search" model="ir.model.data">
+                <value eval="[('module', '=', 'purchase'), ('name', '=', 'seq_purchase_order')]"/>
+            </function>
+            <value eval="{'noupdate': False}"/>
+        </function>
+
+        <record id="purchase.seq_purchase_order" model="ir.sequence">
+            <field name="prefix">BRAC/AI/%(year)s/PO-</field>
+        </record>
+
+    </data>
+</odoo>

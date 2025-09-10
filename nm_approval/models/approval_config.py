@@ -28,13 +28,49 @@ class ApprovalLine(models.Model):
     user_ids = fields.Many2many('res.users', string="Users", help="Users to be assigned for the Approval Stage")
     config_id = fields.Many2one('approval.config', string="Approval Config")
     approval_type = fields.Selection(related='config_id.approval_type', string="Approval Type", store=True)
-
+    type = fields.Selection([('recommender', 'Recommender'), ('approver', 'Approver')], string="Type",
+                            help="Type of the Approval Stage")
+    is_email_send = fields.Boolean(
+        string="Email Send",
+        default=False
+    )
     company_id = fields.Many2one(
         'res.company',
         string='Company',
         related="config_id.company_id",
         required=True,
     )
+
+    def first_stage(self, config_id):
+        """Return the first (lowest sequence) stage for a given approval config."""
+        return self.sudo().search(
+            [('config_id', '=', config_id)],
+            order="sequence asc",
+            limit=1
+        )
+
+    def get_next_stage(self, config_id, current_stage_sequence, company_id):
+        """Get the next stage based on the current stage sequence."""
+        self.ensure_one()
+        next_stage = self.sudo().search(
+            [
+                ('config_id', '=', config_id),
+                ('company_id', '=', company_id),
+                ('sequence', '>', current_stage_sequence),
+            ],
+            order='sequence asc', limit=1
+        )
+        return next_stage
+
+    def get_previous_stage(self, config_id, current_stage_sequence, company_id):
+        """Get the previous stage based on the current stage sequence."""
+        self.ensure_one()
+        previous_stage = self.sudo().search([
+            ('config_id', '=', config_id),
+            ('company_id', '=', company_id),
+            ('sequence', '<', current_stage_sequence),
+        ], order="sequence desc", limit=1)
+        return previous_stage
 
     def is_initial(self):
         """Check if this line is the initial approval stage."""

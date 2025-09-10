@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <record id="purchase_order_form_inherit_noal" model="ir.ui.view">
+            <field name="name">brac.notification.award.form</field>
+            <field name="model">notification.award.letter</field>
+            <field name="inherit_id" ref="brac_procurement.view_brac_notification_award_form"/>
+            <field name="priority" eval="8"/>
+            <field name="arch" type="xml">
+                <xpath expr="//field[@name='vendor_id']" position="after">
+                    <field name="quotation_order_id" domain="[('rfq_id.id', '=', rfq_id)]" readonly="1" force_save="1"/>
+                    <field name="is_ps_create"/>
+                </xpath>
+            </field>
+
+        </record>
+    </data>
+</odoo>

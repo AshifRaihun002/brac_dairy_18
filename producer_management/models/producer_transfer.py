@@ -9,7 +9,7 @@ class ProducerTransfer(models.Model):
     _inherit = ["mail.thread", "mail.activity.mixin"]
 
     producer_id = fields.Many2one(
-        "producer.registration",
+        comodel_name="res.partner",
         string="Producer (SM/Farmer)",
         required=True
     )
@@ -55,6 +55,13 @@ class ProducerTransfer(models.Model):
         help="Current approval stage."
     )
 
+    # Add approval history
+    producer_transfer_approval_history_line_ids = fields.One2many(
+        'producer.approval.history',
+        'producer_transfer_id',
+        string="Producer Transfer Approval History",
+    )
+
     @api.depends('producer_id')
     def _compute_company_id(self):
         for record in self:
@@ -63,19 +70,29 @@ class ProducerTransfer(models.Model):
     @api.depends('company_id')
     def _compute_transfer_stage(self):
         for rec in self:
-            if rec.company_id:
-                approval = self.env['approval.line'].search(
-                    [
-                        ('approval_type', '=', 'pt'),
-                        ('company_id', '=', rec.company_id.id),
-                    ],
-                    order="sequence asc",
-                    limit=1,
-                )
-                rec.approval_stage_id = approval
-            else:
-                rec.approval_stage_id = False
+            approval = self.env['approval.line'].search(
+                [
+                    ('approval_type', '=', 'pt'),
+                    ('company_id', '=', rec.env.company.id),
+                ],
+                order="sequence asc",
+                limit=1,
+            )
+            rec.approval_stage_id = approval
 
+
+    def _log_approval_history(self, from_stage, to_stage, note=''):
+        """Log approval history for producer transfer"""
+        for rec in self:
+            self.env['producer.approval.history'].sudo().create({
+                'from_stage_id': from_stage.id if from_stage else False,
+                'to_stage_id': to_stage.id if to_stage else False,
+                'user_id': self.env.user.id,
+                'producer_transfer_id': rec.id,
+                'company_id': rec.company_id.id,
+                'note': note,
+                'date': fields.Datetime.now(),
+            })
 
     def action_confirm(self):
         for rec in self:
@@ -102,28 +119,121 @@ class ProducerTransfer(models.Model):
         for rec in self:
             rec.ensure_one()
             current_stage = rec.approval_stage_id
+            if not current_stage:
+                raise UserError("No approval stage configured.")
+
+            if rec.env.user not in current_stage.user_ids:
+                raise UserError("You are not allowed to approve this stage.")
+
             next_stage = rec.env['approval.line'].search([
                 ('approval_type', '=', 'pt'),
-                ('company_id', '=', rec.env.company.id),
+                ('company_id', '=', rec.company_id.id),
                 ('sequence', '>', current_stage.sequence)
             ], order='sequence', limit=1)
 
-            if next_stage and rec.env.user in current_stage.user_ids:
-                rec.approval_stage_id = next_stage.id
-                rec.state = 'confirmed'
-            elif next_stage and rec.env.user not in current_stage.user_ids:
-                raise UserError("You are not allowed to approve this stage.")
-            elif not next_stage and rec.env.user not in current_stage.user_ids:
-                raise UserError("You are not allowed to approve this stage.")
+            if next_stage:
+                # Move to next stage
+                rec._log_approval_history(current_stage, next_stage)
+                rec.write({
+                    'approval_stage_id': next_stage.id,
+                    'state': 'confirmed'
+                })
             else:
+                # Final approval - complete the process
+                rec._log_approval_history(current_stage, None)
                 rec.write({
                     'is_approved': True,
                     'state': 'approved'
                 })
 
+    def action_go_back_approval(self):
+        """Send Back to previous approval stage"""
+        for rec in self:
+            if rec.state not in ['confirmed', 'approved']:
+                raise UserError("Only confirmed or approved records can be sent back.")
+
+            current_stage = rec.approval_stage_id
+            if not current_stage:
+                raise UserError("No approval stage configured for this operation.")
+
+            if rec.env.user not in current_stage.user_ids:
+                raise UserError("You are not allowed to send back at this stage.")
+
+            # Find previous stage
+            previous_stage = rec.env['approval.line'].sudo().search([
+                ('approval_type', '=', 'pt'),
+                ('company_id', '=', rec.company_id.id),
+                ('sequence', '<', current_stage.sequence)
+            ], order='sequence desc', limit=1)
+
+            if previous_stage:
+                # Move to previous approval stage
+                rec._log_approval_history(current_stage, previous_stage, note='Sent back for revision')
+                rec.write({
+                    'approval_stage_id': previous_stage.id,
+                    'state': 'confirmed'
+                })
+            else:
+                # If no previous stage, send back to draft state
+                rec._log_approval_history(current_stage, None, note='Sent back to draft stage')
+                rec.write({
+                    'approval_stage_id': False,
+                    'state': 'draft'
+                })
+
+    def action_reject(self):
+        """Open reject wizard"""
+        for rec in self:
+            if rec.state not in ['confirmed', 'approved']:
+                raise UserError("Only confirmed or approved records can be rejected.")
+
+            current_stage = rec.approval_stage_id
+            if not current_stage:
+                raise UserError("No approval stage configured for this operation.")
+
+            if rec.env.user not in current_stage.user_ids:
+                raise UserError("You are not allowed to reject at this stage.")
+
+        return {
+            'name': 'Reject Producer Transfer',
+            'type': 'ir.actions.act_window',
+            'res_model': 'producer.transfer.reject.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'default_producer_transfer_id': self.id}
+        }
+
     def action_transfer(self):
         for rec in self:
             if rec.state != 'approved':
                 raise UserError("You must approve the transfer before completing it.")
-            rec.producer_id.company_id = rec.new_chilling_center_id
+            rec.producer_id.sudo().write({'company_id': rec.new_chilling_center_id.id})
             rec.state = "done"
+
+
+class ProducerTransferRejectWizard(models.TransientModel):
+    _name = 'producer.transfer.reject.wizard'
+    _description = 'Producer Transfer Reject Wizard'
+
+    producer_transfer_id = fields.Many2one('producer.transfer', string='Producer Transfer', required=True)
+    rejection_reason = fields.Text(string='Rejection Reason', required=True)
+
+    def action_reject(self):
+        """Reject the producer transfer with reason"""
+        self.ensure_one()
+        if self.producer_transfer_id:
+            # Log rejection in approval history
+            self.producer_transfer_id._log_approval_history(
+                self.producer_transfer_id.approval_stage_id,
+                None,
+                note=f'Rejected: {self.rejection_reason}'
+            )
+
+            # Update the transfer state to cancelled
+            self.producer_transfer_id.sudo().write({
+                'state': 'cancel',
+                'approval_stage_id': False,
+                'remarks': f"{self.producer_transfer_id.remarks or ''}\n\nRejection Reason: {self.rejection_reason}".strip()
+            })
+
+        return {'type': 'ir.actions.act_window_close'}

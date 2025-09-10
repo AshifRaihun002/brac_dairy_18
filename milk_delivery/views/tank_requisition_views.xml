@@ -1,0 +1,90 @@
+<odoo>
+    <record id="view_milk_tanker_requisition_form" model="ir.ui.view">
+        <field name="name">milk.tanker.requisition.form</field>
+        <field name="model">milk.tanker.requisition</field>
+        <field name="arch" type="xml">
+            <form string="Milk Tanker Requisition">
+                <header>
+                    <button name="action_approve"
+                            type="object"
+                            string="Approve"
+                            class="btn-success"
+                            invisible="state != 'draft'"/>
+                    <button name="action_send_back"
+                            type="object"
+                            string="Send Back"
+                            class="btn-secondary"
+                            invisible="state != 'approved'"/>
+                    <button name="action_cancel"
+                            type="object"
+                            string="Cancel"
+                            class="btn-danger"
+                            invisible="state == 'cancel'"/>
+                    <button name="action_set_to_draft"
+                            type="object"
+                            string="Set to Draft"
+                            class="btn-secondary"
+                            invisible="state != 'cancel'"/>
+
+                    <field name="approval_stage_id"
+                           widget="statusbar"
+                           domain="[('approval_type','=','milk_tanker_requisition'),('company_id','=',company_id)]"/>
+
+                    <field name="state"
+                           widget="statusbar"
+                           statusbar_visible="draft,approved,cancel"/>
+                </header>
+
+                <sheet>
+                    <group>
+                        <field name="name" readonly="1"/>
+                        <field name="company_id" readonly="state == 'cancel'"/>
+                        <field name="date" readonly="state == 'cancel'"/>
+                        <field name="initiator_id" readonly="1"/>
+                        <field name="product_id" readonly="state == 'cancel'"/>
+                        <field name="quantity" readonly="state == 'cancel'"/>
+                        <field name="uom_id" readonly="state == 'cancel'"/>
+                        <field name="remarks" readonly="state == 'cancel'"/>
+                    </group>
+
+                    <notebook>
+                        <page string="Approval History">
+                            <!-- Page content goes here -->
+                            <field name="approval_history_ids" readonly="1">
+                                <list>
+                                    <field name="action_type"/>
+                                    <field name="user_id"/>
+                                    <field name="date"/>
+                                    <field name="stage_id"/>
+                                    <field name="to_stage_id"/>
+                                    <field name="note"/>
+                                    <field name="company_id"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+
+            </form>
+        </field>
+    </record>
+
+    <record id="view_milk_tanker_requisition_list" model="ir.ui.view">
+        <field name="name">milk.tanker.requisition.list</field>
+        <field name="model">milk.tanker.requisition</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="company_id"/>
+                <field name="date"/>
+                <field name="initiator_id"/>
+                <field name="product_id"/>
+                <field name="quantity"/>
+                <field name="uom_id"/>
+                <field name="state"/>
+            </list>
+        </field>
+    </record>
+
+</odoo>

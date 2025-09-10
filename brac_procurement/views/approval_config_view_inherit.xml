@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="approval_config_view_inherit" model="ir.ui.view">
+        <field name="name">approval.config.view.inherit</field>
+        <field name="model">approval.config</field>
+        <field name="inherit_id" ref="nm_approval.view_approval_config_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='approval_type']" position="after">
+                <field name="approval_subtype" invisible="approval_type not in ('requisition','po')"/>
+            </xpath>
+            <xpath expr="//field[@name='approval_line_ids']//list//field[@name='type']" position="after">
+                <field name="is_email_send"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="approval_config_view_inherit_tree" model="ir.ui.view">
+        <field name="name">approval.config.view.inherit.tree</field>
+        <field name="model">approval.config</field>
+        <field name="inherit_id" ref="nm_approval.view_approval_config_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='approval_type']" position="after">
+                <field name="approval_subtype"/>
+            </xpath>
+
+
+        </field>
+    </record>
+</odoo>

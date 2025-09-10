@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Form View for BRAC Evaluation Criteria -->
+    <record id="view_brac_tender_template_form" model="ir.ui.view">
+        <field name="name">brac.tender.template.form</field>
+        <field name="model">brac.tender.template</field>
+        <field name="arch" type="xml">
+            <form create="true" edit="true" string="BRAC Tender Template">
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="tender_template_type" widget="radio"/>
+                        <field name="brac_template" widget="html"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <!-- Tree View for BRAC Evaluation Criteria -->
+    <record id="view_brac_tender_template_tree" model="ir.ui.view">
+        <field name="name">brac.tender_template.tree</field>
+        <field name="model">brac.tender.template</field>
+        <field name="arch" type="xml">
+            <list string="BRAC Tender Template">
+                <field name="name"/>
+                <field name="tender_template_type"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_brac_framework_template_form" model="ir.ui.view">
+        <field name="name">brac.framework.template.form</field>
+        <field name="model">framework.template</field>
+        <field name="arch" type="xml">
+            <form create="true" edit="true" string="BRAC Framework Template">
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="company_id" widget="company"/>
+                        <field name="framework_template" widget="html"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="view_brac_framework_template_tree" model="ir.ui.view">
+        <field name="name">brac.framework.template.tree</field>
+        <field name="model">framework.template</field>
+        <field name="arch" type="xml">
+            <list string="BRAC Tender Template">
+                <field name="name"/>
+                <field name="company_id" widget="company"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_purchase_template_form" model="ir.ui.view">
+        <field name="name">brac.purchase.template.form</field>
+        <field name="model">po.terms.condition</field>
+        <field name="arch" type="xml">
+            <form create="true" edit="true" string="BRAC Purchase Terms And Condition">
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="company_id" widget="company"/>
+                        <field name="assign_employee_ids" widget="many2many_tags"/>
+                        <field name="purchase_terms_condition" widget="html"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="view_single_source_template_form" model="ir.ui.view">
+        <field name="name">brac.single.source.template.form</field>
+        <field name="model">ssdp.template</field>
+        <field name="arch" type="xml">
+            <form create="true" edit="true" string="Single Source Template">
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="company_id" widget="company"/>
+                        <field name="single_source_template" widget="html"/>
+                        <field name="justification_document" widget="html"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="view_brac_purchase_template_tree" model="ir.ui.view">
+        <field name="name">brac.purchase.template.tree</field>
+        <field name="model">po.terms.condition</field>
+        <field name="arch" type="xml">
+            <list string="Purchase Terms And Condition">
+                <field name="name"/>
+                <field name="company_id" widget="company"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_single_source_template_tree" model="ir.ui.view">
+        <field name="name">single.source.template.tree</field>
+        <field name="model">ssdp.template</field>
+        <field name="arch" type="xml">
+            <list string="Single Source Template">
+                <field name="name"/>
+                <field name="company_id" widget="company"/>
+            </list>
+        </field>
+    </record>
+    <!-- Action to open the views -->
+    <record id="action_brac_tender_template" model="ir.actions.act_window">
+        <field name="name">BRAC Tender Template</field>
+        <field name="res_model">brac.tender.template</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_id" ref="view_brac_tender_template_tree"/>
+    </record>
+    <record id="action_brac_framework_template" model="ir.actions.act_window">
+        <field name="name">BRAC Framework Template</field>
+        <field name="res_model">framework.template</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_id" ref="view_brac_framework_template_tree"/>
+    </record>
+    <record id="action_brac_purchase_template" model="ir.actions.act_window">
+        <field name="name">BRAC Purchase Terms and Condition Template</field>
+        <field name="res_model">po.terms.condition</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_id" ref="view_brac_purchase_template_tree"/>
+    </record>
+    <record id="action_single_source_template" model="ir.actions.act_window">
+        <field name="name">Single Source Template</field>
+        <field name="res_model">ssdp.template</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_id" ref="view_single_source_template_tree"/>
+    </record>
+    <!-- Menu Item to access BRAC Evaluation Criteria -->
+    <menuitem action="action_brac_tender_template" id="menu_brac_tender_template" name="Tender Template"
+              parent="purchase.menu_purchase_config" sequence="18"/>
+    <menuitem action="action_single_source_template" id="menu_single_source_template" name="Single Source Template"
+              parent="purchase.menu_purchase_config" sequence="19"/>
+    <menuitem action="action_brac_framework_template" id="menu_brac_framework_template" name="Framework Template"
+              parent="purchase.menu_purchase_config" sequence="19"/>
+    <menuitem action="action_brac_purchase_template" id="menu_brac_purchase_template" name="PO Terms And Condition"
+              parent="purchase.menu_purchase_config" sequence="20"/>
+</odoo>

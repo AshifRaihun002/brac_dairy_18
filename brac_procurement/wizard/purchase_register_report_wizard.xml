@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Form view for the Purchase Order Report Wizard -->
+    <record id="view_purchase_order_report_wizard_form" model="ir.ui.view">
+        <field name="name">purchase.order.report.wizard.form</field>
+        <field name="model">purchase.order.report.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Purchase Order Report Wizard">
+                <sheet>
+                    <group>
+                        <field name="start_date"/>
+                        <field name="end_date"/>
+                        <field name="report_type"/>
+                    </group>
+                    <group>
+                        <field name="vendor_ids" readonly="report_type != 'supply_wise'" widget="many2many_tags"/>
+                        <field name="product_ids" readonly="report_type != 'item_wise'" widget="many2many_tags"/>
+                        <field name="procurement_method" readonly="report_type != 'pm_wise'"/>
+                        <field name="req_ids" readonly="report_type != 'requisition_wise'" widget="many2many_tags"/>
+                        <field name="category_ids" readonly="report_type != 'category_wise'" widget="many2many_tags"/>
+                        <field name="po_ids" readonly="report_type != 'po'" widget="many2many_tags"/>
+                        <field name="purchase_type" required="1" widget="selection"/>
+                    </group>
+                </sheet>
+                <footer>
+                    <button class="btn-primary" name="process_pdf_report" string="PDF" type="object"/>
+                    <button class="btn-info" name="print_xl" string="XLSX" type="object"/>
+                    <button class="btn-secondary" special="cancel" string="Cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <!-- Action to open the wizard -->
+    <record id="action_purchase_order_wizard" model="ir.actions.act_window">
+        <field name="name">Purchase Order Report</field>
+        <field name="res_model">purchase.order.report.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="view_purchase_order_report_wizard_form"/>
+        <field name="target">new</field>
+    </record>
+    <!-- purchase order xlsx -->
+    <record id="purchase_order_print_excel_action" model="ir.actions.report">
+        <field name="name">Purchase Order Report Wizard</field>
+        <field name="model">purchase.order.report.wizard</field>
+        <field name="report_type">xlsx</field>
+        <field name="report_name">brac_procurement.brac_procurement_excel</field>
+        <field name="report_file">brac_procurement.brac_procurement_excel</field>
+        <field name="binding_model_id" ref="brac_procurement.model_purchase_order_report_wizard"/>
+        <field name="binding_type">report</field>
+    </record>
+    <!-- Menu item to access the wizard -->
+    <!--    <menuitem id="menu_purchase_report_root" name="Purchase Register Reports" parent="purchase.purchase_report_main" sequence="10"/>-->
+    <menuitem action="action_purchase_order_wizard"
+              groups="purchase.group_purchase_manager,brac_procurement.group_purchase_requisition_manager,brac_procurement.group_procurement_reporting"
+              id="menu_purchase_order_report" name="Purchase Register" parent="purchase.purchase_report_main"
+              sequence="20"/>
+    <!--    given permission for purchase requisition requester and manager-->
+    <record id="purchase.purchase_report_main" model="ir.ui.menu">
+        <field eval="[(4,ref('brac_procurement.group_purchase_requisition_manager')),(4,ref('brac_procurement.group_purchase_requisition_request'))]" name="groups_id"/>
+    </record>
+    <record id="purchase.purchase_report" model="ir.ui.menu">
+        <field eval="[(4,ref('brac_procurement.group_procurement_reporting'))]" name="groups_id"/>
+    </record>
+</odoo>

@@ -21,5 +21,17 @@ class ProducerApprovalHistory(models.Model):
         copy=False,
         ondelete='cascade'
     )
+    producer_transfer_id = fields.Many2one(
+        comodel_name='producer.transfer',
+        string="Producer Transfer Reference",
+        copy=False,
+        ondelete='cascade'
+    )
+    producer_status_change_id = fields.Many2one(
+        comodel_name='producer.status.change',
+        string="Producer Status Change Reference",
+        copy=False,
+        ondelete='cascade'
+    )
     company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company)
     note = fields.Text(string='Note')

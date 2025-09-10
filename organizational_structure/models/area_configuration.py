@@ -4,6 +4,7 @@ from odoo.exceptions import UserError
 
 class ResCompany(models.Model):
     _inherit = 'res.company'
+    _rec_names_search = ['name', 'cc_code']
 
     is_head_office = fields.Boolean(string="Is Head Office", help="Is this company a head office")
     is_chilling_center = fields.Boolean(string="Is Chilling Center", help="Is this company a chilling center")

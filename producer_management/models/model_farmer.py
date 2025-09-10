@@ -24,13 +24,6 @@ class ModelFarmer(models.Model):
         tracking=True
     )
 
-    farmer_name = fields.Char(
-        string="Farmer Name",
-        related="farmer_id.name",
-        store=True,
-        readonly=True
-    )
-
     company_id = fields.Many2one(
         "res.company",
         string="Chilling Center",
@@ -209,6 +202,11 @@ class ModelFarmer(models.Model):
     def action_confirm(self):
         for rec in self:
             if rec.state == 'draft':
+                # Validate mandatory criteria before confirming
+                if rec.tree_water_access != 'done':
+                    raise UserError("9. Tree water access must be marked as 'Done' before confirming.")
+                if rec.un_tie_up != 'done':
+                    raise UserError("10. Un tie up must be marked as 'Done' before confirming.")
                 rec.state = 'confirmed'
             else:
                 raise UserError("Only draft records can be confirmed.")
@@ -217,12 +215,6 @@ class ModelFarmer(models.Model):
         """Submit the application for approval workflow"""
         for rec in self:
             if rec.state == 'confirmed':
-                # Validate mandatory criteria before submission
-                if rec.tree_water_access != 'done':
-                    raise UserError("Tree water access must be marked as 'Done' before submission.")
-                if rec.un_tie_up != 'done':
-                    raise UserError("Un tie up must be marked as 'Done' before submission.")
-
                 # Initialize approval stage when submitting
                 if not rec.approval_stage_id:
                     rec._compute_approval_stage()
@@ -352,7 +344,7 @@ class ModelFarmer(models.Model):
         }
 
     def action_go_back_approval(self):
-        """Go back to previous approval stage"""
+        """Send Back to previous approval stage"""
         for rec in self:
             if rec.state != 'submit_for_approval':
                 raise UserError("Only records submitted for approval can be sent back.")

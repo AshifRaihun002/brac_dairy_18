@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="view_milk_rejection_list" model="ir.ui.view">
+        <field name="name">milk.rejection.list</field>
+        <field name="model">milk.rejection</field>
+        <field name="arch" type="xml">
+            <list decoration-info="state == 'draft'" decoration-success="state == 'confirm'">
+                <field name="name"/>
+                <field name="date"/>
+                <field name="chilling_center_id"/>
+                <field name="area_id"/>
+                <field name="region_id"/>
+                <field name="shift"/>
+                <field name="fat"/>
+                <field name="clr"/>
+                <field name="quantity"/>
+                <field name="reason" widget="badge"/>
+                <field name="state" widget="badge" decoration-info="state == 'draft'"
+                       decoration-success="state == 'confirm'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_milk_rejection_form" model="ir.ui.view">
+        <field name="name">milk.rejection.form</field>
+        <field name="model">milk.rejection</field>
+        <field name="arch" type="xml">
+            <form string="Milk Rejection">
+                <header>
+                    <button name="button_confirm" string="Confirm" type="object"
+                            class="btn-outline-success" icon="fa-check"
+                            invisible="state != 'draft'"/>
+
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <label for="name">Milk Rejection Reference</label>
+                        <h1>
+                            <field name="name"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group string="Chilling Center Details">
+                            <field name="chilling_center_id" options="{'no_create': True, 'no_edit': True}" readonly="state == 'confirm'"/>
+                            <field name="area_id" options="{'no_create': True, 'no_edit': True}"/>
+                            <field name="region_id" options="{'no_create': True, 'no_edit': True}"/>
+                        </group>
+
+                        <group string="Rejection Details">
+                            <field name="producer_id" options="{'no_create': True, 'no_edit': True}" readonly="state == 'confirm'"
+                                   domain="['|', '|', ('is_farmer', '=', True), ('is_society_manager', '=', True), ('active_status', '=', 'active'), ('company_id', '=', chilling_center_id)]"/>
+                            <field name="producer_code"/>
+                            <field name="date" readonly="state == 'confirm'"/>
+                            <field name="shift" widget="selection_badge" readonly="state == 'confirm'"/>
+                            <field name="fat" readonly="state == 'confirm'"/>
+                            <field name="clr" readonly="state == 'confirm'"/>
+                            <field name="quantity" readonly="state == 'confirm'"/>
+                            <field name="reason" widget="selection_badge" readonly="state == 'confirm'"/>
+                        </group>
+                    </group>
+                </sheet>
+
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_milk_rejection" model="ir.actions.act_window">
+        <field name="name">Milk Rejection</field>
+        <field name="res_model">milk.rejection</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first Milk Cleaning record
+            </p>
+        </field>
+    </record>
+
+    <menuitem id="menu_milk_rejection"
+              name="Milk Rejection"
+              parent="menu_milk_collection_root"
+              action="action_milk_rejection"
+              sequence="50"/>
+</odoo>
