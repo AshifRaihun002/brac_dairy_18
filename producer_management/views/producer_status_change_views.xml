@@ -27,7 +27,7 @@
                             invisible="state not in ['cancelled', 'rejected']"/>
 
                     <field name="approval_stage_id" widget="statusbar"
-                           domain="[('approval_type', '=', operation_type), ('company_id', '=', company_id)]"
+                           domain="[('approval_type', '=', operation_type), ('company_id', '=', current_company_id)]"
                            invisible="state == 'draft'"/>
                     <field name="state" widget="statusbar"
                            statusbar_visible="draft,in_progress,approved,rejected,cancelled"/>

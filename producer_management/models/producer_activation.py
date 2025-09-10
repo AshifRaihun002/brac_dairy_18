@@ -179,7 +179,7 @@ class ProducerStatusChange(models.Model):
                 'to_stage_id': to_stage.id if to_stage else False,
                 'user_id': self.env.user.id,
                 'producer_status_change_id': rec.id,
-                'company_id': rec.company_id.id,
+                'company_id': rec.env.company.id,
                 'note': note,
                 'date': fields.Datetime.now(),
             })
@@ -198,7 +198,7 @@ class ProducerStatusChange(models.Model):
             # Find next stage
             next_stage = rec.env["approval.line"].search([
                 ("approval_type", "=", rec.operation_type),
-                ("company_id", "=", rec.company_id.id),
+                ("company_id", "=", rec.env.company.id),
                 ("sequence", ">", current_stage.sequence)
             ], order="sequence", limit=1)
 
@@ -236,7 +236,7 @@ class ProducerStatusChange(models.Model):
             # Find previous stage
             previous_stage = rec.env['approval.line'].sudo().search([
                 ('approval_type', '=', rec.operation_type),
-                ('company_id', '=', rec.company_id.id),
+                ('company_id', '=', rec.env.company.id),
                 ('sequence', '<', current_stage.sequence)
             ], order='sequence desc', limit=1)
 
