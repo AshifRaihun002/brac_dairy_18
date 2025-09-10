@@ -25,6 +25,24 @@
                             <field name="milk_source_location_id" options="{'no_create': True}"/>
                         </group>
                     </block>
+
+                    <block title="Milk Collection Accounts" name="milk_collection_accounts">
+                        <group>
+                            <field name="milk_collection_journal_id" options="{'no_create': True}"/>
+                        </group>
+                        <group>
+                            <field name="collection_bonus_journal_id" options="{'no_create': True}"/>
+                        </group>
+                        <group>
+                            <field name="collection_bonus_payable_account_id" options="{'no_create': True}"/>
+                        </group>
+                    </block>
+
+                    <block title="Bonus Amount" name="milk_collection_bonus_amount">
+                        <group>
+                            <field name="bonus_amount"/>
+                        </group>
+                    </block>
                 </app>
             </xpath>
         </field>

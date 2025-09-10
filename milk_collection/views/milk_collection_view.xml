@@ -4,16 +4,20 @@
         <field name="name">milk.collection.list</field>
         <field name="model">milk.collection</field>
         <field name="arch" type="xml">
-            <list decoration-success="state == 'confirm'" decoration-info="state == 'draft'">
+            <list decoration-success="state == 'complete'" decoration-info="state == 'confirm'"
+                  decoration-danger="state == 'cancel'">
                 <field name="name"/>
                 <field name="date"/>
                 <field name="chilling_center_id"/>
                 <field name="area_id"/>
                 <field name="region_id"/>
                 <field name="shift"/>
+                <field name="total_milk_quantity"/>
+                <field name="total_price"/>
                 <field name="state" widget="badge"
-                       decoration-success="state == 'confirm'"
-                       decoration-info="state == 'draft'"/>
+                       decoration-success="state == 'complete'"
+                       decoration-info="state == 'confirm'"
+                       decoration-danger="state == 'cancel'"/>
             </list>
         </field>
     </record>
@@ -53,7 +57,15 @@
                                 class="oe_stat_button"
                                 icon="fa-file-text-o"
                                 invisible="account_move_count == 0">
-                            <field name="account_move_count" widget="statinfo" string="Farmer Payables"/>
+                            <field name="account_move_count" widget="statinfo" string="Farmer Bills"/>
+                        </button>
+
+                        <button name="action_view_account_move_bonus"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-file-text-o"
+                                invisible="bonus_move_count == 0">
+                            <field name="bonus_move_count" widget="statinfo" string="Farmer Bonuses"/>
                         </button>
                     </div>
 
@@ -107,6 +119,21 @@
                                     <field name="rate_per_ltr"/>
                                     <field name="amount"/>
                                     <field name="comments"/>
+                                    <field name="organoleptic" optional="hide"/>
+                                    <field name="soda" optional="hide"/>
+                                    <field name="formalin" optional="hide"/>
+                                    <field name="salt" optional="hide"/>
+                                    <field name="sugar" optional="hide"/>
+                                    <field name="h2o2" optional="hide"/>
+                                    <field name="brm_reading" optional="hide"/>
+                                    <field name="starch" optional="hide"/>
+                                    <field name="urea" optional="hide"/>
+                                    <field name="acidity" optional="hide"/>
+                                    <field name="alcohol" optional="hide"/>
+                                    <field name="cob" optional="hide"/>
+                                    <field name="ph" optional="hide"/>
+                                    <field name="bill_move_id" optional="hide"/>
+                                    <field name="bonus_move_id" optional="hide"/>
                                 </list>
                             </field>
                         </page>
@@ -131,6 +158,12 @@
                                     <field name="uom_id"/>
                                 </list>
                             </field>
+                        </page>
+
+                        <page string="Additional Notes">
+                            <group>
+                                <field name="notes"/>
+                            </group>
                         </page>
                     </notebook>
                 </sheet>
