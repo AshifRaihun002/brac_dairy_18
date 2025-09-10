@@ -1,0 +1,266 @@
+# -*- coding: utf-8 -*-
+
+from odoo import models, fields, api, _
+from odoo.exceptions import UserError, ValidationError
+
+
+class AccountMove(models.Model):
+    _inherit = 'account.move'
+
+    is_iou_settlement_move = fields.Boolean(string='Is IOU Settlement Move')
+    is_iou_move = fields.Boolean(string='Is IOU Move')
+
+
+class IOUAdjustment(models.Model):
+    _name = 'iou.adjustment'
+    _description = 'IOU Adjustment'
+    _order = 'adjustment_date desc'
+
+    iou_request_id = fields.Many2one('iou.request', string='IOU Request', ondelete='cascade')
+    expense_sheet_id = fields.Many2one('hr.expense.sheet', string='Expense Sheet', ondelete='cascade')
+    adjustment_date = fields.Date(string='Adjustment Date', default=fields.Date.context_today, required=True)
+    amount = fields.Float(string='Amount', required=True)
+    reason = fields.Text(string='Reason')
+
+
+class FleetIOU(models.Model):
+    """ Inherits the IOU model for Fleet workflow. """
+    _inherit = 'iou.request'
+
+    # The M2M to expense sheets is better handled via the adjustment lines.
+    # We will use a computed field instead.
+    settled_expense_sheet_ids = fields.Many2many(
+        'hr.expense.sheet',
+        string='Settled via Expense Sheets',
+        compute='_compute_settled_sheets'
+    )
+
+    adjustment_line_ids = fields.One2many(
+        'iou.adjustment', 'iou_request_id', string='IOU Adjustment Lines'
+    )
+
+    iou_adjustment_amount = fields.Float(
+        string='Adjusted Amount',
+        compute='_compute_iou_amounts',
+        store=True
+    )
+    iou_remaining_amount = fields.Float(
+        string='Remaining Amount',
+        compute='_compute_iou_amounts',
+        store=True,
+        help="The amount left to be settled."
+    )
+    expense_sheet_count = fields.Integer(
+        string='Expense Sheet Count',
+        compute='_compute_expense_sheet_count',
+    )
+
+    def _compute_expense_sheet_count(self):
+        for record in self:
+            record.expense_sheet_count = len(record.settled_expense_sheet_ids.ids)
+
+    def action_view_expense_sheets(self):
+        """
+        This function is called when the 'Expense Sheets' smart button is clicked.
+        It returns an action that displays the list of related expense sheets.
+        """
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Expense Sheets Settled with this IOU'),
+            'res_model': 'hr.expense.sheet',
+            'view_mode': 'list,form',
+            'domain': [('id', 'in', self.settled_expense_sheet_ids.ids)],
+            'target': 'current',
+        }
+
+    # @api.depends('adjustment_line_ids.amount')
+    # def _compute_display_name(self):
+    #     for record in self:
+    #         name = record.name
+    #         if record.iou_remaining_amount:
+    #             name = f"{name} ({record.iou_remaining_amount:.2f})"
+    #         record.display_name = name
+
+    @api.depends('adjustment_line_ids.amount')
+    def _compute_iou_amounts(self):
+        for record in self:
+            if record.adjustment_line_ids:
+                adjusted = sum(record.adjustment_line_ids.mapped('amount'))
+                record.iou_adjustment_amount = adjusted
+                record.iou_remaining_amount = record.requested_amount - adjusted
+            else:
+                record.iou_adjustment_amount = 0.0
+                record.iou_remaining_amount = record.requested_amount
+
+    def _compute_settled_sheets(self):
+        for record in self:
+            if record.adjustment_line_ids:
+                record.settled_expense_sheet_ids = record.adjustment_line_ids.mapped('expense_sheet_id')
+            else:
+                record.settled_expense_sheet_ids = self.env['hr.expense.sheet']
+
+
+class HrExpenseSheet(models.Model):
+    """
+    Inherits the Expense Sheet model for Fleet workflow.
+    (This is the code from the previous step)
+    """
+    _inherit = 'hr.expense.sheet'
+
+    expense_category_type = fields.Selection(
+        [('employee', 'Employee'), ('fleet', 'Fleet')],
+        string='Expense Type', default='employee',
+    )
+    will_settle_with_iou = fields.Boolean(string='Will Settle with IOU', default=False)
+
+    iou_available_amount = fields.Float(string="IOU Available Amount", compute='_compute_iou_available_amount')
+    iou_adjustment_amount = fields.Float(string="IOU Adjustment Amount")
+
+    adjustment_date = fields.Date(string='Adjustment Date', default=fields.Date.context_today)
+
+    trip_id = fields.Many2one('fleet.trip', string='Trip')
+    related_iou_ids = fields.Many2many(
+        'iou.request', string='Related IOUs',
+        domain="[('employee_id', '=', employee_id),('iou_remaining_amount','>',0)]"
+    )
+    iou_adjustment_ids = fields.One2many(
+        'iou.adjustment', 'expense_sheet_id', string='IOU Adjustments'
+    )
+    iou_account_move_id = fields.Many2one('account.move', string='IOU Account Move')
+
+    def action_view_iou_account_move(self):
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Journal Entries',
+            'view_mode': 'list,form',
+            'res_model': 'account.move',
+            'domain': [('id', '=', self.iou_account_move_id.id)],
+            'context': {'create': False, 'delete': False, 'edit': False},
+        }
+
+    @api.onchange('related_iou_ids')
+    def _compute_iou_available_amount(self):
+        for record in self:
+            record.iou_available_amount = sum(record.related_iou_ids.mapped('iou_remaining_amount'))
+
+    def _create_iou_adjustment_vals(self, iou_id, amount, reason):
+        return {
+            'iou_request_id': iou_id.id,
+            'expense_sheet_id': self.id,
+            'adjustment_date': self.adjustment_date,
+            'amount': amount,
+            'reason': reason,
+        }
+
+    def _do_approve(self):
+        # self.amount = self.amount-self.iou_adjustment_amount
+        res = super()._do_approve()
+        for sheet in self:
+            if sheet.will_settle_with_iou:
+                iou_journal = sheet.payment_method_line_id.journal_id
+                iou_account = sheet.employee_id.iou_account_id
+                if not iou_journal or not iou_account:
+                    raise UserError(_(
+                        "Please configure the IOU Settlement Journal and IOU Clearing Account in the Accounting settings."
+                    ))
+                payable_account_id = sheet._get_expense_account_destination()
+
+                move_vals = {
+                    'ref': _(f'IOU Settlement for: {sheet.name}-{sheet.id}'),
+                    'journal_id': iou_journal.id,
+                    'date': sheet.accounting_date or fields.Date.today(),
+                    'expense_sheet_id': sheet.id,  # Link back to the sheet
+                    'company_id': sheet.company_id.id,
+                    'is_iou_settlement_move': True,
+                    'line_ids': [
+                        # Debit the payable account to reduce the amount owed to the employee.
+                        (0, 0, {
+                            'name': _('IOU Settlement : %s') % sheet.employee_id.name,
+                            'account_id': payable_account_id,
+                            'debit': sheet.iou_adjustment_amount,
+                            'credit': 0.0,
+                            'partner_id': sheet.employee_id.address_id.id,
+                            'company_id': sheet.company_id.id,
+                        }),
+                        # Credit the IOU clearing account.
+                        (0, 0, {
+                            'name': _('IOU Settlement: %s') % sheet.employee_id.name,
+                            'account_id': iou_account.id,
+                            'debit': 0.0,
+                            'credit': sheet.iou_adjustment_amount,
+                            'partner_id': sheet.employee_id.address_id.id,
+                            'company_id': sheet.company_id.id,
+                        }),
+                    ]
+                }
+
+                iou_move = self.env['account.move'].sudo().create(move_vals)
+                iou_move.action_post()
+                self.iou_account_move_id = iou_move.id
+                # while
+                amount_to_settle_iou = sheet.iou_adjustment_amount
+                for iou in sheet.related_iou_ids:
+                    if amount_to_settle_iou >= iou.iou_remaining_amount:
+                        iou_adjustment_vals = self._create_iou_adjustment_vals(iou, iou.iou_remaining_amount,
+                                                                               f'Settling expense {sheet.name}')
+                        amount_to_settle_iou -= iou.iou_remaining_amount
+                        self.env['iou.adjustment'].sudo().create(iou_adjustment_vals)
+                        iou.write({'state': 'settled'})
+                    elif amount_to_settle_iou < iou.iou_remaining_amount:
+                        iou_adjustment_vals = self._create_iou_adjustment_vals(iou, amount_to_settle_iou,
+                                                                               f'Settling expense {sheet.name}')
+                        self.env['iou.adjustment'].sudo().create(iou_adjustment_vals)
+                        amount_to_settle_iou = 0
+                    else:
+                        raise UserError(_("Amount to settle IOU is greater than IOU remaining amount"))
+
+    # @api.depends('iou_adjustment_ids')
+    # def _compute_related_iou_ids(self):
+    #     for record in self:
+    #         record.related_iou_ids = record.iou_adjustment_ids.mapped('iou_request_id') if record.iou_adjustment_ids else self.env['iou.request']
+
+    # @api.depends('iou_adjustment_ids')
+    # def _compute_iou_adjusted_amount(self):
+    #     for record in self:
+    #         record.iou_adjustment_amount = sum(iou.requested_amount for iou in record.iou_adjustment_ids if record.iou_adjustment_ids)
+
+    state = fields.Selection(selection_add=[('settled', 'Settled')], ondelete={'settled': 'set default'})
+    settlement_date = fields.Date(string='Settlement Date', readonly=True)
+
+    @api.onchange('trip_id')
+    def _onchange_trip_id(self):
+        if self.trip_id and self.trip_id.driver_id:
+            # employee = self.env['hr.employee'].search([('address_home_id', '=', self.trip_id.driver_id.id)], limit=1)
+            # self.employee_id = employee.id if employee else False
+            self.employee_id = self.trip_id.driver_id.id
+        else:
+            self.employee_id = False
+
+
+class HrExpense(models.Model):
+    """
+    Inherits the single Expense model to add Fleet-specific fields.
+    """
+    _inherit = 'hr.expense'
+
+    # This field mirrors the one on the expense report.
+    expense_category_type = fields.Selection(
+        [('employee', 'Employee'), ('fleet', 'Fleet')],
+        string='Expense Type',
+        related='sheet_id.expense_category_type',
+
+    )
+
+    # @api.constrains('sheet_id', 'expense_category_type')
+    # def _check_sheet_expense_type(self):
+    #     """
+    #     Ensures that if an expense is added to a sheet,
+    #     their types (Fleet/Employee) must match.
+    #     """
+    #     for expense in self:
+    #         if expense.sheet_id and expense.sheet_id.expense_category_type != expense.expense_category_type:
+    #             raise ValidationError(_(
+    #                 "The expense type of this line ('%s') does not match the expense report's type ('%s')."
+    #             ) % (expense.expense_category_type, expense.sheet_id.expense_category_type))

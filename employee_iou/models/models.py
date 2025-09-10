@@ -3,9 +3,9 @@
 # from odoo import models, fields, api
 
 
-# class employee__iou(models.Model):
-#     _name = 'employee__iou.employee__iou'
-#     _description = 'employee__iou.employee__iou'
+# class employee_iou(models.Model):
+#     _name = 'employee_iou.employee_iou'
+#     _description = 'employee_iou.employee_iou'
 
 #     name = fields.Char()
 #     value = fields.Integer()

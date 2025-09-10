@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 {
-    'name': "employee_IOU",
+    'name': "fleet_expense",
 
     'summary': "Short (1 phrase/line) summary of the module's purpose",
 
@@ -18,17 +18,18 @@ Long description of module's purpose
     'version': '0.1',
 
     # any module necessary for this one to work correctly
-    'depends': ['base'],
+    'depends': ['base', 'employee_iou', 'hr_expense','fleet_trip'],
 
     # always loaded
     'data': [
-        # 'security/ir.model.access.csv',
-        'views/views.xml',
-        'views/templates.xml',
+        'security/ir.model.access.csv',
+        'views/iou_inherited_view.xml',
+        'views/expense_inherited_view.xml',
+        # 'views/account_payment_register_view.xml',
+
     ],
     # only loaded in demonstration mode
     'demo': [
         'demo/demo.xml',
     ],
 }
-

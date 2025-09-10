@@ -16,12 +16,14 @@
     'website': "https://mirinfosys.ergov.com/",
     'category': 'Operations/Fleet',
     'version': '18.0.1.0.0',
-    'depends': ['base', 'fleet', 'hr', 'account', 'maintenance'],
+    'depends': ['base', 'fleet', 'hr', 'account', 'maintenance','employee_iou'],
     'data': [
         'security/ir.model.access.csv',
         'views/fleet_vehicle_views.xml',
         'views/fleet_driver_views.xml',
         'views/fleet_route_views.xml',
+        'views/fleet_iou_views.xml',
+
     ],
     'installable': True,
     'application': True,
