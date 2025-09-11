@@ -28,7 +28,7 @@
 
                     <field name="approval_stage_id"
                            widget="statusbar"
-                           domain="[('approval_type','=','milk_tanker_requisition'),('company_id','=',company_id)]"/>
+                           domain="[('approval_type','=','milk_tanker_requisition'),('company_id','=',current_company_id)]"/>
 
                     <field name="state"
                            widget="statusbar"

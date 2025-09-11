@@ -18,6 +18,7 @@ class MilkTankerRequisition(models.Model):
         'res.company',
         string="Chilling Center",
         required=True,
+        default=lambda self: self.env.company
     )
     date = fields.Date(
         string="Date",
@@ -79,17 +80,21 @@ class MilkTankerRequisition(models.Model):
     def create(self, vals_list):
         for vals in vals_list:
             if vals.get('name', 'New') == 'New':
-                # Use company_id
+                # Get company for potential company-specific sequence
                 company = self.env['res.company'].sudo().browse(vals.get('company_id')) or self.env.company
 
-                # Generate prefix from company name initials
-                prefix = ''.join(word[0] for word in company.name.split() if word).upper()
+                # Generate company prefix from company name initials
+                company_prefix = ''.join(word[0] for word in company.name.split() if word).upper()
 
-                # Get sequence
-                seq = self.env['ir.sequence'].next_by_code('milk.tanker.requisition') or '00001'
+                # Get the base sequence number with date formatting
+                seq = self.env['ir.sequence'].next_by_code('milk.tanker.requisition') or 'REQ-202509-0001'
 
-                # Final name format
-                vals['name'] = f"REQ-{prefix}-{seq}"
+                # Replace the REQ prefix with REQ-{company_prefix} in the sequence
+                if seq.startswith('REQ-'):
+                    vals['name'] = seq.replace('REQ-', f'REQ-{company_prefix}-', 1)
+                else:
+                    # Fallback if sequence format is unexpected
+                    vals['name'] = f"REQ-{company_prefix}-{seq}"
 
         return super().create(vals_list)
 
@@ -100,7 +105,7 @@ class MilkTankerRequisition(models.Model):
                 approval = self.env['approval.line'].search(
                     [
                         ('approval_type', '=', 'milk_tanker_requisition'),
-                        ('company_id', '=', rec.company_id.id),
+                        ('company_id', '=', rec.env.company.id),
                     ],
                     order="sequence asc",
                     limit=1,
