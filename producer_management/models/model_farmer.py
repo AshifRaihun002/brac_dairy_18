@@ -7,6 +7,7 @@ class ModelFarmer(models.Model):
     _description = "Model Farmer Application"
     _inherit = ["mail.thread", "mail.activity.mixin"]
     _order = "name"
+    _rec_name = 'farmer_id'
 
     name = fields.Char(
         string="Reference",

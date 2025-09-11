@@ -5,7 +5,7 @@ from odoo.exceptions import UserError
 class ProducerTransfer(models.Model):
     _name = "producer.transfer"
     _description = "Producer Transfer"
-    _rec_name = "name"
+    _rec_name = "producer_id"
     _inherit = ["mail.thread", "mail.activity.mixin"]
 
     name = fields.Char(
