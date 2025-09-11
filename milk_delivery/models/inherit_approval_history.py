@@ -21,6 +21,7 @@ class ApprovalHistoryInherit(models.Model):
     # )
     action_type = fields.Selection(selection_add=[
         ('draft', 'Reset to Draft',),
+        ('confirmed', 'Confirm'),
         ('cancel', 'Cancel'),
 
     ], ondelete={'draft': 'cascade', 'cancel': 'cascade'})
