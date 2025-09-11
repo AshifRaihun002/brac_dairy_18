@@ -5,7 +5,7 @@ from odoo.exceptions import UserError
 class ProducerStatusChange(models.Model):
     _name = "producer.status.change"
     _description = "Producer Status Change (Activation/Deactivation)"
-    _rec_name = "name"
+    _rec_name = "producer_id"
     _inherit = ["mail.thread", "mail.activity.mixin"]
     _order = "create_date desc"
 

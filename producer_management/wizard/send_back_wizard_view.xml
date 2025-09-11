@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_send_back_wizard_form_producer" model="ir.ui.view">
+        <field name="name">send.back.wizard.form.producer</field>
+        <field name="model">producer.send.back.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Send Back">
+                <sheet>
+                    <group>
+                        <field name="notes" placeholder="Enter reason for sending back"/>
+                        <field name="company_id" readonly="1"/>
+                    </group>
+                </sheet>
+                <footer>
+                    <button string="Send Back" type="object" name="button_confirm_sent_back" class="btn-info"/>
+                    <button string="Cancel" class="btn-outline-danger" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

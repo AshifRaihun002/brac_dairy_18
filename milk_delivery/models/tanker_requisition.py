@@ -18,6 +18,7 @@ class MilkTankerRequisition(models.Model):
         'res.company',
         string="Chilling Center",
         required=True,
+        default=lambda self: self.env.company
     )
     date = fields.Date(
         string="Date",
@@ -50,6 +51,7 @@ class MilkTankerRequisition(models.Model):
     state = fields.Selection(
         [
             ('draft', 'Draft'),
+            ('confirmed', 'Confirmed'),
             ('approved', 'Approved'),
             ('cancel', 'Cancelled'),
         ],
@@ -79,17 +81,21 @@ class MilkTankerRequisition(models.Model):
     def create(self, vals_list):
         for vals in vals_list:
             if vals.get('name', 'New') == 'New':
-                # Use company_id
+                # Get company for potential company-specific sequence
                 company = self.env['res.company'].sudo().browse(vals.get('company_id')) or self.env.company
 
-                # Generate prefix from company name initials
-                prefix = ''.join(word[0] for word in company.name.split() if word).upper()
+                # Generate company prefix from company name initials
+                company_prefix = ''.join(word[0] for word in company.name.split() if word).upper()
 
-                # Get sequence
-                seq = self.env['ir.sequence'].next_by_code('milk.tanker.requisition') or '00001'
+                # Get the base sequence number with date formatting
+                seq = self.env['ir.sequence'].next_by_code('milk.tanker.requisition') or 'REQ-202509-0001'
 
-                # Final name format
-                vals['name'] = f"REQ-{prefix}-{seq}"
+                # Replace the REQ prefix with REQ-{company_prefix} in the sequence
+                if seq.startswith('REQ-'):
+                    vals['name'] = seq.replace('REQ-', f'REQ-{company_prefix}-', 1)
+                else:
+                    # Fallback if sequence format is unexpected
+                    vals['name'] = f"REQ-{company_prefix}-{seq}"
 
         return super().create(vals_list)
 
@@ -100,7 +106,7 @@ class MilkTankerRequisition(models.Model):
                 approval = self.env['approval.line'].search(
                     [
                         ('approval_type', '=', 'milk_tanker_requisition'),
-                        ('company_id', '=', rec.company_id.id),
+                        ('company_id', '=', rec.env.company.id),
                     ],
                     order="sequence asc",
                     limit=1,
@@ -109,8 +115,21 @@ class MilkTankerRequisition(models.Model):
             else:
                 rec.approval_stage_id = False
 
+    def action_confirm(self):
+        """Confirm the requisition - moves from draft to confirmed state"""
+        for rec in self:
+            if rec.state != 'draft':
+                raise UserError(_("Only draft requisitions can be confirmed."))
+
+            rec.write({'state': 'confirmed'})
+            rec._log_history(action_type='confirmed', note="Requisition confirmed.")
+
     def action_approve(self):
         for rec in self:
+            # Only allow approval from confirmed state
+            if rec.state != 'confirmed':
+                raise UserError(_("Only confirmed requisitions can be approved."))
+
             current_stage = rec.approval_stage_id
             if not current_stage:
                 raise UserError(_("No approval stage configured."))
@@ -132,13 +151,16 @@ class MilkTankerRequisition(models.Model):
                 rec.write({"state": "approved"})
                 rec._log_history(action_type='authorized', note="Requisition approved.")
 
-
     def action_cancel(self):
         self.write({'state': 'cancel'})
         self._log_history(action_type='cancel', note="Requisition cancelled.")
 
     def action_send_back(self):
         for rec in self:
+            # Only allow send back from confirmed state (not from approved)
+            if rec.state != 'confirmed':
+                raise UserError(_("Only confirmed requisitions can be sent back."))
+
             current_stage = rec.approval_stage_id
             if not current_stage:
                 raise UserError(_("No approval stage configured."))
@@ -146,22 +168,35 @@ class MilkTankerRequisition(models.Model):
             if rec.env.user not in current_stage.user_ids:
                 raise UserError(_("You are not allowed to send back this stage."))
 
+            # Find the first approval stage to check if we're already at the beginning
+            first_stage = self.env['approval.line'].search([
+                ('approval_type', '=', 'milk_tanker_requisition'),
+                ('company_id', '=', rec.company_id.id)
+            ], order="sequence asc", limit=1)
+
+            # If we're already at the first stage, cannot send back further
+            if current_stage == first_stage:
+                raise UserError(_("Cannot send back further. This is already the first approval stage."))
+
+            # Find previous stage to send back to
             previous_stage = self.env['approval.line'].search([
                 ('approval_type', '=', 'milk_tanker_requisition'),
                 ('company_id', '=', rec.company_id.id),
                 ('sequence', '<', current_stage.sequence)
             ], order="sequence desc", limit=1)
+
             if previous_stage:
+                # Move to previous approval stage (keep state as 'confirmed')
                 rec.approval_stage_id = previous_stage
                 rec._log_history(action_type='sent_back', stage_id=current_stage.id, to_stage_id=previous_stage.id,
                                  note=f"Requisition sent back to stage: {previous_stage.name}.")
             else:
-                rec.write({"state": "draft"})
-                rec._log_history(action_type='sent_back', note="Requisition sent back to draft.")
+                # This should not happen due to the check above, but just in case
+                raise UserError(_("Cannot send back further. No previous approval stage found."))
 
     def action_set_to_draft(self):
         for rec in self:
-            if rec.state in ['approved', 'cancel']:
+            if rec.state in ['confirmed', 'cancel']:
                 rec.state = 'draft'
                 first_stage = self.env['approval.line'].search([
                     ('approval_type', '=', 'milk_tanker_requisition'),

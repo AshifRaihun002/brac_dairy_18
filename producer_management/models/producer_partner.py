@@ -41,7 +41,7 @@ class ResPartner(models.Model):
     present_milking_cow = fields.Char(string="Present Milking Cow", tracking=True)
     account_holder_name = fields.Char(string="Account Holder Name", tracking=True)
     account_number = fields.Char(string="Account Number", tracking=True)
-    bank_id = fields.Many2one('res.bank', string="Bank", tracking=True)
+    bank_id = fields.Many2one('res.bank', string="Producer Bank", tracking=True)
     branch_id = fields.Many2one('branch.configuration', string="Branch", tracking=True)
     routing_number = fields.Char(string="Routing Number", tracking=True, related='branch_id.routing_number', store=True)
     bank_attachment = fields.Binary(string="Bank Attachment")
