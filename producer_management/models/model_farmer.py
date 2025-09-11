@@ -228,7 +228,7 @@ class ModelFarmer(models.Model):
         for rec in self:
             if rec.state in ['cancel', 'rejected']:
                 rec.state = 'draft'
-                rec.approval_stage_id = False
+                rec.approval_stage_id = rec._compute_approval_stage()
                 rec.is_approved = False
                 # Clear rejection reason from remarks if it was rejected
                 if 'Rejection Reason:' in (rec.remarks or ''):
