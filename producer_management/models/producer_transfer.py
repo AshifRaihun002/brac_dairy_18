@@ -5,8 +5,16 @@ from odoo.exceptions import UserError
 class ProducerTransfer(models.Model):
     _name = "producer.transfer"
     _description = "Producer Transfer"
-    _rec_name = "producer_id"
+    _rec_name = "name"
     _inherit = ["mail.thread", "mail.activity.mixin"]
+
+    name = fields.Char(
+        string="Transfer Reference",
+        required=True,
+        copy=False,
+        readonly=True,
+        default='New'
+    )
 
     producer_id = fields.Many2one(
         comodel_name="res.partner",
@@ -62,6 +70,13 @@ class ProducerTransfer(models.Model):
         string="Producer Transfer Approval History",
     )
 
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get('name', 'New') == 'New':
+                vals['name'] = self.env['ir.sequence'].next_by_code('producer.transfer.seq') or 'New'
+        return super(ProducerTransfer, self).create(vals_list)
+
     @api.depends('producer_id')
     def _compute_company_id(self):
         for record in self:
@@ -105,6 +120,7 @@ class ProducerTransfer(models.Model):
         for rec in self:
             if rec.state in ['confirmed', 'cancel']:
                 rec.state = 'draft'
+                rec._compute_transfer_stage()
             else:
                 raise UserError("Only confirmed or cancelled transfers can be reset to draft.")
 
