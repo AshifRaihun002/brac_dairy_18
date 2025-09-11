@@ -55,6 +55,7 @@ class FleetIOU(models.Model):
         compute='_compute_expense_sheet_count',
     )
 
+    @api.depends('settled_expense_sheet_ids')
     def _compute_expense_sheet_count(self):
         for record in self:
             record.expense_sheet_count = len(record.settled_expense_sheet_ids.ids)

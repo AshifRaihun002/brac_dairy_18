@@ -15,7 +15,8 @@
             </xpath>
 
             <xpath expr="//field[@name='driver_id']" position="replace">
-                <field t-if="record.bdfp_driver_id.raw_value" name="bdfp_driver_id" widget="many2one_avatar" options="{'display_avatar_name': True}" class="small pt-1 pb-1"/>
+                <field t-if="record.bdfp_driver_id.raw_value" name="bdfp_driver_id" widget="many2one_avatar"
+                       options="{'display_avatar_name': True}" class="small pt-1 pb-1"/>
             </xpath>
 
             <xpath expr="//field[@name='model_id']" position="after">
@@ -39,14 +40,13 @@
                 <field name="helper_id"/>
             </xpath>
             <xpath expr="//field[@name='driver_id']" position="attributes">
-                    <attribute name="invisible">1</attribute>
+                <attribute name="invisible">1</attribute>
             </xpath>
             <xpath expr="//field[@name='category_id']" position="before">
                 <field name="vehicle_code"/>
                 <field name="operating_unit_id"/>
                 <field name="op_sub_unit_id"/>
                 <field name="vehicle_group_id"/>
-                <field name="trip_state"/>
                 <field name="manuf_year"/>
                 <field name="reg_date"/>
                 <field name="age"/>
@@ -56,82 +56,28 @@
                 <field name="general_kpl"/>
                 <field name="dhaka_kpl"/>
             </xpath>
-
-<!--            <xpath expr="//div[hasclass('oe_title')]" position="replace">-->
-<!--                <div class="oe_title">-->
-<!--                    <label for="brand_model_id"/>-->
-<!--                    <h1>-->
-<!--                        <field name="brand_model_id" placeholder="e.g. Toyota Allion" class="w-100" required="1"/>-->
-<!--                    </h1>-->
-<!--                    <label for="vehicle_code"/>-->
-<!--                    <h2>-->
-<!--                        <field name="vehicle_code" class="oe_inline" placeholder="e.g. V-001" required="1"/>-->
-<!--                    </h2>-->
-<!--                    <label for="license_plate"/>-->
-<!--                    <h3>-->
-<!--                        <field name="license_plate" class="oe_inline" placeholder="e.g. DHA-123"/>-->
-<!--                    </h3>-->
-<!--                    <field name="tag_ids" widget="many2many_tags" options="{'color_field': 'color', 'no_create_edit': True}"/>-->
-<!--                </div>-->
-<!--            </xpath>-->
-
-<!--            <xpath expr="//field[@name='driver_id']" position="after">-->
-<!--                 <field name="operating_unit_id"/>-->
-<!--                 <field name="op_sub_unit_id"/>-->
-<!--            </xpath>-->
-
-<!--            <xpath expr="//field[@name='category_id']" position="after">-->
-<!--                <field name="vehicle_group_id"/>-->
-<!--                <field name="manuf_year"/>-->
-<!--                <field name="age"/>-->
-<!--                <field name="reg_date"/>-->
-<!--                <field name="vehicle_rcv_date"/>-->
-<!--            </xpath>-->
+            <xpath expr="//notebook" position="inside">
+                <page string="Vehicle Chamber" name="vehicle_chamber">
+                    <field name="chamber_ids" >
+                        <list editable="bottom">
+                            <field name="name" readonly="1"/>
+                            <field name="type"/>
+                            <field name="capacity"/>
+                            <field name="current_lock_number"/>
+                            <field name="previous_lock_number" force_save="1" readonly="1"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
 
             <xpath expr="//field[@name='state_id']" position="replace">
                 <field name="state" widget="statusbar" options="{'clickable': '1'}"/>
             </xpath>
 
-<!--            <xpath expr="//notebook/page[@name='page_model']" position="after">-->
-<!--                <page string="Legal &amp; Compliance" name="page_legal">-->
-<!--                    <group>-->
-<!--                        <group string="Certificate Expiry Dates">-->
-<!--                            <field name="fitness_expiry"/>-->
-<!--                            <field name="insurance_expiry"/>-->
-<!--                            <field name="pollution_expiry"/>-->
-<!--                        </group>-->
-<!--                    </group>-->
-<!--                </page>-->
-<!--            </xpath>-->
-
-<!--            <xpath expr="//notebook/page[@name='page_model']/group/group[@name='group_model']" position="after">-->
-<!--                 <group string="Technical Details">-->
-<!--                    <field name="engine_cc"/>-->
-<!--                    <field name="body_type"/>-->
-<!--                    <field name="ac_status"/>-->
-<!--                    <label for="capacity"/>-->
-<!--                    <div class="o_row">-->
-<!--                        <field name="capacity"/>-->
-<!--                        <field name="capacity_unit"/>-->
-<!--                    </div>-->
-<!--                    <field name="steering_sys"/>-->
-<!--                    <field name="racking_sys"/>-->
-<!--                 </group>-->
-<!--            </xpath>-->
-
-<!--            <xpath expr="//notebook/page[@name='page_model']/group/group/field[@name='fuel_type']" position="after">-->
-<!--                <field name="general_kpl"/>-->
-<!--                <field name="dhaka_kpl"/>-->
-<!--            </xpath>-->
-
-<!--            <xpath expr="//notebook/page[@name='note']/field[@name='description']" position="before">-->
-<!--                <field name="remarks" placeholder="Add internal remarks here..."/>-->
-<!--                <br/><br/>-->
-<!--            </xpath>-->
 
         </field>
     </record>
-        <record id="operating_unit_view_form" model="ir.ui.view">
+    <record id="operating_unit_view_form" model="ir.ui.view">
         <field name="name">operating.unit.form</field>
         <field name="model">operating.unit</field>
         <field name="arch" type="xml">
@@ -173,7 +119,8 @@
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">
                 Create a new operating unit.
-            </p><p>
+            </p>
+            <p>
                 Define the different business or operational units of your company, such as branches or departments.
             </p>
         </field>
@@ -213,7 +160,8 @@
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">
                 Create a new vehicle group.
-            </p><p>
+            </p>
+            <p>
                 Group your vehicles into categories like 'Heavy Duty Trucks', 'Delivery Vans', or 'Staff Cars'.
             </p>
         </field>
@@ -221,16 +169,16 @@
 
 
     <menuitem
-        id="operating_unit_menu"
-        name="Operating Units"
-        parent="fleet.fleet_vehicles_configuration"
-        action="operating_unit_action"
-        sequence="10"/>
+            id="operating_unit_menu"
+            name="Operating Units"
+            parent="fleet.fleet_vehicles_configuration"
+            action="operating_unit_action"
+            sequence="10"/>
 
     <menuitem
-        id="fleet_vehicle_group_menu"
-        name="Vehicle Groups"
-        parent="fleet.fleet_vehicles_configuration"
-        action="fleet_vehicle_group_action"
-        sequence="11"/>
+            id="fleet_vehicle_group_menu"
+            name="Vehicle Groups"
+            parent="fleet.fleet_vehicles_configuration"
+            action="fleet_vehicle_group_action"
+            sequence="11"/>
 </odoo>

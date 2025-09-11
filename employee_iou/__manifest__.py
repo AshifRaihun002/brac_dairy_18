@@ -23,6 +23,7 @@ Long description of module's purpose
     # always loaded
     'data': [
         'security/ir.model.access.csv',
+        'data/iou_sequence.xml',
         'views/employee_iou_views.xml',
         'views/templates.xml',
     ],

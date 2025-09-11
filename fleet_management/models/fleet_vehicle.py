@@ -1,6 +1,6 @@
 from email.policy import default
 
-from odoo import models, fields, api
+from odoo import models, fields, api, _
 from datetime import date
 
 class OperatingUnit(models.Model):
@@ -46,16 +46,41 @@ class FleetVehicleGroup(models.Model):
     #         else:
     #             record.display_name = record.name
 
+class VehicleChamber(models.Model):
+    _name = 'vehicle.chamber'
+    name = fields.Char(string='Chamber ID', required=True,default=lambda self: _("New"))
+
+    vehicle_id = fields.Many2one('fleet.vehicle', string='Vehicle')
+    capacity = fields.Float(string='Capacity (Kg/Ltr/Persn)')
+    type = fields.Selection([
+        ('covered_van', 'Covered Van'),
+        ('tanker', 'Tanker'),
+        ('truck', 'Truck'),
+        ('other', 'Other'),
+    ], string='Body Type')
+    previous_lock_number = fields.Char(string='Previous Lock Number')
+    current_lock_number = fields.Char(string='Lock Number')
+
+    @api.onchange('current_lock_number')
+    def _onchange_current_lock_number(self):
+        if self._origin.current_lock_number:
+            self.previous_lock_number = self._origin.current_lock_number
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get('name', 'New') == 'New':
+                company = self.env['res.company'].sudo().browse(vals.get('company_id')) or self.env.company
+                prefix = ''.join(word[0] for word in company.name.split() if word).upper()
+                seq = self.env['ir.sequence'].next_by_code('vehicle.chamber') or '00001'
+                vals['name'] = f"CH-{prefix}-{seq}"
+                return super().create(vals_list)
 
 class FleetVehicle(models.Model):
     _inherit = 'fleet.vehicle'
 
-    # You correctly inherited fleet.vehicle.model.brand to add the image,
-    # and Odoo's fleet.vehicle.model already has a brand_id, so you don't
-    # need your custom fleet.vehicle.model.
-
     image_128 = fields.Image(related='model_id.image_128', readonly=True)
-
+    chamber_ids = fields.One2many('vehicle.chamber', 'vehicle_id', string='Chambers')
     helper_id = fields.Many2one('hr.employee', string='Helper')
     bdfp_driver_id = fields.Many2one('hr.employee', string='Driver')
     vehicle_code = fields.Char(string='Vehicle Code')
@@ -83,12 +108,12 @@ class FleetVehicle(models.Model):
         ('ltr', 'Liter'),
         ('person', 'Person'),
     ], string='Capacity Unit', default='ltr')
-    fuel_type = fields.Selection([
+    fuel_type = fields.Selection( selection_add=[
         ('diesel', 'Diesel'),
         ('petrol', 'Petrol'),
         ('cng', 'CNG'),
         ('electric', 'Electric'),
-    ], string='Fuel Type')
+    ])
     general_kpl = fields.Float(string='Genrl KPL')
     dhaka_kpl = fields.Float(string='Dhaka KPL')
     steering_sys = fields.Selection([
@@ -100,33 +125,39 @@ class FleetVehicle(models.Model):
     fitness_expiry = fields.Date(string='Fitness Certificate Expiry')
     insurance_expiry = fields.Date(string='Insurance Expiry')
     pollution_expiry = fields.Date(string='Pollution Control Expiry')
+    #
+    # state = fields.Selection([
+    #     ('available', 'Ready for Trip'),
+    #     ('in_trip', 'In Trip'),
+    #     ('awaiting_gate_in','Awaiting for Gate In'),
+    #     ('awaiting_gross_weight','Awaiting for Gross Weight'),
+    #     ('awaiting_qc','Awaiting for QC'),
+    #     ('awaiting_unloading','Awaiting for Unloading'),
+    #     ('awaiting_cip','Awaiting for CIP'),
+    # ], string='Status', default='available')
 
     state = fields.Selection([
         ('available', 'Ready for Trip'),
         ('in_trip', 'In Trip'),
-        ('awaiting_gate_in','Awaiting for Gate In'),
-        ('awaiting_gross_weight','Awaiting for Gross Weight'),
-        ('awaiting_qc','Awaiting for QC'),
-        ('awaiting_unloading','Awaiting for Unloading'),
-        ('awaiting_cip','Awaiting for CIP'),
+        ('unavailable', 'Unavailable')
     ], string='Status', default='available')
-    trip_state = fields.Selection([
-        ('ready', 'Ready for Trip'),
-        ('in_trip', 'In Trip'),
-        ('finished', 'Finished Trip'),
-    ], string='Trip Status', default='ready')
+    # trip_state = fields.Selection([
+    #     ('ready', 'Ready for Trip'),
+    #     ('in_trip', 'In Trip'),
+    #     ('finished', 'Finished Trip'),
+    # ], string='Trip Status', default='ready')
     idle_time = fields.Float(string='Idle Time', store=True)
     idle_time_start = fields.Datetime(string='Idle Time Start',default=fields.Datetime.now)
     # idle_time_end = fields.Datetime(string='Idle Time End')
 
-    # @api.depends('state')
-    # def _compute_idle_time(self):
-    #     for vehicle in self:
-    #         if vehicle.state == 'available':
-    #             idle_time_start = fields.Datetime.now()
-    #         elif vehicle.state != 'available':
-    #             idle_time_start = vehicle.idle_time_start
-    #         vehicle.idle_time = (fields.Datetime.now() - idle_time_start).total_seconds() / 3600.0
+    @api.depends('state')
+    def _compute_idle_time(self):
+        for vehicle in self:
+            if vehicle.state == 'available':
+                idle_time_start = fields.Datetime.now()
+            elif vehicle.state != 'available':
+                idle_time_start = vehicle.idle_time_start
+            vehicle.idle_time = (fields.Datetime.now() - idle_time_start).total_seconds() / 3600.0
 
 
 

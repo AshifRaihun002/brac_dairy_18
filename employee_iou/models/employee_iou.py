@@ -3,6 +3,7 @@
 from odoo import models, fields, api, _
 from odoo.exceptions import UserError, ValidationError
 
+
 class HrEmployee(models.Model):
     _inherit = 'hr.employee'
 
@@ -19,26 +20,27 @@ class IouRequest(models.Model):
     _order = 'name desc'
 
     # --- Fields ---
-    name = fields.Char(string='IOU Request ID',  copy=False,  default='New')
+    name = fields.Char(string='IOU Request ID', copy=False,
+                       default=lambda self: _("New"))
     iou_type = fields.Selection([
         ('driver', 'Driver'),
         ('employee', 'Employee'),
         ('staff', 'Staff'),
-    ], string='IOU For',  default='driver', tracking=True)
-    employee_id = fields.Many2one('hr.employee', string='Employee', 
+    ], string='IOU For', default='driver', tracking=True)
+    employee_id = fields.Many2one('hr.employee', string='Employee',
                                   default=lambda self: self.env['hr.employee'].search(
                                       [('user_id', '=', self.env.user.id)], limit=1), tracking=True)
     department_id = fields.Many2one('hr.department', string='Department', related='employee_id.department_id',
                                     store=True, readonly=True)
-    request_date = fields.Date(string='Request Date',  default=fields.Date.context_today, tracking=True)
+    request_date = fields.Date(string='Request Date', default=fields.Date.context_today, tracking=True)
     # trip_ids = fields.Many2many('fleet.trip', string='Related Trips', tracking=True)
     reason_for_advance = fields.Selection([
-        ('field_visit','Field Visit'),
-        ('ta_da','TA/DA'),
+        ('field_visit', 'Field Visit'),
+        ('ta_da', 'TA/DA'),
 
         ('other', 'Other'),
-    ], string='Reason for Advance',  tracking=True)
-    description = fields.Text(string='Description' )
+    ], string='Reason for Advance', tracking=True)
+    description = fields.Text(string='Description')
     requested_amount = fields.Float(string='Requested Amount', tracking=True)
 
     # line_ids = fields.One2many(
@@ -49,10 +51,10 @@ class IouRequest(models.Model):
     #     states={'pending_approval': [('readonly', True)], 'approved': [('readonly', True)],
     #             'disbursed': [('readonly', True)], 'settled': [('readonly', True)], 'cancelled': [('readonly', True)]}
     # )
-    approved_by_id = fields.Many2one('res.users', string='Approved By',  copy=False)
-    disbursed_amount = fields.Float(string='Disbursed Amount',  copy=False)
-    disbursement_date = fields.Date(string='Disbursement Date',  copy=False)
-    related_journal_entry_id = fields.Many2one('account.move', string='Related Journal Entry', 
+    approved_by_id = fields.Many2one('res.users', string='Approved By', copy=False)
+    disbursed_amount = fields.Float(string='Disbursed Amount', copy=False)
+    disbursement_date = fields.Date(string='Disbursement Date', copy=False)
+    related_journal_entry_id = fields.Many2one('account.move', string='Related Journal Entry',
                                                copy=False)
     state = fields.Selection([
         ('draft', 'Draft'),
@@ -61,8 +63,9 @@ class IouRequest(models.Model):
         ('disbursed', 'Disbursed'),
         ('settled', 'Settled'),
         ('cancelled', 'Cancelled')
-    ], string='Status', default='draft',  tracking=True)
-    iou_account_id = fields.Many2one('account.account', string="IOU Advance Account", related='employee_id.iou_account_id', tracking=True)
+    ], string='Status', default='draft', tracking=True)
+    iou_account_id = fields.Many2one('account.account', string="IOU Advance Account",
+                                     related='employee_id.iou_account_id', tracking=True)
     payment_journal_id = fields.Many2one('account.journal', string='Payment Journal',
                                          domain="[('type', 'in', ('bank', 'cash'))]", tracking=True)
 
@@ -71,12 +74,23 @@ class IouRequest(models.Model):
     #     for rec in self:
     #         rec.requested_amount = sum(rec.line_ids.mapped('expense_amount'))
 
-    @api.model
-    def create(self, vals):
-        if vals.get('name', 'New') == 'New':
-            # MODIFIED: Renamed sequence code
-            vals['name'] = self.env['ir.sequence'].next_by_code('iou.request') or 'New'
-        return super(IouRequest, self).create(vals)
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get('name', 'New') == 'New':
+                # Use company_id
+                company = self.env['res.company'].sudo().browse(vals.get('company_id')) or self.env.company
+
+                # Generate prefix from company name initials
+                prefix = ''.join(word[0] for word in company.name.split() if word).upper()
+
+                # Get sequence
+                seq = self.env['ir.sequence'].next_by_code('iou.request') or '00001'
+
+                # Final name format
+                vals['name'] = f"IOU-{prefix}-{seq}"
+
+        return super().create(vals_list)
 
     # def action_submit_for_approval(self):
     #     self.ensure_one()

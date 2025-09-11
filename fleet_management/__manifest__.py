@@ -19,6 +19,7 @@
     'depends': ['base', 'fleet', 'hr', 'account', 'maintenance','employee_iou'],
     'data': [
         'security/ir.model.access.csv',
+        'data/ir_sequence.xml',
         'views/fleet_vehicle_views.xml',
         'views/fleet_driver_views.xml',
         'views/fleet_route_views.xml',
