@@ -40,8 +40,7 @@
                     </group>
                 </page>
                 <page invisible="picking_type_code != 'incoming'" string="Approval History">
-                    <field invisible="picking_type_code != 'incoming'"
-                           name="grn_approval_history_ids">
+                    <field invisible="picking_type_code != 'incoming'" name="grn_approval_history_ids">
                         <list>
                             <field name="user_id"/>
                             <field name="action_type"/>

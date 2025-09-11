@@ -84,7 +84,7 @@
                                     <list create="true" delete="false" edit="true" editable="bottom">
                                         <field column_invisible="True" name="rfq_id"/>
                                         <field force_save="1" name="lot_number" readonly="1"/>
-<!--                                        <field column_invisible="1" name="budget_code"/>-->
+                                        <!--                                        <field column_invisible="1" name="budget_code"/>-->
                                         <field force_save="1" name="product_id" readonly="1"/>
                                         <field force_save="1" name="specification"
                                                readonly="parent.state in ('draft','done','close','cancel') or parent.is_review != True"/>
@@ -105,7 +105,7 @@
                                     </list>
                                     <form>
                                         <group>
-<!--                                            <field name="budget_code"/>-->
+                                            <!--                                            <field name="budget_code"/>-->
                                             <field name="product_id"/>
                                             <field name="specification"/>
                                             <field name="product_uom_qty"/>

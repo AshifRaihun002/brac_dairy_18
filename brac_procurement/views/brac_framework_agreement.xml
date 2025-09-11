@@ -88,7 +88,8 @@
                     </group>
                     <notebook>
                         <page string="Framework Agreement Lines">
-                            <field name="line_ids" readonly="state=='done' or (state =='approval_pending' and not is_user_approver)">
+                            <field name="line_ids"
+                                   readonly="state=='done' or (state =='approval_pending' and not is_user_approver)">
                                 <list>
                                     <field column_invisible="1" name="rfq_line_ids"/>
                                     <field column_invisible="1" name="rfq_id"/>

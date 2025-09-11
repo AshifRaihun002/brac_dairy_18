@@ -8,47 +8,33 @@ class QOVendor(models.Model):
 
     lot_number = fields.Char(string='Lot Number')
     lot_id = fields.Many2one('request.for.quotation.line', string='RFQ LOT', domain="""[('id', 'in', rfq_line_ids)]""")
-
     rfq_line_ids = fields.Binary(compute='compute_rfq_lines')
     product_id = fields.Many2one('product.product', string='Product')
     specification = fields.Text(string='Specification')
     vendor_specification = fields.Text(string='Vendor Specification')
-    product_qty = fields.Float(string='Quantity', digits='Product Unit of Measure', required=True)
+    product_qty = fields.Float(string='Quantity', digits='Product Unit of Measure')
+    approve_qty = fields.Float(string='Approved Quantity', digits='Product Unit of Measure')
     unit_of_measure = fields.Many2one('uom.uom', string='Unit of Measure')
-    price_unit = fields.Float(string='Unit Price', required=True, tracking=True)
-
-    local_price_unit_currency_id = fields.Many2one(
-        'res.currency', string='Local Currency',
-        default=lambda self: self.env.company.currency_id, tracking=True
-    )
-    foreign_price_unit = fields.Float(string='Foreign Unit Price', required=True, tracking=True)
+    price_unit = fields.Float(string='Unit Price', tracking=True)
+    approve_price = fields.Float(string='Approved Price', default=0.0, tracking=True)
+    local_price_unit_currency_id = fields.Many2one('res.currency', string='Local Currency', default=lambda self: self.env.company.currency_id, tracking=True)
+    foreign_price_unit = fields.Float(string='Foreign Unit Price', tracking=True)
     foreign_price_unit_currency_id = fields.Many2one('res.currency', string='Foreign Currency', tracking=True)
-
-    vat_and_ait = fields.Selection(
-        [('included', 'Included'), ('excluded', 'Excluded')], default='included', string='VAT & AIT'
-    )
+    vat_and_ait = fields.Selection([('included', 'Included'), ('excluded', 'Excluded')], default='included', string='VAT & AIT')
     price_subtotal = fields.Float(string='Subtotal', compute='onchange_price_subtotal')
     foreign_price_subtotal = fields.Float(string='Foreign Subtotal', default=0.0, tracking=True)
     price_with_tax = fields.Float(string='Price with Tax', default=0.0, tracking=True)
     cs_quotation_order_ids = fields.Many2one('cs.quotation.order', string='Quotation Order')
+    qo_partner_id = fields.Many2one('res.partner', related='cs_quotation_order_ids.vendor_id', string="QO Vendor")
     rfq_id = fields.Many2one('request.for.quotation', related='cs_quotation_order_ids.rfq_id')
     requisition_line_id = fields.Many2one('brac.purchase.requisition.line')
-    status = fields.Selection(
-        [('responsive', 'Responsive'), ('non_responsive', "Non-Responsive")],
-        compute='_compute_status', string='Status'
+    status = fields.Selection([('responsive', 'Responsive'), ('non_responsive', "Non-Responsive")], compute='_compute_status', string='Status')
+    cs_status = fields.Selection(
+        [
+            ('draft', "Draft"), ('approval_pending', "Approval Pending"), ('done', "Approved"), ('cancel', "Rejected"),
+        ], sring='CS Status', compute='_compute_cs_status'
     )
-    cs_status = fields.Selection([
-        ('draft', "Draft"),
-        ('approval_pending', "Approval Pending"),
-        ('done', "Approved"),
-        ('cancel', "Cancel"),
-    ],
-        sring='CS Status', compute='_compute_cs_status'
-    )
-
-    is_award = fields.Boolean(
-        string="Awarded", default=False
-    )
+    is_award = fields.Boolean(string="Awarded", default=False)
 
     @api.constrains('price_unit')
     def _check_price(self):

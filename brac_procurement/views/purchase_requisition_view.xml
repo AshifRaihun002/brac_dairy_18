@@ -42,8 +42,7 @@
                                 groups="brac_procurement.group_purchase_requisition_manager"
                                 invisible="state in ('done', 'cancel') or not is_user_approver"
                                 name="action_approval_cancel" status="confirm" string="Cancel" type="object"/>
-                        <field name="state" statusbar_visible="draft,confirm,approval_pending,done"
-                               widget="statusbar"/>
+                        <field name="state" statusbar_visible="draft,confirm,approval_pending,done" widget="statusbar"/>
                         <field name="stage_id" widget="statusbar"/>
                     </header>
                     <sheet readonly="state == 'done'">
