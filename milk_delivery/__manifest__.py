@@ -23,10 +23,10 @@ Manager for approval.
 
     # always loaded
     'data': [
+        'security/security.xml',
         'security/ir.model.access.csv',
         'data/tank_requisition_sequence.xml',
         'views/action_menu_views.xml',
         'views/tank_requisition_views.xml',
     ],
 }
-
