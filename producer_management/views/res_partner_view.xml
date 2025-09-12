@@ -51,6 +51,22 @@
                             <field name="gender"/>
                             <field name="marital_status"/>
                             <field name="nid_number"/>
+                        </group>
+                    </group>
+                </page>
+
+                <page string="Cattle Information" name="cattle_info_page"
+                      invisible="not is_farmer and not is_society_manager">
+                    <group>
+                        <group string="Cows">
+                                <field name="cross"/>
+                                <field name="local_cows"/>
+                                <field name="heifer"/>
+                                <field name="calf"/>
+                                <field name="total_cows"/>
+                        </group>
+
+                        <group string="Production Information">
                             <field name="dairy_milk_prod"/>
                             <field name="present_milking_cow"/>
                         </group>
