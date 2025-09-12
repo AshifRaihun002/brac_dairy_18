@@ -25,9 +25,12 @@ Manager for approval.
     'data': [
         'security/ir.model.access.csv',
         'data/tank_requisition_sequence.xml',
+        'data/milk_transfer_sequence.xml',
         'views/action_menu_views.xml',
         'views/tank_requisition_views.xml',
         'views/fleet_vehicle_inherit_view.xml',
+        'views/milk_transfer_views.xml',
+        'report/milk_transfer_report.xml',
     ],
 }
 
