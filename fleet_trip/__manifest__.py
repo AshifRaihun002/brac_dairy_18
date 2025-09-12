@@ -27,6 +27,9 @@ Long description of module's purpose
         'views/fleet_trip_views.xml',
         'views/fleet_trip_vehicle_log.xml',
 
+        'wizard/extend_trip_wizard_view.xml',
+        'wizard/trip_summary_report_wizard_views.xml',
+
     ],
     # only loaded in demonstration mode
     'demo': [

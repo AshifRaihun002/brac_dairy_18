@@ -1,4 +1,4 @@
-from odoo import models, fields, api
+from odoo import models, fields, api, _
 from odoo.exceptions import UserError
 
 class TransportRequisition(models.Model):
@@ -177,18 +177,18 @@ class FleetTrip(models.Model):
             vals['name'] = self.env['ir.sequence'].next_by_code('fleet.trip') or 'New'
         return super(FleetTrip, self).create(vals)
 
-    def action_open_extend_wizard(self):
-        """
-        Opens the wizard to add new requisitions to the current trip.
-        """
-        self.ensure_one()
-        return {
-            'type': 'ir.actions.act_window',
-            'name': _('Extend Trip'),
-            'res_model': 'fleet.trip.extend.wizard',
-            'view_mode': 'form',
-            'target': 'new',
-            'context': {
-                'default_trip_id': self.id,
-            }
-        }
+    # def action_open_extend_wizard(self):
+    #     """
+    #     Opens the wizard to add new requisitions to the current trip.
+    #     """
+    #     self.ensure_one()
+    #     return {
+    #         'type': 'ir.actions.act_window',
+    #         'name': _('Extend Trip'),
+    #         'res_model': 'fleet.trip.extend.wizard',
+    #         'view_mode': 'form',
+    #         'target': 'new',
+    #         'context': {
+    #             'default_trip_id': self.id,
+    #         }
+    #     }
