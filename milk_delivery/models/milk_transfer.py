@@ -15,7 +15,7 @@ class MilkTransfer(models.Model):
         readonly=True,
         default=lambda self: "New"
     )
-    # fix later
+    # TODO: Review sequence generation logic for 'seq' field to ensure uniqueness and handle concurrency issues.
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
@@ -47,7 +47,7 @@ class MilkTransfer(models.Model):
             else:
                 record.tanker_load_time = 0.0
 
-    loading_tempature_c = fields.Float(string="Loading Temperature (°C)")
+    loading_temperature_c = fields.Float(string="Loading Temperature (°C)")
 
     # QC parameters
     alc_cob_chilling = fields.Float(string="Alc/Cob Chilling")
@@ -56,8 +56,8 @@ class MilkTransfer(models.Model):
     clr_chilling = fields.Float(string="CLR Chilling")
     clr_factory = fields.Float(string="CLR Factory")
 
-    factory_recieving_time = fields.Datetime(string="Factory Receiving Time")
-    factory_recieving_temp_c = fields.Float(string="Factory Receiving Temperature (°C)")
+    factory_receiving_time = fields.Datetime(string="Factory Receiving Time")
+    factory_receiving_temp_c = fields.Float(string="Factory Receiving Temperature (°C)")
 
     acidity_chilling = fields.Float(string="Acidity Chilling")
     acidity_factory = fields.Float(string="Acidity Factory")

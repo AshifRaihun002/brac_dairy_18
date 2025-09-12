@@ -46,7 +46,7 @@
                             </tr>
                             <tr>
                                 <td><strong>Date:</strong></td>
-                                <td><span t-field="o.date"/></td>
+                                <td><span t-field="o.transfer_date"/></td>
                                 <td><strong>Acidity:</strong></td>
                                 <td><!-- Acidity will be filled from QC table --></td>
                             </tr>

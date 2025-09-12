@@ -42,7 +42,7 @@
                             <field name="tanker_out_time"/>
                         </group>
 
-                        <group string="quantity Information" name="quantity_info">
+                        <group string="Quantity Information" name="quantity_info">
 
                             <table>
                                 <tr>
@@ -93,7 +93,7 @@
                                         <field name="tanker_load_time"/>
                                     </td>
                                     <td>
-                                        <field name="loading_tempature_c"/>
+                                        <field name="loading_temperature_c"/>
                                     </td>
                                     <td>
                                         <field name="alc_cob_chilling"/>
@@ -130,10 +130,10 @@
                                 </tr>
                                 <tr>
                                     <td>
-                                        <field name="factory_recieving_time"/>
+                                        <field name="factory_receiving_time"/>
                                     </td>
                                     <td>
-                                        <field name="factory_recieving_temp_c"/>
+                                        <field name="factory_receiving_temp_c"/>
                                     </td>
                                     <td>
                                         <field name="acidity_chilling"/>
