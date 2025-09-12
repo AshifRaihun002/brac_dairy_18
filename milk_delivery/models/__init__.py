@@ -3,3 +3,4 @@
 from . import inherit_approval
 from . import inherit_approval_history
 from . import tanker_requisition
+from . import fleet_vehicle_inherit

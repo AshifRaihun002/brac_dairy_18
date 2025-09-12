@@ -19,7 +19,7 @@ Manager for approval.
     'license': 'LGPL-3',
 
     # any module necessary for this one to work correctly
-    'depends': ['product', 'contacts', 'nm_approval'],
+    'depends': ['product', 'contacts', 'nm_approval', 'fleet'],
 
     # always loaded
     'data': [
@@ -27,6 +27,7 @@ Manager for approval.
         'data/tank_requisition_sequence.xml',
         'views/action_menu_views.xml',
         'views/tank_requisition_views.xml',
+        'views/fleet_vehicle_inherit_view.xml',
     ],
 }
 

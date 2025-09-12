@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <!-- Inherit Fleet Vehicle Form View -->
+        <record id="fleet_vehicle_form_inherit" model="ir.ui.view">
+            <field name="name">fleet.vehicle.form.inherit</field>
+            <field name="model">fleet.vehicle</field>
+            <field name="inherit_id" ref="fleet.fleet_vehicle_view_form"/>
+            <field name="arch" type="xml">
+                <xpath expr="//notebook" position="before">
+                    <group string="Chamber Lock Information" name="chamber_lock_info" col="3">
+                        <group name="chamber_lock_left">
+                            <field name="chamber_fc_lock_no"/>
+                            <field name="chamber_mc_lock_no"/>
+                            <field name="chamber_rc_lock_no"/>
+                        </group>
+                    </group>
+                </xpath>
+            </field>
+        </record>
+
+    </data>
+</odoo>
