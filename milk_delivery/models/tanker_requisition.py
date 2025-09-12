@@ -60,6 +60,12 @@ class MilkTankerRequisition(models.Model):
         tracking=True
     )
 
+    # Fleet Information
+    tanker_allocated = fields.Boolean(string="Tanker Allocated", default=False)
+    tanker_id = fields.Many2one('fleet.vehicle', string="Tanker No")
+    driver_id = fields.Many2one('res.partner', string="Driver", related='tanker_id.driver_id', store=True)
+    driver_contact = fields.Char(string="Driver Contact", related='driver_id.phone', store=True)
+
     approval_stage_id = fields.Many2one(
         'approval.line',
         string="Approval Stage",
@@ -218,7 +224,7 @@ class MilkTankerRequisition(models.Model):
             'res_model': 'milk.tanker.requisition',
             'res_id': self.id,
             'tanker_requisition_id': self.id,
-            'stage_id':  stage_id if stage_id else self.approval_stage_id.id,
+            'stage_id': stage_id if stage_id else self.approval_stage_id.id,
             'to_stage_id': to_stage_id if to_stage_id else self.approval_stage_id.id,
             'user_id': self.env.user.id,
             'action_type': action_type,
