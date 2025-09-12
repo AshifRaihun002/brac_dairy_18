@@ -132,8 +132,8 @@
                                     <field name="alcohol" optional="hide"/>
                                     <field name="cob" optional="hide"/>
                                     <field name="ph" optional="hide"/>
-                                    <field name="bill_move_id" optional="hide"/>
-                                    <field name="bonus_move_id" optional="hide"/>
+                                    <field name="bill_move_id" optional="hide" readonly="1" force_save="1"/>
+                                    <field name="bonus_move_id" optional="hide" readonly="1" force_save="1"/>
                                 </list>
                             </field>
                         </page>
@@ -170,6 +170,48 @@
 
                 <chatter/>
             </form>
+        </field>
+    </record>
+
+    <record id="view_milk_collection_line_list" model="ir.ui.view">
+        <field name="name">milk.collection.line.list</field>
+        <field name="model">milk.collection.line</field>
+        <field name="arch" type="xml">
+            <list decoration-success="state == 'complete'" decoration-info="state == 'confirm'"
+                  decoration-danger="state == 'cancel'">
+                <field name="name"/>
+                <field name="milk_collection_id"/>
+                <field name="chilling_center_id"/>
+                <field name="producer_code"/>
+                <field name="total_can"/>
+                <field name="quantity"/>
+                <field name="uom_id"/>
+                <field name="fat"/>
+                <field name="clr"/>
+                <field name="snf"/>
+                <field name="rate_per_ltr"/>
+                <field name="amount" sum="Total Amount"/>
+                <field name="state" widget="badge" decoration-success="state == 'complete'"
+                       decoration-info="state == 'confirm'"
+                       decoration-danger="state == 'cancel'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_res_partner_form_inherit_producer_milk_collection" model="ir.ui.view">
+        <field name="name">res.partner.form.producer.milk.collection</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <div name="button_box" position="inside">
+                <button name="action_view_milk_collection"
+                        type="object"
+                        class="oe_stat_button"
+                        icon="fa-bitbucket"
+                        invisible="milk_collection_count == 0">
+                    <field name="milk_collection_count" widget="statinfo" string="Milk Collections"/>
+                </button>
+            </div>
         </field>
     </record>
 
