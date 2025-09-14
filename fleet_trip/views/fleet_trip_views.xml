@@ -9,6 +9,7 @@
                 <field name="name" string="Trip ID"/>
                 <field name="vehicle_id"/>
                 <field name="driver_id"/>
+                <field name="subroute_id"/>
                 <field name="trip_type"/>
                 <field name="state"/>
                 <separator/>
@@ -19,6 +20,7 @@
                     <filter string="Vehicle" name="group_by_vehicle" context="{'group_by': 'vehicle_id'}"/>
                     <filter string="Driver" name="group_by_driver" context="{'group_by': 'driver_id'}"/>
                     <filter string="Status" name="group_by_state" context="{'group_by': 'state'}"/>
+                    <filter string="Subroutes" name="group_by_state" context="{'group_by': 'subroute_id'}"/>
                     <filter string="Trip Type" name="group_by_trip_type" context="{'group_by': 'trip_type'}"/>
                 </group>
             </search>
@@ -33,6 +35,9 @@
                   decoration-success="state=='finished'">
                 <field name="name"/>
                 <field name="vehicle_id"/>
+                <field name="driver_id"/>
+                <field name="route_ids" widget="many2many_tags"/>
+                <field name="subroute_id"/>
                 <field name="driver_id"/>
                 <field name="trip_type"/>
                 <field name="starting_date"/>
@@ -86,6 +91,8 @@
                             <field name="start_location_id" string="Start Point"
                                    readonly="state not in ['draft', 'confirmed']"/>
                             <field name="starting_date" string="Planned Start Time"/>
+                            <field name="route_ids" widget="many2many_tags"/>
+                            <field name="subroute_id" readonly="1"/>
                             <field name="ending_date" string="Planned End Time"/>
                             <field name="starting_odometer" readonly="state not in ['confirmed', 'at_factory']"/>
                             <field name="trip_start_time"/>
@@ -103,15 +110,46 @@
                         </group>
                     </group>
                     <notebook>
-                        <page string="Requisitions">
+                        <page string="Requisitions Lines">
+                            <field name="trip_requisition_ids">
+                                <list editable="bottom">
+                                    <field name="trip_sequence" widget="handle"/>
+                                    <field name="trip_id" readonly="1"/>
+                                    <field name="requisition_id"/>
+                                    <field name="company_id"/>
+                                    <field name="route_id"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Requisitions" invisible="trip_type != 'milk_collection'">
                             <field name="requisition_ids">
+                                <list editable="bottom">
+                                    <field name="name"/>
+                                    <field name="company_id"/>
+                                    <field name="quantity"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Trip Stops">
+                            <field name="trip_stops">
+                                <list editable="bottom">
+                                    <field name="from_company_id"/>
+                                    <field name="to_company_id"/>
+                                    <field name="distance_covered"/>
+                                    <field name="time_elapsed"/>
+                                    <field name="route_id"/>
+                                    <field name="area_id"/>
+                                    <field name="region_id"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Chilling Centers" invisible="trip_type != 'milk_collection'">
+                            <field name="chilling_center_ids">
                                 <list>
                                     <field name="name"/>
-                                    <field name="chilling_center_id"/>
-                                    <field name="vehicle_type"/>
-                                    <field name="load_weight"/>
-                                    <field name="load_volume"/>
-                                    <field name="load_person"/>
+                                    <field name="route_id"/>
+                                    <field name="area_id"/>
+                                    <field name="region_id"/>
                                 </list>
                             </field>
                         </page>
@@ -120,6 +158,7 @@
                                 <list>
                                     <field name="timestamp"/>
                                     <field name="event_type" string="Event"/>
+                                    <field name="odometer_reading"/>
                                     <field name="odometer_reading"/>
                                     <field name="remarks"/>
                                 </list>
@@ -143,65 +182,65 @@
             </p>
         </field>
     </record>
-    <record id="view_transport_requisition_form" model="ir.ui.view">
-        <field name="name">transport.requisition.form</field>
-        <field name="model">transport.requisition</field>
-        <field name="arch" type="xml">
-            <form string="Transport Requisition">
-                <sheet>
-                    <div class="oe_title">
-                        <h1>
-                            <field name="name" readonly="1"/>
-                        </h1>
-                    </div>
-                    <group>
-                        <group>
-                            <field name="chilling_center_id"/>
-                            <field name="vehicle_type"/>
-                        </group>
-                        <group string="Load Details">
-                            <field name="load_weight"/>
-                            <field name="load_volume"/>
-                            <field name="load_person"/>
-                        </group>
-                    </group>
-                </sheet>
-            </form>
-        </field>
-    </record>
+<!--    <record id="view_transport_requisition_form" model="ir.ui.view">-->
+<!--        <field name="name">transport.requisition.form</field>-->
+<!--        <field name="model">transport.requisition</field>-->
+<!--        <field name="arch" type="xml">-->
+<!--            <form string="Transport Requisition">-->
+<!--                <sheet>-->
+<!--                    <div class="oe_title">-->
+<!--                        <h1>-->
+<!--                            <field name="name" readonly="1"/>-->
+<!--                        </h1>-->
+<!--                    </div>-->
+<!--                    <group>-->
+<!--                        <group>-->
+<!--                            <field name="chilling_center_id"/>-->
+<!--                            <field name="vehicle_type"/>-->
+<!--                        </group>-->
+<!--                        <group string="Load Details">-->
+<!--                            <field name="load_weight"/>-->
+<!--                            <field name="load_volume"/>-->
+<!--                            <field name="load_person"/>-->
+<!--                        </group>-->
+<!--                    </group>-->
+<!--                </sheet>-->
+<!--            </form>-->
+<!--        </field>-->
+<!--    </record>-->
 
-    <record id="view_transport_requisition_list" model="ir.ui.view">
-        <field name="name">transport.requisition.list</field>
-        <field name="model">transport.requisition</field>
-        <field name="arch" type="xml">
-            <list string="Transport Requisitions">
-                <field name="name"/>
-                <field name="chilling_center_id"/>
-                <field name="vehicle_type"/>
-                <field name="load_weight"/>
-            </list>
-        </field>
-    </record>
+<!--    <record id="view_transport_requisition_list" model="ir.ui.view">-->
+<!--        <field name="name">transport.requisition.list</field>-->
+<!--        <field name="model">transport.requisition</field>-->
+<!--        <field name="arch" type="xml">-->
+<!--            <list string="Transport Requisitions">-->
+<!--                <field name="name"/>-->
+<!--                <field name="chilling_center_id"/>-->
+<!--                <field name="vehicle_type"/>-->
+<!--                <field name="load_weight"/>-->
+<!--            </list>-->
+<!--        </field>-->
+<!--    </record>-->
 
-    <record id="action_transport_requisition" model="ir.actions.act_window">
-        <field name="name">Transport Requisitions</field>
-        <field name="res_model">transport.requisition</field>
-        <field name="view_mode">list,form</field>
-        <field name="help" type="html">
-            <p class="o_view_nocontent_smiling_face">
-                Create a new Transport Requisition
-            </p>
-        </field>
-    </record>
+<!--    <record id="action_transport_requisition" model="ir.actions.act_window">-->
+<!--        <field name="name">Transport Requisitions</field>-->
+<!--        <field name="res_model">transport.requisition</field>-->
+<!--        <field name="view_mode">list,form</field>-->
+<!--        <field name="help" type="html">-->
+<!--            <p class="o_view_nocontent_smiling_face">-->
+<!--                Create a new Transport Requisition-->
+<!--            </p>-->
+<!--        </field>-->
+<!--    </record>-->
 
 
     <menuitem id="menu_fleet_trip_root" name="Fleet Operations" parent="fleet.menu_root" sequence="10"/>
     <menuitem id="menu_fleet_trip" name="Fleet Trips" parent="menu_fleet_trip_root" action="action_fleet_trip"
               sequence="1"/>
-    <menuitem id="menu_transport_requisition"
-              name="Requisitions"
-              parent="menu_fleet_trip_root"
-              action="action_transport_requisition"
-              sequence="10"/>
+<!--    <menuitem id="menu_transport_requisition"-->
+<!--              name="Requisitions"-->
+<!--              parent="menu_fleet_trip_root"-->
+<!--              action="action_transport_requisition"-->
+<!--              sequence="10"/>-->
 
 </odoo>

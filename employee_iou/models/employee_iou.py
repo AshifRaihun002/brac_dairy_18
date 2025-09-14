@@ -10,6 +10,19 @@ class HrEmployee(models.Model):
     iou_account_id = fields.Many2one('account.account', string='IOU Account')
 
 
+class AdvanceReason(models.Model):
+    """
+    This model stores the configurable reasons for an advance.
+    Users can add or modify reasons from the UI.
+    """
+    _name = 'advance.reason'
+    _description = 'Reason for Advance'
+    _order = 'name'
+
+    name = fields.Char(string='Reason', required=True, translate=True)
+    active = fields.Boolean(default=True, help="Set active to false to hide this reason without removing it.")
+
+
 class IouRequest(models.Model):
     """
     Manages the IOU request and disbursement process.
@@ -34,12 +47,14 @@ class IouRequest(models.Model):
                                     store=True, readonly=True)
     request_date = fields.Date(string='Request Date', default=fields.Date.context_today, tracking=True)
     # trip_ids = fields.Many2many('fleet.trip', string='Related Trips', tracking=True)
-    reason_for_advance = fields.Selection([
-        ('field_visit', 'Field Visit'),
-        ('ta_da', 'TA/DA'),
+    # reason_for_advance = fields.Selection([
+    #     ('field_visit', 'Field Visit'),
+    #     ('ta_da', 'TA/DA'),
+    #     ('other', 'Other'),
+    # ], string='Reason for Advance', tracking=True)
 
-        ('other', 'Other'),
-    ], string='Reason for Advance', tracking=True)
+    reason_for_advance = fields.Many2one('advance.reason', string='Reason for Advance', tracking=True)
+
     description = fields.Text(string='Description')
     requested_amount = fields.Float(string='Requested Amount', tracking=True)
 
@@ -76,6 +91,17 @@ class IouRequest(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get('name', 'New') == 'New':
+                company = self.env['res.company'].sudo().browse(vals.get('company_id')) or self.env.company
+                prefix = ''.join(word[0] for word in company.name.split() if word).upper()
+                vals['name'] = f"IOU/{prefix}/{self.env['ir.sequence'].next_by_code('iou.request') or 'New'}"
+        return super(IouRequest, self).create(vals_list)
+
+    @api.model_create_multi
+    def create(self, vals_list):
+
+
         for vals in vals_list:
             if vals.get('name', 'New') == 'New':
                 # Use company_id

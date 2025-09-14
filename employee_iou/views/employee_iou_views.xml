@@ -46,25 +46,6 @@
                     </group>
 
                     <notebook>
-<!--                        <page string="Expense Lines" name="expense_lines">-->
-<!--                            <field name="line_ids">-->
-<!--                                <list editable="bottom">-->
-<!--                                    <field name="name"/>-->
-<!--                                    <field name="expense_date"/>-->
-<!--                                    <field name="account_id"/>-->
-<!--                                    <field name="expense_amount" sum="Total"/>-->
-<!--                                </list>-->
-<!--                            </field>-->
-<!--                            <group class="oe_subtotal_footer oe_right">-->
-<!--                                <field name="requested_amount"/>-->
-<!--                            </group>-->
-<!--                            <div class="oe_clear"/>-->
-<!--                        </page>-->
-                        <!--                            <page string="Accounting" name="accounting">-->
-                        <!--                                <group>-->
-
-                        <!--                                </group>-->
-                        <!--                            </page>-->
                         <page string="Description" name="description">
                             <field name="description"/>
                         </page>
@@ -85,8 +66,58 @@
                 <field name="employee_id"/>
                 <field name="request_date"/>
                 <field name="requested_amount" sum="Total Amount"/>
+                <field name="disbursed_amount" sum="Total Disbursed Amount"/>
                 <field name="state" widget="badge"/>
             </list>
+        </field>
+    </record>
+    <record id="view_advance_reason_list" model="ir.ui.view">
+        <field name="name">advance.reason.list</field>
+        <field name="model">advance.reason</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="name"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <!--
+      Form View for Advance Reasons
+    -->
+    <record id="view_advance_reason_form" model="ir.ui.view">
+        <field name="name">advance.reason.form</field>
+        <field name="model">advance.reason</field>
+        <field name="arch" type="xml">
+            <form string="Advance Reason">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                        </group>
+                        <group>
+                            <field name="active"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!--
+      Window Action for Advance Reasons
+      This action opens the list and form views of the reasons.
+    -->
+    <record id="action_advance_reason" model="ir.actions.act_window">
+        <field name="name">Advance Reasons</field>
+        <field name="res_model">advance.reason</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create a new reason for advances
+            </p><p>
+                Here you can define all the possible reasons an employee might request a cash advance.
+            </p>
         </field>
     </record>
 
@@ -107,4 +138,12 @@
             parent="menu_iou_request_root"
             action="action_iou_request"
             sequence="10"/>
+
+    <menuitem
+            id="menu_iou_advance_reason"
+            name="IOU Advance Reasons"
+            parent="menu_iou_request_root"
+            action="action_advance_reason"
+            sequence="40"/>
+
 </odoo>

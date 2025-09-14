@@ -110,31 +110,6 @@ class FleetRoute(models.Model):
         ('name_company_unique', 'UNIQUE(name, company_id)', 'The Route ID must be unique per company!')
     ]
 
-
-    # @api.depends('stop_ids.sequence', 'stop_ids.chilling_center_id')
-    # def _compute_start_end_locations(self):
-    #     """
-    #     Determines the start and end locations from the ordered stops.
-    #     It retrieves the partner (which holds the address) from the company record.
-    #     """
-    #     for route in self:
-    #         sorted_stops = route.stop_ids.sorted('sequence')
-    #         route.start_location_id = sorted_stops[0].chilling_center_id.partner_id if sorted_stops else False
-    #         route.end_location_id = sorted_stops[-1].chilling_center_id.partner_id if sorted_stops else False
-
-    # @api.depends('stop_ids.distance_from_previous', 'stop_ids.time_from_previous')
-    # def _compute_route_totals(self):
-    #     """ Calculates the total distance and time from all the stops. """
-    #     for route in self:
-    #         route.total_distance = sum(route.stop_ids.mapped('distance_from_previous'))
-    #         route.total_estimated_time = sum(route.stop_ids.mapped('time_from_previous'))
-
-    # @api.constrains('stop_ids')
-    # def _check_stops_not_empty(self):
-    #     """ Ensures every route has at least two stops for a valid route. """
-    #     for route in self:
-    #         if len(route.stop_ids) < 2:
-    #             raise ValidationError("A route must have at least a start and an end stop.")
     @api.depends('stop_ids')
     def _compute_involved_locations(self):
         """
