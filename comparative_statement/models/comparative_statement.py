@@ -20,7 +20,6 @@ class ComparativeStatement(models.Model):
     name = fields.Char(string='Comparative Statement ID', default=lambda self: _('New'), readonly=True)
     request_by_id = fields.Many2one('res.users', string="Request By", default=lambda self: self.env.user)
     date = fields.Date(string='Create Date', default=_default_example_date, store=True)
-    company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company)
     quotation_ids = fields.One2many('cs.quotation.line', 'cs_id', string='Quotation Order')
     lowest_price_ref = fields.Char(string='Lowest Price Ref')
     rfq_id = fields.Many2one('request.for.quotation', string='Request For Quotation')
@@ -53,16 +52,11 @@ class ComparativeStatement(models.Model):
     is_user_approver = fields.Boolean(string='Is User Approver', compute='_compute_is_user_approver')
     approver = fields.Many2one('res.users', string='Approver', store=True)
     is_pnt_show = fields.Boolean(string='PTN', default=False)
-    # ptn_ids = fields.One2many(
-    #     comodel_name='post.tender.negotiation', inverse_name='cs_id', string='Post Tender Negotiations', tracking=True
-    # )
 
     def action_compare_quotation_lines(self):
         quotation_orders = self.mapped("quotation_ids.qo_line")
         if not quotation_orders:
-            raise UserError(
-                _("No quotation orders are linked to this Comparative Statement.")
-            )
+            raise UserError(_("No quotation orders are linked to this Comparative Statement."))
 
         ctx = dict(
             self.env.context,
@@ -70,9 +64,7 @@ class ComparativeStatement(models.Model):
             comparative_statement_id=self.id,
             cs_state=self.state,
         )
-
         view_id = self.env.ref("comparative_statement.quotation_order_line_list_view").id
-
         return {
             "name": _("Compare Quotation Lines"),
             "type": "ir.actions.act_window",
@@ -85,15 +77,12 @@ class ComparativeStatement(models.Model):
 
     def get_record_url(self):
         """Prepare current item url."""
-        # Retrieve the base URL
         base_url = request.httprequest.host_url
 
         # Define your parameters
         record_id = self.id
         model_name = self._name
-        # Replace with the actual menu and action IDs for your case+
-        menu_id = 322  # Example menu_id
-
+        menu_id = 322
         # Construct URL
         params = {
             'id': record_id,
@@ -103,7 +92,6 @@ class ComparativeStatement(models.Model):
         }
         query_string = parse.urlencode(params)
         record_url = f"{base_url}web?#" + query_string
-
         return record_url
 
     def action_send_email(self, next_stage):
@@ -115,16 +103,7 @@ class ComparativeStatement(models.Model):
         if not approval_config:
             raise ValidationError(_("No Approval Data Added to Approval Config. Please Add Data to Proceed."))
         # current_stage_sequence = self.stage_id.sequence
-        #
-        # # Find the next stage based on the current stage's sequence
-        # next_stage = self.env['approval.line'].sudo().search(
-        #     [
-        #         ('config_id', '=', approval_config.id),
-        #         ('sequence', '>', current_stage_sequence),
-        #     ],
-        #     order='sequence asc',  # Ensure it's ascending to get the immediate next stage
-        #     limit=1
-        # )
+
         approval_user_emails = [email_list.email for email_list in next_stage.user_ids]
         template.send_mail(
             self.id,
@@ -149,26 +128,6 @@ class ComparativeStatement(models.Model):
         for rec in self:
             if rec.approval_config_id:
                 rec.stage_id = self.env["approval.line"].search([('config_id', '=', rec.approval_config_id.id)], limit=1).id
-
-    # def add_ptn(self):
-    #     for rec in self:
-    #         existing_vendor_ids = rec.ptn_ids.mapped('vendor_id.id')
-    #         selected_lines = rec.quotation_ids.filtered(
-    #             lambda line: line.select and line.vendor_id.id not in existing_vendor_ids
-    #         )
-    #         if not selected_lines:
-    #             raise ValidationError("You have to select at least one line to proceed or PTN already exist!!")
-    #
-    #         rec.ptn_ids = [
-    #             (0, 0, {
-    #                 'vendor_id': line.vendor_id.id,
-    #                 'product_id': rec.product_id.id,  #
-    #                 'cs_id': rec.id,
-    #                 'cs_line_id': line.id
-    #             })
-    #             for line in selected_lines
-    #         ]
-    #         selected_lines.write({'line_state': 'in_ptn'})
 
     @api.depends('rfq_line_id.requisition_line_id.price_unit')
     def _compute_requisition_unit_price(self):
