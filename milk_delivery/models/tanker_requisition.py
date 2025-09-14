@@ -7,6 +7,13 @@ class MilkTankerRequisition(models.Model):
     _description = "Milk Tanker Requisition"
     _inherit = ['mail.thread', 'mail.activity.mixin']
 
+    def _get_default_product(self):
+        milk_product = self.env['product.product'].sudo().search([('is_milk', '=', True)], limit=1)
+        if not milk_product:
+            raise UserError(_("Please create a milk product first!"))
+
+        return milk_product
+
     name = fields.Char(
         string="Requisition Reference",
         required=True,
@@ -35,7 +42,8 @@ class MilkTankerRequisition(models.Model):
     product_id = fields.Many2one(
         'product.product',
         string="Product",
-        required=True
+        required=True,
+        default=_get_default_product
     )
     quantity = fields.Float(
         string="Quantity / Volume",
