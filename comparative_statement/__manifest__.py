@@ -21,13 +21,15 @@
 
     # always loaded
     'data': [
-
         'security/comparative_statement_security.xml',
         'security/ir.model.access.csv',
+        'security/multi_company_rules.xml',
+
         # 'security/ir.rule.xml',
         'data/cs_sequence.xml',
         'data/qo_sequence.xml',
-        'wizard/price_negotiation.xml',
+        'data/comparative_statement_mail_template.xml',
+
         'views/res_framework_agreement.xml',
         'views/quotation_order_views.xml',
         'views/comparative_statement_views.xml',
@@ -35,11 +37,13 @@
         'views/cs_quotation_order_vendor_view.xml',
         'views/request_for_quotation.xml',
         'views/cs_send_back.xml',
-        'report/comparative_statement_action.xml',
-        'report/comparative_statement_report_template.xml',
-        'data/comparative_statement_mail_template.xml',
         'views/purchase_order.xml',
         'views/noal_process_brac.xml',
+
+        'wizard/price_negotiation.xml',
+
+        'report/comparative_statement_action.xml',
+        'report/comparative_statement_report_template.xml',
     ],
 
     'assets': {
