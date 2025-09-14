@@ -15,7 +15,7 @@
     'author': "MISL",
     'website': "https://mirinfosys.ergov.com/",
     'category': 'Operations/Fleet',
-    'version': '18.0.1.0.0',
+    'version': '18.0.1.0.1',
     'depends': ['base', 'fleet', 'hr', 'account', 'maintenance','organizational_structure'],
     'data': [
         'security/ir.model.access.csv',
