@@ -16,6 +16,8 @@
         'security/multi_company_rules.xml',
 
         'views/indent_process_view.xml',
+        'views/res_stock_picking_view.xml',
+        'views/res_stock_move_view.xml',
     ],
     'installable': True,
     'application': True,

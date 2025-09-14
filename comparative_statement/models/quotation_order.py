@@ -77,7 +77,7 @@ class QuotationOrder(models.Model):
         ('draft', 'Draft'),
         ('confirm', 'Confirm'),
         ('done', "Approved"),
-        ('cancel', 'Cancel'),
+        ('cancel', 'Rejected'),
     ], default='draft', string='State', tracking=True)
     price_history_ids = fields.One2many(
         'price.history', 'qo_id',
@@ -479,7 +479,7 @@ class QuotationOrder(models.Model):
         for rec in self:
             count = self.count_po_by_qo_id(self.id)
             rec.is_create_po = True if count == 0 else False
-            first_bull_station_id = rec.qo_vender_ids[:1].requisition_line_id[:1].requisition_id.bull_station_id.id if rec.qo_vender_ids[:1] else None
+
         return {
             'type': 'ir.actions.act_window',
             'name': _('Generate Purchase Order'),
@@ -492,7 +492,6 @@ class QuotationOrder(models.Model):
                 'default_partner_ref': self.partner_ref,
                 'default_procurement_method': self.rfq_id.procurement_method,
                 'default_rfq_id': self.rfq_id.id,
-                'default_bull_station_id': first_bull_station_id,
                 'default_purchase_process': self.purchase_process,
                 'default_local_currency': self.local_currency,
                 'default_currency_id': self.foreign_currency_id.id if self.purchase_process == 'foreign_purchase' else self.env.user.company_id.currency_id.id,

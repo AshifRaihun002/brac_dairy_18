@@ -523,6 +523,7 @@ class FrameworkAgreementLine(models.Model):
     purchase_order_line_ids = fields.One2many('purchase.order.line', 'framework_agreement_line_id')
     total_po_qty = fields.Float(string='PO Quantity', compute='compute_total_po_qty', store=True)
     has_foreign = fields.Boolean(string='Foreign Currency', default=False)
+    company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company, tracking=True)
 
     def unlink(self):
         for record in self:

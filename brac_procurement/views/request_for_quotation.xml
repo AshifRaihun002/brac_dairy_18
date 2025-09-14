@@ -69,6 +69,7 @@
                         <group readonly="state in ('done', 'cancel', 'closed')">
                             <field name="requisition_date" readonly="true"/>
                             <field force_save="1" name="procurement_method" readonly="true"/>
+                            <field name="company_id" readonly="0" force_save="1"/>
                         </group>
                         <group readonly="state in ('done', 'cancel', 'closed')">
                             <field name="remarks" readonly="state in ('done', 'cancel', 'closed')"/>
@@ -84,7 +85,7 @@
                                     <list create="true" delete="false" edit="true" editable="bottom">
                                         <field column_invisible="True" name="rfq_id"/>
                                         <field force_save="1" name="lot_number" readonly="1"/>
-<!--                                        <field column_invisible="1" name="budget_code"/>-->
+                                        <!--                                        <field column_invisible="1" name="budget_code"/>-->
                                         <field force_save="1" name="product_id" readonly="1"/>
                                         <field force_save="1" name="specification"
                                                readonly="parent.state in ('draft','done','close','cancel') or parent.is_review != True"/>
@@ -105,7 +106,7 @@
                                     </list>
                                     <form>
                                         <group>
-<!--                                            <field name="budget_code"/>-->
+                                            <!--                                            <field name="budget_code"/>-->
                                             <field name="product_id"/>
                                             <field name="specification"/>
                                             <field name="product_uom_qty"/>
@@ -151,6 +152,38 @@
                                         <field name="action_type"/>
                                         <field name="note"/>
                                     </list>
+                                </field>
+                            </page>
+                            <page string="Vendors" name="vendor_tab">
+                                <field name="vendor_assignment_ids" mode="tree,form">
+                                    <list string="Assigned Vendors">
+                                        <field name="vendor_id"/>
+                                        <field name="contact_person"/>
+                                        <field name="email"/>
+                                        <field name="phone"/>
+                                        <field name="invited"/>
+                                        <field name="invited_date"/>
+                                        <field name="responded"/>
+                                        <field name="responded_date"/>
+                                        <field name="notes"/>
+                                    </list>
+                                    <form>
+                                        <group>
+                                            <group>
+                                                <field name="vendor_id"/>
+                                                <field name="contact_person"/>
+                                                <field name="email"/>
+                                                <field name="phone"/>
+                                            </group>
+                                            <group>
+                                                <field name="invited"/>
+                                                <field name="invited_date"/>
+                                                <field name="responded"/>
+                                                <field name="responded_date"/>
+                                                <field name="notes"/>
+                                            </group>
+                                        </group>
+                                    </form>
                                 </field>
                             </page>
                             <page string="RFQ Evaluation Criteria">
