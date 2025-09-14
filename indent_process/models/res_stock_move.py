@@ -1,0 +1,9 @@
+from odoo import models, fields, api
+from odoo.exceptions import ValidationError
+from odoo.tools.translate import _
+
+
+class StockMove(models.Model):
+    _inherit = 'stock.move'
+
+    indent_id = fields.Many2one('indent.process', string='Indent Process')

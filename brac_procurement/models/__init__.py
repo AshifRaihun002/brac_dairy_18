@@ -21,6 +21,8 @@ from . import stock_picking_inherite
 from . import procurement_plan
 from . import stock_picking
 from . import product_template
+from . import replenishment_schedule
+from . import repeat_purchase_config
 
 
 

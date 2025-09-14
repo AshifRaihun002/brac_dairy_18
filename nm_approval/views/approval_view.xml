@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <record id="view_approval_config_form" model="ir.ui.view">
         <field name="name">approval.config.form</field>
@@ -13,14 +13,15 @@
                             <field name="company_id" readonly="True"/>
                         </group>
                     </group>
-
                     <notebook>
                         <page name="approval_line_tab" string="Approval Lines">
-                            <field name="approval_line_ids" mode="list">
+                            <field mode="list" name="approval_line_ids">
                                 <list editable="bottom">
                                     <field name="sequence" widget="handle"/>
                                     <field name="name"/>
-                                    <field name="user_ids" widget="many2many_tags" options="{'no_create': True, 'no_create_edit': True, 'no_open': True}"/>
+                                    <field name="user_ids"
+                                           options="{'no_create': True, 'no_create_edit': True, 'no_open': True}"
+                                           widget="many2many_tags"/>
                                     <field name="company_id" readonly="True"/>
                                     <field name="type"/>
                                 </list>
@@ -32,7 +33,6 @@
             </form>
         </field>
     </record>
-
     <record id="view_approval_config_tree" model="ir.ui.view">
         <field name="name">approval.config.list</field>
         <field name="model">approval.config</field>
@@ -44,22 +44,13 @@
             </list>
         </field>
     </record>
-
     <record id="action_approval_config" model="ir.actions.act_window">
         <field name="name">Approval Configuration</field>
         <field name="type">ir.actions.act_window</field>
         <field name="res_model">approval.config</field>
         <field name="view_mode">list,form</field>
     </record>
-
-    <menuitem id="root_approval_menu"
-              name="Approval"
-              web_icon="nm_approval,static/description/icon.png"
-              sequence="40" />
-
-    <menuitem id="approval_menu"
-              parent="nm_approval.root_approval_menu"
-              name="Approval Configuration"
-              action="action_approval_config"
-              sequence="1" groups="base.group_erp_manager"/>
+    <menuitem id="root_approval_menu" name="Approval" sequence="40" web_icon="nm_approval,static/description/icon.png"/>
+    <menuitem action="action_approval_config" groups="base.group_erp_manager" id="approval_menu"
+              name="Approval Configuration" parent="nm_approval.root_approval_menu" sequence="1"/>
 </odoo>
