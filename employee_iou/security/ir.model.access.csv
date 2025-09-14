@@ -1,2 +1,0 @@
-id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
-access_employee_iou_employee_iou,employee_iou.iou_request,model_iou_request,base.group_user,1,1,1,1
