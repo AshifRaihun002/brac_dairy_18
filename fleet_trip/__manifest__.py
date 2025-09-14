@@ -15,7 +15,7 @@ Long description of module's purpose
     # Check https://github.com/odoo/odoo/blob/15.0/odoo/addons/base/data/ir_module_category_data.xml
     # for the full list
     'category': 'Uncategorized',
-    'version': '0.1',
+    'version': '18.0.0.1',
 
     # any module necessary for this one to work correctly
     'depends': ['base', 'fleet_management'],
@@ -26,6 +26,7 @@ Long description of module's purpose
         'security/ir.model.access.csv',
         'views/fleet_trip_views.xml',
         'views/fleet_trip_vehicle_log.xml',
+        'views/inherited_hr_employee_view.xml',
 
         'wizard/extend_trip_wizard_view.xml',
         'wizard/trip_summary_report_wizard_views.xml',

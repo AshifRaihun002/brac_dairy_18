@@ -18,6 +18,12 @@ class TransportRequisition(models.Model):
     load_person = fields.Float(string='Load Person')
 
 
+
+class HrEmployee(models.Model):
+    _inherit = 'hr.employee'
+
+    is_driver = fields.Boolean(string="Is Driver")
+
 class FleetTrip(models.Model):
     _name = 'fleet.trip'
     _description = 'Fleet Trip'
