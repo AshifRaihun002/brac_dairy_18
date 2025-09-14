@@ -12,12 +12,12 @@
                 <sheet>
 
                     <style>
-                        table, th, td {
+                        .milk-transfer-table, .milk-transfer-table th, .milk-transfer-table td {
                             border: 1px solid black;
                             border-collapse: collapse;
                         }
 
-                        th, td {
+                        .milk-transfer-table th, .milk-transfer-table td {
                             padding: 5px;
                             text-align: center;
                         }
@@ -44,7 +44,7 @@
 
                         <group string="Quantity Information" name="quantity_info">
 
-                            <table>
+                            <table class="milk-transfer-table">
                                 <tr>
                                     <th colspan="2">Quantity Chilling</th>
                                     <th colspan="2">Quantity Factory</th>
@@ -75,7 +75,7 @@
                     </group>
                     <group string="">
                         <group string="Loading Information" name="loading_info">
-                            <table style="width:100%" border="1px solid black; border-collapse: collapse;">
+                            <table class="milk-transfer-table" style="width:100%">
                                 <tr>
                                     <th rowspan="2">Loading time</th>
                                     <th rowspan="2">Loading Temp c</th>
@@ -111,7 +111,7 @@
                             </table>
                         </group>
                         <group string="Factory Receiving Information" name="receiving_info">
-                            <table style="width:100%" border="1px solid black; border-collapse: collapse;">
+                            <table class="milk-transfer-table" style="width:100%">
                                 <tr>
                                     <th colspan="2">Factory</th>
                                     <th colspan="2">Acidity</th>
@@ -130,7 +130,7 @@
                                 </tr>
                                 <tr>
                                     <td>
-                                        <field name="factory_receiving_time"/>
+                                        <field name="factory_receiving_time" widget="time"/>
                                     </td>
                                     <td>
                                         <field name="factory_receiving_temp_c"/>
@@ -160,7 +160,7 @@
 
                     </group>
 
-                    <group string="">
+                    <group>
                         <group string="Milk Receiving Information" name="milk_receiving_info">
                             <field name="milk_receiving_date"/>
                             <field name="morning_shift_qty_ltr"/>
