@@ -34,7 +34,7 @@ class ResPartner(models.Model):
         ('married', 'Married'),
         ('single', 'Single'),
         ('widowed', 'Widowed'),
-    ], string="Marital Status", tracking=True)
+    ], string="Marital Status (Producer)", tracking=True)
     nid_number = fields.Char(string="NID Number", tracking=True)
     mobile_number = fields.Char(string="Mobile Number", tracking=True)
     dairy_milk_prod = fields.Float(string="Dairy Milk Production (Ltr)", tracking=True)
