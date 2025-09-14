@@ -27,6 +27,7 @@ Long description of module's purpose
         'views/fleet_trip_views.xml',
         'views/fleet_trip_vehicle_log.xml',
         'views/tanker_requisition_view.xml',
+        'wizard/extend_trip_wizard_view.xml',
 
     ],
     # only loaded in demonstration mode
