@@ -86,7 +86,7 @@ class TransportRequisition(models.Model):
             })
         else:
             action.update({
-                'view_mode': 'tree,form',
+                'view_mode': 'list,form',
                 'domain': [('id', 'in', new_trips_created)],
             })
         return action
