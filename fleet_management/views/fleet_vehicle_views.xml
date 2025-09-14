@@ -63,8 +63,8 @@
                             <field name="name" readonly="1"/>
                             <field name="type"/>
                             <field name="capacity"/>
-                            <field name="current_lock_number"/>
-                            <field name="previous_lock_number" force_save="1" readonly="1"/>
+<!--                            <field name="current_lock_number"/>-->
+<!--                            <field name="previous_lock_number" force_save="1" readonly="1"/>-->
                         </list>
                     </field>
                 </page>

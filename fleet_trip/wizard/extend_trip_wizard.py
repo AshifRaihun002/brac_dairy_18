@@ -14,7 +14,7 @@ class FleetTripExtendWizard(models.TransientModel):
         help="The current trip being extended."
     )
     requisition_ids = fields.Many2many(
-        'transport.requisition',
+        'milk.tanker.requisition',
         string='New Requisitions',
         required=True,
         help="Select new requisitions to add to the trip."

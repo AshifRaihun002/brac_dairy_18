@@ -29,6 +29,7 @@ class FleetVehicleLog(models.Model):
         ('extension', 'Trip Extended'),
         ('other', 'Other'),
     ], string='Event', required=True)
+    company_id = fields.Many2one('res.company', string='Company',default=lambda self: self.env.company)
     timestamp = fields.Datetime(string='Timestamp',  default=fields.Datetime.now)
     odometer_reading = fields.Float(string='Odometer Reading')
     remarks = fields.Text(string='Remarks')

@@ -18,7 +18,7 @@ Long description of module's purpose
     'version': '0.1',
 
     # any module necessary for this one to work correctly
-    'depends': ['base', 'fleet_management'],
+        'depends': ['base', 'fleet_management','milk_delivery'],
 
     # always loaded
     'data': [
@@ -26,6 +26,7 @@ Long description of module's purpose
         'security/ir.model.access.csv',
         'views/fleet_trip_views.xml',
         'views/fleet_trip_vehicle_log.xml',
+        'views/tanker_requisition_view.xml',
 
     ],
     # only loaded in demonstration mode

@@ -11,6 +11,7 @@
                         <field name="trip_id"/>
                         <field name="event_type"/>
                         <field name="timestamp"/>
+                        <field name="company_id"/>
                         <field name="odometer_reading"/>
                         <field name="remarks"/>
                     </group>
