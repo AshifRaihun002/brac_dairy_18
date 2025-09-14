@@ -31,8 +31,11 @@
                             class="btn-secondary"
                             invisible="state not in ['cancel']"/>
 
-                    <!--                    <button name="action_create_tranfer" type="object" string="Milk Transfer" class="btn-warning"-->
-                    <!--                            invisible="state not in ['approved']"/>-->
+                    <button name="action_create_milk_transfer"
+                            type="object"
+                            string="Create Milk Transfer"
+                            class="btn-warning"
+                            invisible="state != 'approved'"/>
 
 
                     <field name="approval_stage_id"

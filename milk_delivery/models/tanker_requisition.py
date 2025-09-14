@@ -222,6 +222,40 @@ class MilkTankerRequisition(models.Model):
             else:
                 raise UserError(_("Only approved or cancelled requisitions can be reset to draft."))
 
+    def action_create_milk_transfer(self):
+        """Create a milk transfer from approved requisition"""
+        for rec in self:
+            if rec.state != 'approved':
+                raise UserError(_("Only approved requisitions can create milk transfers."))
+
+            if not rec.tanker_id:
+                raise UserError(_("Please assign a tanker before creating milk transfer."))
+
+            if not rec.driver_id:
+                raise UserError(_("Please assign a driver before creating milk transfer."))
+
+            # Create milk transfer record
+            transfer_vals = {
+                'tanker_requisition_id': rec.id,
+                'chilling_center_id': rec.company_id.id,
+                'tanker_id': rec.tanker_id.id,
+                'driver_id': rec.driver_id.id,
+                'transfer_date': rec.date,
+                'tanker_in_time': fields.Datetime.now(),
+            }
+
+            milk_transfer = self.env['milk.transfer'].create(transfer_vals)
+
+            # Return action to open the created milk transfer
+            return {
+                'type': 'ir.actions.act_window',
+                'name': _('Milk Transfer'),
+                'res_model': 'milk.transfer',
+                'res_id': milk_transfer.id,
+                'view_mode': 'form',
+                'target': 'current',
+            }
+
     @api.onchange('product_id')
     def _onchange_product_id(self):
         if self.product_id:

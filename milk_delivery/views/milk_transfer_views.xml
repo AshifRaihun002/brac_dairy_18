@@ -179,7 +179,7 @@
 
                     <group>
                         <group string="Tanker Loading Status">
-                            <table>
+                            <table class="milk-transfer-table">
                                 <tr>
                                     <td>Chamber</td>
                                     <td>Quantity(Ltr)</td>
@@ -229,7 +229,7 @@
 
                         </group>
                         <group string="Tanker Chamber Lock Details">
-                            <table>
+                            <table class="milk-transfer-table">
                                 <tr>
                                     <th>Name of the Chamber</th>
                                     <th>
