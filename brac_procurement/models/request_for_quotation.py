@@ -260,6 +260,20 @@ class RequestForQuotation(models.Model):
         required=True, default='quotation_method'
     )
     remarks = fields.Text(translate=True)
+    company_id = fields.Many2one(
+        'res.company',
+        string='Company',
+        default=lambda self: self.env.company,
+        domain=lambda self: [('id', '=', self.env.company.id)],
+        tracking=True
+    )
+    vendor_assignment_ids = fields.One2many(
+        comodel_name='rfq.vendor.assignment',
+        inverse_name='rfq_id',
+        string="Assigned Vendors",
+        copy=False,
+        auto_join=True
+    )
 
     line_ids = fields.One2many(
         comodel_name='request.for.quotation.line',
@@ -1049,3 +1063,52 @@ class RfqAdditionalTenderSubmissionCriteria(models.Model):
         index=True,
         copy=False
     )
+
+
+class RfqVendorAssignment(models.Model):
+    _name = 'rfq.vendor.assignment'
+    _description = 'RFQ Vendor Assignment'
+
+    rfq_id = fields.Many2one(
+        'request.for.quotation',
+        string='RFQ Reference',
+        required=True,
+        ondelete='cascade'
+    )
+    vendor_id = fields.Many2one(
+        'res.partner',
+        string='Vendor',
+        required=True,
+        domain=[('is_vendor', '=', 1)]
+    )
+    contact_person = fields.Char(
+        string='Contact Person',
+        related='vendor_id.child_ids.name',
+        readonly=False,
+        store=True
+    )
+    email = fields.Char(
+        string='Email',
+        related='vendor_id.email',
+        readonly=False,
+        store=True
+    )
+    phone = fields.Char(
+        string='Phone',
+        related='vendor_id.phone',
+        readonly=False,
+        store=True
+    )
+    invited = fields.Boolean(string='Invited', default=False)
+    invited_date = fields.Datetime(string='Invited Date')
+    responded = fields.Boolean(string='Responded', default=False)
+    responded_date = fields.Datetime(string='Responded Date')
+    notes = fields.Text(string='Notes')
+
+    # Add any other fields you might need
+
+    _sql_constraints = [
+        ('unique_vendor_per_rfq',
+         'UNIQUE(rfq_id, vendor_id)',
+         'Vendor already assigned to this RFQ!')
+    ]

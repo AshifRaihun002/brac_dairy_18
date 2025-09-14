@@ -55,6 +55,7 @@ class SingleSourceREQ(models.Model):
         "Approval Stage",
         copy=False,
         tracking=True,
+        domain="[('company_id', 'in', [company_id, False])]",
         default=lambda self: self.env["approval.line"].search(
             [('config_id.approval_type', '=', 'ss-dp')],
             order="sequence asc",
@@ -95,6 +96,7 @@ class SingleSourceREQ(models.Model):
         'single.source.justification',
         string='Default Single source Justifications'
     )
+    company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company, tracking=True)
 
     def _get_default_department(self):
         employee = self.env['hr.employee'].search([('user_id', '=', self.env.uid)], limit=1)

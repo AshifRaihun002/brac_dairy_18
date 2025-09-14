@@ -73,7 +73,7 @@
                                      alt="Logo"/>
                             </div>
                             <div class="col-5 text-center">
-                                <h4>BRAC AI ENTERPRISE</h4>
+                                <h4>BRAC Dairy</h4>
                                 <P>REQUISITION FORM (RF)</P>
                             </div>
                             <div class="col-4 text-center">
@@ -140,7 +140,7 @@
                                         <t t-set="si" t-value="si+1"/>
                                     </td>
                                     <td>
-                                        <span t-field="line.budget_code"/>
+<!--                                        <span t-field="line.budget_code"/>-->
                                     </td>
                                     <td style="text-align:left;">
                                         <div>

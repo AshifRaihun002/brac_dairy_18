@@ -28,6 +28,16 @@
             <field name="name">PO Config</field>
             <field name="category_id" ref="module_category_purchase_requisition"/>
         </record>
+        <record id="group_requisition_own_department" model="res.groups">
+            <field name="name">Requisition: Own Department Only</field>
+            <field name="category_id" ref="module_category_purchase_requisition"/> <!-- or your custom module category -->
+        </record>
+
+        <!-- Group: All Departments -->
+        <record id="group_requisition_all_departments" model="res.groups">
+            <field name="name">Requisition: All Departments</field>
+            <field name="category_id" ref="module_category_purchase_requisition"/>
+        </record>
 
         <record id="budget_view_user" model="res.groups">
             <field name="name">Budget View Only</field>

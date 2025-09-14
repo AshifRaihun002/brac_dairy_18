@@ -36,6 +36,7 @@
                             <field invisible="1" name="is_user_approver"/>
                             <field name="rfq_id" readonly="1"/>
                             <field name="rfq_line_id" readonly="1"/>
+                            <field name="company_id" readonly="1" force_save="1"/>
                         </group>
                         <group>
                             <field name="lowest_price" readonly="1"/>

@@ -59,6 +59,7 @@
         'views/inherit_account_move_view.xml',
         'views/stock_picking_inherite_view.xml',
         'views/procurement_plan_view.xml',
+        'views/repeat_purchase_config.xml',
         'views/single_source_justification_view.xml',
         'report/brac_purchase_requisition_report_template.xml',  # Report custom paper formate template
         'report/report_purchase_requisition.xml',  # QWeb template file

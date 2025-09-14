@@ -57,6 +57,7 @@
                             <field invisible="1" name="is_review"/>
                             <label for="delivery_validity_period" force_save="1" readonly="is_review==True"
                                    string="Delivery Validity Period"/>
+                            <field name="company_id" readonly="1" force_save="1"/>
                             <div>
                                 <field force_save="1" name="delivery_validity_period" readonly="is_review==True"
                                        style="width: 3rem;"/>

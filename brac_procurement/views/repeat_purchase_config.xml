@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="view_repeat_purchase_config_form" model="ir.ui.view">
+            <field name="name">repeat.purchase.config.form</field>
+            <field name="model">repeat.purchase.config</field>
+            <field name="arch" type="xml">
+                <form string="Repeat Purchase Configuration">
+                    <sheet>
+                        <group>
+                            <group>
+                                <field name="company_id"/>
+                                <field name="is_active"/>
+                            </group>
+                            <group>
+                                <field name="repeat_purchase_percentage"/>
+                            </group>
+                        </group>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+        <record id="view_repeat_purchase_config_tree" model="ir.ui.view">
+            <field name="name">repeat.purchase.config.tree</field>
+            <field name="model">repeat.purchase.config</field>
+            <field name="arch" type="xml">
+                <list string="Repeat Purchase Configurations">
+                    <field name="company_id"/>
+                    <field name="repeat_purchase_percentage"/>
+                    <field name="is_active"/>
+                </list>
+            </field>
+        </record>
+
+        <record id="action_repeat_purchase_config" model="ir.actions.act_window">
+            <field name="name">Repeat Purchase Configuration</field>
+            <field name="res_model">repeat.purchase.config</field>
+            <field name="view_mode">list,form</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    Configure repeat purchase percentage validation rules.
+                </p>
+            </field>
+        </record>
+
+        <menuitem
+                id="menu_repeat_purchase_config"
+                name="Repeat Purchase Config"
+                parent="purchase.menu_purchase_config"
+                action="action_repeat_purchase_config"
+                sequence="100"/>
+    </data>
+</odoo>

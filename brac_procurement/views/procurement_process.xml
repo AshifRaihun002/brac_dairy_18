@@ -29,7 +29,7 @@
                         <button class="oe_highlight" invisible="state in ('draft', 'done', 'confirm', 'cancel')"
                                 name="reset_lot" string="LOT-Reset" type="object"/>
                         <button class="oe_highlight" groups="brac_procurement.group_rfq_request"
-                                invisible="state != 'confirm' or (procurement_method == 'dp-ss' and (not ssdp_id or ssdp_state == 'cancel')) or procurement_method == 'direct_purchase'"
+                                invisible="state != 'confirm' or (procurement_method == 'dp-ss' and (not ssdp_id or ssdp_state == 'cancel')) or procurement_method == 'direct_purchase' or is_report_purchase == True"
                                 name="action_generate_rfq" string="RFQ-Generate" type="object"/>
                         <button class="oe_highlight" groups="brac_procurement.group_procurement_process_manager"
                                 invisible="state in ('done', 'cancel','confirm') or po_id !=False"
@@ -37,8 +37,27 @@
                         <button class="oe_highlight" groups="brac_procurement.group_single_source_request"
                                 invisible="state in ('draft', 'cancel', 'lot_generated') or procurement_method != 'dp-ss' or ssdp_state =='done'"
                                 name="create_ssdp" string="Single Source Selection Form" type="object"/>
+                        <button
+                                name="create_po_from_framework_agreement"
+                                class="oe_highlight"
+                                string="Purchase Order For FA"
+                                type="object"
+                                invisible="procurement_method != 'framework_purchase' or state == 'done' or
+                                 not can_create_fa_po "/>
+                        <button
+                                name="create_po_from_single_source"
+                                class="oe_highlight"
+                                string="Purchase Order For Single Source"
+                                type="object"
+                                invisible="procurement_method != 'dp-ss' or not single_so_order_id"/>
+
                         <button class="oe_highlight" groups="brac_procurement.group_single_source_request"
-                                invisible="state in ('draft', 'cancel', 'lot_generated') or procurement_method != 'direct_purchase' or is_show_generate_po==False"
+                                invisible="state in ['draft', 'cancel', 'lot_generated']
+                                   or not (
+                                       (procurement_method == 'direct_purchase' and is_show_generate_po == True)
+                                       or
+                                       (is_report_purchase == True and procurement_method in ['quotation_method','ltm','otm'])
+                                   )"
                                 name="po_generate" string="PO Generate" type="object"/>
                         <field name="state" readonly="1" statusbar_visible="draft,lot_generated,confirm,done"
                                widget="statusbar"/>
@@ -56,6 +75,14 @@
                             <button class="oe_stat_button" icon="fa-list-ul"
                                     invisible="procurement_method != 'direct_purchase' or not po_id"
                                     name="action_get_po_lines" string="PO" type="object">
+                            </button>
+                            <button
+                                    name="action_view_purchase_orders"
+                                    type="object"
+                                    class="oe_stat_button"
+                                    icon="fa-shopping-cart"
+                                    invisible="purchase_order_count == 0">
+                                <field name="purchase_order_count" widget="statinfo" string="POs"/>
                             </button>
                         </div>
                         <group>
@@ -83,6 +110,23 @@
                             <field invisible="1" name="rfq_count"/>
                         </group>
                         <group>
+                            <field name="is_report_purchase"
+                                   invisible="procurement_method not in ('quotation_method','ltm','otm')"/>
+                            <field name="partner_id"
+                                   domain="[('is_vendor', '=', True)]"
+                                   invisible="procurement_method not in ['quotation_method','ltm','otm'] or is_report_purchase == False"
+                                   readonly="state in ['done']" force_save="1"/>
+                            <field name="previous_po_id"
+                                   invisible="1"
+                                   readonly="state in ['done']" force_save="1"/>
+                            <field name="rfq_id"  invisible="1"/>
+                            <field name="company_id" readonly="1" force_save="1"/>
+                            <field name="fa_order_id" invisible="procurement_method != 'framework_purchase'"/>
+                            <field name="single_so_order_id" invisible="procurement_method != 'dp-ss'"/>
+                            <field name="repeat_purchase_percentage" readonly="1" force_save="1"
+                                   invisible="is_report_purchase == False"/>
+                        </group>
+                        <group>
                             <field name="procurement_method" readonly="state in ('done', 'confirm')"/>
                         </group>
                         <group>
@@ -90,21 +134,27 @@
                         </group>
                         <notebook>
                             <page delete="fales" string="Procurement Lines">
-                                <field name="line_ids" readonly="state=='done'">
-                                    <list create="false" delete="false" edit="false" editable="bottom">
+                                <field name="line_ids" force_save="1" readonly="state=='done'">
+                                    <list create="false" delete="false" editable="bottom" force_save="1">
                                         <field name="lot_number"/>
-<!--                                        <field column_invisible="1" name="budget_code"/>-->
+                                        <!--                                        <field column_invisible="1" name="budget_code"/>-->
                                         <field name="product_id"/>
+                                        <field name="pp_id"/>
                                         <field name="specification"/>
                                         <field name="uom_id"/>
                                         <field name="product_uom_qty"/>
                                         <field name="price_unit"/>
+                                        <field name="last_po_id" force_save="1"/>
+                                        <field name="po_unit_price" force_save="1"/>
+                                        <field name="last_po_qty" force_save="1"/>
+                                        <field name="is_repeat_purchase"/>
                                         <field name="remarks"/>
+                                        <field name="company_id" force_save="1" readonly="1"/>
                                         <field force_save="1" name="subtotal" readonly="1"/>
                                     </list>
                                     <form>
                                         <group>
-<!--                                            <field name="budget_code"/>-->
+                                            <!--                                            <field name="budget_code"/>-->
                                             <field name="product_id"/>
                                             <field name="product_uom_qty"/>
                                             <field name="price_unit"/>

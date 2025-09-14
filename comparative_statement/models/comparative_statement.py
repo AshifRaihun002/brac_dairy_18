@@ -34,6 +34,7 @@ class ComparativeStatement(models.Model):
     lowest_price_ref = fields.Char(string='Lowest Price Ref')
     rfq_id = fields.Many2one('request.for.quotation', string='Request For Quotation')
     rfq_line_id = fields.Many2one('request.for.quotation.line', string='RFQ LOT')
+    company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company, tracking=True)
     requisition_unit_price = fields.Float(
         string='Requisition Unit Price',
         compute='_compute_requisition_unit_price', store=True,

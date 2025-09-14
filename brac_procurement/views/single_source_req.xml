@@ -31,6 +31,7 @@
                             <field name="job_position" readonly="state =='done'"/>
                             <field force_save="1" name="department_name" readonly="1"/>
                         </group>
+
                         <group>
                             <field domain="[('is_vendor', '=', True)]" name="supplier_id" readonly="state =='done'"/>
                             <field invisible="1" name="is_user_approver"/>
@@ -39,7 +40,9 @@
                             <field name="estimated_delivery_date" readonly="state =='done'" widget="date"/>
                             <field force_save="1" name="req_id" readonly="1" widget="many2many_tags"/>
                             <field force_save="1" name="procurement_id" readonly="1"/>
+                            <field name="company_id" readonly="1" force_save="1"/>
                         </group>
+
                     </group>
                     <notebook>
                         <!-- Line Items -->
