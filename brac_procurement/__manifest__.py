@@ -14,7 +14,7 @@
 
     'depends': [
         'base', 'mail', 'account', 'account_accountant', 'stock', 'uom', 'hr', 'purchase_stock',
-        'purchase', 'account_budget', 'amount_to_word_bd', 'nm_approval', 'report_xlsx'
+        'purchase', 'account_budget', 'amount_to_word_bd', 'nm_approval', 'report_xlsx','mass_mailing'
     ],
 
     'data': [
