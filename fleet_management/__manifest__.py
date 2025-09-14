@@ -24,7 +24,6 @@
         'views/fleet_driver_views.xml',
         'views/fleet_route_views.xml',
         'views/fleet_iou_views.xml',
-        'views/fleet_trip_incident_views.xml',
 
     ],
     'installable': True,

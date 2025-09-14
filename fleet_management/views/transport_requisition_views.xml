@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- Transport Requisition list View -->
-    <record id="view_transport_requisition_list" model="ir.ui.view">
-        <field name="name">transport.requisition.list</field>
+    <!-- Transport Requisition Tree View -->
+    <record id="view_transport_requisition_tree" model="ir.ui.view">
+        <field name="name">transport.requisition.tree</field>
         <field name="model">transport.requisition</field>
         <field name="arch" type="xml">
-            <list string="Transport Requisitions" decoration-info="state=='draft'" decoration-warning="state=='submitted'" decoration-success="state=='approved'" decoration-muted="state=='done'">
+            <tree string="Transport Requisitions" decoration-info="state=='draft'" decoration-warning="state=='submitted'" decoration-success="state=='approved'" decoration-muted="state=='done'">
                 <field name="name"/>
                 <field name="chilling_center_id"/>
                 <field name="required_capacity"/>
@@ -13,7 +13,7 @@
                 <field name="from_date"/>
                 <field name="thru_date"/>
                 <field name="state"/>
-            </list>
+            </tree>
         </field>
     </record>
 
@@ -143,7 +143,7 @@
     <record id="action_transport_requisition" model="ir.actions.act_window">
         <field name="name">Transport Requisitions</field>
         <field name="res_model">transport.requisition</field>
-        <field name="view_mode">list,kanban,form</field>
+        <field name="view_mode">tree,kanban,form</field>
         <field name="context">{'search_default_draft': 1}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">
