@@ -1,0 +1,69 @@
+<odoo>
+
+    <record id="view_milk_tanker_requisition_form_inherit_route" model="ir.ui.view">
+        <field name="name">milk.tanker.requisition.form.inherit.route</field>
+        <field name="model">milk.tanker.requisition</field>
+        <field name="inherit_id" ref="milk_delivery.view_milk_tanker_requisition_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='company_id']" position="after">
+                <field name="route_id" readonly="state == 'cancel'"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_milk_tanker_requisition_list_inherit_route" model="ir.ui.view">
+        <field name="name">milk.tanker.requisition.list.inherit.route</field>
+        <field name="model">milk.tanker.requisition</field>
+        <field name="inherit_id" ref="milk_delivery.view_milk_tanker_requisition_list"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='company_id']" position="after">
+                <field name="route_id"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_milk_tanker_requisition_search" model="ir.ui.view">
+        <field name="name">milk.tanker.requisition.search</field>
+        <field name="model">milk.tanker.requisition</field>
+        <field name="arch" type="xml">
+            <search string="Search Milk Tanker Requisition">
+                <field name="name"/>
+                <field name="route_id"/>
+                <field name="company_id"/>
+                <separator/>
+
+                <group expand="0" string="Group By">
+                    <filter string="Route" name="group_by_route" context="{'group_by': 'route_id'}"/>
+                    <filter string="Company" name="group_by_company" context="{'group_by': 'company_id'}"/>
+                    <filter string="Status" name="group_by_state" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="action_create_draft_trip" model="ir.actions.server">
+        <field name="name">Create Draft Trip</field>
+        <field name="model_id" ref="milk_delivery.model_milk_tanker_requisition"/>
+<!--         <field name="groups_id" eval="[(4, ref('account.group_account_manager'))]"/>-->
+        <field name="binding_model_id" ref="milk_delivery.model_milk_tanker_requisition"/>
+        <field name="binding_view_types">list</field>
+        <field name="state">code</field>
+        <field name="code">
+if records:
+    action = records.action_create_trip_from_selection()
+        </field>
+    </record>
+
+    <record id="action_fleet_trip" model="ir.actions.act_window">
+        <field name="name">Fleet Trips</field>
+        <field name="res_model">fleet.trip</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem id="menu_milk_requisition"
+              name="Requisitions"
+              parent="menu_fleet_trip_root"
+              action="milk_delivery.action_milk_tanker_requisition"
+              sequence="10"
+    />
+
+</odoo>
