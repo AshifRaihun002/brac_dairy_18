@@ -77,7 +77,7 @@ class QuotationOrder(models.Model):
         ('draft', 'Draft'),
         ('confirm', 'Confirm'),
         ('done', "Approved"),
-        ('cancel', 'Cancel'),
+        ('cancel', 'Rejected'),
     ], default='draft', string='State', tracking=True)
     price_history_ids = fields.One2many(
         'price.history', 'qo_id',

@@ -41,7 +41,7 @@ class ResPartner(models.Model):
     present_milking_cow = fields.Char(string="Present Milking Cow", tracking=True)
     account_holder_name = fields.Char(string="Account Holder Name", tracking=True)
     account_number = fields.Char(string="Account Number", tracking=True)
-    bank_id = fields.Many2one('res.bank', string="Bank", tracking=True)
+    bank_id = fields.Many2one('res.bank', string="Producer Bank", tracking=True)
     branch_id = fields.Many2one('branch.configuration', string="Branch", tracking=True)
     routing_number = fields.Char(string="Routing Number", tracking=True, related='branch_id.routing_number', store=True)
     bank_attachment = fields.Binary(string="Bank Attachment")
@@ -52,6 +52,16 @@ class ResPartner(models.Model):
     registration_id = fields.Many2one(comodel_name='producer.registration', string="Registration Reference", copy=False)
     producer_code = fields.Char(string="Producer Code", tracking=True)
     chilling_center_producer_code = fields.Char(string="Chilling Center Producer Code", tracking=True)
+    cross = fields.Integer (string="Cross", tracking=True, default=0)
+    local_cows = fields.Integer (string="Local Cows", tracking=True, default=0)
+    heifer = fields.Integer (string="Heifer", tracking=True, default=0)
+    calf = fields.Integer (string="Calf", tracking=True, default=0)
+    total_cows = fields.Integer (string="Total Cows", compute='_compute_total_cows', store=True)
+
+    @api.depends('cross', 'local_cows', 'heifer', 'calf')
+    def _compute_total_cows(self):
+        for record in self:
+            record.total_cows = record.cross + record.local_cows + record.heifer + record.calf
 
     @api.constrains('producer_code')
     def _check_producer_code(self):

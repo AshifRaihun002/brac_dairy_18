@@ -46,7 +46,7 @@ class ProducerRegistration(models.Model):
     bank_information = fields.Boolean(string="Bank Information", default=False)
     account_holder_name = fields.Char(string="Account Holder Name", tracking=True)
     account_number = fields.Char(string="Account Number", tracking=True)
-    bank_id = fields.Many2one('res.bank', string="Bank", tracking=True)
+    bank_id = fields.Many2one('res.bank', string="Producer Bank", tracking=True)
     branch_id = fields.Many2one('branch.configuration', string="Branch", tracking=True)
     routing_number = fields.Char(string="Routing Number", tracking=True, related='branch_id.routing_number', store=True)
     bank_attachment = fields.Binary(string="Bank Attachment")
@@ -81,14 +81,6 @@ class ProducerRegistration(models.Model):
         help="Current approval stage."
     )
 
-    farmer_ids = fields.Many2many(
-        "producer.registration",
-        "manager_farmer_rel",
-        "manager_id",
-        "farmer_id",
-        string="Farmer List",
-    )
-
     survey_id = fields.Many2one('producer.survey', string="Survey")
     partner_id = fields.Many2one('res.partner', string="Partner")
     registration_approval_history_line_ids = fields.One2many(
@@ -96,6 +88,38 @@ class ProducerRegistration(models.Model):
         'registration_id',
         string="Registration Approval History",
     )
+
+    def action_sent_back(self, notes='', company_id=None):
+        self.ensure_one()
+        current_stage = self.approval_stage_id
+
+        first_stage = self.env['approval.line'].sudo().search([
+            ('config_id.approval_type', '=', self.producer_type),
+            ('sequence', '<', current_stage.sequence),
+            ('company_id', '=', company_id or self.company_id.id),
+        ], order='sequence asc', limit=1)
+
+        if not first_stage:
+            raise UserError(_("This is the first stage, you cannot send it back further!"))
+
+        if first_stage and self.env.user in current_stage.user_ids:
+            self._log_approval_history(current_stage, first_stage, note=notes)
+            self.approval_stage_id = first_stage.id
+            self.state = 'in_progress'
+        else:
+            raise UserError(_("You are not allowed to send this record back to the first stage!"))
+
+    def button_sent_back(self):
+        return {
+            'name': "Approval Send Back",
+            'type': 'ir.actions.act_window',
+            'view_type': 'form',
+            'view_mode': 'form',
+            'res_model': 'producer.send.back.wizard',
+            'view_id': self.env.ref('producer_management.view_send_back_wizard_form_producer').id,
+            'context': {'active_model': 'producer.registration', 'active_id': self.id, 'company_id': self.company_id.id},
+            'target': 'new',
+        }
 
     def action_view_partner(self):
         self.ensure_one()
@@ -164,7 +188,7 @@ class ProducerRegistration(models.Model):
 
     def action_cancel(self):
         for rec in self:
-            if rec.state in ['draft', 'confirmed']:
+            if rec.state in ['draft', 'confirmed', 'in_progress']:
                 rec.state = 'cancel'
             else:
                 raise UserError("Only draft or confirmed records can be cancelled.")

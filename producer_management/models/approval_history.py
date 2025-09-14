@@ -8,7 +8,7 @@ class ProducerApprovalHistory(models.Model):
     date = fields.Datetime('Date', default=fields.Datetime.now)
     from_stage_id = fields.Many2one('approval.line', string='From Approval Stage')
     to_stage_id = fields.Many2one('approval.line', string='To Approval Stage')
-    user_id = fields.Many2one('res.users', string='Action Taken By', default=lambda self: self.env.user)
+    user_id = fields.Many2one('res.users', string='User', default=lambda self: self.env.user)
     registration_id = fields.Many2one(
         comodel_name='producer.registration',
         string="Registration Reference",

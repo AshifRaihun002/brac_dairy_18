@@ -5,7 +5,7 @@ from odoo.exceptions import UserError
 class ProducerStatusChange(models.Model):
     _name = "producer.status.change"
     _description = "Producer Status Change (Activation/Deactivation)"
-    _rec_name = "name"
+    _rec_name = "producer_id"
     _inherit = ["mail.thread", "mail.activity.mixin"]
     _order = "create_date desc"
 
@@ -25,12 +25,6 @@ class ProducerStatusChange(models.Model):
         tracking=True
     )
 
-    producer_name = fields.Char(
-        string="Producer Name",
-        related="producer_id.name",
-        store=True,
-        readonly=True
-    )
 
     producer_type = fields.Char(
         string="Producer Type",
@@ -185,7 +179,7 @@ class ProducerStatusChange(models.Model):
                 'to_stage_id': to_stage.id if to_stage else False,
                 'user_id': self.env.user.id,
                 'producer_status_change_id': rec.id,
-                'company_id': rec.company_id.id,
+                'company_id': rec.env.company.id,
                 'note': note,
                 'date': fields.Datetime.now(),
             })
@@ -204,7 +198,7 @@ class ProducerStatusChange(models.Model):
             # Find next stage
             next_stage = rec.env["approval.line"].search([
                 ("approval_type", "=", rec.operation_type),
-                ("company_id", "=", rec.company_id.id),
+                ("company_id", "=", rec.env.company.id),
                 ("sequence", ">", current_stage.sequence)
             ], order="sequence", limit=1)
 
@@ -227,7 +221,7 @@ class ProducerStatusChange(models.Model):
                 rec._execute_operation()
 
     def action_go_back_approval(self):
-        """Go back to previous approval stage"""
+        """Send Back to previous approval stage"""
         for rec in self:
             if rec.state != 'in_progress':
                 raise UserError("Only records in progress can be sent back.")
@@ -242,7 +236,7 @@ class ProducerStatusChange(models.Model):
             # Find previous stage
             previous_stage = rec.env['approval.line'].sudo().search([
                 ('approval_type', '=', rec.operation_type),
-                ('company_id', '=', rec.company_id.id),
+                ('company_id', '=', rec.env.company.id),
                 ('sequence', '<', current_stage.sequence)
             ], order='sequence desc', limit=1)
 
