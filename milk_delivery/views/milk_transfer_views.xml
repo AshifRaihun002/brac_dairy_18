@@ -1,0 +1,325 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Milk Transfer Form View -->
+    <record id="view_milk_transfer_form" model="ir.ui.view">
+        <field name="name">milk.transfer.form</field>
+        <field name="model">milk.transfer</field>
+        <field name="arch" type="xml">
+            <form string="Milk Dispatch Challan">
+                <!--                <header>-->
+                <!--                    <button name="action_print_report" string="Print" type="object" class="oe_highlight"/>-->
+                <!--                </header>-->
+                <sheet>
+
+                    <style>
+                        table, th, td {
+                            border: 1px solid black;
+                            border-collapse: collapse;
+                        }
+
+                        th, td {
+                            padding: 5px;
+                            text-align: center;
+                        }
+                    </style>
+
+
+                    <!-- Header Section -->
+                    <div class="oe_title">
+                        <h1>
+                            <field name="seq" readonly="1"/>
+                        </h1>
+                    </div>
+                    <group col="3">
+                        <group string="Basic Information" name="basic_info">
+                            <field name="chilling_center_id" string="Name of Chilling Center"/>
+                            <field name="transfer_date"/>
+                        </group>
+                        <group string="Tanker Information" name="vehicle_info">
+                            <field name="tanker_id"/>
+                            <field name="driver_id"/>
+                            <field name="tanker_in_time"/>
+                            <field name="tanker_out_time"/>
+                        </group>
+
+                        <group string="Quantity Information" name="quantity_info">
+
+                            <table>
+                                <tr>
+                                    <th colspan="2">Quantity Chilling</th>
+                                    <th colspan="2">Quantity Factory</th>
+                                </tr>
+                                <tr>
+                                    <td>Ltrs</td>
+                                    <td>Kg</td>
+                                    <td>Ltrs</td>
+                                    <td>Kg</td>
+                                </tr>
+                                <tr>
+                                    <td>
+                                        <field name="chilling_center_qty_ltr"/>
+                                    </td>
+                                    <td>
+                                        <field name="chilling_center_qty_kg"/>
+                                    </td>
+                                    <td>
+                                        <field name="factory_qty_ltr"/>
+                                    </td>
+                                    <td>
+                                        <field name="factory_qty_kg"/>
+                                    </td>
+                                </tr>
+                            </table>
+                        </group>
+
+                    </group>
+                    <group string="">
+                        <group string="Loading Information" name="loading_info">
+                            <table style="width:100%" border="1px solid black; border-collapse: collapse;">
+                                <tr>
+                                    <th rowspan="2">Loading time</th>
+                                    <th rowspan="2">Loading Temp c</th>
+                                    <th colspan="2">ALC/COB</th>
+                                    <th colspan="2">CLR</th>
+                                </tr>
+                                <tr>
+                                    <th>Chilling</th>
+                                    <th>Factory</th>
+                                    <th>Chilling</th>
+                                    <th>Factory</th>
+                                </tr>
+                                <tr>
+                                    <td>
+                                        <field name="tanker_load_time"/>
+                                    </td>
+                                    <td>
+                                        <field name="loading_temperature_c"/>
+                                    </td>
+                                    <td>
+                                        <field name="alc_cob_chilling"/>
+                                    </td>
+                                    <td>
+                                        <field name="alc_cob_factory"/>
+                                    </td>
+                                    <td>
+                                        <field name="clr_chilling"/>
+                                    </td>
+                                    <td>
+                                        <field name="clr_factory"/>
+                                    </td>
+                                </tr>
+                            </table>
+                        </group>
+                        <group string="Factory Receiving Information" name="receiving_info">
+                            <table style="width:100%" border="1px solid black; border-collapse: collapse;">
+                                <tr>
+                                    <th colspan="2">Factory</th>
+                                    <th colspan="2">Acidity</th>
+                                    <th colspan="2">FAT</th>
+                                    <th colspan="2">SNF</th>
+                                </tr>
+                                <tr>
+                                    <th>Receiving Time</th>
+                                    <th>Temperature</th>
+                                    <th>Chilling</th>
+                                    <th>Factory</th>
+                                    <th>Chilling</th>
+                                    <th>Factory</th>
+                                    <th>Chilling</th>
+                                    <th>Factory</th>
+                                </tr>
+                                <tr>
+                                    <td>
+                                        <field name="factory_receiving_time"/>
+                                    </td>
+                                    <td>
+                                        <field name="factory_receiving_temp_c"/>
+                                    </td>
+                                    <td>
+                                        <field name="acidity_chilling"/>
+                                    </td>
+                                    <td>
+                                        <field name="acidity_factory"/>
+                                    </td>
+                                    <td>
+                                        <field name="fat_chilling"/>
+                                    </td>
+                                    <td>
+                                        <field name="fat_factory"/>
+                                    </td>
+
+                                    <td>
+                                        <field name="snf_chilling"/>
+                                    </td>
+                                    <td>
+                                        <field name="snf_factory"/>
+                                    </td>
+                                </tr>
+                            </table>
+                        </group>
+
+                    </group>
+
+                    <group string="">
+                        <group string="Milk Receiving Information" name="milk_receiving_info">
+                            <field name="milk_receiving_date"/>
+                            <field name="morning_shift_qty_ltr"/>
+                            <field name="evening_shift_qty_ltr"/>
+                            <field name="previous_stock_ltr"/>
+                            <field name="total_available_qty_ltr"/>
+
+                        </group>
+
+                        <group string="Closing Stock Information" name="closing_stock_info">
+<!--                            todo: need some check-->
+                            <field name="closing_stock_ltr"/>
+                        </group>
+                    </group>
+
+
+                    <group>
+                        <group string="Tanker Loading Status">
+                            <table>
+                                <tr>
+                                    <td>Chamber</td>
+                                    <td>Quantity(Ltr)</td>
+                                    <td>Full</td>
+                                    <td>Partial</td>
+                                </tr>
+                                <tr>
+                                    <td>
+                                        FC
+                                    </td>
+                                    <td>
+                                        <field name="chamber_fc_quantity_ltr"/>
+                                    </td>
+                                    <td>
+                                        <field name="chamber_fc_is_fully_loaded"/>
+                                    </td>
+                                    <td>
+                                        <field name="chamber_fc_is_partially_loaded"/>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>MC</td>
+                                    <td>
+                                        <field name="chamber_mc_quantity_ltr"/>
+                                    </td>
+                                    <td>
+                                        <field name="chamber_mc_is_fully_loaded"/>
+                                    </td>
+                                    <td>
+                                        <field name="chamber_mc_is_partially_loaded"/>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>RC</td>
+                                    <td>
+                                        <field name="chamber_rc_quantity_ltr"/>
+                                    </td>
+                                    <td>
+                                        <field name="chamber_rc_is_fully_loaded"/>
+                                    </td>
+                                    <td>
+                                        <field name="chamber_rc_is_partially_loaded"/>
+                                    </td>
+                                </tr>
+
+                            </table>
+
+                        </group>
+                        <group string="Tanker Chamber Lock Details">
+                            <table>
+                                <tr>
+                                    <th>Name of the Chamber</th>
+                                    <th>
+                                        FC
+                                    </th>
+                                    <th>
+                                        MC
+                                    </th>
+                                    <th>
+                                        RC
+                                    </th>
+                                </tr>
+                                <tr>
+                                    <th>Received Lock Number</th>
+                                    <td>
+                                        <field name="chamber_fc_received_lock_no"/>
+                                    </td>
+                                    <td>
+                                        <field name="chamber_mc_received_lock_no"/>
+                                    </td>
+                                    <td>
+                                        <field name="chamber_rc_received_lock_no"/>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <th>Send Lock Number</th>
+                                    <td>
+                                        <field name="chamber_fc_sended_lock_no"/>
+                                    </td>
+                                    <td>
+                                        <field name="chamber_mc_sended_lock_no"/>
+                                    </td>
+                                    <td>
+                                        <field name="chamber_rc_sended_lock_no"/>
+                                    </td>
+                                </tr>
+                            </table>
+
+                        </group>
+                    </group>
+
+
+                    <group string="Remarks">
+                        <field name="remarks" nolabel="1"/>
+                    </group>
+
+
+                </sheet>
+
+
+                <chatter/>
+
+            </form>
+        </field>
+    </record>
+
+    <!-- Milk Transfer List View -->
+    <record id="view_milk_transfer_list" model="ir.ui.view">
+        <field name="name">milk.transfer.list</field>
+        <field name="model">milk.transfer</field>
+        <field name="arch" type="xml">
+            <list string="Milk Dispatch Challan" create="true" edit="true">
+                <field name="seq" string="Challan No"/>
+
+            </list>
+        </field>
+    </record>
+
+
+    <!-- Window Action -->
+    <record id="action_milk_transfer" model="ir.actions.act_window">
+        <field name="name">Milk Dispatch Challan</field>
+        <field name="res_model">milk.transfer</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_id" ref="view_milk_transfer_list"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first Milk Dispatch Challan
+            </p>
+            <p>
+                Record milk transfers from chilling centers to processing factories.
+            </p>
+        </field>
+    </record>
+
+    <!-- Menu Item -->
+    <menuitem id="menu_milk_transfer"
+              name="Milk Dispatch Challan"
+              parent="menu_milk_delivery_root"
+              action="action_milk_transfer"
+              sequence="20"/>
+
+</odoo>

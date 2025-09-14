@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- Milk Transfer Sequence -->
+        <record id="seq_milk_transfer" model="ir.sequence">
+            <field name="name">Milk Transfer Sequence</field>
+            <field name="code">milk.transfer</field>
+            <field name="prefix">MDC</field>
+            <field name="padding">5</field>
+            <field name="company_id" eval="False"/>
+        </record>
+    </data>
+</odoo>
