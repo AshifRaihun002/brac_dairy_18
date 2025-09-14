@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_iou_request_form" model="ir.ui.view">
+        <field name="name">iou.request.form</field>
+        <field name="model">iou.request</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+
+                    <button name="action_approve" string="Approve" type="object" class="oe_highlight"
+                            invisible="state == 'pending_approval'"/>
+                    <button name="action_disburse" string="Disburse" type="object" class="oe_highlight"
+                            invisible="state != 'approved'"/>
+                    <button name="action_cancel" string="Cancel" type="object"
+                            invisible="state in ['disbursed', 'settled', 'cancelled']"/>
+                    <button name="action_reset_to_draft" string="Reset to Draft" type="object"
+                            invisible="state not in ['cancelled']"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="draft,pending_approval,approved,disbursed"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" readonly="1"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="iou_type"/>
+                            <field name="employee_id"/>
+                            <field name="department_id"/>
+                            <field name="request_date"/>
+                        </group>
+                        <group>
+                            <field name="reason_for_advance"/>
+                            <!--                                <field name="trip_id"/>-->
+                            <!--                                <field name="approved_by_id"/>-->
+                            <field name="iou_account_id" readonly="state != 'approved'"/>
+                            <field name="payment_journal_id"
+                                   readonly="state != 'approved'"/>
+                            <field name="requested_amount"/>
+                            <field name="disbursed_amount"/>
+                            <field name="disbursement_date"/>
+                            <field name="related_journal_entry_id" readonly="1"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+<!--                        <page string="Expense Lines" name="expense_lines">-->
+<!--                            <field name="line_ids">-->
+<!--                                <list editable="bottom">-->
+<!--                                    <field name="name"/>-->
+<!--                                    <field name="expense_date"/>-->
+<!--                                    <field name="account_id"/>-->
+<!--                                    <field name="expense_amount" sum="Total"/>-->
+<!--                                </list>-->
+<!--                            </field>-->
+<!--                            <group class="oe_subtotal_footer oe_right">-->
+<!--                                <field name="requested_amount"/>-->
+<!--                            </group>-->
+<!--                            <div class="oe_clear"/>-->
+<!--                        </page>-->
+                        <!--                            <page string="Accounting" name="accounting">-->
+                        <!--                                <group>-->
+
+                        <!--                                </group>-->
+                        <!--                            </page>-->
+                        <page string="Description" name="description">
+                            <field name="description"/>
+                        </page>
+                    </notebook>
+
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_iou_request_list" model="ir.ui.view">
+        <field name="name">iou.request.list</field>
+        <field name="model">iou.request</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="employee_id"/>
+                <field name="request_date"/>
+                <field name="requested_amount" sum="Total Amount"/>
+                <field name="state" widget="badge"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_iou_request" model="ir.actions.act_window">
+        <field name="name">IOU Requests</field>
+        <field name="res_model">iou.request</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem
+            id="menu_iou_request_root"
+            name="IOU Management"
+            sequence="30"/>
+
+    <menuitem
+            id="menu_iou_request"
+            name="IOU Requests"
+            parent="menu_iou_request_root"
+            action="action_iou_request"
+            sequence="10"/>
+</odoo>
