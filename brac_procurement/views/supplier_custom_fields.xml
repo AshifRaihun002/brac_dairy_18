@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Inherit the existing partner form view -->
+    <record id="view_res_partner_form_inherit" model="ir.ui.view">
+        <field name="name">res.partner.form.inherit.custom</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <!-- Add or modify fields in the form view -->
+            <xpath expr="//field[@name='category_id']" position="after">
+                <!-- Add new fields here -->
+                <field name="is_vendor" widget="boolean_toggle"/>
+            </xpath>
+            <xpath expr="//notebook" position="inside">
+                <!-- Create a new page/tab for supplier information -->
+                <page invisible="is_vendor == 0" string="Supplier Info">
+                    <group>
+                        <field name="supplier_type_id" widget="many2one"/>
+                        <field name="supplier_type_brac_id" widget="many2one"/>
+                        <field name="trade_license_no"/>
+                        <field name="supplier_business_type"/>
+                        <field name="item_category"/>
+                        <field name="tradelicense_expiration_date" widget="date"/>
+                        <field name="tax_circle" widget="many2one"/>
+                        <field name="credit_rating" widget="rating"/>
+                        <field name="bin_number" widget="carrier_type_selection"/>
+                        <field name="tin_number"/>
+                        <field name="trade_license_issue_date" widget="date"/>
+                        <field name="updated_vat_reg_no"/>
+                        <field name="bin_address"/>
+                        <field name="vat_circle" widget="many2one"/>
+                    </group>
+                </page>
+                <page invisible="is_vendor == 0" string="Supplier Documents">
+                    <group>
+                        <field filename="attachment_name" name="tax_bin_cirtificate" widget="binary"/>
+                        <field name="tax_return_cirtificate" widget="binary"/>
+                        <field name="other_doc" widget="binary"/>
+                    </group>
+                    <group>
+                        <!-- Upload Documents -->
+                        <field name="attachment_ids" widget="many2many_binary"/>
+                    </group>
+                    <group>
+                        <!-- Display Uploaded Documents -->
+                        <field name="attachment_ids">
+                            <list editable="bottom">
+                                <field name="name"/>
+                                <!-- Name of the file -->
+                                <field name="type"/>
+                                <!-- Binary or URL -->
+                                <field name="mimetype"/>
+                                <!-- File type (PDF, JPEG, etc.) -->
+                                <field name="create_date"/>
+                                <!-- When the file was uploaded -->
+                            </list>
+                        </field>
+                    </group>
+                    <group>
+                        <!-- Button to trigger download -->
+                        <button class="btn-primary" name="download_attachment" string="Download" type="object"/>
+                    </group>
+                </page>
+                <page invisible="is_vendor == 0" string="Vendor Bank Info">
+                    <group>
+                        <field name="bank_name"/>
+                        <field name="brunch_name"/>
+                        <field name="account_name"/>
+                        <field name="account_no"/>
+                        <field name="acount_type"/>
+                        <field name="default"/>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+    <record id="account.res_partner_action_supplier" model="ir.actions.act_window">
+        <field name="name">Supplier Management</field>
+        <field name="res_model">res.partner</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('is_vendor', '=', True)]</field>
+        <field name="context">{'default_is_vendor': True}</field>
+        <field eval="[(5, 0, 0),(0, 0, {'view_mode': 'list', 'view_id': ref('base.view_partner_tree')}), (0, 0, {'view_mode': 'form', 'view_id': ref('base.view_partner_form')})]"
+               name="view_ids"/>
+    </record>
+</odoo>

@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="fleet_vehicle_view_kanban_inherited" model="ir.ui.view">
+        <field name="name">fleet.vehicle.kanban.inherited</field>
+        <field name="model">fleet.vehicle</field>
+        <field name="inherit_id" ref="fleet.fleet_vehicle_view_kanban"/>
+        <field name="arch" type="xml">
+
+            <xpath expr="//kanban" position="attributes">
+                <attribute name="default_group_by">state</attribute>
+            </xpath>
+            <xpath expr="//kanban/progressbar" position="after">
+                <field name="state"/>
+                <field name="bdfp_driver_id"/>
+            </xpath>
+
+            <xpath expr="//field[@name='driver_id']" position="replace">
+                <field t-if="record.bdfp_driver_id.raw_value" name="bdfp_driver_id" widget="many2one_avatar"
+                       options="{'display_avatar_name': True}" class="small pt-1 pb-1"/>
+            </xpath>
+
+            <xpath expr="//field[@name='model_id']" position="after">
+                <div class="mt-1">
+                    <field name="state" widget="badge"
+                           decoration-success="state == 'available'"
+                           decoration-info="state in ('in_trip', 'awaiting_cip')"
+                           decoration-warning="state in ('awaiting_gate_in', 'awaiting_gross_weight', 'awaiting_qc', 'awaiting_unloading')"/>
+                </div>
+            </xpath>
+
+        </field>
+    </record>
+    <record id="fleet_vehicle_view_form_inherited" model="ir.ui.view">
+        <field name="name">fleet.vehicle.form.inherited</field>
+        <field name="model">fleet.vehicle</field>
+        <field name="inherit_id" ref="fleet.fleet_vehicle_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='driver_id']" position="after">
+                <field name="bdfp_driver_id"/>
+                <field name="helper_id"/>
+            </xpath>
+            <xpath expr="//field[@name='driver_id']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//field[@name='category_id']" position="before">
+                <field name="vehicle_code"/>
+                <field name="operating_unit_id"/>
+                <field name="op_sub_unit_id"/>
+                <field name="vehicle_group_id"/>
+                <field name="manuf_year"/>
+                <field name="reg_date"/>
+                <field name="age"/>
+                <field name="engine_cc"/>
+                <field name="capacity"/>
+                <field name="fuel_type"/>
+                <field name="general_kpl"/>
+                <field name="dhaka_kpl"/>
+            </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page string="Vehicle Chamber" name="vehicle_chamber">
+                    <field name="chamber_ids" >
+                        <list editable="bottom">
+                            <field name="name" readonly="1"/>
+                            <field name="type"/>
+                            <field name="capacity"/>
+                            <field name="current_lock_number"/>
+                            <field name="previous_lock_number" force_save="1" readonly="1"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+
+            <xpath expr="//field[@name='state_id']" position="replace">
+                <field name="state" widget="statusbar" options="{'clickable': '1'}"/>
+            </xpath>
+
+
+        </field>
+    </record>
+    <record id="operating_unit_view_form" model="ir.ui.view">
+        <field name="name">operating.unit.form</field>
+        <field name="model">operating.unit</field>
+        <field name="arch" type="xml">
+            <form string="Operating Unit">
+                <sheet>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1>
+                            <field name="name" placeholder="e.g. Head Office"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="code"/>
+                            <field name="parent_id"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="operating_unit_view_list" model="ir.ui.view">
+        <field name="name">operating.unit.list</field>
+        <field name="model">operating.unit</field>
+        <field name="arch" type="xml">
+            <list string="Operating Units">
+                <field name="name"/>
+                <field name="code"/>
+                <field name="parent_id"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="operating_unit_action" model="ir.actions.act_window">
+        <field name="name">Operating Units</field>
+        <field name="res_model">operating.unit</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create a new operating unit.
+            </p>
+            <p>
+                Define the different business or operational units of your company, such as branches or departments.
+            </p>
+        </field>
+    </record>
+
+
+    <record id="fleet_vehicle_group_view_form" model="ir.ui.view">
+        <field name="name">fleet.vehicle.group.form</field>
+        <field name="model">fleet.vehicle.group</field>
+        <field name="arch" type="xml">
+            <form string="Vehicle Group">
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="description" widget="html"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="fleet_vehicle_group_view_list" model="ir.ui.view">
+        <field name="name">fleet.vehicle.group.list</field>
+        <field name="model">fleet.vehicle.group</field>
+        <field name="arch" type="xml">
+            <list string="Vehicle Groups" editable="bottom">
+                <field name="name"/>
+                <field name="description"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="fleet_vehicle_group_action" model="ir.actions.act_window">
+        <field name="name">Vehicle Groups</field>
+        <field name="res_model">fleet.vehicle.group</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create a new vehicle group.
+            </p>
+            <p>
+                Group your vehicles into categories like 'Heavy Duty Trucks', 'Delivery Vans', or 'Staff Cars'.
+            </p>
+        </field>
+    </record>
+
+
+    <menuitem
+            id="operating_unit_menu"
+            name="Operating Units"
+            parent="fleet.fleet_vehicles_configuration"
+            action="operating_unit_action"
+            sequence="10"/>
+
+    <menuitem
+            id="fleet_vehicle_group_menu"
+            name="Vehicle Groups"
+            parent="fleet.fleet_vehicles_configuration"
+            action="fleet_vehicle_group_action"
+            sequence="11"/>
+</odoo>

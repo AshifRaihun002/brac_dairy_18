@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="cs_sent_back_form" model="ir.ui.view">
+            <field name="name">cs.sent.back.form</field>
+            <field name="model">cs.sent.back</field>
+            <field name="arch" type="xml">
+                <form string="Send Back Note">
+                    <sheet>
+                        <group>
+                            <field name="note"/>
+                        </group>
+                    </sheet>
+                    <footer>
+                        <button class="btn btn-info" name="send_back" string="Send Back" type="object"/>
+                        <button class="btn-secondary" special="cancel" string="Cancel"/>
+                    </footer>
+                </form>
+            </field>
+        </record>
+        <record id="action_cs_sent_back" model="ir.actions.act_window">
+            <field name="name">Send Back Note</field>
+            <field name="res_model">cs.sent.back</field>
+            <field name="view_mode">form</field>
+            <field name="view_id" ref="cs_sent_back_form"/>
+            <field name="target">new</field>
+        </record>
+    </data>
+</odoo>

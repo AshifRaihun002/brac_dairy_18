@@ -1,0 +1,232 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+
+    <record id="view_res_company_form_inherit" model="ir.ui.view">
+        <field name="name">res.company.form.inherit.org</field>
+        <field name="model">res.company</field>
+        <field name="inherit_id" ref="base.view_company_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="inside">
+                <div class="oe_button_box" name="button_box">
+                    <button name="action_view_region"
+                            type="object"
+                            class="oe_stat_button"
+                            icon="fa-home"
+                            invisible="region_count == 0">
+                        <field name="region_count" widget="statinfo" string="Regions"/>
+                    </button>
+
+                    <button name="action_view_area"
+                            type="object"
+                            class="oe_stat_button"
+                            icon="fa-home"
+                            invisible="area_count == 0">
+                        <field name="area_count" widget="statinfo" string="Areas"/>
+                    </button>
+                </div>
+            </xpath>
+
+            <xpath expr="//div[hasclass('oe_title')]/h1" position="after">
+                <label for="cc_code" invisible="is_chilling_center == False"/>
+                <h3>
+                    <field name="cc_code" placeholder="Enter CC Code here ..." invisible="is_chilling_center == False"/>
+                </h3>
+            </xpath>
+
+            <xpath expr="//notebook" position="before">
+                <div name="options">
+                    <span class="d-inline-flex">
+                        <field name="is_head_office"/>
+                        <label for="is_head_office"/>
+                    </span>
+                    <span class="d-inline-flex">
+                        <field name="is_factory"/>
+                        <label for="is_factory"/>
+                    </span>
+                    <span class="d-inline-flex">
+                        <field name="is_chilling_center"/>
+                        <label for="is_chilling_center"/>
+                    </span>
+                </div>
+            </xpath>
+
+            <field name="currency_id" position="after">
+                <field name="area_id" options="{'no_edit': True, 'no_create': True}" invisible="is_chilling_center == False"
+                       required="is_chilling_center == True"/>
+                <field name="region_id" options="{'no_edit': True, 'no_create': True}" invisible="is_chilling_center == False"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="view_region_tree" model="ir.ui.view">
+        <field name="name">region.region.list</field>
+        <field name="model">region.region</field>
+        <field name="arch" type="xml">
+            <list string="Regions">
+                <field name="name"/>
+                <field name="company_id"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_region_form" model="ir.ui.view">
+        <field name="name">region.region.form</field>
+        <field name="model">region.region</field>
+        <field name="arch" type="xml">
+            <form string="Region">
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_area"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-home"
+                                invisible="area_count == 0">
+                            <field name="area_count" widget="statinfo" string="Areas"/>
+                        </button>
+                    </div>
+
+                    <div class="oe_title">
+                        <label for="name">Region</label>
+                        <h2>
+                            <field name="name"/>
+                        </h2>
+                    </div>
+                    <group>
+                        <field name="company_id" options="{'no_create': True, 'no_create_edit': True, 'no_open': True}"
+                               domain="[('is_head_office', '=', True)]"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_area_tree" model="ir.ui.view">
+        <field name="name">area.area.list</field>
+        <field name="model">area.area</field>
+        <field name="arch" type="xml">
+            <list string="Areas">
+                <field name="name"/>
+                <field name="region_id"/>
+                <field name="company_id"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_area_form" model="ir.ui.view">
+        <field name="name">area.area.form</field>
+        <field name="model">area.area</field>
+        <field name="arch" type="xml">
+            <form string="Area">
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_cc"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-home"
+                                invisible="cc_count == 0">
+                            <field name="cc_count" widget="statinfo" string="Chilling Centers"/>
+                        </button>
+                    </div>
+
+                    <div class="oe_title">
+                        <label for="name">Area</label>
+                        <h2>
+                            <field name="name"/>
+                        </h2>
+                    </div>
+                    <group>
+                        <field name="region_id" options="{'no_create': True, 'no_create_edit': True, 'no_open': True}"/>
+                        <field name="company_id" options="{'no_create': True, 'no_create_edit': True, 'no_open': True}"
+                               domain="[('is_head_office', '=', True)]"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="stock_warehouse_collection_point" model="ir.ui.view">
+        <field name="name">stock.warehouse.collection.point</field>
+        <field name="model">stock.warehouse</field>
+        <field name="inherit_id" ref="stock.view_warehouse"/>
+        <field name="arch" type="xml">
+            <field name="code" position="after">
+                <field name="is_collection_point"/>
+                <field name="area_id" options="{'no_create': True}" invisible="is_collection_point == False"/>
+                <field name="region_id" options="{'no_create': True}" invisible="is_collection_point == False"/>
+            </field>
+        </field>
+    </record>
+
+    <record id="action_head_office" model="ir.actions.act_window">
+        <field name="name">Head Office</field>
+        <field name="res_model">res.company</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('is_head_office', '=', True)]</field>
+        <field name="context">{'default_is_head_office': True}</field>
+    </record>
+
+    <record id="action_region" model="ir.actions.act_window">
+        <field name="name">Regions</field>
+        <field name="res_model">region.region</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="action_area" model="ir.actions.act_window">
+        <field name="name">Areas</field>
+        <field name="res_model">area.area</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="action_chilling_center" model="ir.actions.act_window">
+        <field name="name">Chilling Centers</field>
+        <field name="res_model">res.company</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('is_chilling_center', '=', True)]</field>
+        <field name="context">{'default_is_chilling_center': True}</field>
+    </record>
+
+     <record id="action_collection_point" model="ir.actions.act_window">
+        <field name="name">Collection Points</field>
+        <field name="res_model">stock.warehouse</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('is_collection_point', '=', True)]</field>
+        <field name="context">{'default_is_collection_point': True}</field>
+    </record>
+
+    <menuitem id="menu_organizational_structure_root"
+              name="Organizational Structure"
+              web_icon="organizational_structure,static/description/img/organization.png"
+              sequence="10"/>
+
+    <menuitem id="menu_head_office"
+              name="Head Office"
+              parent="organizational_structure.menu_organizational_structure_root"
+              action="action_head_office"
+              sequence="10"/>
+
+    <menuitem id="menu_region"
+              name="Region"
+              parent="organizational_structure.menu_organizational_structure_root"
+              action="action_region"
+              sequence="20"/>
+
+    <menuitem id="menu_area"
+              name="Area"
+              parent="organizational_structure.menu_organizational_structure_root"
+              action="action_area"
+              sequence="30"/>
+
+    <menuitem id="menu_chilling_center"
+              name="Chilling Center"
+              parent="organizational_structure.menu_organizational_structure_root"
+              action="action_chilling_center"
+              sequence="40"/>
+
+    <menuitem id="menu_collection_point"
+              name="Collection Point"
+              parent="organizational_structure.menu_organizational_structure_root"
+              action="action_collection_point"
+              sequence="50"/>
+</odoo>

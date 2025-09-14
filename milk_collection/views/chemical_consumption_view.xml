@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="view_chemical_consumption_list" model="ir.ui.view">
+        <field name="name">chemical.consumption.list</field>
+        <field name="model">chemical.consumption</field>
+        <field name="arch" type="xml">
+            <list string="Chemical Consumptions">
+                <field name="name"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_chemical_consumption_form" model="ir.ui.view">
+        <field name="name">chemical.consumption.form</field>
+        <field name="model">chemical.consumption</field>
+        <field name="arch" type="xml">
+            <form string="Chemical Consumption">
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="chilling_center_id" options="{'no_create': True, 'no_edit': True}"/>
+                    </group>
+                    <notebook>
+                        <page string="Chemical Consumption (Can Based)">
+                            <field name="consumption_line_ids">
+                                <list editable="bottom">
+                                    <field name="name"/>
+                                    <field name="product_id" options="{'no_create': True, 'no_edit': True}"
+                                           domain="[('is_chemical', '=', True)]"/>
+                                    <field name="quantity"/>
+                                    <field name="uom_id"/>
+                                </list>
+                            </field>
+                        </page>
+
+                        <page string="Chemical Consumption (Volume Based)">
+                            <field name="volume_consumption_ids">
+                                <list editable="bottom">
+                                    <field name="name"/>
+                                    <field name="product_id" options="{'no_create': True, 'no_edit': True}"
+                                           domain="[('is_chemical', '=', True)]"/>
+                                    <field name="quantity"/>
+                                    <field name="uom_id"/>
+                                    <field name="minimum_volume"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_chemical_consumption" model="ir.actions.act_window">
+        <field name="name">Chemical Consumptions</field>
+        <field name="res_model">chemical.consumption</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem id="menu_chemical_consumption"
+              name="Chemical Consumption"
+              action="action_chemical_consumption"
+              parent="menu_milk_collection_config"
+              sequence="20"
+              groups="base.group_erp_manager"/>
+</odoo>

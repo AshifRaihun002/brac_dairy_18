@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="milk_cleaning_multi_company_rule" model="ir.rule">
+        <field name="name">Milk Cleaning: multi-company</field>
+        <field name="model_id" ref="milk_collection.model_milk_cleaning"/>
+        <field name="domain_force">[('chilling_center_id', 'in', company_ids)]</field>
+        <field name="groups" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+
+    <record id="milk_collection_multi_company_rule" model="ir.rule">
+        <field name="name">Milk Collection: multi-company</field>
+        <field name="model_id" ref="milk_collection.model_milk_collection"/>
+        <field name="domain_force">[('chilling_center_id', 'in', company_ids)]</field>
+        <field name="groups" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+
+    <record id="milk_price_chart_multi_company_rule" model="ir.rule">
+        <field name="name">Milk Price Chart: multi-company</field>
+        <field name="model_id" ref="milk_collection.model_milk_price_chart"/>
+        <field name="domain_force">[('chilling_center_id', 'in', company_ids)]</field>
+        <field name="groups" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+
+    <record id="chemical_consumption_multi_company_rule" model="ir.rule">
+        <field name="name">Chemical Consumption: multi-company</field>
+        <field name="model_id" ref="milk_collection.model_chemical_consumption"/>
+        <field name="domain_force">[('chilling_center_id', 'in', company_ids)]</field>
+        <field name="groups" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+</odoo>

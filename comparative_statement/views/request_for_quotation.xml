@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="inherit_rfq_form" model="ir.ui.view">
+        <field name="name">inherit.rfq.form</field>
+        <field name="model">request.for.quotation</field>
+        <field name="inherit_id" ref="brac_procurement.view_request_for_quotation_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//button[@name='action_approval_cancel']" position="after">
+                <button string="Submit Quotation" name="submit_quotation" type="object" class="oe_highlight btn-success"
+                        invisible="state not in ('done')" groups="comparative_statement.group_qo_request"/>
+
+                <button string="Generate CS" name="generate_cs" type="object" class="oe_highlight btn-info"
+
+                        groups="comparative_statement.group_cs_request"/>
+                <button string="Close RFQ" name="close_quotation" type="object" class="oe_highlight btn-info"
+                        invisible="state not in ('done')" groups="brac_procurement.group_rfq_manager"/>
+            </xpath>
+            <xpath expr="//group[1]" position="after">
+                <div class="oe_button_box" name="button_box">
+                    <button class="oe_stat_button" type="object" icon="fa-brands fa-quora"
+                            name="action_get_quotation_lines" invisible="quotation_line_count == 0">
+                        <field string="Quotation Order" name="quotation_line_count" widget="statinfo"/>
+                    </button>
+                    <button class="oe_stat_button" type="object" icon="fa-file-text"
+                            name="action_get_cs_lines" invisible="cs_line_count == 0">
+                        <field string="Comparative Statement" name="cs_line_count" widget="statinfo"/>
+                    </button>
+                </div>
+            </xpath>
+        </field>
+    </record>
+</odoo>

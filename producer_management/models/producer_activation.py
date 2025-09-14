@@ -1,0 +1,350 @@
+from odoo import models, fields, api
+from odoo.exceptions import UserError
+
+
+class ProducerStatusChange(models.Model):
+    _name = "producer.status.change"
+    _description = "Producer Status Change (Activation/Deactivation)"
+    _rec_name = "producer_id"
+    _inherit = ["mail.thread", "mail.activity.mixin"]
+    _order = "create_date desc"
+
+    name = fields.Char(
+        string="Reference",
+        required=True,
+        copy=False,
+        readonly=True,
+        default="New"
+    )
+
+    producer_id = fields.Many2one(
+        "res.partner",
+        string="Producer",
+        required=True,
+        domain="['|', ('is_farmer', '=', True), ('is_society_manager', '=', True)]",
+        tracking=True
+    )
+
+
+    producer_type = fields.Char(
+        string="Producer Type",
+        compute="_compute_producer_type",
+        store=True,
+        readonly=True
+    )
+
+    company_id = fields.Many2one(
+        "res.company",
+        string="Chilling Center",
+        related="producer_id.company_id",
+        store=True,
+        tracking=True
+    )
+
+    operation_type = fields.Selection([
+        ('activate', 'Activation'),
+        ('deactivate', 'Deactivation')
+    ], string="Operation Type", required=True, tracking=True)
+
+    current_status = fields.Selection(
+        related="producer_id.active_status",
+        string="Current Status",
+        readonly=True
+    )
+
+    reason = fields.Text(
+        string="Reason",
+        required=True,
+        tracking=True
+    )
+
+    effective_date = fields.Date(
+        string="Effective Date",
+        required=True,
+        default=fields.Date.context_today,
+        tracking=True
+    )
+
+    state = fields.Selection([
+        ('draft', 'Draft'),
+        ('in_progress', 'In Progress'),
+        ('approved', 'Approved'),
+        ('rejected', 'Rejected'),
+        ('cancelled', 'Cancelled')
+    ], string="Status", default="draft", tracking=True)
+
+    is_approved = fields.Boolean(string="Is Approved", default=False)
+
+    approval_stage_id = fields.Many2one(
+        "approval.line",
+        string="Approval Stage",
+        compute="_compute_approval_stage",
+        store=True,
+        readonly=True,
+        help="Current approval stage."
+    )
+
+    approved_by = fields.Many2one(
+        "res.users",
+        string="Approved By",
+        readonly=True
+    )
+
+    approved_date = fields.Datetime(
+        string="Approved Date",
+        readonly=True
+    )
+
+    rejected_by = fields.Many2one(
+        "res.users",
+        string="Rejected By",
+        readonly=True
+    )
+
+    rejected_date = fields.Datetime(
+        string="Rejected Date",
+        readonly=True
+    )
+
+    rejection_reason = fields.Text(
+        string="Rejection Reason"
+    )
+
+    # Add approval history
+    producer_status_approval_history_line_ids = fields.One2many(
+        'producer.approval.history',
+        'producer_status_change_id',
+        string="Producer Status Change Approval History",
+    )
+
+    @api.depends("producer_id")
+    def _compute_producer_type(self):
+        for record in self:
+            if record.producer_id:
+                if record.producer_id.is_society_manager:
+                    record.producer_type = "Society Manager"
+                elif record.producer_id.is_farmer:
+                    record.producer_type = "Farmer"
+                else:
+                    record.producer_type = "Unknown"
+            else:
+                record.producer_type = False
+
+    @api.depends("company_id", "operation_type")
+    def _compute_approval_stage(self):
+        for rec in self:
+            if rec.env.company.id and rec.operation_type:
+                first_stage = self.env["approval.line"].search([
+                    ("approval_type", "=", rec.operation_type),
+                    ("company_id", "=", rec.env.company.id),
+                ], order="sequence asc", limit=1)
+                rec.approval_stage_id = first_stage
+            else:
+                rec.approval_stage_id = False
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get('name', 'New') == 'New':
+                operation_type = vals.get('operation_type', '')
+                if operation_type == 'activate':
+                    vals['name'] = self.env['ir.sequence'].next_by_code('producer.activation.seq') or 'New'
+                elif operation_type == 'deactivate':
+                    vals['name'] = self.env['ir.sequence'].next_by_code('producer.deactivation.seq') or 'New'
+        return super().create(vals_list)
+
+    @api.onchange('producer_id')
+    def _onchange_producer_id(self):
+        if self.producer_id:
+            # Suggest operation type based on current status
+            if self.producer_id.active_status == 'inactive':
+                self.operation_type = 'activate'
+            elif self.producer_id.active_status == 'active':
+                self.operation_type = 'deactivate'
+
+    def action_submit_for_approval(self):
+        """Submit the request for approval"""
+        for rec in self:
+            if not rec.approval_stage_id:
+                raise UserError("No approval stage configured for this operation.")
+            rec.write({
+                'state': 'in_progress'
+            })
+
+    def _log_approval_history(self, from_stage, to_stage, note=''):
+        """Log approval history for status change"""
+        for rec in self:
+            self.env['producer.approval.history'].sudo().create({
+                'from_stage_id': from_stage.id if from_stage else False,
+                'to_stage_id': to_stage.id if to_stage else False,
+                'user_id': self.env.user.id,
+                'producer_status_change_id': rec.id,
+                'company_id': rec.env.company.id,
+                'note': note,
+                'date': fields.Datetime.now(),
+            })
+
+
+    def action_approve(self):
+        """Approve current stage and move to next or complete"""
+        for rec in self:
+            current_stage = rec.approval_stage_id
+            if not current_stage:
+                raise UserError("No approval stage configured.")
+
+            if rec.env.user not in current_stage.user_ids:
+                raise UserError("You are not allowed to approve this stage.")
+
+            # Find next stage
+            next_stage = rec.env["approval.line"].search([
+                ("approval_type", "=", rec.operation_type),
+                ("company_id", "=", rec.env.company.id),
+                ("sequence", ">", current_stage.sequence)
+            ], order="sequence", limit=1)
+
+            if next_stage:
+                # Move to next stage
+                rec._log_approval_history(current_stage, next_stage)
+                rec.write({
+                    'approval_stage_id': next_stage.id,
+                    'state': 'in_progress'
+                })
+            else:
+                # Final approval - execute the operation
+                rec._log_approval_history(current_stage, None)
+                rec.write({
+                    'is_approved': True,
+                    'state': 'approved',
+                    'approved_by': rec.env.user.id,
+                    'approved_date': fields.Datetime.now()
+                })
+                rec._execute_operation()
+
+    def action_go_back_approval(self):
+        """Send Back to previous approval stage"""
+        for rec in self:
+            if rec.state != 'in_progress':
+                raise UserError("Only records in progress can be sent back.")
+
+            current_stage = rec.approval_stage_id
+            if not current_stage:
+                raise UserError("No approval stage configured for this operation.")
+
+            if rec.env.user not in current_stage.user_ids:
+                raise UserError("You are not allowed to send back at this stage.")
+
+            # Find previous stage
+            previous_stage = rec.env['approval.line'].sudo().search([
+                ('approval_type', '=', rec.operation_type),
+                ('company_id', '=', rec.env.company.id),
+                ('sequence', '<', current_stage.sequence)
+            ], order='sequence desc', limit=1)
+
+            if previous_stage:
+                # Move to previous approval stage
+                rec._log_approval_history(current_stage, previous_stage, note='Sent back for revision')
+                rec.write({
+                    'approval_stage_id': previous_stage.id,
+                    'state': 'in_progress'
+                })
+            else:
+                # If no previous stage, send back to draft state
+                rec._log_approval_history(current_stage, None, note='Sent back to draft stage')
+                rec.write({
+                    'approval_stage_id': False,
+                    'state': 'draft'
+                })
+
+    def action_reject(self):
+        """Reject the request"""
+        return {
+            'name': 'Reject Request',
+            'type': 'ir.actions.act_window',
+            'res_model': 'producer.status.change.reject.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'default_status_change_id': self.id}
+        }
+
+    def action_cancel(self):
+        """Cancel the request"""
+        for rec in self:
+            if rec.state not in ['draft', 'in_progress']:
+                raise UserError("You can only cancel draft or in-progress requests.")
+            rec.write({
+                'state': 'cancelled'
+            })
+
+    def action_reset_to_draft(self):
+        """Reset to draft state"""
+        for rec in self:
+            rec.write({
+                'state': 'draft',
+                'approval_stage_id': False,
+                'is_approved': False,
+                'approved_by': False,
+                'approved_date': False,
+                'rejected_by': False,
+                'rejected_date': False,
+                'rejection_reason': False
+            })
+            rec._compute_approval_stage()
+
+
+    def _execute_operation(self):
+        """Execute the activation/deactivation operation"""
+        for rec in self:
+            if rec.operation_type == 'activate':
+                rec.producer_id.write({'active_status': 'active'})
+            elif rec.operation_type == 'deactivate':
+                rec.producer_id.write({'active_status': 'inactive'})
+
+    def action_view_producer(self):
+        """View the producer record"""
+        self.ensure_one()
+        return {
+            'name': f'Producer: {self.producer_name}',
+            'type': 'ir.actions.act_window',
+            'res_model': 'res.partner',
+            'res_id': self.producer_id.id,
+            'view_mode': 'form',
+            'target': 'current',
+        }
+
+    @api.constrains('producer_id', 'operation_type', 'state')
+    def _check_operation_validity(self):
+        """Validate if the operation is valid for current producer status"""
+        for rec in self:
+            if rec.state in ['draft', 'in_progress'] and rec.producer_id:
+                existing_requests = self.search([
+                    ('producer_id', '=', rec.producer_id.id),
+                    ('state', 'in', ['draft', 'in_progress']),
+                    ('id', '!=', rec.id)
+                ])
+                if existing_requests:
+                    raise UserError(f"There is already a pending request for producer {rec.producer_id.name}")
+
+
+class ProducerStatusChangeRejectWizard(models.TransientModel):
+    _name = 'producer.status.change.reject.wizard'
+    _description = 'Producer Status Change Reject Wizard'
+
+    status_change_id = fields.Many2one('producer.status.change', string='Status Change Request', required=True)
+    rejection_reason = fields.Text(string='Rejection Reason', required=True)
+
+    def action_reject(self):
+        # Log rejection in approval history
+        self.status_change_id._log_approval_history(
+            self.status_change_id.approval_stage_id,
+            None,
+            note=f'Rejected: {self.rejection_reason}'
+        )
+
+        self.status_change_id.write({
+            'state': 'rejected',
+            'rejected_by': self.env.user.id,
+            'rejected_date': fields.Datetime.now(),
+            'rejection_reason': self.rejection_reason,
+            'approval_stage_id': False
+        })
+        return {'type': 'ir.actions.act_window_close'}

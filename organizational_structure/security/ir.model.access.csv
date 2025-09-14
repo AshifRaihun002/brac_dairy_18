@@ -1,0 +1,7 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+organizational_structure.access_region_region,access_region_region,organizational_structure.model_region_region,base.group_user,1,1,1,1
+organizational_structure.access_area_area,access_area_area,organizational_structure.model_area_area,base.group_user,1,1,1,1
+organizational_structure.access_misl_division,access_misl_division,organizational_structure.model_misl_division,base.group_user,1,1,1,1
+organizational_structure.access_misl_district,access_misl_district,organizational_structure.model_misl_district,base.group_user,1,1,1,1
+organizational_structure.access_misl_upazila,access_misl_upazila,organizational_structure.model_misl_upazila,base.group_user,1,1,1,1
+organizational_structure.access_branch_configuration,access_branch_configuration,organizational_structure.model_branch_configuration,base.group_user,1,1,1,1

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Report Tree View -->
+    <record id="view_replenishment_report_tree" model="ir.ui.view">
+        <field name="name">replenishment.report.tree</field>
+        <field name="model">replenishment.report</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="report_date"/>
+                <field name="location_name"/>
+                <field name="product_count"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Report Form View -->
+    <record id="view_replenishment_report_form" model="ir.ui.view">
+        <field name="name">replenishment.report.form</field>
+        <field name="model">replenishment.report</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_print_pdf_report" type="object" string="Print PDF Report" class="btn-primary"/>
+                    <button name="action_view_report" type="object" string="View Products" class="btn-secondary"/>
+                    <field name="report_date" readonly="1"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="location_name" readonly="1"/>
+                            <field name="product_count" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="location_id" readonly="1"/>
+                        </group>
+                    </group>
+                    <group>
+                        <label for="report_data"/>
+                        <field name="report_data" readonly="1" nolabel="1" style="height: 400px;"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+</odoo>

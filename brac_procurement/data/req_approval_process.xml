@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="0">
+        <!-- Define the Approval Module -->
+<!--        <record id="approval_module_misl_requisition" model="approval.module">-->
+<!--            <field name="name">Requisition</field>-->
+<!--            <field name="technical_name">misl_requisition_approve</field>-->
+<!--        </record>-->
+
+        <!-- Define the Approval Type -->
+<!--        <record id="requisition_approval_type" model="approval.type">-->
+<!--            <field name="name">Requisition</field>-->
+<!--            <field name="code">requisition</field>-->
+<!--            <field name="approval_module_id" ref="approval_module_misl_requisition"/>-->
+<!--        </record>-->
+
+        <!-- Define Approval Subtypes -->
+<!--        <record id="for_approval_subtype" model="approval.subtype">-->
+<!--            <field name="name">For Approval</field>-->
+<!--            <field name="code">forapproval</field>-->
+<!--            <field name="approval_type_id" ref="requisition_approval_type"/>-->
+<!--        </record>-->
+<!--        <record id="head_approval_subtype" model="approval.subtype">-->
+<!--            <field name="name">Head Approval</field>-->
+<!--            <field name="code">headapproval</field>-->
+<!--            <field name="approval_type_id" ref="requisition_approval_type"/>-->
+<!--        </record>-->
+
+<!--        <record id="department_approval_subtype" model="approval.subtype">-->
+<!--            <field name="name">Department Approval</field>-->
+<!--            <field name="code">departmentapproval</field>-->
+<!--            <field name="approval_type_id" ref="requisition_approval_type"/>-->
+<!--        </record>-->
+
+<!--        <record id="md_approval_subtype" model="approval.subtype">-->
+<!--            <field name="name">MD Approval</field>-->
+<!--            <field name="code">mdapproval</field>-->
+<!--            <field name="approval_type_id" ref="requisition_approval_type"/>-->
+<!--        </record>-->
+    </data>
+</odoo>

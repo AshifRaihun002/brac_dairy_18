@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="req_review_wizard_form" model="ir.ui.view">
+        <field name="name">REQ Review</field>
+        <field name="model">req.review.wizard</field>
+        <field name="arch" type="xml">
+            <form string="REQ Review">
+                <sheet>
+                    <group>
+                        <field name="note"/>
+                    </group>
+                </sheet>
+                <footer>
+                    <button class="btn-primary" name="req_review_wizard" string="REQ Review" type="object"/>
+                    <button class="btn-secondary" special="cancel" string="Cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="req_review_wizard_action" model="ir.actions.act_window">
+        <field name="name">REQ Review</field>
+        <field name="res_model">req.review.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="req_review_wizard_form"/>
+        <field name="target">new</field>
+    </record>
+    <!-- view for fa review wizard -->
+    <record id="fa_review_wizard_form" model="ir.ui.view">
+        <field name="name">Framework Agreement Review</field>
+        <field name="model">fa.review.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Framework Agreement Review">
+                <sheet>
+                    <group>
+                        <field name="note"/>
+                    </group>
+                </sheet>
+                <footer>
+                    <button class="btn-primary" name="fa_review_wizard" string="FA Review" type="object"/>
+                    <button class="btn-secondary" special="cancel" string="Cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="fa_review_wizard_action" model="ir.actions.act_window">
+        <field name="name">Framework Agreement Review</field>
+        <field name="res_model">fa.review.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="fa_review_wizard_form"/>
+        <field name="target">new</field>
+    </record>
+    <!-- view for rfq review wizard -->
+    <record id="rfq_review_wizard_form" model="ir.ui.view">
+        <field name="name">RFQ Review</field>
+        <field name="model">rfq.review.wizard</field>
+        <field name="arch" type="xml">
+            <form string="RFQ Review">
+                <sheet>
+                    <group>
+                        <field name="note"/>
+                    </group>
+                </sheet>
+                <footer>
+                    <button class="btn-primary" name="rfq_review_wizard" string="RFQ Review" type="object"/>
+                    <button class="btn-secondary" special="cancel" string="Cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="rfq_review_wizard_action" model="ir.actions.act_window">
+        <field name="name">RFQ Review</field>
+        <field name="res_model">rfq.review.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="rfq_review_wizard_form"/>
+        <field name="target">new</field>
+    </record>
+</odoo>

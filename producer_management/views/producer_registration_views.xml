@@ -1,0 +1,155 @@
+<odoo>
+    <record id="view_producer_registration_form" model="ir.ui.view">
+        <field name="name">producer.registration.form</field>
+        <field name="model">producer.registration</field>
+        <field name="arch" type="xml">
+            <form string="Producer Registration">
+                <header>
+                    <button name="action_confirm" string="Confirm" type="object" class="btn-primary"
+                            invisible="state != 'draft'"/>
+
+                    <button name="action_approve" string="Approve" type="object" class="btn-success"
+                            invisible="state not in ('confirmed', 'in_progress')"/>
+
+                     <button name="button_sent_back" type="object" string="Sent Back" class="btn-info"
+                            invisible="state in ('cancel', 'approved', 'draft')"/>
+
+                    <button name="action_cancel" string="Cancel" type="object" class="btn-danger"
+                            invisible="state in ['cancel','approved','done']"/>
+
+                    <button name="action_set_to_draft" string="Set to Draft" type="object" class="btn-secondary"
+                            invisible="state != 'cancel'"/>
+
+                    <field name="approval_stage_id"
+                           widget="statusbar"
+                           domain="[('approval_type', '=', producer_type),('company_id', '=', company_id)]"/>
+
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="draft,confirmed,approved,cancel"
+                           statusbar_colors="{'done':'blue','cancel':'red','approved':'green'}"/>
+                </header>
+                <sheet>
+                    <field name="producer_image" widget="image" class="oe_avatar"
+                           options="{&quot;preview_image&quot;: &quot;avatar_128&quot;}"/>
+
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_partner"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-user"
+                                invisible="partner_id == False">
+                            <field name="partner_id" widget="statinfo" string="Producer"/>
+                        </button>
+                    </div>
+
+                    <div class="oe_title mb24">
+                        <field name="producer_type" widget="radio" options="{'horizontal': true}" readonly="True"
+                               force_save="1"/>
+                        <h1>
+                            <field id="individual" options="{'line_breaks': False}" widget="text" class="text-break"
+                                   name="producer_name" default_focus="1" placeholder="Producer Name .. "/>
+                        </h1>
+                        <div class="o_row mb-3">
+                            <label for="company_id">Chilling Center Name</label>
+                            <field name="company_id" widget="res_partner_many2one" placeholder="Chilling Center Name..."
+                                   domain="[('is_chilling_center', '=', True)]"
+                                   options="{'no_create': True, 'no_create_edit': True}"/>
+                        </div>
+                        <div class="o_row mb-3">
+                            <label for="area_id">Area</label>
+                            <field name="area_id" widget="res_partner_many2one" placeholder="Area..."/>
+                        </div>
+
+                        <div class="o_row">
+                            <label for="region_id">Region</label>
+                            <field name="region_id" widget="res_partner_many2one" placeholder="Region..."/>
+                        </div>
+                    </div>
+
+                    <group string="General Information">
+                        <group>
+                            <field name="father_husband_name"/>
+                            <field name="village"/>
+                            <field name="post_office"/>
+                            <field name="upazila_id" options="{'no_create': True, 'no_create_edit': True}"/>
+                            <field name="district_id" options="{'no_create': True, 'no_create_edit': True}"/>
+                            <field name="division_id" options="{'no_create': True, 'no_create_edit': True}"/>
+                            <field name="nationality"/>
+                        </group>
+
+                        <group>
+
+                            <field name="gender"/>
+                            <field name="marital_status"/>
+                            <field name="nid_number"/>
+                            <field name="mobile_number"/>
+                            <field name="dairy_milk_prod"/>
+                            <field name="present_milking_cow"/>
+                            <field name="remarks"/>
+                            <field name="survey_id" readonly="1" force_save="1" invisible="producer_type != 'sm'"/>
+                        </group>
+                    </group>
+
+                    <group>
+                        <group string="Bank Information">
+                            <field name="bank_information"/>
+                            <field name="account_holder_name" invisible="bank_information == False"/>
+                            <field name="account_number" invisible="bank_information == False"/>
+                            <field name="bank_id" invisible="bank_information == False"/>
+                            <field name="branch_id" invisible="bank_information == False"
+                                   domain="[('bank_id', '=', bank_id)]"/>
+                            <field name="routing_number" invisible="bank_information == False"/>
+                            <field name="bank_attachment" invisible="bank_information == False"/>
+                        </group>
+
+                        <group string="Mobile Banking">
+                            <field name="mobile_banking"/>
+                            <field name="bkash_account_number" invisible="mobile_banking == False"/>
+                            <field name="bkash_account_holder_name" invisible="mobile_banking == False"/>
+                            <field name="bkash_attachment" invisible="mobile_banking == False"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page string="Approval History">
+                            <field name="registration_approval_history_line_ids" readonly="1">
+                                <list>
+                                    <field name="date"/>
+                                    <field name="from_stage_id"/>
+                                    <field name="to_stage_id"/>
+                                    <field name="note"/>
+                                    <field name="user_id"/>
+                                    <field name="company_id"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_producer_registration_list" model="ir.ui.view">
+        <field name="name">producer.registration.list</field>
+        <field name="model">producer.registration</field>
+        <field name="arch" type="xml">
+            <list string="Producer Registration" decoration-success="state == 'approved'"
+                  decoration-danger="state == 'cancel'"
+                  decoration-info="state == 'in_progress'">
+                <field name="name"/>
+                <field name="producer_name"/>
+                <field name="father_husband_name"/>
+                <field name="village"/>
+                <field name="upazila_id"/>
+                <field name="district_id"/>
+                <field name="gender"/>
+                <field name="nid_number"/>
+                <field name="mobile_number"/>
+                <field name="state" widget="badge" decoration-success="state == 'approved'"
+                       decoration-danger="state == 'cancel'"
+                       decoration-info="state == 'in_progress'"/>
+            </list>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="producer_registration_multi_company_rule" model="ir.rule">
+        <field name="name">Producer Registration: multi-company</field>
+        <field name="model_id" ref="producer_management.model_producer_registration"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        <field name="groups" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+
+    <record id="producer_survey_multi_company_rule" model="ir.rule">
+        <field name="name">Producer Survey: multi-company</field>
+        <field name="model_id" ref="producer_management.model_producer_survey"/>
+        <field name="domain_force">[('chilling_center_id', 'in', company_ids)]</field>
+        <field name="groups" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+</odoo>
