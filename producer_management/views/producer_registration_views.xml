@@ -24,9 +24,7 @@
                            widget="statusbar"
                            domain="[('approval_type', '=', producer_type),('company_id', '=', company_id)]"/>
 
-                    <field name="state" widget="statusbar"
-                           statusbar_visible="draft,confirmed,approved,cancel"
-                           statusbar_colors="{'done':'blue','cancel':'red','approved':'green'}"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,in_progress,approved,cancel"/>
                 </header>
                 <sheet>
                     <field name="producer_image" widget="image" class="oe_avatar"
