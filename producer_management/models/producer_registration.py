@@ -59,9 +59,9 @@ class ProducerRegistration(models.Model):
 
     state = fields.Selection([
         ('draft', 'Draft'),
+        ('confirmed', 'Confirmed'),
         ('in_progress', 'In Progress'),
         ('approved', 'Approved'),
-        ('confirmed', 'Confirmed'),
         ('cancel', 'Cancelled'),
     ], string="Status", default='draft', required=True, tracking=True)
 
@@ -261,7 +261,7 @@ class ProducerRegistration(models.Model):
             if next_stage and rec.env.user in current_stage.user_ids:
                 rec._log_approval_history(current_stage, next_stage)
                 rec.approval_stage_id = next_stage.id
-                rec.state = 'confirmed'
+                rec.state = 'in_progress'
 
             elif next_stage and rec.env.user not in current_stage.user_ids:
                 raise UserError("You are not allowed to approve this stage.")
