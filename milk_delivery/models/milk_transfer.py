@@ -256,6 +256,54 @@ class MilkTransfer(models.Model):
                 }
             }
 
+    def action_view_pending_backorders(self):
+        """View only the pending backorders (not completed transfers)"""
+        if not self.picking_id:
+            raise UserError("No stock transfer found for this milk transfer.")
+
+        # Get all related pickings
+        all_pickings = self.picking_id
+        if self.picking_id.backorder_ids:
+            all_pickings |= self.picking_id.backorder_ids
+
+        # If this picking is itself a backorder, get the original and all backorders
+        if self.picking_id.backorder_id:
+            original_picking = self.picking_id.backorder_id
+            all_backorders = original_picking.backorder_ids
+            all_pickings = original_picking | all_backorders
+
+        # Filter to show only pending backorders (not done or cancelled)
+        pending_pickings = all_pickings.filtered(lambda p: p.state not in ['done', 'cancel'])
+
+        if not pending_pickings:
+            raise UserError("No pending backorders found.")
+
+        if len(pending_pickings) == 1:
+            # Single pending picking - show form view
+            return {
+                'type': 'ir.actions.act_window',
+                'name': 'Pending Backorder',
+                'res_model': 'stock.picking',
+                'res_id': pending_pickings.id,
+                'view_mode': 'form',
+                'target': 'current',
+                'context': {'default_picking_type_code': 'internal'}
+            }
+        else:
+            # Multiple pending pickings - show list view
+            return {
+                'type': 'ir.actions.act_window',
+                'name': 'Pending Backorders',
+                'res_model': 'stock.picking',
+                'domain': [('id', 'in', pending_pickings.ids)],
+                'view_mode': 'list,form',
+                'target': 'current',
+                'context': {
+                    'default_picking_type_code': 'internal',
+                    'search_default_group_by_state': 1,
+                }
+            }
+
     chilling_center_id = fields.Many2one(
         'res.company',
         string="Chilling Center",
