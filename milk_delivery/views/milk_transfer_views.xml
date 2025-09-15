@@ -5,19 +5,27 @@
         <field name="name">milk.transfer.form</field>
         <field name="model">milk.transfer</field>
         <field name="arch" type="xml">
-            <form string="Milk Delivery">
-                <!--                <header>-->
-                <!--                    <button name="action_print_report" string="Print" type="object" class="oe_highlight"/>-->
-                <!--                </header>-->
+            <form string="Milk Dispatch Challan">
+                <header>
+                    <button name="action_create_stock_transfer" string="Create Stock Transfer" type="object"
+                            class="oe_highlight" invisible="picking_id != False"/>
+                    <button name="action_view_stock_transfer" string="View Stock Transfer" type="object"
+                            class="oe_highlight" invisible="picking_id == False or has_backorders == True"/>
+                    <button name="action_view_stock_transfer" string="View All Transfers" type="object"
+                            class="oe_highlight" invisible="picking_id == False or has_backorders == False"/>
+                    <field name="overall_transfer_state" widget="statusbar"
+                           statusbar_visible="draft,confirmed,assigned,partial,done"
+                           invisible="picking_id == False"/>
+                </header>
                 <sheet>
 
                     <style>
-                        table, th, td {
+                        .milk-transfer-table, .milk-transfer-table th, .milk-transfer-table td {
                             border: 1px solid black;
                             border-collapse: collapse;
                         }
 
-                        th, td {
+                        .milk-transfer-table th, .milk-transfer-table td {
                             padding: 5px;
                             text-align: center;
                         }
@@ -30,10 +38,27 @@
                             <field name="seq" readonly="1"/>
                         </h1>
                     </div>
+
+                    <!-- Stock Transfer Information -->
+                    <div class="oe_button_box" name="button_box" invisible="picking_id == False">
+                        <button name="action_view_stock_transfer" type="object" class="oe_stat_button" icon="fa-truck">
+                            <field name="overall_transfer_state" widget="statinfo" string="Stock Transfer"/>
+                        </button>
+                        <button name="action_view_pending_backorders" type="object" class="oe_stat_button" icon="fa-cubes"
+                                invisible="has_backorders == False">
+                            <field name="backorder_count" widget="statinfo" string="Backorders"/>
+                        </button>
+                    </div>
+
                     <group col="3">
                         <group string="Basic Information" name="basic_info">
                             <field name="chilling_center_id" string="Name of Chilling Center"/>
                             <field name="transfer_date"/>
+                            <field name="warehouse_id"/>
+                            <field name="default_location_id"/>
+                            <field name="picking_id" readonly="1" invisible="picking_id == False"/>
+                            <field name="has_backorders" invisible="1"/>
+                            <field name="backorder_count" invisible="1"/>
                         </group>
                         <group string="Tanker Information" name="vehicle_info">
                             <field name="tanker_id"/>
@@ -44,7 +69,7 @@
 
                         <group string="Quantity Information" name="quantity_info">
 
-                            <table>
+                            <table class="milk-transfer-table">
                                 <tr>
                                     <th colspan="2">Quantity Chilling</th>
                                     <th colspan="2">Quantity Factory</th>
@@ -75,7 +100,7 @@
                     </group>
                     <group string="">
                         <group string="Loading Information" name="loading_info">
-                            <table style="width:100%" border="1px solid black; border-collapse: collapse;">
+                            <table class="milk-transfer-table" style="width:100%">
                                 <tr>
                                     <th rowspan="2">Loading time</th>
                                     <th rowspan="2">Loading Temp c</th>
@@ -111,7 +136,7 @@
                             </table>
                         </group>
                         <group string="Factory Receiving Information" name="receiving_info">
-                            <table style="width:100%" border="1px solid black; border-collapse: collapse;">
+                            <table class="milk-transfer-table" style="width:100%">
                                 <tr>
                                     <th colspan="2">Factory</th>
                                     <th colspan="2">Acidity</th>
@@ -160,7 +185,7 @@
 
                     </group>
 
-                    <group string="">
+                    <group>
                         <group string="Milk Receiving Information" name="milk_receiving_info">
                             <field name="milk_receiving_date"/>
                             <field name="morning_shift_qty_ltr"/>
@@ -179,7 +204,7 @@
 
                     <group>
                         <group string="Tanker Loading Status">
-                            <table>
+                            <table class="milk-transfer-table">
                                 <tr>
                                     <td>Chamber</td>
                                     <td>Quantity(Ltr)</td>
@@ -229,7 +254,7 @@
 
                         </group>
                         <group string="Tanker Chamber Lock Details">
-                            <table>
+                            <table class="milk-transfer-table">
                                 <tr>
                                     <th>Name of the Chamber</th>
                                     <th>

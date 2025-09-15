@@ -3,11 +3,15 @@
     <data noupdate="1">
         <!-- Milk Transfer Sequence -->
         <record id="seq_milk_transfer" model="ir.sequence">
-            <field name="name">Milk Transfer Sequence</field>
+            <field name="name">Milk Transfer</field>
             <field name="code">milk.transfer</field>
-            <field name="prefix">MDC</field>
-            <field name="padding">5</field>
-            <field name="company_id" eval="False"/>
+            <field name="prefix">CHALAN-%(year)s%(month)s-</field>
+            <field name="suffix"></field>
+            <field name="padding">4</field>
+            <field name="number_next">1</field>
+            <field name="number_increment">1</field>
+            <field name="use_date_range">True</field>
+            <field name="implementation">no_gap</field>
         </record>
     </data>
 </odoo>
