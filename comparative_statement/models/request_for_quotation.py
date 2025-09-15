@@ -15,6 +15,11 @@ class RFQOrders(models.Model):
         comodel_name='cs.quotation.order', inverse_name='rfq_id',
         string="Quotation Order", copy=False, auto_join=True, tracking=True
     )
+    late_submission_log_ids = fields.One2many(
+        'late.quotation.submission.log',
+        'rfq_id',
+        string='Late Submission Logs'
+    )
 
     def close_quotation(self):
         self.ensure_one()
@@ -87,6 +92,19 @@ class RFQOrders(models.Model):
         }
 
     def submit_quotation(self):
+        self.ensure_one()
+        current_datetime = fields.Datetime.now()
+        is_late_submission = False
+
+        if self.tender_submission_date and current_datetime > self.tender_submission_date:
+            # Check if user is in the allowed group to submit after deadline
+            if not self.env.user.has_group('brac_procurement.group_rfq_request'):
+                raise UserError(
+                    _("Quotation submission deadline has passed. You cannot submit quotations after the deadline."))
+            is_late_submission = True
+            # You can call a warning method here if needed
+            # self.late_submission_warning()
+
         return {
             'type': 'ir.actions.act_window',
             'name': _('Submit Quotation'),
@@ -96,6 +114,8 @@ class RFQOrders(models.Model):
             'view_type': 'form',
             'context': {
                 'default_rfq_id': self.id,
+                'default_is_late_submission': is_late_submission,  # Pass late submission flag
+                'default_late_submission_date': current_datetime if is_late_submission else False,
                 'default_qo_vender_ids': [(0, 0, {
                     'rfq_id': self.id,
                     'lot_id': line.id,
@@ -109,3 +129,19 @@ class RFQOrders(models.Model):
                 }) for line in self.line_ids]
             }
         }
+
+
+class LateQuotationSubmissionLog(models.Model):
+    _name = 'late.quotation.submission.log'
+    _description = 'Late Quotation Submission Log'
+    _order = 'submission_date desc'
+
+    rfq_id = fields.Many2one('request.for.quotation', string='RFQ', required=False,ondelete='cascade')
+    quotation_order_id = fields.Many2one('cs.quotation.order', string='Quotation Order', required=True)
+    vendor_id = fields.Many2one('res.partner', string='Vendor', required=True)
+    submission_deadline = fields.Datetime(string='Submission Deadline', required=True)
+    actual_submission_date = fields.Datetime(string='Actual Submission Date', required=True)
+    submitted_by_user_id = fields.Many2one('res.users', string='Submitted By', required=True)
+    submission_date = fields.Datetime(string='Log Date', default=fields.Datetime.now)
+    reason = fields.Text(string='Reason for Late Submission')
+    company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company)

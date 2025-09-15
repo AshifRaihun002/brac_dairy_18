@@ -245,7 +245,7 @@ class RequestForQuotation(models.Model):
     )
     is_user_approver = fields.Boolean(string='Is User Approver', compute='_compute_is_user_approver')
     tender_submission_date = fields.Datetime(
-        string='Tender Submission Date', required=False, default=datetime.today(), tracking=True
+        string='Quotation Submission Deadline', required=False, default=datetime.today(), tracking=True
     )
     tender_opening_date = fields.Datetime(string='Tender Opening Date', tracking=True)
     offer_validity_date = fields.Integer(string='Offer Validity Days', default=1)
@@ -297,6 +297,27 @@ class RequestForQuotation(models.Model):
         """
     )
     is_review = fields.Boolean(string='Is Review', default=False)
+    late_submission_count = fields.Integer(
+        string='Late Submissions',
+        compute='_compute_late_submission_count'
+    )
+
+    def _compute_late_submission_count(self):
+        for record in self:
+            record.late_submission_count = self.env['late.quotation.submission.log'].search_count([
+                ('rfq_id', '=', record.id)
+            ])
+
+    def action_view_late_submissions(self):
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Late Submission Logs',
+            'res_model': 'late.quotation.submission.log',
+            'view_mode': 'list,form',
+            'domain': [('rfq_id', '=', self.id)],
+            'context': {'create': False}
+        }
 
     def review_rfq(self):
         return {
@@ -654,7 +675,6 @@ class RequestForQuotation(models.Model):
                 record.line_ids.state = 'approval_pending'
 
                 # Create the approval history record
-                self.env['rfq.approval.history'].create(history_data)
                 # send mail to next approver
                 if next_stage.is_email_send:
                     self.action_send_email(next_stage)
