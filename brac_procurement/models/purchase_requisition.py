@@ -41,6 +41,12 @@ class PurchaseRequisitionLine(models.Model):
         default=1,
         required=True
     )
+    process_id = fields.Many2one('procurement.process', required=True)
+    pro_state = fields.Selection(
+        related='process_id.state',
+        store=True,
+        readonly=True
+    )
     selected_qty = fields.Float(
         string='Selected Quantity',
         compute='compute_delivery_schedule_qty',
@@ -124,6 +130,21 @@ class PurchaseRequisitionLine(models.Model):
         string='Procurement Process Lines'
     )
     stock_qty = fields.Float(string='Stock Quantity', compute='get_sock_qty', store=True)
+    company_id = fields.Many2one(
+        'res.company',
+        string="Company",
+        compute='_compute_company_id',
+        # inverse='_inverse_company_id',
+        store=True
+    )
+
+    @api.depends('requisition_id.company_id')
+    def _compute_company_id(self):
+        for line in self:
+            if line.requisition_id:
+                line.company_id = line.requisition_id.company_id
+            else:
+                line.company_id = False
 
     @api.depends('product_id', 'product_uom_qty')
     def get_sock_qty(self):
@@ -142,6 +163,58 @@ class PurchaseRequisitionLine(models.Model):
             if record.requisition_id.state != 'draft':
                 raise UserError(_("You cannot delete a record that is not in draft state."))
         return super(PurchaseRequisitionLine, self).unlink()
+
+    def generate_procurement_process(self):
+        # Use sudo() to bypass access rights temporarily
+        self_sudo = self.sudo()
+
+        # Check that all selected requisition lines belong to requisitions in "done" state
+        if any(line.requisition_id.state != 'done' for line in self_sudo):
+            raise ValidationError(
+                _('You cannot create a Procurement Process for requisition lines that are not in a "Done" state requisition.')
+            )
+
+        # Check if any of these lines already have non-canceled procurement processes
+        existing_process_lines = self_sudo.env['procurement.process.line'].search([
+            ('requisition_line_id', 'in', self_sudo.ids),
+            ('pp_id.state', '!=', 'cancel')
+        ])
+
+        if existing_process_lines:
+            raise ValidationError(
+                _('Some requisition lines already have active Procurement Processes. You cannot create new ones.')
+            )
+
+        # Reference to the form view for the procurement process
+        res = self_sudo.env.ref('brac_procurement.view_procurement_process_form')
+
+        # Collect remarks from all requisition lines and filter out False or None values
+        valid_remarks = filter(None, self_sudo.mapped('remarks'))
+        concatenated_remarks = ', '.join(valid_remarks)
+
+        # Get the requisition IDs from the lines
+        requisition_ids = self_sudo.mapped('requisition_id').ids
+
+        # Get the company ID from the first record (assuming all are from same company)
+        company_id = self_sudo[0].company_id.id if self_sudo else False
+
+        # Prepare the result dictionary with company context
+        result = {
+            'name': _('Procurement Process'),
+            'view_type': 'form',
+            'view_mode': 'form',
+            'view_id': res.id if res else False,
+            'res_model': 'procurement.process',
+            'type': 'ir.actions.act_window',
+            'target': 'current',
+            'context': {
+                'default_company_id': company_id,  # Pass the company ID
+                'default_requisition_ids': [(6, 0, requisition_ids)],
+                'default_remarks': concatenated_remarks,
+            },
+        }
+
+        return result
 
     @api.model
     def create(self, vals):
@@ -386,7 +459,7 @@ class PurchaseRequisitionDeliverySchedule(models.Model):
 
 class PurchaseRequisition(models.Model):
     _name = 'brac.purchase.requisition'
-    _inherit = ['mail.thread']
+    _inherit = ['mail.thread', 'log.history.mixin']
     _description = 'Purchase Requisition'
     _order = 'id desc'
 
@@ -444,6 +517,12 @@ class PurchaseRequisition(models.Model):
         string="Approval History",
         copy=True, auto_join=True
     )
+    approval_history_new_ids = fields.One2many(
+        'approval.history',
+        'res_id',
+        string="Approval History",
+        domain=lambda self: [('res_model', '=', self._name), ('company_id', '=', self.company_id.id)],
+    )
 
     # stage_domain = fields.Selection([('local', 'Local'), ('central', 'Central')])
 
@@ -464,12 +543,11 @@ class PurchaseRequisition(models.Model):
         string='Is User Approver',
         compute='_compute_is_user_approver'
     )
-
-    company_id = fields.Many2one(
-        comodel_name='res.company',
-        readonly=True,
-        default=lambda self: self.env.user.company_id
+    responsible_person = fields.Many2one(
+        "hr.employee",
+        string="Responsible Person"
     )
+    company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company, tracking=True)
 
     rfq_ids = fields.Many2many('request.for.quotation', compute='compute_rfq_ids')
     rfq_count = fields.Integer(compute='compute_rfq_ids')
@@ -600,19 +678,29 @@ class PurchaseRequisition(models.Model):
             'context': "{'create': False}"
         }
 
-    @api.model
-    def create(self, vals):
-        # Generate the sequence number
-        if vals.get('name', '/') == '/':
-            requested_date = datetime.today().date()
-            new_seq = self.env['ir.sequence'].next_by_code('brac.purchase.requisition', requested_date) or '/'
-            # Add your custom string to the sequence number
-            vals['name'] = new_seq
+    # @api.model
+    # def create(self, vals):
+    #     # Generate the sequence number
+    #     if vals.get('name', '/') == '/':
+    #         requested_date = datetime.today().date()
+    #         new_seq = self.env['ir.sequence'].next_by_code('brac.purchase.requisition', requested_date) or '/'
+    #         # Add your custom string to the sequence number
+    #         vals['name'] = new_seq
+    #
+    #     # Create the requisition
+    #     requisition = super(PurchaseRequisition, self).create(vals)
+    #
+    #     return requisition
 
-        # Create the requisition
-        requisition = super(PurchaseRequisition, self).create(vals)
-
-        return requisition
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get('name', _("New")) == _("New"):
+                requested_date = datetime.today().date()
+                company_id = vals.get('company_id') or self.env.company.id
+                new_seq = self.env['ir.sequence'].with_company(company_id).next_by_code('brac.purchase.requisition', requested_date) or '/'
+                vals['name'] = new_seq
+        return super(PurchaseRequisition, self).create(vals_list)
 
     def review_requisition(self):
         self.ensure_one()
@@ -710,14 +798,13 @@ class PurchaseRequisition(models.Model):
                 limit=1
             )
 
-            # Prepare history data
-            history_data = {
-                'action_type': 'authorized',
-                'requisition_id': record.id,
-                'stage_id': record.stage_id.id,
-                'user_id': self.env.user.id,
-                'date': fields.Datetime.now()
-            }
+            # Log to generic approval history
+            record._log_history(
+                action_type='authorized',
+                stage_id=self.stage_id.id,
+                to_stage_id=next_stage.id if next_stage else False,
+                note=_("Approved by %s") % self.env.user.name
+            )
 
             if next_stage and self.env.user in record.stage_id.user_ids:
                 # Check if the next stage is the final stage
@@ -726,8 +813,6 @@ class PurchaseRequisition(models.Model):
                 record.write({'stage_id': next_stage.id, 'state': 'approval_pending'})
                 record.line_ids.state = 'approval_pending'
 
-                # Create the approval history record
-                self.env['req.approval.history'].create(history_data)
                 # send mail to next approver
                 if next_stage.is_email_send:
                     self.action_send_email(next_stage)
@@ -743,24 +828,27 @@ class PurchaseRequisition(models.Model):
 
                 record.write({'state': 'done'})
                 record.line_ids.state = 'done'
-                self.env['req.approval.history'].create(history_data)
-                # send mail to next approver
-                # if next_stage.is_email_send:
                 #     self.action_send_email(next_stage)
             else:
                 # If no next stage, raise an error (this should technically not happen)
                 raise ValidationError(_("No Approval Remaining"))
 
+
+
     def send_back_note(self):
+        """Open wizard to capture send-back note"""
+        self.ensure_one()
         return {
             'type': 'ir.actions.act_window',
-            'name': _('SendBack Note'),
-            'res_model': 'sent.back.wizard',
+            'name': _('Send Back Note'),
+            'res_model': 'send.back.wizard',
             'target': 'new',
             'view_mode': 'form',
             'view_type': 'form',
             'context': {
-                'requisition_id': self.id,
+                'default_note': '',
+                'active_id': self.id,
+                'active_model': self._name
             },
         }
 

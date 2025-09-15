@@ -1,0 +1,234 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- Paper Format Definition -->
+    <record id="replenishment_report_paperformat" model="report.paperformat">
+        <field name="name">Replenishment Report PaperFormat</field>
+        <field name="default" eval="True"/>
+        <field name="format">A4</field>
+        <field name="orientation">Landscape</field>
+        <field name="margin_top">15</field>
+        <field name="margin_bottom">20</field>
+        <field name="margin_left">7</field>
+        <field name="margin_right">7</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">30</field>
+        <field name="dpi">90</field>
+    </record>
+
+    <!-- Report Action -->
+
+
+    <!-- External Layout Template -->
+    <template id="replenishment_external_layout_standard">
+        <div t-attf-class="article o_report_layout_standard o_company_#{company.id}_layout {{  'o_report_layout_background' if company.layout_background in ['Geometric', 'Custom']  else  '' }}"
+             t-attf-style="background-image: url({{ 'data:image/png;base64,%s' % company.layout_background_image.decode('utf-8') if company.layout_background_image and company.layout_background == 'Custom' else '/base/static/img/bg_background_template.jpg' if company.layout_background == 'Geometric' else ''}});"
+             t-att-data-oe-model="o and o._name" t-att-data-oe-id="o and o.id"
+             t-att-data-oe-lang="o and o.env.context.get('lang')">
+            <t t-out="0"/>
+        </div>
+
+        <div t-attf-class="footer o_standard_footer o_company_#{company.id}_layout">
+            <div class="row border">
+                <div class="col-12">
+                    <table class="table table-bordered">
+                        <tbody>
+                            <tr>
+                                <td>User:
+                                    <t t-esc="env.user.name"/>
+                                </td>
+                                <td>Printing Date &amp; Time:
+                                    <t t-esc="current_time.strftime('%d/%m/%Y %I:%M %p')"/>
+                                </td>
+                                <td>Page:
+                                    <span class="page"/>
+                                    of
+                                    <span class="topage"/>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <!-- External Layout Wrapper -->
+    <template id="replenishment_external_layout">
+        <t t-if="not o" t-set="o" t-value="doc"/>
+
+        <t t-if="not company">
+            <!-- Multicompany -->
+            <t t-if="company_id">
+                <t t-set="company" t-value="company_id"/>
+            </t>
+            <t t-elif="o and 'company_id' in o and o.company_id.sudo()">
+                <t t-set="company" t-value="o.company_id.sudo()"/>
+            </t>
+            <t t-else="else">
+                <t t-set="company" t-value="res_company"/>
+            </t>
+        </t>
+
+        <t t-call="brac_procurement.replenishment_external_layout_standard">
+            <t t-out="0"/>
+        </t>
+    </template>
+
+    <!-- Main Report Template -->
+    <template id="report_replenishment_summary">
+        <t t-call="brac_procurement.replenishment_external_layout">
+            <main>
+                <div class="page o_content_pdf">
+                    <!-- Header Section -->
+                    <div class="row d-flex justify-content-between align-items-center">
+                        <div class="col-3">
+                            <img width="120px" height="60px" t-attf-src="/brac_procurement/static/src/logo.png"
+                                 alt="Logo"/>
+                        </div>
+                        <div class="col-5 text-center" style="display:flex; align-items:center; flex-direction:column;">
+                            <h4>BRAC Dairy</h4>
+                            <h5>Replenishment Report</h5>
+                        </div>
+                        <div class="col-4 text-right">
+                            <p style="margin:0;">
+                                <small>Generated: <t t-esc="current_time.strftime('%d/%m/%Y %I:%M %p')"/></small>
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Filter Information -->
+                    <div class="row mt-3" style="border: 1px solid #dee2e6; padding: 10px; border-radius: 5px;">
+                        <div class="col-12">
+                            <div class="row">
+                                <div class="col-4">
+                                    <p style="margin: 2px 0;">
+                                        <strong>Period:</strong>
+                                        <span t-esc="date_from"/> to <span t-esc="date_to"/>
+                                    </p>
+                                </div>
+                                <div class="col-4">
+                                    <p style="margin: 2px 0;">
+                                        <strong>Location:</strong>
+                                        <span t-esc="location_name"/>
+                                    </p>
+                                </div>
+                                <div class="col-4">
+                                    <p style="margin: 2px 0;">
+                                        <strong>Filter:</strong>
+                                        <span t-esc="'Critical Only' if show_only_critical else 'All Products'"/>
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Summary Statistics -->
+                    <div class="row mt-3">
+                        <div class="col-12">
+                            <div class="card">
+                                <div class="card-body py-2">
+                                    <div class="row text-center">
+                                        <div class="col-3">
+                                            <h4 t-esc="len(report_data)"/>
+                                            <small class="text-muted">Total Products</small>
+                                        </div>
+                                        <div class="col-3">
+                                            <h4 t-esc="len(set(line['location_name'] for line in report_data))"/>
+                                            <small class="text-muted">Affected Locations</small>
+                                        </div>
+<!--                                        <div class="col-3">-->
+<!--                                            <h4 t-esc="sum(line['needed_qty'] for line in report_data)"/>-->
+<!--                                            <small class="text-muted">Total Units Needed</small>-->
+<!--                                        </div>-->
+<!--                                        <div class="col-3">-->
+<!--                                            <h4 t-esc="'{:,.2f}'.format(sum(line['needed_qty'] * line['standard_price'] for line in report_data))"/>-->
+<!--                                            <small class="text-muted">Total Value</small>-->
+<!--                                        </div>-->
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Products Table -->
+                    <div class="row mt-3">
+                        <div class="col-12">
+                            <table class="table table-bordered table-sm" style="font-size: 10px;">
+                                <thead>
+                                    <tr style="background-color: #f8f9fa;">
+                                        <th>Location</th>
+                                        <th>Product Code</th>
+                                        <th>Product Name</th>
+                                        <th>Category</th>
+                                        <th class="text-right">Current Qty</th>
+                                        <th class="text-right">Min Qty</th>
+                                        <th class="text-right">Max Qty</th>
+                                        <th class="text-right">Needed Qty</th>
+                                        <th>UoM</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-foreach="report_data" t-as="line">
+                                        <tr t-att-style="'background-color: #ffcccc;' if line['critical_level'] else 'background-color: #fff3cd;'">
+                                            <td t-esc="line['location_name']"/>
+                                            <td t-esc="line['product_code'] or 'N/A'"/>
+                                            <td t-esc="line['product_name']"/>
+                                            <td t-esc="line['category_name']"/>
+                                            <td class="text-right" t-esc="'{:,.0f}'.format(line['current_qty'])"/>
+                                            <td class="text-right" t-esc="'{:,.0f}'.format(line['min_qty'])"/>
+                                            <td class="text-right" t-esc="'{:,.0f}'.format(line['max_qty'])"/>
+                                            <td class="text-right" style="color: #dc3545; font-weight: bold;">
+                                                <span t-esc="'{:,.0f}'.format(line['needed_qty'])"/>
+                                            </td>
+                                            <td t-esc="line['uom']"/>
+<!--                                            <td class="text-right">-->
+<!--                                                <span t-esc="'{:,.2f}'.format(line['standard_price'])"/>-->
+<!--                                            </td>-->
+<!--                                            <td class="text-right">-->
+<!--                                                <span t-esc="'{:,.2f}'.format(line['needed_qty'] * line['standard_price'])"/>-->
+<!--                                            </td>-->
+                                            <td class="text-center">
+                                                <span t-if="line['critical_level']" class="badge badge-danger" style="font-size: 8px;">
+                                                    CRITICAL
+                                                </span>
+                                                <span t-else="" class="badge badge-warning" style="font-size: 8px;">LOW</span>
+                                            </td>
+                                        </tr>
+                                    </t>
+                                    <t t-if="not report_data">
+                                        <tr>
+                                            <td colspan="12" class="text-center text-muted py-3">
+                                                No products need replenishment based on current criteria
+                                            </td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Footer Notes -->
+                    <div class="row mt-3">
+                        <div class="col-12">
+                            <div class="alert alert-warning py-2" style="font-size: 10px;">
+                                <strong>Note:</strong>
+                                This report shows products where current stock is below minimum quantity levels.
+                                Critical level indicates stock is below 30% of minimum quantity.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </t>
+    </template>
+    <record id="action_report_replenishment_summary" model="ir.actions.report">
+        <field name="name">Replenishment Summary Report</field>
+        <field name="model">replenishment.report.wizard</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">brac_procurement.report_replenishment_summary</field>
+        <field name="report_file">brac_procurement.report_replenishment_summary</field>
+        <field name="paperformat_id" ref="brac_procurement.replenishment_report_paperformat"/>
+        <field name="print_report_name">'Replenishment_Report_%s' % (datetime.now().strftime('%Y%m%d_%H%M%S'))</field>
+    </record>
+</odoo>

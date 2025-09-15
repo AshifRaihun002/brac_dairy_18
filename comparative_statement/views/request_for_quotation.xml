@@ -10,7 +10,7 @@
                         invisible="state not in ('done')" groups="comparative_statement.group_qo_request"/>
 
                 <button string="Generate CS" name="generate_cs" type="object" class="oe_highlight btn-info"
-                        invisible="quotation_line_count == 0 or cs_line_count > 0"
+
                         groups="comparative_statement.group_cs_request"/>
                 <button string="Close RFQ" name="close_quotation" type="object" class="oe_highlight btn-info"
                         invisible="state not in ('done')" groups="brac_procurement.group_rfq_manager"/>

@@ -1,0 +1,226 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="view_loan_management_list" model="ir.ui.view">
+        <field name="name">loan.management.list</field>
+        <field name="model">loan.management</field>
+        <field name="arch" type="xml">
+            <list string="Loans">
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="loan_type"/>
+                <field name="loan_date"/>
+                <field name="chilling_center_id"/>
+                <field name="company_id"/>
+                <field name="bank_id"/>
+                <field name="branch_id"/>
+                <field name="principle_amount" sum="Total Principle"/>
+                <field name="installment_amount" sum="Total Installment"/>
+                <field name="eligibility_status"/>
+                <field name="state" widget="badge"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_loan_management_search" model="ir.ui.view">
+        <field name="name">loan.management.search</field>
+        <field name="model">loan.management</field>
+        <field name="arch" type="xml">
+            <search string="Search Loans">
+                <field name="name"/>
+                <field name="loan_type"/>
+                <field name="loan_date"/>
+                <field name="chilling_center_id"/>
+                <field name="company_id"/>
+                <field name="bank_id"/>
+                <field name="branch_id"/>
+                <filter name="filter_internal" string="Internal" domain="[('loan_type', '=', 'internal')]"/>
+                <filter name="filter_external" string="External" domain="[('loan_type', '=', 'external')]"/>
+                <filter name="filter_eligible" string="Eligible"
+                        domain="[('eligibility_status', '=', 'eligible')]"/>
+                <filter name="filter_not_eligible" string="Not Eligible"
+                        domain="[('eligibility_status', '=', 'not_eligible')]"/>
+                <separator/>
+                <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
+                <filter name="group_type" string="Loan Type" context="{'group_by': 'loan_type'}"/>
+                <filter name="group_bank" string="Bank" context="{'group_by': 'bank_id'}"/>
+                <filter name="group_cc" string="Chilling Center"
+                        context="{'group_by': 'chilling_center_id'}"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_loan_management_form" model="ir.ui.view">
+        <field name="name">loan.management.form</field>
+        <field name="model">loan.management</field>
+        <field name="arch" type="xml">
+            <form string="Loan">
+                <header>
+                    <button name="button_check_eligibility" type="object"
+                            string="Check Eligibility" class="btn-info"
+                            invisible="state != 'draft' or is_eligibility_checked" icon="fa-check-circle-o"/>
+
+                    <button name="action_approve" string="Approve" type="object" class="btn-outline-success"
+                            icon="fa-check-circle"
+                            invisible="state not in ('draft', 'in_progress') or not is_eligibility_checked"/>
+
+                    <button name="button_make_payment" string="Disburse Loan" type="object" class="btn-success"
+                            icon="fa-check-circle"
+                            invisible="state != 'approve' or not is_approved"/>
+
+                    <button name="button_compute_installment" string="Generate Installment"
+                            invisible="state != 'disburse' or is_installment_generated" type="object"
+                            class="btn-info" icon="fa-pencil-square-o"
+                            confirm="Are you sure you want to generate installment?"/>
+
+                    <button name="button_cancel" type="object"
+                            string="Cancel" class="btn-outline-danger" icon="fa-ban"
+                            invisible="state in ('approve','cancel', 'disburse')"
+                            confirm="Are you sure you want to cancel this loan?"/>
+
+                    <field name="state" widget="statusbar"/>
+
+                    <field name="approval_stage_id" widget="statusbar"/>
+                    <field name="is_approved" invisible="1"/>
+                    <field name="is_installment_generated" invisible="1"/>
+                </header>
+
+                <sheet>
+                    <div class="oe_title">
+                        <label for="name">Loan Reference</label>
+                        <h1>
+                            <field name="name"/>
+                        </h1>
+                    </div>
+
+                    <group>
+                        <group string="Loan Information">
+                            <field name="partner_id" readonly="state in ('done','cancel')"
+                                   options="{'no_create': True, 'no_edit': True}" required="1" domain="[('company_id', '=', chilling_center_id)]"/>
+                            <field name="loan_type" readonly="1" force_save="1"/>
+                            <field name="loan_date" readonly="state in ('done','cancel')" required="1"/>
+                            <field name="principle_amount" readonly="state in ('done','cancel')" required="1"/>
+                            <field name="interest_rate" readonly="state in ('done','cancel')" invisible="loan_type != 'external'"/>
+                            <field name="total_interest"/>
+                            <field name="total_amount"/>
+<!--                            <field name="installment_amount" readonly="state in ('done','cancel')" />-->
+                            <field name="loan_period" readonly="state in ('done','cancel')" required="1"/>
+                            <field name="eligibility_status" readonly="1" force_save="1"/>
+                            <field name="is_eligibility_checked" readonly="1" force_save="1"/>
+                        </group>
+
+                        <group string="Chilling Center and Factory Information">
+                            <field name="chilling_center_id" readonly="state in ('done','cancel')"
+                                   options="{'no_create': True, 'no_edit': True}" required="1"/>
+                            <field name="cc_code" readonly="1"/>
+                            <field name="area_id" readonly="1"/>
+                            <field name="region_id" readonly="1"/>
+                            <field name="company_id" readonly="state in ('done','cancel')"
+                                   options="{'no_create': True, 'no_edit': True}"/>
+                        </group>
+
+                        <group string="Bank Information">
+                            <field name="bank_id" readonly="state in ('done','cancel')"
+                                   options="{'no_create': True, 'no_edit': True}"/>
+                            <field name="branch_id" domain="[('bank_id', '=', bank_id)]"
+                                   options="{'no_create': True, 'no_edit': True}"
+                                   readonly="state in ('done','cancel')"/>
+                            <field name="routing_number" readonly="1"/>
+                        </group>
+
+                        <group string="Notes">
+                            <field name="description" placeholder="Write a description..."
+                                   readonly="state in ('done','cancel')"/>
+                        </group>
+
+                        <group string="Account Information">
+                            <field name="installment_start_date"/>
+                            <field name="disburse_date"/>
+                            <field name="external_liability_account_id" options="{'no_create': True, 'no_edit': True}"/>
+                            <field name="receiving_bank_journal_id" options="{'no_create': True, 'no_edit': True}"/>
+                            <field name="payment_move_id" readonly="1" force_save="1"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page name="loan_installment_line" string="Installments">
+                            <field name="loan_installment_line_ids">
+                                <list decoration-success="status == 'adjusted'"
+                                      decoration-info="status == 'not_adjusted'" delete="false" create="false" editable="bottom">
+                                    <field name="date" width="100" readonly="status == 'adjusted'"/>
+                                    <field name="amount" width="100" readonly="status == 'adjusted'"/>
+                                    <field name="adjust_with_bill" width="100" readonly="status == 'adjusted'"/>
+                                    <field name="status" widget="badge" decoration-success="status == 'adjusted'"
+                                           decoration-info="status == 'not_adjusted'" width="100" readonly="status == 'adjusted'"/>
+                                    <button string="Cash Recovery" type="object" name="button_create_cash_recovery"
+                                            invisible="status != 'not_adjusted'" width="100" class="btn-outline-info"/>
+                                    <field name="cash_recovery_ho_move_id" optional="hide" readonly="1" force_save="1"
+                                           width="100"/>
+                                    <field name="cash_recovery_cc_move_id" optional="hide" readonly="1" force_save="1"
+                                           width="100"/>
+                                </list>
+                            </field>
+                        </page>
+
+                        <page name="loan_approval_history" string="Loan Approval History">
+                            <field name="approval_history_line_ids" readonly="1">
+                                <list>
+                                    <field name="date"/>
+                                    <field name="from_stage_id"/>
+                                    <field name="to_stage_id"/>
+                                    <field name="note"/>
+                                    <field name="user_id"/>
+                                    <field name="company_id"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_loan_management_external" model="ir.actions.act_window">
+        <field name="name">External Loan</field>
+        <field name="res_model">loan.management</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'default_loan_type': 'external'}</field>
+        <field name="domain">[('loan_type', '=', 'external')]</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first external loan
+            </p>
+        </field>
+    </record>
+
+    <record id="action_loan_management_internal" model="ir.actions.act_window">
+        <field name="name">Internal Loan</field>
+        <field name="res_model">loan.management</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'default_loan_type': 'internal'}</field>
+        <field name="domain">[('loan_type', '=', 'internal')]</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first internal loan
+            </p>
+        </field>
+    </record>
+
+    <menuitem id="menu_loan_root"
+              name="Loan Management"
+              web_icon="loan_management,static/description/icon.png"/>
+
+    <menuitem id="menu_loan_management_external"
+              name="External Loan"
+              parent="menu_loan_root"
+              action="action_loan_management_external"
+              sequence="10"/>
+
+    <menuitem id="menu_loan_management_internal"
+              name="Internal Loan"
+              parent="menu_loan_root"
+              action="action_loan_management_internal"
+              sequence="20"/>
+
+</odoo>

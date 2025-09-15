@@ -80,7 +80,8 @@
                 <attribute name="readonly">procurement_method == 'framework_purchase' or state !='draft'</attribute>
             </xpath>
             <xpath expr="//field[@name='currency_id']" position="attributes">
-                <attribute name="readonly">procurement_method != 'direct_purchase' or state not in ('draft','sent')</attribute>
+                <attribute name="readonly">procurement_method != 'direct_purchase' or state not in ('draft','sent')
+                </attribute>
             </xpath>
             <xpath expr="//field[@name='date_order']" position="before">
                 <field force_save="1" name="purchase_process"
@@ -117,9 +118,9 @@
             </xpath>
             <!-- If needed, display the custom states in the statusbar -->
             <xpath expr="//field[@name='state']" position="attributes">
-<!--                <attribute name="widget">-->
-<!--                    statusbar-->
-<!--                </attribute>-->
+                <!--                <attribute name="widget">-->
+                <!--                    statusbar-->
+                <!--</attribute>-->
                 <attribute name="statusbar_visible">
                     draft,approval_pending,approved,purchase,done,cancel
                 </attribute>

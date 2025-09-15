@@ -24,12 +24,19 @@
                             type="object"
                             string="Cancel"
                             class="btn-danger"
-                            invisible="state in ['cancel', 'approved']"/>
+                            invisible="state in ['cancel', 'draft', 'approved']"/>
                     <button name="action_set_to_draft"
                             type="object"
                             string="Set to Draft"
                             class="btn-secondary"
                             invisible="state not in ['cancel']"/>
+
+                    <button name="action_create_milk_transfer"
+                            type="object"
+                            string="Create Milk Transfer"
+                            class="btn-warning"
+                            invisible="state != 'approved'"/>
+
 
                     <field name="approval_stage_id"
                            widget="statusbar"
@@ -46,13 +53,32 @@
                         <field name="company_id" readonly="state == 'cancel'"/>
                         <field name="date" readonly="state == 'cancel'"/>
                         <field name="initiator_id" readonly="1"/>
-                        <field name="product_id" readonly="state == 'cancel'"/>
+                        <field name="product_id" readonly="1" force_save="1"/>
                         <field name="quantity" readonly="state == 'cancel'"/>
                         <field name="uom_id" readonly="state == 'cancel'"/>
                         <field name="remarks" readonly="state == 'cancel'"/>
+                        <field name="tanker_allocated" invisible="1"/>
                     </group>
 
                     <notebook>
+                        <!--                        Fleet information-->
+                        <!-- todo: make it readonly after confirm-->
+                        <!-- <page name="fleet_info" string="Fleet Information" invisible="tanker_allocated"> -->
+                        <page name="fleet_info" string="Fleet Information">
+
+                            <group>
+                                <!--                                todo: make it readonly after confirm-->
+                                <field name="tanker_id"/>
+                                <!--                                <field name="tanker_id" readonly="1" force_save="1" />-->
+                                <field name="driver_id" readonly="state == 'cancel'"/>
+                                <field name="driver_contact"/>
+
+                            </group>
+
+
+                        </page>
+
+
                         <page string="Approval History">
                             <!-- Page content goes here -->
                             <field name="approval_history_ids" readonly="1">

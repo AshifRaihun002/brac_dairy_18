@@ -56,7 +56,8 @@
               sequence="20"/>
     <!--    given permission for purchase requisition requester and manager-->
     <record id="purchase.purchase_report_main" model="ir.ui.menu">
-        <field eval="[(4,ref('brac_procurement.group_purchase_requisition_manager')),(4,ref('brac_procurement.group_purchase_requisition_request'))]" name="groups_id"/>
+        <field eval="[(4,ref('brac_procurement.group_purchase_requisition_manager')),(4,ref('brac_procurement.group_purchase_requisition_request'))]"
+               name="groups_id"/>
     </record>
     <record id="purchase.purchase_report" model="ir.ui.menu">
         <field eval="[(4,ref('brac_procurement.group_procurement_reporting'))]" name="groups_id"/>

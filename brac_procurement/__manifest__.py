@@ -2,7 +2,7 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 {
     'name': 'Brac Purchase Requisition',
-    'version': '18.0.1.0.0',
+    'version': '18.0.1.0.2',
 
     'category': 'Purchase',
     'summary': ' Purchase Requisition in Odoo 17',
@@ -14,7 +14,7 @@
 
     'depends': [
         'base', 'mail', 'account', 'account_accountant', 'stock', 'uom', 'hr', 'purchase_stock',
-        'purchase', 'account_budget', 'amount_to_word_bd', 'nm_approval', 'report_xlsx'
+        'purchase', 'account_budget', 'amount_to_word_bd', 'nm_approval', 'report_xlsx','mass_mailing'
     ],
 
     'data': [
@@ -36,11 +36,13 @@
         'data/purchase_requisition_seq.xml',
         'data/req_approval_process.xml',
         'data/server_action.xml',
-
+        'data/reorder_notification_email_template.xml',
+        'data/ir_cron_data.xml',
         'views/approval_config_view_inherit.xml',
         'views/purchase_requisition_view.xml',
         'views/procurement_process.xml',
         'views/request_for_quotation.xml',
+        'views/inherit_product_view.xml',
         'views/brac_evalualition_criteria.xml',
         'views/brac_tender_submission.xml',
         'views/brac_tender_template_view.xml',
@@ -52,14 +54,18 @@
         'views/single_source_req.xml',
         'views/inherit_purchase_order_view.xml',
         'wizard/po_delivery_time_extension_wizard.xml',
+        'wizard/replenishment_wizard_view.xml',
         'views/supplier_custom_fields.xml',
         'views/inherit_account_move_view.xml',
         'views/stock_picking_inherite_view.xml',
         'views/procurement_plan_view.xml',
+        'views/repeat_purchase_config.xml',
         'views/single_source_justification_view.xml',
         'report/brac_purchase_requisition_report_template.xml',  # Report custom paper formate template
         'report/report_purchase_requisition.xml',  # QWeb template file
         'report/purchase_requisition_action.xml',
+        'report/replenishment_report_templates.xml',
+        # 'report/replenishment_report_views.xml',
         'data/purchase_requisition_mail_template.xml',
         'data/notification_award_letter_email_template.xml',  # Report action file
         'report/report_notification_award_letter.xml',
