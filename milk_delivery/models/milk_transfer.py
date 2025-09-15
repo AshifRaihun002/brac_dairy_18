@@ -165,15 +165,15 @@ class MilkTransfer(models.Model):
             raise UserError("Milk product not found. Please create a milk product with default code 'MILK' or name containing 'milk'.")
 
         # Get source and destination locations
-        # Source: milk transit location from company settings
-        source_location = self.chilling_center_id.milk_transit_location_id
+        # Source: warehouse lot stock location
+        source_location = self.default_location_id if self.warehouse_id else None
         if not source_location:
-            raise UserError("Please configure Milk Transit Location in the company settings.")
-
-        # Destination: warehouse lot stock location
-        dest_location = self.default_location_id if self.warehouse_id else None
-        if not dest_location:
             raise UserError("Please select a warehouse or configure the warehouse stock location.")
+
+        # Destination: milk transit location from company settings
+        dest_location = self.chilling_center_id.milk_transit_location_id
+        if not dest_location:
+            raise UserError("Please configure Milk Transit Location in the company settings.")
 
         # Get internal transfer picking type for the warehouse
         picking_type = self.warehouse_id.int_type_id if self.warehouse_id else None
@@ -196,7 +196,7 @@ class MilkTransfer(models.Model):
             'picking_type_id': picking_type.id,
             'location_id': source_location.id,
             'location_dest_id': dest_location.id,
-            'origin': self.seq,
+            'origin': self.name,
             'move_type': 'direct',  # Direct transfer
         }
 
@@ -204,7 +204,7 @@ class MilkTransfer(models.Model):
 
         # Create stock move
         move_vals = {
-            'name': f'Milk Transfer - {self.seq}',
+            'name': f'Milk Transfer - {self.name}',
             'product_id': milk_product.id,
             'product_uom_qty': total_quantity,
             'product_uom': milk_product.uom_id.id,
@@ -332,7 +332,7 @@ class MilkTransfer(models.Model):
                                    domain="[('company_id', '=', chilling_center_id)]",
                                    default=lambda self: self._get_default_warehouse())
 
-    default_location_id = fields.Many2one('stock.location', string="Default Location",
+    default_location_id = fields.Many2one('stock.location', string="Source Location",
                                          compute='_compute_default_location', store=True)
 
     @api.model

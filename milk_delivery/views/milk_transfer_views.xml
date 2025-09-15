@@ -103,7 +103,7 @@
                             <table class="milk-transfer-table" style="width:100%">
                                 <tr>
                                     <th rowspan="2">Loading time</th>
-                                    <th rowspan="2">Loading Temp c</th>
+                                    <th rowspan="2">Loading Temp (°C)</th>
                                     <th colspan="2">ALC/COB</th>
                                     <th colspan="2">CLR</th>
                                 </tr>
