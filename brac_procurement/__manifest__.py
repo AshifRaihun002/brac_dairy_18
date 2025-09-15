@@ -2,7 +2,7 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 {
     'name': 'Brac Purchase Requisition',
-    'version': '18.0.1.0.1',
+    'version': '18.0.1.0.2',
 
     'category': 'Purchase',
     'summary': ' Purchase Requisition in Odoo 17',
@@ -14,7 +14,7 @@
 
     'depends': [
         'base', 'mail', 'account', 'account_accountant', 'stock', 'uom', 'hr', 'purchase_stock',
-        'purchase', 'account_budget', 'amount_to_word_bd', 'nm_approval', 'report_xlsx'
+        'purchase', 'account_budget', 'amount_to_word_bd', 'nm_approval', 'report_xlsx','mass_mailing'
     ],
 
     'data': [

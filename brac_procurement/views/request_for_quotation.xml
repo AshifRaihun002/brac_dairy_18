@@ -70,6 +70,7 @@
                             <field name="requisition_date" readonly="true"/>
                             <field force_save="1" name="procurement_method" readonly="true"/>
                             <field name="company_id" readonly="0" force_save="1"/>
+                            <field name="res_person"/>
                         </group>
                         <group readonly="state in ('done', 'cancel', 'closed')">
                             <field name="remarks" readonly="state in ('done', 'cancel', 'closed')"/>
@@ -325,6 +326,59 @@
                     <field name="state"/>
                     <field name="procurement_method"/>
                 </search>
+            </field>
+        </record>
+        <record id="view_mail_compose_message_form_inherit" model="ir.ui.view">
+            <field name="name">mail.compose.message.form.inherit</field>
+            <field name="model">mail.compose.message</field>
+            <field name="inherit_id" ref="mail.email_compose_message_wizard_form"/>
+            <field name="arch" type="xml">
+                <!-- Add CC and BCC fields after the partner_ids field -->
+                <xpath expr="//field[@name='partner_ids']/.." position="after">
+                    <!-- CC Field -->
+                    <field name="email_cc" string="Cc" placeholder="Add carbon copy recipients"/>
+
+                    <!-- BCC Field -->
+                    <field name="email_bcc" string="Bcc" placeholder="Add blind carbon copy recipients"/>
+                </xpath>
+
+                <!-- Alternatively, add them after the subject field -->
+                <xpath expr="//field[@name='subject']/.." position="after">
+                    <field name="email_cc" string="Cc" placeholder="Add carbon copy recipients"/>
+                    <field name="email_bcc" string="Bcc" placeholder="Add blind carbon copy recipients"/>
+                </xpath>
+            </field>
+        </record>
+
+        <!-- Alternative: More specific placement within the group -->
+        <record id="view_mail_compose_message_form_inherit_specific" model="ir.ui.view">
+            <field name="name">mail.compose.message.form.inherit.specific</field>
+            <field name="model">mail.compose.message</field>
+            <field name="inherit_id" ref="mail.email_compose_message_wizard_form"/>
+            <field name="arch" type="xml">
+                <!-- Add CC field after partner_ids -->
+                <xpath expr="//field[@name='partner_ids']" position="after">
+                    <field name="email_cc" string="Cc" placeholder="carbon.copy@example.com"/>
+                </xpath>
+
+                <!-- Add BCC field after CC field -->
+                <xpath expr="//field[@name='email_cc']" position="after">
+                    <field name="email_bcc" string="Bcc" placeholder="blind.copy@example.com"/>
+                </xpath>
+            </field>
+        </record>
+
+        <!-- If you want to add them in mass mailing mode as well -->
+        <record id="view_mail_compose_message_form_mass_mail_inherit" model="ir.ui.view">
+            <field name="name">mail.compose.message.form.mass.mail.inherit</field>
+            <field name="model">mail.compose.message</field>
+            <field name="inherit_id" ref="mass_mailing.email_compose_form_mass_mailing"/>
+            <field name="arch" type="xml">
+                <!-- Add CC and BCC to mass mailing settings page -->
+                <xpath expr="//page[@name='page_settings']/group" position="inside">
+                    <field name="email_cc" string="Cc" invisible="composition_mode != 'mass_mail'"/>
+                    <field name="email_bcc" string="Bcc" invisible="composition_mode != 'mass_mail'"/>
+                </xpath>
             </field>
         </record>
         <!-- Action -->

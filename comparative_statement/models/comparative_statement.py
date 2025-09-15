@@ -26,17 +26,15 @@ class ComparativeStatement(models.Model):
     rfq_line_id = fields.Many2one('request.for.quotation.line', string='RFQ LOT')
     company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company, tracking=True)
     requisition_unit_price = fields.Float(
-        string='Requisition Unit Price',
-        compute='_compute_requisition_unit_price', store=True,
+        string='Requisition Unit Price', compute='_compute_requisition_unit_price', store=True,
     )
-
-    state = fields.Selection([
-        ('draft', "Draft"),
-        ('approval_pending', "Approval Pending"),
-        ('done', "Approved"),
-        ('cancel', "Cancel"),
-    ],
-        default='draft', string="State", tracking=True, required=True, readonly=True
+    state = fields.Selection(
+        [
+            ('draft', "Draft"),
+            ('approval_pending', "Approval Pending"),
+            ('done', "Approved"),
+            ('cancel', "Cancel"),
+        ], default='draft', string="State", tracking=True, required=True, readonly=True
     )
     cs_approval_history_ids = fields.One2many(
         'approval.history', 'res_id', string="Approval History",
@@ -54,7 +52,7 @@ class ComparativeStatement(models.Model):
     is_pnt_show = fields.Boolean(string='PTN', default=False)
 
     def action_compare_quotation_lines(self):
-        quotation_orders = self.mapped("quotation_ids.qo_line")
+        quotation_orders = self.mapped("quotation_ids").filtered(lambda q: q.vendor_status == 'responsive').mapped("qo_line")
         if not quotation_orders:
             raise UserError(_("No quotation orders are linked to this Comparative Statement."))
 
@@ -71,7 +69,7 @@ class ComparativeStatement(models.Model):
             "view_mode": "list",
             "res_model": "cs.quotation.order.vendor",
             "views": [(view_id, "list")],
-            "domain": [("cs_quotation_order_ids", "in", quotation_orders.ids)],
+            "domain": [("id", "in", quotation_orders.ids)],
             "context": ctx,
         }
 
@@ -102,8 +100,6 @@ class ComparativeStatement(models.Model):
         approval_config = self.env["approval.config"].search([("approval_type", "=", 'cs')], limit=1)
         if not approval_config:
             raise ValidationError(_("No Approval Data Added to Approval Config. Please Add Data to Proceed."))
-        # current_stage_sequence = self.stage_id.sequence
-
         approval_user_emails = [email_list.email for email_list in next_stage.user_ids]
         template.send_mail(
             self.id,
@@ -127,7 +123,8 @@ class ComparativeStatement(models.Model):
     def onchange_approval_config_id(self):
         for rec in self:
             if rec.approval_config_id:
-                rec.stage_id = self.env["approval.line"].search([('config_id', '=', rec.approval_config_id.id)], limit=1).id
+                rec.stage_id = self.env["approval.line"].search(
+                    [('config_id', '=', rec.approval_config_id.id)], limit=1).id
 
     @api.depends('rfq_line_id.requisition_line_id.price_unit')
     def _compute_requisition_unit_price(self):
@@ -150,11 +147,6 @@ class ComparativeStatement(models.Model):
             # Assign position based on sorted order
             for index, line in enumerate(quotation_lines_sorted):
                 line.position = num2words(index + 1, to='ordinal_num')
-
-            # Set the lowest price and bidder from the first line
-            lowest_line = quotation_lines_sorted[0] if quotation_lines_sorted else None  # First line after sorting
-            self.lowest_price = lowest_line.price_subtotal if lowest_line else 0.0
-            self.lowest_bidder = lowest_line.vendor_id if lowest_line else None  # Assuming vendor_id is used
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -247,18 +239,7 @@ class ComparativeStatement(models.Model):
             approval_config = record.approval_config_id
             if not approval_config:
                 raise ValidationError(_("No Approval Data Added to Approval Config. Please Add Data to Proceed."))
-
             current_stage_sequence = record.stage_id.sequence
-
-            # # Get only selected quotation lines for approval
-            selected_lines = record.quotation_ids.filtered(lambda line: line.select)
-
-            # # Process the selected line
-            if selected_lines:
-                # Example: Process all selected lines
-                for line in selected_lines:
-                    line.select
-
             # Find the next stage based on the current stage's sequence
             next_stages = self.env['approval.line'].sudo().search(
                 [
@@ -293,20 +274,6 @@ class ComparativeStatement(models.Model):
                 raise UserError(_("You are not allowed to approve this stage."))
             elif record.state == 'approval_pending':
                 record.write({'state': 'done'})
-                if record.is_pnt_show:
-                    if not selected_lines:
-                        raise ValidationError(_("You must select at least one line to proceed to the next stage."))
-                    if len(selected_lines) > 1:
-                        raise ValidationError(_("Only one line can be selected for PTN. Please deselect other lines."))
-
-                # if next_stage.is_email_send:
-                #     self.action_send_email(next_stage)
-
-                # Check if the vendor's status allows it to be awarded
-                if selected_lines:
-                    for line in selected_lines:
-                        line.is_awarded()  # This will call `check_price_v_status` and ensure vendor is 'responsive'
-
             else:
                 raise ValidationError(_("No Approval Remaining"))
 
@@ -401,7 +368,6 @@ class CSQuotationLine(models.Model):
     line_state = fields.Selection(
         selection=[('in_ptn', 'PTN'), ('not_ptn', "Not In PTN")], default='not_ptn', string='PTN Status'
     )
-    select = fields.Boolean(string='Select', default=False)
 
     @api.depends('vendor_status')
     def update_positions(self):
@@ -417,11 +383,6 @@ class CSQuotationLine(models.Model):
         # Assign position based on sorted order
         for index, line in enumerate(quotation_lines_sorted):
             line.write({'position': num2words(index + 1, to='ordinal_num')})
-
-        # Set the lowest price and bidder from the first line
-        lowest_line = quotation_lines_sorted[0] if quotation_lines_sorted else None  # First line after sorting
-        self.cs_id.lowest_price = lowest_line.price_subtotal if lowest_line else 0.0
-        self.cs_id.lowest_bidder = lowest_line.vendor_id if lowest_line else None  # Assuming vendor_id is used
 
     def view_quotation(self):
         return {
@@ -464,15 +425,4 @@ class CSQuotationLine(models.Model):
             self.cs_id.write({
                 'awarded_partner_ids': [(4, self.vendor_id.id)]  # Add vendor to awarded list
             })
-
-
-# class PostTenderNegotiation(models.Model):
-#     _name = 'post.tender.negotiation'
-#     _description = 'Post Tender Negotiation'
-#     user_id = fields.Many2one('res.users', string='Create By', default=lambda self: self.env.user)
-#     vendor_id = fields.Many2one('res.partner', string='Vendor')
-#     product_id = fields.Many2one('product.product', string='Product')
-#     cs_id = fields.Many2one('comparative.statement', string='Comparative Statement')
-#     cs_line_id = fields.Many2one('cs.quotation.line', string='CS Line')
-#
 

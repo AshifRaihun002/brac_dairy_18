@@ -41,7 +41,6 @@
                             <field name="quotation_ids">
                                 <list create="false" decoration-danger="vendor_status == 'non_responsive'"
                                       delete="false" editable="bottom">
-                                    <field name="select" readonly="parent.is_pnt_show!=True" widget="boolean"/>
                                     <field force_save="1" name="rfq_id" readonly="1"/>
                                     <field force_save="1" name="rfq_line_id" readonly="1"/>
                                     <field force_save="1" name="vendor_id" readonly="1" widget="many2one_avatar_user"/>
