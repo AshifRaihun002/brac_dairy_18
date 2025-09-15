@@ -1,0 +1,8 @@
+<odoo>
+    <record id="seq_iou_req_seq" model="ir.sequence">
+        <field name="name">Iou Requisition</field>
+        <field name="code">iou.request</field>
+        <field name="padding">5</field>
+        <field name="implementation">no_gap</field>
+    </record>
+</odoo>

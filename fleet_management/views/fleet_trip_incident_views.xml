@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- Form View -->
+    <record id="view_fleet_trip_incident_form" model="ir.ui.view">
+        <field name="name">fleet.trip.incident.form</field>
+        <field name="model">fleet.trip.incident</field>
+        <field name="arch" type="xml">
+            <form string="Fleet Trip Incident">
+                <header>
+                    <button name="action_resolve"
+                            type="object"
+                            string="Resolve"
+                            class="btn-primary"
+                            attrs="{'invisible': [('status', '=', 'resolved')]}"/>
+                    <button name="action_close"
+                            type="object"
+                            string="Close"
+                            class="btn-secondary"
+                            attrs="{'invisible': [('status', '=', 'closed')]}"/>
+                    <field name="status" widget="statusbar" statusbar_visible="open,in_progress,resolved,closed"/>
+                </header>
+
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="trip_id"/>
+                            <field name="name"/>
+                            <field name="date_time"/>
+                            <field name="location"/>
+                            <field name="incident_type"/>
+                        </group>
+                        <group>
+                            <field name="description"/>
+                            <field name="action_taken"/>
+                            <field name="resolved_by" readonly="1"/>
+                            <field name="resolved_date" readonly="1"/>
+                        </group>
+                    </group>
+                </sheet>
+                <chatter reload_on_post="True"/>
+
+            </form>
+        </field>
+    </record>
+
+    <!-- list View -->
+    <record id="view_fleet_trip_incident_list" model="ir.ui.view">
+        <field name="name">fleet.trip.incident.list</field>
+        <field name="model">fleet.trip.incident</field>
+        <field name="arch" type="xml">
+            <list string="Fleet Trip Incidents">
+                <field name="name"/>
+                <field name="trip_id"/>
+                <field name="date_time"/>
+                <field name="location"/>
+                <field name="incident_type"/>
+                <field name="status"/>
+                <field name="resolved_by"/>
+                <field name="resolved_date"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Action -->
+    <record id="action_fleet_trip_incident" model="ir.actions.act_window">
+        <field name="name">Trip Incidents</field>
+        <field name="res_model">fleet.trip.incident</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Record your first trip incident
+            </p>
+        </field>
+    </record>
+
+    <!-- Menu Item -->
+    <menuitem id="menu_fleet_trip_incident_root"
+              name="Trip Incidents"
+              parent="fleet.menu_root"
+              action="action_fleet_trip_incident"
+              sequence="50"/>
+</odoo>
