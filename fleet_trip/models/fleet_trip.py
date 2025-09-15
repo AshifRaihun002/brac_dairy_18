@@ -1,4 +1,6 @@
 from odoo import models, fields, api, _
+from odoo.exceptions import UserError
+from odoo import models, fields, api, _
 from odoo.exceptions import UserError, ValidationError
 from collections import defaultdict
 
@@ -104,6 +106,12 @@ class FleetTripStop(models.Model):
     area_id = fields.Many2one('area.area', string='Area', related='to_company_id.area_id')
     region_id = fields.Many2one('region.region', string='Region', related='to_company_id.region_id')
 
+
+
+class HrEmployee(models.Model):
+    _inherit = 'hr.employee'
+
+    is_driver = fields.Boolean(string="Is Driver")
 
 class FleetTrip(models.Model):
     _name = 'fleet.trip'
