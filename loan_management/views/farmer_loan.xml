@@ -4,7 +4,8 @@
         <field name="name">loan.management.list</field>
         <field name="model">loan.management</field>
         <field name="arch" type="xml">
-            <list string="Loans">
+            <list string="Loans" decoration-success="is_closed and state == 'disburse'" decoration-info="state == 'disburse' and not is_closed"
+                  decoration-danger="state == 'cancel' and not is_closed">
                 <field name="name"/>
                 <field name="partner_id"/>
                 <field name="loan_type"/>
@@ -15,8 +16,11 @@
                 <field name="branch_id"/>
                 <field name="principle_amount" sum="Total Principle"/>
                 <field name="installment_amount" sum="Total Installment"/>
-                <field name="eligibility_status"/>
-                <field name="state" widget="badge"/>
+                <field name="eligibility_status" widget="badge" decoration-success="eligibility_status == 'eligible'"
+                       decoration-info="eligibility_status == 'not_eligible'"/>
+                <field name="is_closed"/>
+                <field name="state" widget="badge" decoration-success="state == 'disburse'" decoration-info="state == 'approve'"
+                       decoration-danger="state == 'cancel'"/>
             </list>
         </field>
     </record>
@@ -33,12 +37,14 @@
                 <field name="company_id"/>
                 <field name="bank_id"/>
                 <field name="branch_id"/>
+                <field name="is_closed"/>
                 <filter name="filter_internal" string="Internal" domain="[('loan_type', '=', 'internal')]"/>
                 <filter name="filter_external" string="External" domain="[('loan_type', '=', 'external')]"/>
                 <filter name="filter_eligible" string="Eligible"
                         domain="[('eligibility_status', '=', 'eligible')]"/>
                 <filter name="filter_not_eligible" string="Not Eligible"
                         domain="[('eligibility_status', '=', 'not_eligible')]"/>
+                <filter name="filter_closed" string="Closed" domain="[('is_closed', '=', True)]"/>
                 <separator/>
                 <filter name="group_state" string="Status" context="{'group_by': 'state'}"/>
                 <filter name="group_type" string="Loan Type" context="{'group_by': 'loan_type'}"/>
@@ -57,7 +63,8 @@
                 <header>
                     <button name="button_check_eligibility" type="object"
                             string="Check Eligibility" class="btn-info"
-                            invisible="state != 'draft' or is_eligibility_checked" icon="fa-check-circle-o"/>
+                            invisible="state != 'draft' or is_eligibility_checked" icon="fa-check-circle-o"
+                            confirm="Are you sure you want to check eligibility?"/>
 
                     <button name="action_approve" string="Approve" type="object" class="btn-outline-success"
                             icon="fa-check-circle"
@@ -85,6 +92,21 @@
                 </header>
 
                 <sheet>
+                    <widget name="web_ribbon" title="Closed" bg_color="bg-success"
+                            invisible="not is_closed"/>
+                    <field name="is_closed" invisible="1"/>
+
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_account_moves"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-file-text-o"
+                                invisible="loan_payment_adjustment_recovery_move_count == 0">
+                            <field name="loan_payment_adjustment_recovery_move_count" widget="statinfo"
+                                   string="Payment/Adjustments/Cash Recoveries"/>
+                        </button>
+                    </div>
+
                     <div class="oe_title">
                         <label for="name">Loan Reference</label>
                         <h1>
@@ -94,62 +116,73 @@
 
                     <group>
                         <group string="Loan Information">
-                            <field name="partner_id" readonly="state in ('done','cancel')"
+                            <field name="partner_id" readonly="state in ('done','cancel') or is_closed"
                                    options="{'no_create': True, 'no_edit': True}" required="1" domain="[('company_id', '=', chilling_center_id)]"/>
                             <field name="loan_type" readonly="1" force_save="1"/>
-                            <field name="loan_date" readonly="state in ('done','cancel')" required="1"/>
-                            <field name="principle_amount" readonly="state in ('done','cancel')" required="1"/>
-                            <field name="interest_rate" readonly="state in ('done','cancel')" invisible="loan_type != 'external'"/>
+                            <field name="loan_date" readonly="state in ('done','cancel') or is_closed" required="1"/>
+                            <field name="principle_amount" readonly="state in ('done','cancel') or is_closed" required="1"/>
+                            <field name="interest_rate" readonly="state in ('done','cancel') or is_closed" invisible="loan_type != 'external'"/>
                             <field name="total_interest"/>
                             <field name="total_amount"/>
-<!--                            <field name="installment_amount" readonly="state in ('done','cancel')" />-->
-                            <field name="loan_period" readonly="state in ('done','cancel')" required="1"/>
+                            <field name="loan_period" readonly="state in ('done','cancel') or is_closed" required="1"/>
+                            <field name="installment_amount"/>
                             <field name="eligibility_status" readonly="1" force_save="1"/>
                             <field name="is_eligibility_checked" readonly="1" force_save="1"/>
                         </group>
 
                         <group string="Chilling Center and Factory Information">
-                            <field name="chilling_center_id" readonly="state in ('done','cancel')"
+                            <field name="chilling_center_id" readonly="state in ('done','cancel') or is_closed"
                                    options="{'no_create': True, 'no_edit': True}" required="1"/>
                             <field name="cc_code" readonly="1"/>
                             <field name="area_id" readonly="1"/>
                             <field name="region_id" readonly="1"/>
-                            <field name="company_id" readonly="state in ('done','cancel')"
+                            <field name="company_id" readonly="state in ('done','cancel') or is_closed"
                                    options="{'no_create': True, 'no_edit': True}"/>
                         </group>
 
                         <group string="Bank Information">
-                            <field name="bank_id" readonly="state in ('done','cancel')"
+                            <field name="bank_id" readonly="state in ('done','cancel') or is_closed"
                                    options="{'no_create': True, 'no_edit': True}"/>
                             <field name="branch_id" domain="[('bank_id', '=', bank_id)]"
                                    options="{'no_create': True, 'no_edit': True}"
-                                   readonly="state in ('done','cancel')"/>
+                                   readonly="state in ('done','cancel') or is_closed"/>
                             <field name="routing_number" readonly="1"/>
                         </group>
 
                         <group string="Notes">
                             <field name="description" placeholder="Write a description..."
-                                   readonly="state in ('done','cancel')"/>
+                                   readonly="state in ('done','cancel') or is_closed"/>
                         </group>
 
                         <group string="Account Information">
-                            <field name="installment_start_date"/>
-                            <field name="disburse_date"/>
-                            <field name="receiving_bank_journal_id" options="{'no_create': True, 'no_edit': True}"/>
+                            <field name="installment_start_date" readonly="state in ('done','cancel') or is_closed"/>
+                            <field name="disburse_date" readonly="state in ('done','cancel') or is_closed"/>
+                            <field name="external_liability_account_id" options="{'no_create': True, 'no_edit': True}" readonly="state in ('done','cancel') or is_closed"/>
+                            <field name="receiving_bank_journal_id" options="{'no_create': True, 'no_edit': True}" readonly="state in ('done','cancel') or is_closed"/>
                             <field name="payment_move_id" readonly="1" force_save="1"/>
                         </group>
                     </group>
 
                     <notebook>
                         <page name="loan_installment_line" string="Installments">
-                            <field name="loan_installment_line_ids">
-                                <list decoration-success="status == 'paid'"
-                                      decoration-info="status == 'unpaid'" delete="false" create="false" editable="bottom">
-                                    <field name="date" width="100"/>
-                                    <field name="amount" width="100"/>
-                                    <field name="adjust_with_bill" width="100"/>
-                                    <field name="status" widget="badge" decoration-success="status == 'paid'"
-                                           decoration-info="status == 'unpaid'" width="100"/>
+                            <field name="loan_installment_line_ids" readonly="state in ('done','cancel') or is_closed">
+                                <list decoration-success="status == 'adjusted'"
+                                      decoration-info="status == 'not_adjusted'" delete="false" create="false" editable="bottom">
+                                    <field name="date" width="100" readonly="status == 'adjusted'"/>
+                                    <field name="amount" width="100" readonly="status == 'adjusted'"/>
+                                    <field name="adjust_with_bill" width="100" readonly="status == 'adjusted'"/>
+                                    <field name="status" widget="badge" decoration-success="status == 'adjusted'"
+                                           decoration-info="status == 'not_adjusted'" width="100" readonly="status == 'adjusted'"/>
+                                    <button string="Cash Recovery" type="object" name="button_create_cash_recovery"
+                                            invisible="status != 'not_adjusted'" width="100" class="btn-outline-info"/>
+                                    <field name="cash_recovery_ho_move_id" optional="hide" readonly="1" force_save="1"
+                                           width="100"/>
+                                    <field name="cash_recovery_cc_move_id" optional="hide" readonly="1" force_save="1"
+                                           width="100"/>
+                                    <field name="ho_adjustment_move_id" optional="hide" readonly="1" force_save="1"
+                                           width="100"/>
+                                    <field name="cc_adjustment_move_id" optional="hide" readonly="1" force_save="1"
+                                           width="100"/>
                                 </list>
                             </field>
                         </page>

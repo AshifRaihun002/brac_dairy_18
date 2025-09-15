@@ -6,6 +6,7 @@ from odoo.exceptions import ValidationError
 
 class ProcurementProcessRequisitionLine(models.Model):
     _name = 'procurement.process.requisition.line'
+    _description = 'Procurement process Requisition Line'
 
     requisition_line_id = fields.Many2one('brac.purchase.requisition.line', string='Requisition Line')
     product_uom_qty = fields.Float(string='Quantity', related='requisition_line_id.product_uom_qty')
@@ -613,20 +614,13 @@ class ProcurementProcess(models.Model):
         else:
             self.requisition_line_ids = [[6, 0, []]]
 
-    @api.model
-    def create(self, vals):
-        # Generate the sequence number
-        if vals.get('name', '/') == '/':
-            requested_date = datetime.today().date()
-            new_seq = self.env['ir.sequence'].next_by_code('procurement.process', requested_date) or '/'
-            # Add your custom string to the sequence number
-            custom_string = 'PP-'  # Example custom string
-            vals['name'] = new_seq
-
-        # Create the RFQ
-        pp = super(ProcurementProcess, self).create(vals)
-
-        return pp
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get('name', '/') == '/':
+                requested_date = datetime.today().date()
+                vals['name'] = self.env['ir.sequence'].next_by_code(self._name, requested_date) or '/'
+        return super(ProcurementProcess, self).create(vals_list)
 
     def add_product_line(self):
         self.line_ids.create({

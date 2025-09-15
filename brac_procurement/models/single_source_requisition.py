@@ -102,22 +102,15 @@ class SingleSourceREQ(models.Model):
         employee = self.env['hr.employee'].search([('user_id', '=', self.env.uid)], limit=1)
         return employee.department_id.id if employee else False
 
-    @api.model
-    def create(self, vals):
-        # Generate the sequence number
-        if vals.get('name', '/') == '/':
-            requested_date = datetime.today().date()
-            new_seq = self.env['ir.sequence'].next_by_code('single.source.req', requested_date) or '/'
-            # Add your custom string to the sequence number
-            custom_string = 'ss-dp-'  # Example custom string
-            vals['name'] = new_seq
-
-        # Create the ss-dp
-        ss_dp = super(SingleSourceREQ, self).create(vals)
-
-        if ss_dp.procurement_id:
-            ss_dp.procurement_id.ssdp_id = ss_dp.id
-
+    @api.model_create_multi
+    def create(self, vals_list):
+        ss_dp = super(SingleSourceREQ, self).create(vals_list)
+        for vals in vals_list:
+            if vals.get('name', '/') == '/':
+                requested_date = datetime.today().date()
+                vals['name'] = self.env['ir.sequence'].next_by_code(self._name, requested_date) or '/'
+            if ss_dp.procurement_id:
+                ss_dp.procurement_id.ssdp_id = ss_dp.id
         return ss_dp
 
     @api.onchange('single_source_template_id')

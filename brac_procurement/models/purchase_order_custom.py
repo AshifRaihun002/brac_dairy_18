@@ -208,20 +208,14 @@ class PurchaseOrder(models.Model):
 
             rec.is_user_approver = has_approval_access or is_erp_manager
 
-    @api.model
-    def create(self, vals):
-        # Call the original create function from purchase.order
-
-        if vals.get('name', '/') == '/':
-            # Generate the sequence number with the custom format
-            vals['name'] = self.env['ir.sequence'].next_by_code('purchase.order') or '/'
-        po = super(PurchaseOrder, self).create(vals)
-
-        # Add your custom logic after creating the Purchase Order
-        # Check if there is a procurement_id and add your SSDP logic
-        if po.procurement_id:
-            po.procurement_id.po_id = po.id  # Link the SSDP ID to the procurement
-
+    @api.model_create_multi
+    def create(self, vals_list):
+        po = super(PurchaseOrder, self).create(vals_list)
+        for vals in vals_list:
+            if vals.get('name', '/') == '/':
+                vals['name'] = self.env['ir.sequence'].next_by_code(self._name) or '/'
+            if po.procurement_id:
+                po.procurement_id.po_id = po.id
         return po
 
     """HTML template replace with dynamic value and make table"""

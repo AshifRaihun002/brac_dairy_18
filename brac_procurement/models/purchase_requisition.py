@@ -216,18 +216,18 @@ class PurchaseRequisitionLine(models.Model):
 
         return result
 
-    @api.model
-    def create(self, vals):
-        create_note = ''
-        if vals.get('product_id'):
-            product_name = self.env['product.product'].browse(vals['product_id']).name
-            create_note = u'\u2022' + " Product Added. Name: {}, Requesting Qty: {}, Unit Price: {} ".format(
-                product_name, str(vals.get('product_uom_qty', 0)), str(vals.get('price_unit', 0))
-            )
-        result = super(PurchaseRequisitionLine, self).create(vals)
-        if len(create_note) > 0:
-            result.requisition_id.message_post(body=create_note)
-
+    @api.model_create_multi
+    def create(self, vals_list):
+        result = super(PurchaseRequisitionLine, self).create(vals_list)
+        for vals in vals_list:
+            create_note = ''
+            if vals.get('product_id'):
+                product_name = self.env['product.product'].browse(vals['product_id']).name
+                create_note = u'\u2022' + " Product Added. Name: {}, Requesting Qty: {}, Unit Price: {} ".format(
+                    product_name, str(vals.get('product_uom_qty', 0)), str(vals.get('price_unit', 0))
+                )
+            if len(create_note) > 0:
+                result.requisition_id.message_post(body=create_note)
         return result
 
     def write(self, vals):
@@ -475,6 +475,7 @@ class PurchaseRequisition(models.Model):
         default='central',
         required=True
     )
+    indent_id = fields.Many2one('indent.process', string='Indent Reference', tracking=True)
     department_name = fields.Many2one('hr.department', string='Department',
                                       default=lambda self: self.env.user.department_id.id, readonly=False)
     requisition_date = fields.Date(
@@ -677,20 +678,6 @@ class PurchaseRequisition(models.Model):
             'domain': [('id', 'in', self.process_ids.ids)],
             'context': "{'create': False}"
         }
-
-    # @api.model
-    # def create(self, vals):
-    #     # Generate the sequence number
-    #     if vals.get('name', '/') == '/':
-    #         requested_date = datetime.today().date()
-    #         new_seq = self.env['ir.sequence'].next_by_code('brac.purchase.requisition', requested_date) or '/'
-    #         # Add your custom string to the sequence number
-    #         vals['name'] = new_seq
-    #
-    #     # Create the requisition
-    #     requisition = super(PurchaseRequisition, self).create(vals)
-    #
-    #     return requisition
 
     @api.model_create_multi
     def create(self, vals_list):

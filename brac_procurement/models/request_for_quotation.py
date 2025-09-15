@@ -201,9 +201,7 @@ class RequestForQuotation(models.Model):
     #     comodel_name='rfq.approval.history', inverse_name='rfq_id', string="Approval History", copy=True, auto_join=True
     # )
     rfq_approval_history_ids = fields.One2many(
-        'approval.history',
-        'res_id',
-        string="Approval History",
+        'approval.history', 'res_id', string="Approval History",
         domain=lambda self: [('res_model', '=', self._name), ('company_id', '=', self.company_id.id)],
     )
     additional_evaluation_criteria_ids = fields.One2many(
@@ -255,7 +253,6 @@ class RequestForQuotation(models.Model):
     opening_place = fields.Char(string='Tender Opening Place')
     is_noal = fields.Boolean(string="Is NOAL", default=False)
     is_alternative_offer = fields.Boolean(string="Is Alternative Offer", default=False)
-    company_id = fields.Many2one(comodel_name='res.company', string='Company', default=lambda self: self.env.user.company_id)
     terms_condition_id = fields.Many2one(
         string='Terms AND Condition', comodel_name='brac.terms.condition', readonly=False,
         store=True, domain="[('terms_type', '=', procurement_method)]"
@@ -378,17 +375,6 @@ class RequestForQuotation(models.Model):
         if not approval_config:
             raise ValidationError(_("No Approval Data Added to Approval Config. Please Add Data to Proceed."))
 
-        # current_stage_sequence = self.stage_id.sequence
-        #
-        # # Find the next stage based on the current stage's sequence
-        # next_stage = self.env['approval.line'].sudo().search(
-        #     [
-        #         ('config_id', '=', approval_config.id),
-        #         ('sequence', '>', current_stage_sequence),
-        #     ],
-        #     order='sequence asc',  # Ensure it's ascending to get the immediate next stage
-        #     limit=1
-        # )
         approval_user_emails = [email_list.email for email_list in next_stage.user_ids]
         template.send_mail(
             self.id,
@@ -557,32 +543,13 @@ class RequestForQuotation(models.Model):
             else:
                 rec.delivery_schedule_ids = [[6, 0, []]]
 
-    @api.model
-    def create(self, vals):
-
-        # Generate the sequence number
-        if vals.get('name', '/') == '/':
-            requested_date = datetime.today().date()
-            new_seq = self.env['ir.sequence'].next_by_code('request.for.quotation', requested_date) or '/'
-            # Add your custom string to the sequence number
-            custom_string = 'NOAL-'  # Example custom string
-            vals['name'] = new_seq
-
-        # Create the RFQ
-        rfq = super(RequestForQuotation, self).create(vals)
-
-        # Log the creation in approval history
-        self.env['rfq.approval.history'].create(
-            {
-                'action_type': 'create',
-                'rfq_id': rfq.id,
-                # 'from_stage': False,
-                'stage_id': rfq.stage_id.id,
-                'user_id': self.env.user.id,
-                'date': fields.Datetime.now()
-            }
-        )
-
+    @api.model_create_multi
+    def create(self, vals_list):
+        rfq = super(RequestForQuotation, self).create(vals_list)
+        for vals in vals_list:
+            if vals.get('name', '/') == '/':
+                requested_date = datetime.today().date()
+                vals['name'] = self.env['ir.sequence'].next_by_code(self._name, requested_date) or '/'
         return rfq
 
     def add_product_line(self):
@@ -928,6 +895,7 @@ class TenderCommitteeFormation(models.Model):
 
 class RfqAdditionalEvaluationCriteria(models.Model):
     _name = 'rfq.additional.evaluation.criteria'
+    _description = 'Additional Evaluation Criteria'
 
     name = fields.Char(string='Criteria name', required=True, copy=False)
     rfq_id = fields.Many2one('request.for.quotation', string='RFQ')

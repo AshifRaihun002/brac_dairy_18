@@ -16,7 +16,6 @@ class QOVendor(models.Model):
     approve_qty = fields.Float(string='Approved Quantity', digits='Product Unit of Measure')
     unit_of_measure = fields.Many2one('uom.uom', string='Unit of Measure')
     price_unit = fields.Float(string='Unit Price', tracking=True)
-    approve_price = fields.Float(string='Approved Price', default=0.0, tracking=True)
     local_price_unit_currency_id = fields.Many2one('res.currency', string='Local Currency', default=lambda self: self.env.company.currency_id, tracking=True)
     foreign_price_unit = fields.Float(string='Foreign Unit Price', tracking=True)
     foreign_price_unit_currency_id = fields.Many2one('res.currency', string='Foreign Currency', tracking=True)
@@ -35,6 +34,29 @@ class QOVendor(models.Model):
         ], sring='CS Status', compute='_compute_cs_status'
     )
     is_award = fields.Boolean(string="Awarded", default=False)
+
+    def cs_vendor_awarded(self):
+        for rec in self:
+            rec.is_award = True
+
+    @api.onchange('approve_qty', 'is_award')
+    def _check_quantity_for_award(self):
+        """Check approve_qty is greater than product_qty specific product wise"""
+        for rec in self:
+            quotation_line_ids = self.env[self._name].sudo().search(
+                [('rfq_id', '=', rec.rfq_id.id), ('product_id', '=', rec.product_id.id)]
+            )
+
+            if not quotation_line_ids:
+                raise ValidationError(_("No quotation lines found for this product."))
+
+            product_qty_sum = sum(qty or 0.0 for qty in quotation_line_ids.mapped('approve_qty'))
+
+            if rec.product_qty < product_qty_sum:
+                raise ValidationError(_(
+                    "Approved Quantity (%s) is greater than Product Quantity (%s) for product '%s'"
+                ) % (product_qty_sum, rec.product_qty, rec.product_id.display_name))
+
 
     @api.constrains('price_unit')
     def _check_price(self):

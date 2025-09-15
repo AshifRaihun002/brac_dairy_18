@@ -65,6 +65,7 @@
                         <group>
                             <group>
                                 <field name="name"/>
+                                <field name="indent_id" invisible="1"/>
                                 <field force_save="1" name="initiator" readonly="1"/>
                                 <field force_save="1" name="purchase_type"
                                        readonly="state in ('approval_pending', 'done','cancel','in_progress')"
