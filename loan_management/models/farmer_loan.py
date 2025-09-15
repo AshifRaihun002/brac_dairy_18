@@ -30,12 +30,12 @@ class LoanManagement(models.Model):
     routing_number = fields.Char(string="Routing Number", related='branch_id.routing_number', store=True)
     state = fields.Selection(
         [('draft', 'Draft'), ('in_progress', 'In Progress'), ('approve', 'Approve'), ('disburse', 'Disbursed'),
-         ('closed', 'Closed'), ('cancel', 'Cancel')], default='draft', tracking=True, string="Status")
+         ('cancel', 'Cancel')], default='draft', tracking=True, string="Status")
     eligibility_status = fields.Selection([('eligible', 'Eligible'), ('not_eligible', 'Not Eligible')], string='Eligibility Status',
                                           default='not_eligible', tracking=True)
     is_eligibility_checked = fields.Boolean(string="Is Eligibility Checked", default=False)
     loan_period = fields.Float(string="Loan Period (In Months)", tracking=True)
-    receiving_bank_journal_id = fields.Many2one('account.journal', string='Receiving Bank Journal',
+    receiving_bank_journal_id = fields.Many2one('account.journal', string='Journal',
                                                 domain="[('type', 'in', ('bank', 'cash'))]")
     payment_move_id = fields.Many2one('account.move', string='Payment Journal Entry')
     disburse_date = fields.Date(string="Disburse Date", tracking=True)
@@ -59,6 +59,31 @@ class LoanManagement(models.Model):
     is_installment_generated = fields.Boolean(string="Is Installment Generated", default=False)
     external_liability_account_id = fields.Many2one('account.account', string="External Liability Account",
                                                     domain="[('account_type', 'in', ('liability_payable', 'liability_current', 'liability_non_current'))]")
+    loan_payment_adjustment_recovery_move_ids = fields.One2many('account.move', 'loan_management_id', string="Loan Payment Adjustments")
+    loan_payment_adjustment_recovery_move_count = fields.Integer(string="Loan Payment Adjustment Move Count", compute="_compute_loan_payment_adjustment_recovery_move_count", store=True)
+    is_closed = fields.Boolean(string="Is Closed", default=False, compute="_compute_is_closed", store=True)
+
+    @api.depends('loan_installment_line_ids.status')
+    def _compute_is_closed(self):
+        for rec in self:
+            rec.is_closed = all([line.status == 'adjusted' for line in rec.loan_installment_line_ids]) if rec.loan_installment_line_ids else False
+
+    @api.depends('loan_payment_adjustment_recovery_move_ids')
+    def _compute_loan_payment_adjustment_recovery_move_count(self):
+        for rec in self:
+            rec.loan_payment_adjustment_recovery_move_count = len(
+                rec.loan_payment_adjustment_recovery_move_ids) if rec.loan_payment_adjustment_recovery_move_ids else 0
+
+    def action_view_account_moves(self):
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Journal Entries',
+            'view_mode': 'list,form',
+            'res_model': 'account.move',
+            'domain': [('loan_management_id', '=', self.id)],
+            'context': {'create': False, 'delete': False, 'edit': False},
+        }
 
     @api.depends('interest_rate', 'principle_amount')
     def _compute_total_amount(self):
@@ -338,6 +363,8 @@ class LoanInstallment(models.Model):
                                          related='loan_management_id.chilling_center_id', store=True)
     cash_recovery_ho_move_id = fields.Many2one('account.move', string="Cash Recovery Journal Entry (HO)")
     cash_recovery_cc_move_id = fields.Many2one('account.move', string="Cash Recovery Journal Entry (CC)")
+    ho_adjustment_move_id = fields.Many2one('account.move', string="HO Adjustment Journal Entry")
+    cc_adjustment_move_id = fields.Many2one('account.move', string="CC Adjustment Journal Entry")
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -346,7 +373,8 @@ class LoanInstallment(models.Model):
                 company = self.env['res.company'].sudo().browse(vals['chilling_center_id']) if vals.get(
                     'chilling_center_id') else self.env.company
 
-                partner = self.env['res.partner'].sudo().browse(vals['partner_id'])
+                loan = self.env['loan.management'].sudo().browse(vals['loan_management_id'])
+                partner = loan.partner_id
 
                 prefix = ''.join(word[0] for word in company.name.split() if word).upper()
                 prefix += '-INT' if vals.get('loan_type') == 'internal' else '-EXT'
@@ -372,3 +400,84 @@ class LoanInstallment(models.Model):
                 'default_date': fields.Date.context_today(self),
             }
         }
+
+    def auto_adjust_loan_installment(self):
+        due_lines = self.sudo().search(
+            [('status', '=', 'not_adjusted'), ('date', '<=', fields.Date.context_today(self))])
+        head_office = self.env['res.company'].sudo().search([('is_head_office', '=', True)], limit=1)
+        ho_current_account = head_office.current_account_id
+
+        if not head_office or not ho_current_account:
+            raise UserError(_("Head Office or Current Account not found!"))
+
+        for due_line in due_lines:
+            partner_payable = due_line.partner_id.property_account_payable_id
+            cc_current_account = due_line.chilling_center_id.current_account_id
+            external_liability_account = due_line.loan_management_id.external_liability_account_id
+
+            if not partner_payable or not cc_current_account:
+                raise UserError(_("Payable Account or Current Account not found!"))
+
+            cc_move = self.env['account.move'].sudo().create({
+                'date': due_line.date,
+                'journal_id': due_line.loan_management_id.receiving_bank_journal_id.id,
+                'ref': f"Installment Adjustment for CC - {due_line.loan_management_id.name} - {due_line.name}",
+                'company_id': due_line.chilling_center_id.id,
+                'loan_installment_adjustment_id': due_line.id,
+                'loan_management_id': due_line.loan_management_id.id,
+                'line_ids': [
+                    (0, 0, {
+                        'account_id': ho_current_account.id,
+                        'company_id': due_line.chilling_center_id.id,
+                        'debit': 0,
+                        'credit': due_line.amount,
+                        'name': f"Adjustment for Installment {due_line.name}",
+                        'loan_management_id': due_line.loan_management_id.id
+                    }),
+                    (0, 0, {
+                        'account_id': partner_payable.id,
+                        'partner_id': due_line.partner_id.id,
+                        'debit': due_line.amount,
+                        'company_id': due_line.chilling_center_id.id,
+                        'credit': 0,
+                        'name': f"Adjustment for Installment {due_line.name}",
+                        'loan_management_id': due_line.loan_management_id.id
+                    }),
+                ]
+            })
+
+            cc_move.sudo().action_post()
+
+            ho_move = self.env['account.move'].sudo().create({
+                'date': due_line.date,
+                'journal_id': due_line.loan_management_id.receiving_bank_journal_id.id,
+                'ref': f"Installment Adjustment for HO - {due_line.loan_management_id.name} - {due_line.name}",
+                'company_id': head_office.id,
+                'loan_installment_adjustment_id': due_line.id,
+                'loan_management_id': due_line.loan_management_id.id,
+                'line_ids': [
+                    (0, 0, {
+                        'account_id': external_liability_account.id,
+                        'company_id': head_office.id,
+                        'debit': 0,
+                        'credit': due_line.amount,
+                        'name': f"Adjustment for Installment {due_line.name}",
+                        'loan_management_id': due_line.loan_management_id.id
+                    }),
+                    (0, 0, {
+                        'account_id': cc_current_account.id,
+                        'debit': due_line.amount,
+                        'company_id': head_office.id,
+                        'credit': 0,
+                        'name': f"Adjustment for Installment {due_line.name}",
+                        'loan_management_id': due_line.loan_management_id.id
+                    }),
+                ]
+            })
+            ho_move.sudo().action_post()
+
+            due_line.sudo().write({
+                'status': 'adjusted',
+                'cc_adjustment_move_id': cc_move.id,
+                'ho_adjustment_move_id': ho_move.id
+            })

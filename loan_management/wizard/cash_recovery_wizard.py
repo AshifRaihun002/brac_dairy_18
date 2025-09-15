@@ -44,6 +44,7 @@ class LoanInstallmentCashRecoveryWizard(models.TransientModel):
             'ref': f"Installment Cash Recovery for CC - {loan.name} - {installment.name}",
             'company_id': self.chilling_center_id.id,
             'loan_installment_cash_recovery_id': installment.id,
+            'loan_management_id': loan.id,
             'line_ids': [
                 (0, 0, {
                     'account_id': ho_current_account.id,
@@ -51,6 +52,7 @@ class LoanInstallmentCashRecoveryWizard(models.TransientModel):
                     'debit': 0,
                     'credit': self.amount,
                     'name': self.remarks or f"Cash Recovery for Installment {installment.name}",
+                    'loan_management_id': loan.id
                 }),
                 (0, 0, {
                     'account_id': self.journal_id.default_account_id.id,
@@ -59,6 +61,7 @@ class LoanInstallmentCashRecoveryWizard(models.TransientModel):
                     'company_id': self.chilling_center_id.id,
                     'credit': 0,
                     'name': self.remarks or f"Cash Recovery for Installment {installment.name}",
+                    'loan_management_id': loan.id
                 }),
             ]
         })
@@ -70,6 +73,7 @@ class LoanInstallmentCashRecoveryWizard(models.TransientModel):
             'ref': f"Installment Cash Recovery for HO - {loan.name} - {installment.name}",
             'company_id': head_office.id,
             'loan_installment_cash_recovery_id': installment.id,
+            'loan_management_id': loan.id,
             'line_ids': [
                 (0, 0, {
                     'account_id': external_liability_account.id,
@@ -77,6 +81,7 @@ class LoanInstallmentCashRecoveryWizard(models.TransientModel):
                     'debit': 0,
                     'credit': self.amount,
                     'name': self.remarks or f"Cash Recovery for Installment {installment.name}",
+                    'loan_management_id': loan.id
                 }),
                 (0, 0, {
                     'account_id': cc_current_account.id,
@@ -84,6 +89,7 @@ class LoanInstallmentCashRecoveryWizard(models.TransientModel):
                     'company_id': head_office.id,
                     'credit': 0,
                     'name': self.remarks or f"Cash Recovery for Installment {installment.name}",
+                    'loan_management_id': loan.id
                 }),
             ]
         })
