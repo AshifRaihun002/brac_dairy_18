@@ -18,8 +18,8 @@
                         </button>
                 </xpath>
                 <xpath expr="//field[@name='employee_id']" position="after">
-                    <field name="expense_category_type"/>
-                    <field name="will_settle_with_iou"/>
+                    <field name="expense_category_type" invisible="payment_mode != 'company_account'"/>
+                    <field name="will_settle_with_iou" invisible="payment_mode != 'company_account'"/>
                     <field name="related_iou_ids" widget="many2many_tags" invisible="not will_settle_with_iou"/>
                     <field name="iou_available_amount" invisible="not will_settle_with_iou"/>
                     <field name="iou_adjustment_amount" force_save="1" invisible="not will_settle_with_iou"/>
