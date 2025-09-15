@@ -1,0 +1,14 @@
+<odoo>
+    <record id="email_template_reordering_notify" model="mail.template">
+        <field name="name">Reordering Rules - Low Stock Alert</field>
+        <field name="model_id" ref="stock.model_stock_warehouse_orderpoint"/>
+        <field name="subject">[Odoo] Low Stock Alert - Reordering Rules</field>
+        <field name="email_from">${(user.email or 'no-reply@example.com')}</field>
+        <field name="email_to">manager@example.com</field>
+        <field name="body_html"><![CDATA[
+            <p>Hello,</p>
+            <p>Please find attached the low stock report for products below their minimum reordering levels.</p>
+            <p>Regards,<br/>Odoo System</p>
+        ]]></field>
+    </record>
+</odoo>

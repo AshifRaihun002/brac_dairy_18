@@ -459,6 +459,8 @@ class MilkCollectionLine(models.Model):
 
     name = fields.Char(string="Name", copy=False, readonly=True)
     milk_collection_id = fields.Many2one('milk.collection', string="Milk Collection", ondelete='cascade')
+    collection_date = fields.Date(string="Collection Date", related='milk_collection_id.date', store=True)
+    state = fields.Selection(related='milk_collection_id.state', store=True, string="Status")
     chilling_center_id = fields.Many2one('res.company', string="Chilling Center",
                                          related='milk_collection_id.chilling_center_id', store=True)
     partner_id = fields.Many2one('res.partner', string="Producer", required=True)
@@ -561,3 +563,28 @@ class MilkVolumeChemicalConsumptionLine(models.Model):
     product_id = fields.Many2one('product.product', string="Product")
     uom_id = fields.Many2one('uom.uom', string="Unit of Measure", related='product_id.uom_id', store=True)
     quantity = fields.Float(string="Quantity")
+
+
+
+class ResPartner(models.Model):
+    _inherit = 'res.partner'
+
+    milk_collection_line_ids = fields.One2many('milk.collection.line', 'partner_id', string="Milk Collection Lines")
+    milk_collection_count = fields.Integer(string="Milk Collection Count", compute='_compute_milk_collection_count', store=True)
+
+    @api.depends('milk_collection_line_ids')
+    def _compute_milk_collection_count(self):
+        for partner in self:
+            partner.milk_collection_count = len(partner.milk_collection_line_ids) if partner.milk_collection_line_ids else 0
+
+    def action_view_milk_collection(self):
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Milk Collection Lines',
+            'res_model': 'milk.collection.line',
+            'view_mode': 'list',
+            'views': [[self.env.ref('milk_collection.view_milk_collection_line_list').id, 'list']],
+            'domain': [('partner_id', '=', self.id)],
+            'context': {'create': False, 'delete': False, 'edit': False},
+        }

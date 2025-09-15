@@ -192,36 +192,6 @@ class FleetTrip(models.Model):
             trip.route_ids = [(6, 0, centers.mapped('route_id').ids)]
 
 
-    # @api.depends('trip_requisition_ids')
-    # def _compute_chilling_center_ids(self):
-    #     for record in self:
-    #         record.chilling_center_ids = record.trip_requisition_ids.mapped('company_id')
-    #         record.route_ids = record.chilling_center_ids.mapped('route_id')
-    #         sorted_lines = record.chilling_center_ids
-    #         stops_to_create = []
-    #         for i in range(len(sorted_lines) - 1):
-    #             if i == 0:
-    #                 from_center = self.start_location_id
-    #                 to_center = sorted_lines[0].id
-    #             elif i == len(sorted_lines) - 1:
-    #                 from_center = sorted_lines[i].id
-    #                 to_center = self.ending_location_id
-    #             else:
-    #                 from_center = sorted_lines[i].id
-    #                 to_center = sorted_lines[i + 1].id
-    #
-    #             stops_to_create.append({
-    #                 'trip_id': record.id,
-    #                 'sequence': i + 1,
-    #                 'from_company_id': from_center.id,
-    #                 'to_company_id': to_center.id,
-    #                 'distance_covered': 0,  # User must fill this in later
-    #                 'time_elapsed': 0,  # User must fill this in later
-    #             })
-    #
-    #         if stops_to_create:
-    #             self.env['fleet.trip.stop'].create(stops_to_create)
-
     vehicle_id = fields.Many2one('fleet.vehicle', string='Vehicle', tracking=True,
                                  domain="[('state', '=', 'available')]")
     driver_id = fields.Many2one('hr.employee', string='Driver', tracking=True,
@@ -258,8 +228,18 @@ class FleetTrip(models.Model):
         ('equipment', 'Equipment'),
         ('other', 'Other'),
     ], string='Item Type')
-    item_quantity = fields.Float(string='Quantity')
+    item_quantity = fields.Float(string='Quantity',compute='_compute_item_quantity')
     item_value = fields.Float(string='Value', help="Monetary value of the items being transported.")
+
+    @api.depends('requisition_ids')
+    def _compute_item_quantity(self):
+        for trip in self:
+            trip.item_quantity = sum(req.quantity for req in trip.requisition_ids)
+
+    # @api.depends('requisition_ids')
+    # def _compute_item_value(self):
+    #     for trip in self:
+    #         trip.item_value = sum(req.value for req in trip.requisition_ids)
 
     # --- Timestamps & Odometer Readings ---
     starting_date = fields.Datetime(string='Planned Start Time')

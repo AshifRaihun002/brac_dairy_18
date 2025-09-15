@@ -25,7 +25,7 @@ Long description of module's purpose
         'security/ir.model.access.csv',
         'views/iou_inherited_view.xml',
         'views/expense_inherited_view.xml',
-        # 'views/account_payment_register_view.xml',
+        'views/account_payment_register_view.xml',
 
     ],
     # only loaded in demonstration mode

@@ -57,6 +57,7 @@
                             <field invisible="1" name="is_review"/>
                             <label for="delivery_validity_period" force_save="1" readonly="is_review==True"
                                    string="Delivery Validity Period"/>
+                            <field name="company_id" readonly="1" force_save="1"/>
                             <div>
                                 <field force_save="1" name="delivery_validity_period" readonly="is_review==True"
                                        style="width: 3rem;"/>
@@ -88,7 +89,8 @@
                     </group>
                     <notebook>
                         <page string="Framework Agreement Lines">
-                            <field name="line_ids" readonly="state=='done' or (state =='approval_pending' and not is_user_approver)">
+                            <field name="line_ids"
+                                   readonly="state=='done' or (state =='approval_pending' and not is_user_approver)">
                                 <list>
                                     <field column_invisible="1" name="rfq_line_ids"/>
                                     <field column_invisible="1" name="rfq_id"/>

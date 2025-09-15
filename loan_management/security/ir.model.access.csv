@@ -1,0 +1,6 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+loan_management.access_loan_management,access_loan_management,loan_management.model_loan_management,base.group_user,1,1,1,1
+loan_management.access_loan_approval_history,access_loan_approval_history,loan_management.model_loan_approval_history,base.group_user,1,1,1,0
+loan_management.access_loan_installment,access_loan_installment,loan_management.model_loan_installment,base.group_user,1,1,1,1
+loan_management.access_loan_installment_cash_recovery_wizard,access_loan_installment_cash_recovery_wizard,loan_management.model_loan_installment_cash_recovery_wizard,base.group_user,1,1,1,1
+

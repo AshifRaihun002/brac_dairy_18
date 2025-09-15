@@ -34,7 +34,7 @@ class ResPartner(models.Model):
         ('married', 'Married'),
         ('single', 'Single'),
         ('widowed', 'Widowed'),
-    ], string="Marital Status", tracking=True)
+    ], string="Marital Status (Producer)", tracking=True)
     nid_number = fields.Char(string="NID Number", tracking=True)
     mobile_number = fields.Char(string="Mobile Number", tracking=True)
     dairy_milk_prod = fields.Float(string="Dairy Milk Production (Ltr)", tracking=True)
@@ -52,6 +52,16 @@ class ResPartner(models.Model):
     registration_id = fields.Many2one(comodel_name='producer.registration', string="Registration Reference", copy=False)
     producer_code = fields.Char(string="Producer Code", tracking=True)
     chilling_center_producer_code = fields.Char(string="Chilling Center Producer Code", tracking=True)
+    cross = fields.Integer (string="Cross", tracking=True, default=0)
+    local_cows = fields.Integer (string="Local Cows", tracking=True, default=0)
+    heifer = fields.Integer (string="Heifer", tracking=True, default=0)
+    calf = fields.Integer (string="Calf", tracking=True, default=0)
+    total_cows = fields.Integer (string="Total Cows", compute='_compute_total_cows', store=True)
+
+    @api.depends('cross', 'local_cows', 'heifer', 'calf')
+    def _compute_total_cows(self):
+        for record in self:
+            record.total_cows = record.cross + record.local_cows + record.heifer + record.calf
 
     @api.constrains('producer_code')
     def _check_producer_code(self):

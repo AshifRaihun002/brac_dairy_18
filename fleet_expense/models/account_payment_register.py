@@ -28,7 +28,7 @@ class AccountPaymentRegister(models.TransientModel):
         'account_payment_register_iou_rel',
         'wizard_id', 'iou_id',
         string="IOUs to Settle",
-        domain="[('state', '=', 'disbursed'), ('iou_remaining_amount', '>', 0)]"
+        domain="[('state', '=', 'disbursed')]"
     )
     # To show the available amount from the selected IOUs.
     iou_available_amount = fields.Float(
@@ -37,7 +37,6 @@ class AccountPaymentRegister(models.TransientModel):
     )
     iou_settlement_amount = fields.Monetary(
         string="Amount to Settle",
-        readonly=True,
         help="The amount that will be settled using the selected IOUs.",
         store=True
     )
@@ -72,92 +71,84 @@ class AccountPaymentRegister(models.TransientModel):
             # When switching to IOU settlement, reset the settlement amount.
             self.iou_settlement_amount = 0
 
-    def _create_payment_vals_from_wizard(self):
-        """
-        Override to handle the 'iou_settlement' case.
-        """
-        if self.is_iou_settlement:
-            # Pass the value from our new field.
-            return {
-                'iou_settlement': True,
-                'settled_iou_ids': self.settled_iou_ids,
-                'amount': self.iou_settlement_amount
-            }
-        return super()._create_payment_vals_from_wizard()
-
-    def _create_account_move(self,debit_account,credit_account,amount,partner_id):
-
-        pass
-
-
-    def _create_reconciliation_move(self, expense_sheet, amount):
-        """Create the journal entry to clear the payable and IOU advance accounts."""
-        payable_line = expense_sheet.account_move_id.line_ids.filtered(
-            lambda l: l.account_id.account_type == 'liability_payable' and l.credit > 0
-        )
-        if not payable_line:
-            raise UserError(_("Could not find the payable line for this expense sheet."))
-
-        iou_account = self.settled_iou_ids[0].iou_account_id
-        if not iou_account:
-            raise UserError(_("The IOU does not have an Advance Account set."))
-
-        move = self.env['account.move'].create({
-            'ref': f'IOU Settlement for {expense_sheet.name}',
-            'journal_id': iou_account.company_id.account_journal_id.id,
-            'line_ids': [
-                (0, 0, {
-                    'name': _('IOU Settlement'),
-                    'account_id': payable_line[0].account_id.id,
-                    'debit': amount,
-                    'credit': 0,
-                    'partner_id': expense_sheet.employee_id.address_home_id.id,
-                }),
-                (0, 0, {
-                    'name': _('IOU Settlement'),
-                    'account_id': iou_account.id,
-                    'debit': 0,
-                    'credit': amount,
-                    'partner_id': expense_sheet.employee_id.address_home_id.id,
-                }),
-            ]
-        })
-        move.action_post()
-
-        (payable_line[0] + move.line_ids.filtered(lambda l: l.account_id == payable_line[0].account_id)).reconcile()
+    def _create_iou_adjustment_vals(self,expense_sheet, iou_id, amount, reason):
+        return {
+            'iou_request_id': iou_id.id,
+            'expense_sheet_id': expense_sheet.id,
+            'adjustment_date': expense_sheet.adjustment_date,
+            'amount': amount,
+            'reason': reason,
+        }
 
     def _create_iou_adjustments(self, expense_sheet, ious, total_settle_amount):
         """
         Creates iou.adjustment records and the corresponding journal entry
         to reconcile the accounts.
         """
-        remaining_settle_amount = total_settle_amount
+        iou_journal = expense_sheet.payment_method_line_id.journal_id
+        iou_account = expense_sheet.employee_id.iou_account_id
+        if not iou_journal or not iou_account:
+            raise UserError(_(
+                "Please configure the IOU Settlement Journal and IOU Clearing Account in the Accounting settings."
+            ))
 
+        payable_account_id = expense_sheet._get_expense_account_destination()
+        move_vals = {
+            'ref': _(f'IOU Settlement for: {expense_sheet.name}-{expense_sheet.id}'),
+            'journal_id': iou_journal.id,
+            'date': expense_sheet.accounting_date or fields.Date.today(),
+            'iou_expense_id': expense_sheet.id,  # Link back to the sheet
+            'company_id': expense_sheet.company_id.id,
+            'is_iou_settlement_move': True,
+            'line_ids': [
+                # Debit the payable account to reduce the amount owed to the employee.
+                (0, 0, {
+                    'name': _('IOU Settlement : %s') % expense_sheet.employee_id.name,
+                    'account_id': payable_account_id,
+                    'debit': total_settle_amount,
+                    'credit': 0.0,
+                    'partner_id': expense_sheet.employee_id.address_id.id,
+                    'company_id': expense_sheet.company_id.id,
+                }),
+                # Credit the IOU clearing account.
+                (0, 0, {
+                    'name': _('IOU Settlement: %s') % expense_sheet.employee_id.name,
+                    'account_id': iou_account.id,
+                    'debit': 0.0,
+                    'credit': total_settle_amount,
+                    'partner_id': expense_sheet.employee_id.address_id.id,
+                    'company_id': expense_sheet.company_id.id,
+                }),
+            ]
+        }
+
+        iou_move = self.env['account.move'].sudo().create(move_vals)
+        iou_move.action_post()
+        expense_sheet.iou_account_move_id = iou_move.id
+        amount_to_settle_iou =total_settle_amount
         for iou in ious:
-            if remaining_settle_amount <= 0:
-                break
-
-            amount_to_use = min(iou.iou_remaining_amount, remaining_settle_amount)
-
-            self.env['iou.adjustment'].create({
-                'iou_request_id': iou.id,
-                'expense_sheet_id': expense_sheet.id,
-                'amount': amount_to_use,
-                'reason': f"Settled via expense report {expense_sheet.name}"
-            })
-            remaining_settle_amount -= amount_to_use
-
-        self._create_reconciliation_move(expense_sheet, total_settle_amount)
+            if amount_to_settle_iou >= iou.iou_remaining_amount:
+                iou_adjustment_vals = self._create_iou_adjustment_vals(expense_sheet,iou, iou.iou_remaining_amount,
+                                                                       f'Settling expense {expense_sheet.name}')
+                amount_to_settle_iou -= iou.iou_remaining_amount
+                self.env['iou.adjustment'].sudo().create(iou_adjustment_vals)
+                iou.write({'state': 'settled'})
+            elif amount_to_settle_iou < iou.iou_remaining_amount:
+                iou_adjustment_vals = self._create_iou_adjustment_vals(expense_sheet,iou, amount_to_settle_iou,
+                                                                       f'Settling expense {expense_sheet.name}')
+                self.env['iou.adjustment'].sudo().create(iou_adjustment_vals)
+                amount_to_settle_iou = 0
+            else:
+                raise UserError(_("Amount to settle IOU is greater than IOU remaining amount"))
 
     def action_create_payments(self):
         """
         Override the main action. If it's an IOU settlement, we create
         IOU Adjustments. Otherwise, we call the original method.
         """
-        payment_vals = self._create_payment_vals_from_wizard()
-
-        if payment_vals.get('iou_settlement'):
-            if payment_vals['amount'] <= 0:
+        payment_vals = self._create_payment_vals_from_wizard(self.batches)
+        if self.is_iou_settlement:
+            if self.iou_settlement_amount <= 0:
                 raise UserError(_("Amount to settle must be greater than zero."))
 
             # expense_sheet = self.env['hr.expense.sheet'].browse(self.env.context.get('active_ids'))
@@ -167,7 +158,7 @@ class AccountPaymentRegister(models.TransientModel):
             # if not expense_sheet or len(expense_sheet) > 1:
             #     raise UserError(_("IOU settlement must be done from a single expense sheet."))
 
-            self._create_iou_adjustments(expense_sheet, payment_vals['settled_iou_ids'], payment_vals['amount'])
-            return {'type': 'ir.actions.act_window_close'}
+            self._create_iou_adjustments(expense_sheet, self.settled_iou_ids, payment_vals['amount'])
+            # return {'type': 'ir.actions.act_window_close'}
 
         return super(AccountPaymentRegister, self).action_create_payments()

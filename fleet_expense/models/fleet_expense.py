@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+from email.policy import default
 
 from odoo import models, fields, api, _
 from odoo.exceptions import UserError, ValidationError
@@ -8,6 +9,7 @@ class AccountMove(models.Model):
     _inherit = 'account.move'
 
     is_iou_settlement_move = fields.Boolean(string='Is IOU Settlement Move')
+    iou_expense_id = fields.Many2one('hr.expense.sheet', string='IOU Expense Sheet')
     is_iou_move = fields.Boolean(string='Is IOU Move')
 
 
@@ -42,23 +44,55 @@ class FleetIOU(models.Model):
     iou_adjustment_amount = fields.Float(
         string='Adjusted Amount',
         compute='_compute_iou_amounts',
-        store=True
     )
     iou_remaining_amount = fields.Float(
         string='Remaining Amount',
         compute='_compute_iou_amounts',
-        store=True,
         help="The amount left to be settled."
     )
     expense_sheet_count = fields.Integer(
         string='Expense Sheet Count',
         compute='_compute_expense_sheet_count',
     )
-
+    returned_amount = fields.Float(string='Returned Amount',default=0.0)
+    related_return_journal_entry_id = fields.Many2one('account.move', string='Return Journal Entry',
+                                                      copy=False)
     @api.depends('settled_expense_sheet_ids')
     def _compute_expense_sheet_count(self):
         for record in self:
             record.expense_sheet_count = len(record.settled_expense_sheet_ids.ids)
+
+
+    def _create_reverse_journal_entry(self):
+        self.ensure_one()
+        self.returned_amount = self.iou_remaining_amount
+        move_vals = {
+            'ref': self.name,
+            'journal_id': self.payment_journal_id.id,
+            'date': fields.Date.context_today(self),
+            'line_ids': [
+                (0, 0, {'name': f'IOU Return for {self.employee_id.name}', 'account_id': self.iou_account_id.id,
+                        'credit': self.returned_amount, 'debit': 0.0}),
+                (0, 0, {'name': f'IOU Return for {self.employee_id.name}',
+                        'account_id': self.payment_journal_id.default_account_id.id, 'credit': 0.0,
+                        'debit': self.returned_amount}),
+            ],
+        }
+        move = self.env['account.move'].sudo().create(move_vals)
+        move.action_post()
+        return move
+
+    def action_return_remainig_amount(self):
+        self.ensure_one()
+        if not self.iou_account_id or not self.payment_journal_id:
+            raise UserError(_('Please select the IOU Advance Account and Payment Journal.'))
+
+        journal_entry = self._create_reverse_journal_entry()
+        self.write({
+            'disbursement_date': fields.Date.context_today(self),
+            'related_return_journal_entry_id': journal_entry.id,
+        })
+
 
     def action_view_expense_sheets(self):
         """
@@ -83,16 +117,15 @@ class FleetIOU(models.Model):
     #             name = f"{name} ({record.iou_remaining_amount:.2f})"
     #         record.display_name = name
 
-    @api.depends('adjustment_line_ids.amount')
     def _compute_iou_amounts(self):
         for record in self:
             if record.adjustment_line_ids:
                 adjusted = sum(record.adjustment_line_ids.mapped('amount'))
                 record.iou_adjustment_amount = adjusted
-                record.iou_remaining_amount = record.requested_amount - adjusted
+                record.iou_remaining_amount = record.disbursed_amount - adjusted - record.returned_amount
             else:
                 record.iou_adjustment_amount = 0.0
-                record.iou_remaining_amount = record.requested_amount
+                record.iou_remaining_amount = record.disbursed_amount - record.returned_amount
 
     def _compute_settled_sheets(self):
         for record in self:
@@ -118,12 +151,19 @@ class HrExpenseSheet(models.Model):
     iou_available_amount = fields.Float(string="IOU Available Amount", compute='_compute_iou_available_amount')
     iou_adjustment_amount = fields.Float(string="IOU Adjustment Amount")
 
+    @api.constrains('iou_adjustment_amount')
+    def _check_iou_adjustment_amount(self):
+        for record in self:
+            if record.iou_adjustment_amount > record.iou_available_amount or record.iou_adjustment_amount > record.total_amount:
+                raise ValidationError(
+                    _("IOU Adjustment Amount cannot be greater than IOU Available Amount or Total Amount"))
+
     adjustment_date = fields.Date(string='Adjustment Date', default=fields.Date.context_today)
 
     trip_id = fields.Many2one('fleet.trip', string='Trip')
     related_iou_ids = fields.Many2many(
         'iou.request', string='Related IOUs',
-        domain="[('employee_id', '=', employee_id),('iou_remaining_amount','>',0)]"
+        domain="[('employee_id', '=', employee_id)]"
     )
     iou_adjustment_ids = fields.One2many(
         'iou.adjustment', 'expense_sheet_id', string='IOU Adjustments'
@@ -159,73 +199,74 @@ class HrExpenseSheet(models.Model):
         # self.amount = self.amount-self.iou_adjustment_amount
         res = super()._do_approve()
         for sheet in self:
-            if sheet.will_settle_with_iou:
-                iou_journal = sheet.payment_method_line_id.journal_id
-                iou_account = sheet.employee_id.iou_account_id
-                if not iou_journal or not iou_account:
-                    raise UserError(_(
-                        "Please configure the IOU Settlement Journal and IOU Clearing Account in the Accounting settings."
-                    ))
-                payable_account_id = sheet._get_expense_account_destination()
+            if sheet.payment_mode == 'company_account':
+                if sheet.will_settle_with_iou:
+                    iou_journal = sheet.payment_method_line_id.journal_id
+                    iou_account = sheet.employee_id.iou_account_id
+                    if not iou_journal or not iou_account:
+                        raise UserError(_(
+                            "Please configure the IOU Settlement Journal and IOU Clearing Account in the Accounting settings."
+                        ))
+                    payable_account_id = sheet._get_expense_account_destination()
 
-                move_vals = {
-                    'ref': _(f'IOU Settlement for: {sheet.name}-{sheet.id}'),
-                    'journal_id': iou_journal.id,
-                    'date': sheet.accounting_date or fields.Date.today(),
-                    'expense_sheet_id': sheet.id,  # Link back to the sheet
-                    'company_id': sheet.company_id.id,
-                    'is_iou_settlement_move': True,
-                    'line_ids': [
-                        # Debit the payable account to reduce the amount owed to the employee.
-                        (0, 0, {
-                            'name': _('IOU Settlement : %s') % sheet.employee_id.name,
-                            'account_id': payable_account_id,
-                            'debit': sheet.iou_adjustment_amount,
-                            'credit': 0.0,
-                            'partner_id': sheet.employee_id.address_id.id,
-                            'company_id': sheet.company_id.id,
-                        }),
-                        # Credit the IOU clearing account.
-                        (0, 0, {
-                            'name': _('IOU Settlement: %s') % sheet.employee_id.name,
-                            'account_id': iou_account.id,
-                            'debit': 0.0,
-                            'credit': sheet.iou_adjustment_amount,
-                            'partner_id': sheet.employee_id.address_id.id,
-                            'company_id': sheet.company_id.id,
-                        }),
-                    ]
-                }
+                    move_vals = {
+                        'ref': _(f'IOU Settlement for: {sheet.name}-{sheet.id}'),
+                        'journal_id': iou_journal.id,
+                        'date': sheet.accounting_date or fields.Date.today(),
+                        'iou_expense_id': sheet.id,  # Link back to the sheet
+                        'company_id': sheet.company_id.id,
+                        'is_iou_settlement_move': True,
+                        'line_ids': [
+                            # Debit the payable account to reduce the amount owed to the employee.
+                            (0, 0, {
+                                'name': _('IOU Settlement : %s') % sheet.employee_id.name,
+                                'account_id': payable_account_id,
+                                'debit': sheet.iou_adjustment_amount,
+                                'credit': 0.0,
+                                'partner_id': sheet.employee_id.address_id.id,
+                                'company_id': sheet.company_id.id,
+                            }),
+                            # Credit the IOU clearing account.
+                            (0, 0, {
+                                'name': _('IOU Settlement: %s') % sheet.employee_id.name,
+                                'account_id': iou_account.id,
+                                'debit': 0.0,
+                                'credit': sheet.iou_adjustment_amount,
+                                'partner_id': sheet.employee_id.address_id.id,
+                                'company_id': sheet.company_id.id,
+                            }),
+                        ]
+                    }
 
-                iou_move = self.env['account.move'].sudo().create(move_vals)
-                iou_move.action_post()
-                self.iou_account_move_id = iou_move.id
-                # while
-                amount_to_settle_iou = sheet.iou_adjustment_amount
-                for iou in sheet.related_iou_ids:
-                    if amount_to_settle_iou >= iou.iou_remaining_amount:
-                        iou_adjustment_vals = self._create_iou_adjustment_vals(iou, iou.iou_remaining_amount,
-                                                                               f'Settling expense {sheet.name}')
-                        amount_to_settle_iou -= iou.iou_remaining_amount
-                        self.env['iou.adjustment'].sudo().create(iou_adjustment_vals)
-                        iou.write({'state': 'settled'})
-                    elif amount_to_settle_iou < iou.iou_remaining_amount:
-                        iou_adjustment_vals = self._create_iou_adjustment_vals(iou, amount_to_settle_iou,
-                                                                               f'Settling expense {sheet.name}')
-                        self.env['iou.adjustment'].sudo().create(iou_adjustment_vals)
-                        amount_to_settle_iou = 0
-                    else:
-                        raise UserError(_("Amount to settle IOU is greater than IOU remaining amount"))
+                    iou_move = self.env['account.move'].sudo().create(move_vals)
+                    iou_move.action_post()
+                    self.iou_account_move_id = iou_move.id
+                    # while
+                    amount_to_settle_iou = sheet.iou_adjustment_amount
+                    for iou in sheet.related_iou_ids:
+                        if amount_to_settle_iou >= iou.iou_remaining_amount:
+                            iou_adjustment_vals = self._create_iou_adjustment_vals(iou, iou.iou_remaining_amount,
+                                                                                   f'Settling expense {sheet.name}')
+                            amount_to_settle_iou -= iou.iou_remaining_amount
+                            self.env['iou.adjustment'].sudo().create(iou_adjustment_vals)
+                            iou.write({'state': 'settled'})
+                        elif amount_to_settle_iou < iou.iou_remaining_amount:
+                            iou_adjustment_vals = self._create_iou_adjustment_vals(iou, amount_to_settle_iou,
+                                                                                   f'Settling expense {sheet.name}')
+                            self.env['iou.adjustment'].sudo().create(iou_adjustment_vals)
+                            amount_to_settle_iou = 0
+                        else:
+                            raise UserError(_("Amount to settle IOU is greater than IOU remaining amount"))
+        return res
+        # @api.depends('iou_adjustment_ids')
+        # def _compute_related_iou_ids(self):
+        #     for record in self:
+        #         record.related_iou_ids = record.iou_adjustment_ids.mapped('iou_request_id') if record.iou_adjustment_ids else self.env['iou.request']
 
-    # @api.depends('iou_adjustment_ids')
-    # def _compute_related_iou_ids(self):
-    #     for record in self:
-    #         record.related_iou_ids = record.iou_adjustment_ids.mapped('iou_request_id') if record.iou_adjustment_ids else self.env['iou.request']
-
-    # @api.depends('iou_adjustment_ids')
-    # def _compute_iou_adjusted_amount(self):
-    #     for record in self:
-    #         record.iou_adjustment_amount = sum(iou.requested_amount for iou in record.iou_adjustment_ids if record.iou_adjustment_ids)
+        # @api.depends('iou_adjustment_ids')
+        # def _compute_iou_adjusted_amount(self):
+        #     for record in self:
+        #         record.iou_adjustment_amount = sum(iou.requested_amount for iou in record.iou_adjustment_ids if record.iou_adjustment_ids)
 
     state = fields.Selection(selection_add=[('settled', 'Settled')], ondelete={'settled': 'set default'})
     settlement_date = fields.Date(string='Settlement Date', readonly=True)
