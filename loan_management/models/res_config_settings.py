@@ -1,0 +1,17 @@
+from odoo import models, fields, api, _
+
+
+class ResCompany(models.Model):
+    _inherit = 'res.company'
+
+    minimum_cattle = fields.Integer(string="Minimum Cattle", default=0)
+    minimum_number_of_milk_collections = fields.Integer(string="Minimum Number of Milk Collections (Days)", default=0)
+    installment_multiplier = fields.Float(string="Installment Multiplier", default=0)
+
+
+class ResConfigSettings(models.TransientModel):
+    _inherit = 'res.config.settings'
+
+    minimum_cattle = fields.Integer(string="Minimum Cattle", related='company_id.minimum_cattle', readonly=False)
+    minimum_number_of_milk_collections = fields.Integer(string="Minimum Number of Milk Collections (Days)", related='company_id.minimum_number_of_milk_collections', readonly=False)
+    installment_multiplier = fields.Float(string="Installment Multiplier", related='company_id.installment_multiplier', readonly=False)

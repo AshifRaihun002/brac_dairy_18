@@ -13,7 +13,7 @@
                     <button class="oe_hightlight btn btn-primary" groups="comparative_statement.group_qo_manager"
                             invisible="state not in ('confirm')" name="approved" string="Approve" type="object"/>
                     <button class="oe_hightlight btn btn-warning" groups="comparative_statement.group_qo_manager"
-                            invisible="state in ('done', 'cancel') or not need_update" name="cancel" string="Cancel"
+                            invisible="state in ('done', 'cancel') or not need_update" name="cancel" string="Reject"
                             type="object"/>
                     <button class="oe_hightlight btn btn-info" groups="comparative_statement.group_qo_request"
                             invisible="state in ('draft','cancel') or all_line_done==1" name="price_negotiation"
@@ -80,6 +80,7 @@
                             <field force_save="1" name="qo_vender_ids" readonly="state in ('done', 'cancel')">
                                 <list editable="bottom">
                                     <field column_invisible="1" name="rfq_id"/>
+                                    <field name="qo_partner_id"/>
                                     <field column_invisible="1" name="rfq_line_ids"/>
                                     <field column_invisible="1" name="requisition_line_id"/>
                                     <field force_save="1" name="lot_id" readonly="1"/>
@@ -87,7 +88,8 @@
                                     <field force_save="1" name="specification" readonly="1"/>
                                     <field name="vendor_specification" optional="hide"/>
                                     <field force_save="1" name="product_qty" readonly="1"/>
-                                    <field force_save="1" name="unit_of_measure" readonly="1"/>
+                                    <field name="approve_qty" readonly="1" required="1" force_save="1"/>
+                                    <field force_save="1" name="unit_of_measure" readonly="1" required="1"/>
                                     <field force_save="1" name="price_unit"
                                            readonly="parent.state in ('done', 'cancel') or parent.purchase_process != 'local_purchase'"/>
                                     <field column_invisible="parent.purchase_process == 'local_purchase'" force_save="1"
@@ -164,11 +166,47 @@
             </list>
         </field>
     </record>
+    <record id="quotation_order_line_list_view" model="ir.ui.view">
+        <field name="name">quotation.order.line.list</field>
+        <field name="model">cs.quotation.order.vendor</field>
+        <field name="arch" type="xml">
+            <list create="false" delete="false" editable="bottom">
+                <field name="product_id" readonly="1" force_save="1"/>
+                <field name="cs_quotation_order_ids" readonly="1" force_save="1"/>
+                <field name="product_qty" readonly="1" force_save="1"/>
+                <field name="approve_qty" readonly="is_award" force_save="1"/>
+                <field name="price_unit" readonly="1" force_save="1"/>
+                <field name="unit_of_measure" readonly="1" force_save="1"/>
+                <field name="qo_partner_id" readonly="1" force_save="1"/>
+                <field name="is_award"/>
+            </list>
+        </field>
+    </record>
+    <record id="quotation_order_line_search" model="ir.ui.view">
+        <field name="name">cs.quotation.order.vendor.search</field>
+        <field name="model">cs.quotation.order.vendor</field>
+        <field name="arch" type="xml">
+            <search string="Search Quotation Order">
+                <field name="product_id"/>
+                <group expand="0" string="Group By">
+                    <filter context="{'group_by': 'product_id'}" domain="[]" name="groupby_product" string="Product"/>
+                </group>
+            </search>
+        </field>
+    </record>
     <!-- Action -->
     <record id="quotation_order_action" model="ir.actions.act_window">
         <field name="name">Quotation Order</field>
         <field name="res_model">cs.quotation.order</field>
         <field name="view_mode">list,form</field>
         <field name="view_id" ref="view_quotation_order_tree"/>
+    </record>
+
+    <record id="cs_quotation_order_vendor_server_action" model="ir.actions.server">
+        <field name="name">Vendor Awarded</field>
+        <field name="model_id" ref="comparative_statement.model_cs_quotation_order_vendor"/>
+        <field name="binding_model_id" ref="comparative_statement.model_cs_quotation_order_vendor"/>
+        <field name="state">code</field>
+        <field name="code">action = records.cs_vendor_awarded()</field>
     </record>
 </odoo>

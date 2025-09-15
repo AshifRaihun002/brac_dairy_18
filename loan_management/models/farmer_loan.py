@@ -1,0 +1,374 @@
+from odoo import models, fields, api, _
+from odoo.exceptions import UserError
+from dateutil.relativedelta import relativedelta
+from calendar import monthrange
+from datetime import date, timedelta
+import calendar
+
+
+class LoanManagement(models.Model):
+    _name = 'loan.management'
+    _inherit = ['mail.thread', 'mail.activity.mixin']
+    _description = 'Loan Management'
+    _order = 'loan_date desc, id desc'
+
+    name = fields.Char(string='Loan Reference', readonly=True, copy=False, default='New')
+    chilling_center_id = fields.Many2one('res.company', string="Chilling Center", default=lambda self: self.env.company,
+                                         domain="[('is_chilling_center', '=', True)]")
+    cc_code = fields.Char(string="CC Code", related='chilling_center_id.cc_code', store=True)
+    area_id = fields.Many2one('area.area', string="Area", related='chilling_center_id.area_id', store=True)
+    region_id = fields.Many2one('region.region', string="Region", related='area_id.region_id', store=True)
+    company_id = fields.Many2one('res.company', string="Factory", tracking=True)
+    loan_type = fields.Selection([('internal', 'Internal'), ('external', 'External')], string='Loan Type', tracking=True)
+    partner_id = fields.Many2one('res.partner', string="Farmer", tracking=True)
+    description = fields.Text(string="Description", tracking=True)
+    principle_amount = fields.Float(string="Principle Amount", tracking=True)
+    installment_amount = fields.Float(string="Installment Amount", tracking=True)
+    loan_date = fields.Date(string="Loan Request Date", tracking=True, default=fields.Date.context_today)
+    bank_id = fields.Many2one('res.bank', string="Bank", tracking=True)
+    branch_id = fields.Many2one('branch.configuration', string="Branch", domain="[('bank_id', '=', bank_id)]")
+    routing_number = fields.Char(string="Routing Number", related='branch_id.routing_number', store=True)
+    state = fields.Selection(
+        [('draft', 'Draft'), ('in_progress', 'In Progress'), ('approve', 'Approve'), ('disburse', 'Disbursed'),
+         ('closed', 'Closed'), ('cancel', 'Cancel')], default='draft', tracking=True, string="Status")
+    eligibility_status = fields.Selection([('eligible', 'Eligible'), ('not_eligible', 'Not Eligible')], string='Eligibility Status',
+                                          default='not_eligible', tracking=True)
+    is_eligibility_checked = fields.Boolean(string="Is Eligibility Checked", default=False)
+    loan_period = fields.Float(string="Loan Period (In Months)", tracking=True)
+    receiving_bank_journal_id = fields.Many2one('account.journal', string='Receiving Bank Journal',
+                                                domain="[('type', 'in', ('bank', 'cash'))]")
+    payment_move_id = fields.Many2one('account.move', string='Payment Journal Entry')
+    disburse_date = fields.Date(string="Disburse Date", tracking=True)
+    interest_rate = fields.Float(string="Interest Rate", tracking=True)
+    total_amount = fields.Float(string="Total Amount", compute="_compute_total_amount", store=True)
+    total_interest = fields.Float(string="Total Interest", compute="_compute_total_amount", store=True)
+    is_approved = fields.Boolean(string="Is Approved", default=False)
+    approval_history_line_ids = fields.One2many('loan.approval.history', 'loan_management_id', string="Loan Approval History")
+    approval_stage_id = fields.Many2one(
+        'approval.line',
+        string="Approval Stage",
+        compute="_compute_approval_stage",
+        store=True,
+        domain="[('config_id.approval_type', '=', loan_type), ('company_id', '=', chilling_center_id)]",
+        readonly=True,
+        copy=False,
+        help="Current approval stage."
+    )
+    loan_installment_line_ids = fields.One2many('loan.installment', 'loan_management_id', string="Loan Installments")
+    installment_start_date = fields.Date(string="Installment Start Date", tracking=True)
+    is_installment_generated = fields.Boolean(string="Is Installment Generated", default=False)
+    external_liability_account_id = fields.Many2one('account.account', string="External Liability Account",
+                                                    domain="[('account_type', 'in', ('liability_payable', 'liability_current', 'liability_non_current'))]")
+
+    @api.depends('interest_rate', 'principle_amount')
+    def _compute_total_amount(self):
+        for rec in self:
+            principle = rec.principle_amount or 0.0
+            rate = rec.interest_rate or 0.0
+
+            if rate > 0:
+                interest = principle * (rate / 100)
+                rec.total_interest = interest
+                rec.total_amount = principle + interest
+            else:
+                rec.total_interest = 0.0
+                rec.total_amount = principle
+
+    def button_compute_installment(self):
+        self.ensure_one()
+
+        if self.loan_period <= 0:
+            raise UserError(_("Loan period must be greater than 0 months!"))
+
+        if self.total_amount <= 0:
+            raise UserError(_("Total loan amount must be greater than 0!"))
+
+        if not self.installment_start_date:
+            raise UserError(_("Installment Start Date is required!"))
+
+        self.loan_installment_line_ids.unlink()
+
+        total_weeks = int(self.loan_period) * 4
+        base_amount = round(self.total_amount / total_weeks, 2)
+
+        installments = []
+        total_created = 0.0
+        current_date = self.installment_start_date
+
+        generated_weeks = 0
+        months_done = 0
+
+        while months_done < self.loan_period:
+            month = current_date.month
+            year = current_date.year
+            weeks_in_month = 0
+
+            while current_date.month == month and weeks_in_month < 4 and months_done < self.loan_period:
+                if generated_weeks == total_weeks - 1:
+                    amount = round(self.total_amount - total_created, 2)
+                else:
+                    amount = base_amount
+                    total_created += amount
+
+                installments.append({
+                    'loan_management_id': self.id,
+                    'date': current_date,
+                    'amount': amount,
+                    'adjust_with_bill': True,
+                    'status': 'not_adjusted',
+                })
+
+                generated_weeks += 1
+                weeks_in_month += 1
+                current_date += timedelta(days=7)
+
+            months_done += 1
+
+            if current_date.month == month:
+                if month == 12:
+                    current_date = date(year + 1, 1, 1)
+                else:
+                    current_date = date(year, month + 1, 1)
+
+        if generated_weeks < total_weeks:
+            remaining = round(self.total_amount - total_created, 2)
+            if remaining > 0:
+                installments.append({
+                    'loan_management_id': self.id,
+                    'date': current_date,
+                    'amount': remaining,
+                    'adjust_with_bill': True,
+                    'status': 'unpaid',
+                })
+                generated_weeks += 1
+
+        self.env['loan.installment'].sudo().create(installments)
+
+        self.installment_amount = base_amount
+        self.is_installment_generated = True
+
+    @api.depends('loan_type', 'chilling_center_id')
+    def _compute_approval_stage(self):
+        for rec in self:
+            if rec.loan_type and rec.chilling_center_id:
+                first_stage = self.env['approval.line'].sudo().search(
+                    [
+                        ('config_id.approval_type', '=', rec.loan_type),
+                        ('config_id.company_id', '=', rec.chilling_center_id.id)
+                    ],
+                    order="sequence asc",
+                    limit=1
+                )
+                rec.approval_stage_id = first_stage.id if first_stage else False
+            else:
+                rec.approval_stage_id = False
+
+    def button_make_payment(self):
+        self.ensure_one()
+        if self.total_amount == 0:
+            raise UserError(_('Total Amount to Pay must be greater than 0!'))
+
+        if not self.disburse_date:
+            raise UserError(_('Disburse Date is required'))
+
+        if not self.receiving_bank_journal_id or not self.partner_id.property_account_payable_id:
+            raise UserError("Please set the Receiving Bank Journal and Payable Account!")
+
+        move = self.env['account.move'].sudo().create({
+            'journal_id': self.receiving_bank_journal_id.id,
+            'date': self.disburse_date or fields.Date.context_today(self),
+            'loan_management_id': self.id,
+            'line_ids': [
+                (0, 0, {
+                    'account_id': self.receiving_bank_journal_id.default_account_id.id,
+                    'debit': 0,
+                    'name': f"{self.partner_id.name} - Loan - {self.name}",
+                    'credit': self.total_amount,
+                    'loan_management_id': self.id
+                }),
+                (0, 0, {
+                    'account_id': self.partner_id.property_account_payable_id.id,
+                    'credit': 0,
+                    'partner_id': self.partner_id.id,
+                    'name': f"{self.partner_id.name} - Loan - {self.name}",
+                    'debit': self.total_amount,
+                    'loan_management_id': self.id
+                }),
+            ],
+        })
+
+        move.action_post()
+        self.payment_move_id = move.id
+        self.state = 'disburse'
+        self.message_post(body=_(f"Loan has been paid successfully by {self.env.user.name}."))
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get('name', 'New') == 'New':
+                company = self.env['res.company'].sudo().browse(vals['chilling_center_id']) if vals.get(
+                    'chilling_center_id') else self.env.company
+
+                prefix = ''.join(word[0] for word in company.name.split() if word).upper()
+                prefix += '-INT' if vals.get('loan_type') == 'internal' else '-EXT'
+
+                seq = self.env['ir.sequence'].next_by_code('loan.management') or '000000'
+
+                vals['name'] = f"{prefix}-LOAN-{seq}"
+
+        return super().create(vals_list)
+
+    def button_cancel(self):
+        for rec in self:
+            rec.state = 'cancel'
+
+    def button_check_eligibility(self):
+        for rec in self:
+            partner = rec.partner_id
+
+            if not partner:
+                raise UserError(_("No farmer (producer) is selected!"))
+
+            company = rec.chilling_center_id or self.env.company
+            minimum_cattle = company.minimum_cattle
+            minimum_number_of_milk_collections = company.minimum_number_of_milk_collections
+            installment_multiplier = company.installment_multiplier
+
+            if minimum_cattle == 0 or minimum_number_of_milk_collections == 0 or installment_multiplier == 0:
+                raise UserError(
+                    _("Please configure minimum cattle, minimum number of milk collections and installment multiplier for the chilling center!"))
+
+            if partner.total_cows < minimum_cattle:
+                rec.eligibility_status = 'not_eligible'
+                rec.is_eligibility_checked = True
+                rec.message_post(body=_("Eligibility check failed due to minimum cattle requirement not met!"))
+                continue
+
+            milk_lines = rec.partner_id.milk_collection_line_ids.filtered(
+                lambda l: l.milk_collection_id.state == 'complete'
+            )
+
+            collection_days = len(set(milk_lines.mapped('milk_collection_id.date')))
+            if collection_days < minimum_number_of_milk_collections:
+                rec.eligibility_status = 'not_eligible'
+                rec.is_eligibility_checked = True
+                rec.message_post(
+                    body=_("Eligibility check failed due to minimum number of milk collections requirement not met!"))
+                continue
+
+            today = date.today()
+            week_start = today - timedelta(days=7)
+            weekly_lines = milk_lines.filtered(
+                lambda l: l.milk_collection_id.date and l.milk_collection_id.date >= week_start
+            )
+            weekly_amount = sum(weekly_lines.mapped('amount'))
+            required_amount = rec.installment_amount * installment_multiplier
+
+            if weekly_amount < required_amount:
+                rec.eligibility_status = 'not_eligible'
+                rec.is_eligibility_checked = True
+                rec.message_post(
+                    body=_("Eligibility check failed due to weekly milk collection amount requirement not met!"))
+                continue
+
+            rec.eligibility_status = 'eligible'
+            rec.is_eligibility_checked = True
+            rec.message_post(body=_("Eligibility check passed! Farmer is eligible for loan!"))
+
+    def _log_approval_history(self, from_stage, to_stage, note=''):
+        for rec in self:
+            rec.env['loan.approval.history'].sudo().create({
+                'from_stage_id': from_stage.id if from_stage else False,
+                'to_stage_id': to_stage.id if to_stage else False,
+                'user_id': rec.env.user.id,
+                'loan_management_id': rec.id,
+                'company_id': rec.chilling_center_id.id,
+                'note': note,
+                'date': fields.Datetime.now(),
+            })
+
+    def action_approve(self):
+        for rec in self:
+            current_stage = rec.approval_stage_id
+            next_stage = rec.env['approval.line'].sudo().search([
+                ('approval_type', '=', rec.loan_type),
+                ('company_id', '=', rec.chilling_center_id.id),
+                ('sequence', '>', current_stage.sequence)
+            ], order='sequence', limit=1)
+
+            if next_stage and rec.env.user in current_stage.user_ids:
+                rec._log_approval_history(current_stage, next_stage)
+                rec.approval_stage_id = next_stage.id
+                rec.state = 'in_progress'
+
+            elif next_stage and rec.env.user not in current_stage.user_ids:
+                raise UserError("You are not allowed to approve this stage.")
+
+            elif not next_stage and rec.env.user not in current_stage.user_ids:
+                raise UserError("You are not allowed to approve this stage.")
+
+            else:
+                rec._log_approval_history(current_stage, None)
+                rec.sudo().write({
+                    'is_approved': True,
+                    'state': 'approve',
+                })
+
+    def unlink(self):
+        for rec in self:
+            if rec.state not in ('draft', 'cancel'):
+                raise UserError(_('Loan Management can only be deleted in draft and cancel stage!'))
+
+        return super().unlink()
+
+
+class LoanInstallment(models.Model):
+    _name = 'loan.installment'
+    _description = 'Loan Installment'
+
+    name = fields.Char(string='Name', readonly=True, default='New', copy=False)
+    loan_management_id = fields.Many2one('loan.management', string='Loan Management', required=True)
+    partner_id = fields.Many2one('res.partner', string='Farmer', related='loan_management_id.partner_id', store=True)
+    date = fields.Date(string='Date', required=True)
+    amount = fields.Float(string='Amount', required=True)
+    adjust_with_bill = fields.Boolean(string='Adjust with Bill', default=True)
+    status = fields.Selection([('adjusted', 'Adjusted'), ('not_adjusted', 'Not Adjusted')], string='Status',
+                              default='not_adjusted')
+    chilling_center_id = fields.Many2one('res.company', string='Chilling Center',
+                                         related='loan_management_id.chilling_center_id', store=True)
+    cash_recovery_ho_move_id = fields.Many2one('account.move', string="Cash Recovery Journal Entry (HO)")
+    cash_recovery_cc_move_id = fields.Many2one('account.move', string="Cash Recovery Journal Entry (CC)")
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get('name', 'New') == 'New':
+                company = self.env['res.company'].sudo().browse(vals['chilling_center_id']) if vals.get(
+                    'chilling_center_id') else self.env.company
+
+                partner = self.env['res.partner'].sudo().browse(vals['partner_id'])
+
+                prefix = ''.join(word[0] for word in company.name.split() if word).upper()
+                prefix += '-INT' if vals.get('loan_type') == 'internal' else '-EXT'
+
+                seq = self.env['ir.sequence'].next_by_code('loan.installment') or '000000'
+
+                vals['name'] = f"{prefix}-INSTALLMENT-{partner.name or ''}-{seq}"
+
+        return super().create(vals_list)
+
+    def button_create_cash_recovery(self):
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Cash Recovery'),
+            'res_model': 'loan.installment.cash.recovery.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {
+                'default_installment_id': self.id,
+                'default_partner_id': self.partner_id.id,
+                'default_amount': self.amount,
+                'default_date': fields.Date.context_today(self),
+            }
+        }

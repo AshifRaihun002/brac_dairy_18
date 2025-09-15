@@ -1,0 +1,481 @@
+from odoo import fields, models, api
+from odoo.exceptions import UserError
+
+
+class MilkTransfer(models.Model):
+    _name = 'milk.transfer'
+    _inherit = ["mail.thread", "mail.activity.mixin"]
+    _description = 'Milk Transfer'
+    _rec_name =  'seq'
+    _order = 'id desc'
+
+    seq = fields.Char(
+        string="Challan No",
+        required=True,
+        copy=False,
+        readonly=True,
+        default=lambda self: "New"
+    )
+    # TODO: Review sequence generation logic for 'seq' field to ensure uniqueness and handle concurrency issues.
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get('seq', 'New') == 'New':
+                # Get company for potential company-specific sequence
+                company = self.env['res.company'].sudo().browse(vals.get('chilling_center_id')) or self.env.company
+
+                # Generate company prefix from company name initials (filter out special characters)
+                import re
+                # Clean company name and split into words, filtering out special characters
+                clean_name = re.sub(r'[^\w\s]', '', company.name)  # Remove special characters except spaces
+                words = clean_name.split()
+                company_prefix = ''.join(word[0] for word in words if word and word[0].isalpha()).upper()
+
+                # If no valid prefix found, use first 4 letters of company name
+                if not company_prefix:
+                    company_prefix = re.sub(r'[^\w]', '', company.name)[:4].upper()
+
+                # Get the base sequence number with date formatting
+                seq = self.env['ir.sequence'].next_by_code('milk.transfer') or 'CHALAN-202509-0001'
+
+                # Replace the CHALAN prefix with CHALAN-{company_prefix} in the sequence
+                # The sequence comes as CHALAN-202509-0001, we want CHALAN-BD&FP-202509-0001
+                if seq.startswith('CHALAN-') and '-' in seq:
+                    # Split the sequence: CHALAN-202509-0001 -> ['CHALAN', '202509', '0001']
+                    parts = seq.split('-')
+                    if len(parts) >= 3:
+                        # Reconstruct as CHALAN-{company_prefix}-202509-0001
+                        vals['seq'] = f"CHALAN-{company_prefix}-{parts[1]}-{parts[2]}"
+                    else:
+                        vals['seq'] = f"CHALAN-{company_prefix}-{seq[7:]}"  # Remove 'CHALAN-' prefix
+                else:
+                    # Fallback if sequence format is unexpected
+                    vals['seq'] = f"CHALAN-{company_prefix}-202509-0001"
+
+        return super(MilkTransfer, self).create(vals_list)
+    
+    def action_print_report(self):
+        return self.env.ref('milk_delivery.action_milk_transfer_report').report_action(self)
+
+    # Stock Picking fields
+    picking_id = fields.Many2one('stock.picking', string="Stock Transfer", readonly=True)
+    picking_state = fields.Selection(related='picking_id.state', string="Transfer Status", readonly=True)
+    overall_transfer_state = fields.Selection([
+        ('draft', 'Draft'),
+        ('waiting', 'Waiting Another Move'),
+        ('confirmed', 'Waiting Availability'),
+        ('assigned', 'Ready'),
+        ('done', 'Done'),
+        ('cancel', 'Cancelled'),
+        ('partial', 'Partially Done'),
+        ('mixed', 'Mixed States')
+    ], string="Overall Status", compute='_compute_overall_transfer_state', store=True)
+    has_backorders = fields.Boolean(string="Has Backorders", compute='_compute_has_backorders', store=True)
+    backorder_count = fields.Integer(string="Backorder Count", compute='_compute_has_backorders', store=True)
+
+    @api.depends('picking_id', 'picking_id.backorder_ids', 'picking_id.backorder_ids.state', 'picking_id.state')
+    def _compute_overall_transfer_state(self):
+        """Compute overall transfer state considering all pickings and backorders"""
+        for record in self:
+            if not record.picking_id:
+                record.overall_transfer_state = False
+                continue
+
+            # Get all related pickings
+            all_pickings = record.picking_id
+            if record.picking_id.backorder_ids:
+                all_pickings |= record.picking_id.backorder_ids
+
+            # If this picking is itself a backorder, get the original and all backorders
+            if record.picking_id.backorder_id:
+                original_picking = record.picking_id.backorder_id
+                all_backorders = original_picking.backorder_ids
+                all_pickings = original_picking | all_backorders
+
+            if len(all_pickings) == 1:
+                # Single picking - use its state
+                record.overall_transfer_state = all_pickings.state
+            else:
+                # Multiple pickings - determine overall state
+                states = set(all_pickings.mapped('state'))
+
+                if len(states) == 1:
+                    # All pickings have the same state
+                    record.overall_transfer_state = states.pop()
+                elif 'done' in states and len(states) == 2:
+                    # Some done, some other state - check if it's partial completion
+                    if any(state in ['draft', 'confirmed', 'assigned'] for state in states):
+                        record.overall_transfer_state = 'partial'
+                    else:
+                        record.overall_transfer_state = 'mixed'
+                elif 'done' in states:
+                    # At least one is done, others are not
+                    record.overall_transfer_state = 'partial'
+                else:
+                    # Mixed states, none done
+                    record.overall_transfer_state = 'mixed'
+
+    @api.depends('picking_id', 'picking_id.backorder_ids', 'picking_id.backorder_ids.state')
+    def _compute_has_backorders(self):
+        """Compute if there are pending backorders for this transfer"""
+        for record in self:
+            if record.picking_id:
+                # Get all related pickings
+                all_pickings = record.picking_id
+                if record.picking_id.backorder_ids:
+                    all_pickings |= record.picking_id.backorder_ids
+
+                # If this picking is itself a backorder, get the original and all backorders
+                if record.picking_id.backorder_id:
+                    original_picking = record.picking_id.backorder_id
+                    all_backorders = original_picking.backorder_ids
+                    all_pickings = original_picking | all_backorders
+
+                # Only count pending backorders (not done or cancelled)
+                pending_pickings = all_pickings.filtered(lambda p: p.state not in ['done', 'cancel'])
+
+                # Check if we actually have backorders (more than one picking exists)
+                has_multiple_pickings = len(all_pickings) > 1
+
+                if has_multiple_pickings:
+                    # Count only pending backorders
+                    if record.picking_id.backorder_id:
+                        # This is a backorder, count all pending pickings except completed ones
+                        record.backorder_count = len(pending_pickings)
+                    else:
+                        # This is the original, count only pending backorders
+                        pending_backorders = record.picking_id.backorder_ids.filtered(lambda p: p.state not in ['done', 'cancel'])
+                        record.backorder_count = len(pending_backorders)
+
+                    # Only show backorders if there are actually pending ones
+                    record.has_backorders = record.backorder_count > 0
+                else:
+                    record.backorder_count = 0
+                    record.has_backorders = False
+            else:
+                record.backorder_count = 0
+                record.has_backorders = False
+
+    def action_create_stock_transfer(self):
+        """Create stock picking for milk transfer"""
+        if self.picking_id:
+            raise UserError("Stock transfer already created for this milk transfer.")
+
+        # Calculate total quantity
+        total_quantity = (self.chamber_fc_quantity_ltr or 0) + (self.chamber_mc_quantity_ltr or 0) + (self.chamber_rc_quantity_ltr or 0)
+
+        if total_quantity <= 0:
+            raise UserError("Please enter chamber quantities before creating stock transfer.")
+
+        # Find milk product - raise error if not found
+        milk_product = self.env['product.product'].search([
+            '|',
+            ('default_code', '=', 'MILK'),
+            ('name', 'ilike', 'milk')
+        ], limit=1)
+
+        if not milk_product:
+            raise UserError("Milk product not found. Please create a milk product with default code 'MILK' or name containing 'milk'.")
+
+        # Get source and destination locations
+        # Source: milk transit location from company settings
+        source_location = self.chilling_center_id.milk_transit_location_id
+        if not source_location:
+            raise UserError("Please configure Milk Transit Location in the company settings.")
+
+        # Destination: warehouse lot stock location
+        dest_location = self.default_location_id if self.warehouse_id else None
+        if not dest_location:
+            raise UserError("Please select a warehouse or configure the warehouse stock location.")
+
+        # Get internal transfer picking type for the warehouse
+        picking_type = self.warehouse_id.int_type_id if self.warehouse_id else None
+        if not picking_type:
+            # Fallback to any internal picking type for the warehouse
+            picking_type = self.env['stock.picking.type'].search([
+                ('code', '=', 'internal'),
+                ('warehouse_id', '=', self.warehouse_id.id if self.warehouse_id else False)
+            ], limit=1)
+
+        if not picking_type:
+            # Last fallback to any internal picking type
+            picking_type = self.env['stock.picking.type'].search([('code', '=', 'internal')], limit=1)
+
+        if not picking_type:
+            raise UserError("No internal transfer picking type found. Please configure warehouse operations.")
+
+        # Create stock picking for internal transfer
+        picking_vals = {
+            'picking_type_id': picking_type.id,
+            'location_id': source_location.id,
+            'location_dest_id': dest_location.id,
+            'origin': self.seq,
+            'move_type': 'direct',  # Direct transfer
+        }
+
+        picking = self.env['stock.picking'].create(picking_vals)
+
+        # Create stock move
+        move_vals = {
+            'name': f'Milk Transfer - {self.seq}',
+            'product_id': milk_product.id,
+            'product_uom_qty': total_quantity,
+            'product_uom': milk_product.uom_id.id,
+            'picking_id': picking.id,
+            'location_id': source_location.id,
+            'location_dest_id': dest_location.id,
+            'state': 'draft',
+        }
+
+        self.env['stock.move'].create(move_vals)
+
+        # Link the picking to milk transfer
+        self.picking_id = picking.id
+
+        # Confirm the picking to make it ready for transfer
+        picking.action_confirm()
+
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Internal Transfer',
+            'res_model': 'stock.picking',
+            'res_id': picking.id,
+            'view_mode': 'form',
+            'target': 'current',
+        }
+
+    def action_view_stock_transfer(self):
+        """View the related stock picking and any backorders"""
+        if not self.picking_id:
+            raise UserError("No stock transfer found for this milk transfer.")
+
+        # Get all related pickings (original + backorders)
+        pickings = self.picking_id
+        if self.picking_id.backorder_ids:
+            pickings |= self.picking_id.backorder_ids
+
+        # Also check if this picking is itself a backorder
+        if self.picking_id.backorder_id:
+            original_picking = self.picking_id.backorder_id
+            all_backorders = original_picking.backorder_ids
+            pickings = original_picking | all_backorders
+
+        if len(pickings) == 1:
+            # Single picking - show form view
+            return {
+                'type': 'ir.actions.act_window',
+                'name': 'Stock Transfer',
+                'res_model': 'stock.picking',
+                'res_id': pickings.id,
+                'view_mode': 'form',
+                'target': 'current',
+                'context': {'default_picking_type_code': 'internal'}
+            }
+        else:
+            # Multiple pickings (with backorders) - show list view
+            return {
+                'type': 'ir.actions.act_window',
+                'name': 'Stock Transfers & Backorders',
+                'res_model': 'stock.picking',
+                'domain': [('id', 'in', pickings.ids)],
+                'view_mode': 'list,form',
+                'target': 'current',
+                'context': {
+                    'default_picking_type_code': 'internal',
+                    'search_default_group_by_state': 1,
+                }
+            }
+
+    def action_view_pending_backorders(self):
+        """View only the pending backorders (not completed transfers)"""
+        if not self.picking_id:
+            raise UserError("No stock transfer found for this milk transfer.")
+
+        # Get all related pickings
+        all_pickings = self.picking_id
+        if self.picking_id.backorder_ids:
+            all_pickings |= self.picking_id.backorder_ids
+
+        # If this picking is itself a backorder, get the original and all backorders
+        if self.picking_id.backorder_id:
+            original_picking = self.picking_id.backorder_id
+            all_backorders = original_picking.backorder_ids
+            all_pickings = original_picking | all_backorders
+
+        # Filter to show only pending backorders (not done or cancelled)
+        pending_pickings = all_pickings.filtered(lambda p: p.state not in ['done', 'cancel'])
+
+        if not pending_pickings:
+            raise UserError("No pending backorders found.")
+
+        if len(pending_pickings) == 1:
+            # Single pending picking - show form view
+            return {
+                'type': 'ir.actions.act_window',
+                'name': 'Pending Backorder',
+                'res_model': 'stock.picking',
+                'res_id': pending_pickings.id,
+                'view_mode': 'form',
+                'target': 'current',
+                'context': {'default_picking_type_code': 'internal'}
+            }
+        else:
+            # Multiple pending pickings - show list view
+            return {
+                'type': 'ir.actions.act_window',
+                'name': 'Pending Backorders',
+                'res_model': 'stock.picking',
+                'domain': [('id', 'in', pending_pickings.ids)],
+                'view_mode': 'list,form',
+                'target': 'current',
+                'context': {
+                    'default_picking_type_code': 'internal',
+                    'search_default_group_by_state': 1,
+                }
+            }
+
+    chilling_center_id = fields.Many2one(
+        'res.company',
+        string="Chilling Center",
+        required=True,
+        default=lambda self: self.env.company
+    )
+
+    warehouse_id = fields.Many2one('stock.warehouse', string="Destination Warehouse", required=True,
+                                   domain="[('company_id', '=', chilling_center_id)]",
+                                   default=lambda self: self._get_default_warehouse())
+
+    default_location_id = fields.Many2one('stock.location', string="Default Location",
+                                         compute='_compute_default_location', store=True)
+
+    @api.model
+    def _get_default_warehouse(self):
+        """Get default warehouse for the current company"""
+        warehouse = self.env['stock.warehouse'].search([
+            ('company_id', '=', self.env.company.id)
+        ], limit=1)
+        if not warehouse:
+            # Fallback to any warehouse if none found for current company
+            warehouse = self.env['stock.warehouse'].search([], limit=1)
+        return warehouse
+
+    @api.depends('warehouse_id')
+    def _compute_default_location(self):
+        """Compute the default location (lot_stock_id) from the selected warehouse"""
+        for record in self:
+            if record.warehouse_id:
+                record.default_location_id = record.warehouse_id.lot_stock_id
+            else:
+                record.default_location_id = False
+
+    tanker_requisition_id = fields.Many2one('milk.tanker.requisition', string="Tanker Requisition")
+    tanker_id = fields.Many2one('fleet.vehicle', string="Tanker", required=True)
+    driver_id = fields.Many2one('res.partner', string="Driver", required=True)
+    tanker_in_time = fields.Datetime(string="Tanker In Time", required=True)
+    tanker_out_time = fields.Datetime(string="Dispatch Time")
+    tanker_load_time = fields.Float(string="Tanker Load Time (Hr)", compute='_compute_tanker_load_time', store=True)
+
+    @api.depends('tanker_in_time', 'tanker_out_time')
+    def _compute_tanker_load_time(self):
+        for record in self:
+            if record.tanker_in_time and record.tanker_out_time:
+                delta = record.tanker_out_time - record.tanker_in_time
+                record.tanker_load_time = delta.total_seconds() / 3600.0
+            else:
+                record.tanker_load_time = 0.0
+
+    loading_temperature_c = fields.Float(string="Loading Temperature (°C)")
+
+    # QC parameters
+    alc_cob_chilling = fields.Float(string="Alc/Cob Chilling")
+    alc_cob_factory = fields.Float(string="Alc/Cob Factory")
+
+    clr_chilling = fields.Float(string="CLR Chilling")
+    clr_factory = fields.Float(string="CLR Factory")
+
+    factory_receiving_time = fields.Datetime(string="Factory Receiving Time")
+    factory_receiving_temp_c = fields.Float(string="Factory Receiving Temperature (°C)")
+
+    acidity_chilling = fields.Float(string="Acidity Chilling")
+    acidity_factory = fields.Float(string="Acidity Factory")
+
+    fat_chilling = fields.Float(string="Fat Chilling")
+    fat_factory = fields.Float(string="Fat Factory")
+
+    snf_chilling = fields.Float(string="SNF Chilling")
+    snf_factory = fields.Float(string="SNF Factory")
+
+    transfer_date = fields.Date(string="Date", required=True, default=fields.Date.context_today)
+
+    chilling_center_qty_ltr = fields.Float(string="Chilling Center Qty (Ltr)")
+    chilling_center_qty_kg = fields.Float(string="Chilling Center Qty (Kg)")
+
+    factory_qty_ltr = fields.Float(string="Factory Qty (Ltr)")
+    factory_qty_kg = fields.Float(string="Factory Qty (Kg)")
+
+    # Milk Receiving Information
+    milk_receiving_date = fields.Date(string="Milk Receive on Date", default=fields.Date.context_today)
+    morning_shift_qty_ltr = fields.Float(string="Morning Shift Qty (Ltr)")
+    evening_shift_qty_ltr = fields.Float(string="Evening Shift Qty (Ltr)")
+    previous_stock_ltr = fields.Float(string="Previous Stock (Ltr)")
+    total_available_qty_ltr = fields.Float(string="Total Available Qty (Ltr)",
+                                           compute='_compute_total_available_qty_ltr')
+
+    closing_stock_ltr = fields.Float(string="Closing Stock (Ltr)", compute='_compute_closing_stock_ltr')
+
+    def _compute_closing_stock_ltr(self):
+        for record in self:
+            record.closing_stock_ltr = (record.total_available_qty_ltr or 0) - (record.chilling_center_qty_ltr or 0)
+
+    # Tanker Loading Status
+
+    def _compute_total_available_qty_ltr(self):
+        for record in self:
+            record.total_available_qty_ltr = (record.morning_shift_qty_ltr or 0) + (
+                    record.evening_shift_qty_ltr or 0) + (record.previous_stock_ltr or 0)
+
+    # Tanker Loading Status
+    chamber_fc_quantity_ltr = fields.Float(string="Chamber FC Quantity (Ltr)")
+    chamber_fc_is_partially_loaded = fields.Boolean(string="Chamber FC Partially Loaded")
+    chamber_fc_is_fully_loaded = fields.Boolean(string="Chamber FC Fully Loaded")
+
+    chamber_mc_quantity_ltr = fields.Float(string="Chamber MC Quantity (Ltr)")
+    chamber_mc_is_partially_loaded = fields.Boolean(string="Chamber MC Partially Loaded")
+    chamber_mc_is_fully_loaded = fields.Boolean(string="Chamber MC Fully Loaded")
+
+    chamber_rc_quantity_ltr = fields.Float(string="Chamber RC Quantity (Ltr)")
+    chamber_rc_is_partially_loaded = fields.Boolean(string="Chamber RC Partially Loaded")
+    chamber_rc_is_fully_loaded = fields.Boolean(string="Chamber RC Fully Loaded")
+
+    # Chamber Lock Number Information
+
+    chamber_fc_received_lock_no = fields.Char(string="Chamber FC Lock No", compute='_compute_chamber_lock_no',
+                                              store=True)
+    chamber_mc_received_lock_no = fields.Char(string="Chamber MC Lock No", compute='_compute_chamber_lock_no',
+                                              store=True)
+    chamber_rc_received_lock_no = fields.Char(string="Chamber RC Lock No", compute='_compute_chamber_lock_no',
+                                              store=True)
+
+    def _compute_chamber_lock_no(self):
+        for record in self:
+            if record.tanker_id:
+                record.chamber_fc_received_lock_no = record.tanker_id.chamber_fc_lock_no
+                record.chamber_mc_received_lock_no = record.tanker_id.chamber_mc_lock_no
+                record.chamber_rc_received_lock_no = record.tanker_id.chamber_rc_lock_no
+
+    chamber_fc_sended_lock_no = fields.Char(string="Chamber FC Sent Lock No")
+    chamber_mc_sended_lock_no = fields.Char(string="Chamber MC Sent Lock No")
+    chamber_rc_sended_lock_no = fields.Char(string="Chamber RC Sent Lock No")
+
+    @api.depends('chamber_fc_sended_lock_no', 'chamber_mc_sended_lock_no', 'chamber_rc_sended_lock_no')
+    def _update_chamber_lock_no(self):
+        for record in self:
+            if record.tanker_id:
+                # batch the changes into a single write call
+                record.tanker_id.write({
+                    'chamber_fc_lock_no': record.chamber_fc_sended_lock_no,
+                    'chamber_mc_lock_no': record.chamber_mc_sended_lock_no,
+                    'chamber_rc_lock_no': record.chamber_rc_sended_lock_no,
+                })
+
+    remarks = fields.Text(string="Remarks")

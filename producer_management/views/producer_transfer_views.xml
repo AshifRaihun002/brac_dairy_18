@@ -116,11 +116,6 @@
         </field>
     </record>
 
-    <menuitem id="menu_producer_transfer_root"
-              name="Producer Transfers"
-              parent="producer_management.menu_form_root"
-              action="action_producer_transfer"
-              sequence="30"/>
 
     <!-- Producer Transfer Reject Wizard Form -->
     <record id="view_producer_transfer_reject_wizard_form" model="ir.ui.view">

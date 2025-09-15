@@ -1,0 +1,307 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Report Definition -->
+    <record id="action_milk_transfer_report" model="ir.actions.report">
+        <field name="name">Milk Delivery</field>
+        <field name="model">milk.transfer</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">milk_delivery.milk_transfer_report_template</field>
+        <field name="report_file">milk_delivery.milk_transfer_report_template</field>
+        <field name="print_report_name">'Milk Delivery - %s' % (object.seq)</field>
+        <field name="binding_model_id" ref="model_milk_transfer"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <!-- Report Template -->
+    <template id="milk_transfer_report_template">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <!-- Header -->
+                        <div class="text-center mb-3">
+                            <h3><strong>BRAC Dairy &amp; Food Project</strong></h3>
+                            <h4><strong>Milk Delivery</strong></h4>
+                        </div>
+
+                        <!-- Basic Information Table -->
+                        <table class="table table-bordered mb-3">
+                            <tr>
+                                <td style="width: 25%;"><strong>Name of Chilling Center:</strong></td>
+                                <td style="width: 25%;"><span t-field="o.chilling_center_id.name"/></td>
+                                <td style="width: 25%;"><strong>Tanker No:</strong></td>
+                                <td style="width: 25%;"><span t-field="o.tanker_id.name"/></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Challan to Time:</strong></td>
+                                <td><span t-field="o.tanker_in_time" t-options="{'widget': 'datetime'}"/></td>
+                                <td><strong>Driver Name:</strong></td>
+                                <td><span t-field="o.driver_id.name"/></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Dispatch Time:</strong></td>
+                                <td><span t-field="o.tanker_out_time" t-options="{'widget': 'datetime'}"/></td>
+                                <td><strong>Challan No:</strong></td>
+                                <td><span t-field="o.seq"/></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Date:</strong></td>
+                                <td><span t-field="o.transfer_date"/></td>
+                                <td><strong>Acidity:</strong></td>
+                                <td><!-- Acidity will be filled from QC table --></td>
+                            </tr>
+                        </table>
+
+                        <!-- Dispatch Details Table -->
+                        <table class="table table-bordered mb-3">
+                            <thead>
+                                <tr class="table-secondary">
+                                    <th rowspan="2" class="text-center align-middle">Quantity</th>
+                                    <th colspan="2" class="text-center">Loading</th>
+                                    <th rowspan="2" class="text-center align-middle">ALC/COB</th>
+                                    <th rowspan="2" class="text-center align-middle">CLR</th>
+                                    <th colspan="3" class="text-center">Factory</th>
+                                    <th rowspan="2" class="text-center align-middle">Acidity</th>
+                                    <th rowspan="2" class="text-center align-middle">FAT</th>
+                                    <th rowspan="2" class="text-center align-middle">SNF</th>
+                                </tr>
+                                <tr class="table-secondary">
+                                    <th class="text-center">Factory</th>
+                                    <th class="text-center">Temp °C</th>
+                                    <th class="text-center">Received Time</th>
+                                    <th class="text-center">Temperature</th>
+                                    <th class="text-center">Chilling</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td class="text-center">Chilling</td>
+                                    <td class="text-center">Factory</td>
+                                    <td class="text-center">Chilling</td>
+                                    <td class="text-center">Factory</td>
+                                    <td class="text-center">Chilling</td>
+                                    <td class="text-center">Factory</td>
+                                    <td class="text-center">Chilling</td>
+                                    <td class="text-center">Factory</td>
+                                    <td class="text-center">Chilling</td>
+                                    <td class="text-center">Factory</td>
+                                    <td class="text-center">Factory</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-center">Ltr</td>
+                                    <td class="text-center">Kg</td>
+                                    <td class="text-center">Ltr</td>
+                                    <td class="text-center">Kg</td>
+                                    <td></td>
+                                    <td></td>
+                                    <td></td>
+                                    <td></td>
+                                    <td></td>
+                                    <td></td>
+                                    <td></td>
+                                </tr>
+                                <tr>
+                                    <td class="text-center"><span t-field="o.chilling_center_qty_ltr"/></td>
+                                    <td class="text-center"><span t-field="o.chilling_center_qty_kg"/></td>
+                                    <td class="text-center"><span t-field="o.factory_qty_ltr"/></td>
+                                    <td class="text-center"><span t-field="o.factory_qty_kg"/></td>
+                                    <td class="text-center"><span t-field="o.alc_cob_chilling"/></td>
+                                    <td class="text-center"><span t-field="o.alc_cob_factory"/></td>
+                                    <td class="text-center"><span t-field="o.clr_chilling"/></td>
+                                    <td class="text-center"><span t-field="o.clr_factory"/></td>
+                                    <td class="text-center"><span t-field="o.acidity_chilling"/></td>
+                                    <td class="text-center"><span t-field="o.acidity_factory"/></td>
+                                    <td class="text-center"><span t-field="o.snf_factory"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <div class="row mb-3">
+                            <!-- Milk Received Section -->
+                            <div class="col-6">
+                                <table class="table table-bordered">
+                                    <thead>
+                                        <tr class="table-secondary">
+                                            <th colspan="2" class="text-center">Milk Received on Date</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td><strong>Morning:</strong></td>
+                                            <td><span t-field="o.morning_shift_qty_ltr"/> Ltr</td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>Evening:</strong></td>
+                                            <td><span t-field="o.evening_shift_qty_ltr"/> Ltr</td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>Previous Stock:</strong></td>
+                                            <td><span t-field="o.previous_stock_ltr"/> Ltr</td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>Total:</strong></td>
+                                            <td><span t-field="o.total_available_qty_ltr"/> Ltr</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+
+                                <table class="table table-bordered mt-3">
+                                    <thead>
+                                        <tr class="table-secondary">
+                                            <th colspan="2" class="text-center">Closing Stock</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td><strong>After Dispatch:</strong></td>
+                                            <td><span t-field="o.closing_stock_ltr"/> Ltr</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <!-- Quality Control Parameters -->
+                            <div class="col-6">
+                                <table class="table table-bordered">
+                                    <thead>
+                                        <tr class="table-secondary">
+                                            <th rowspan="2" class="text-center align-middle">Name of Chamber Received</th>
+                                            <th rowspan="2" class="text-center align-middle">FC</th>
+                                            <th rowspan="2" class="text-center align-middle">MC</th>
+                                            <th rowspan="2" class="text-center align-middle">RC</th>
+                                            <th rowspan="2" class="text-center align-middle">Dip Stick</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td><strong>Lock Number:</strong></td>
+                                            <td class="text-center"><span t-field="o.chamber_fc_received_lock_no"/></td>
+                                            <td class="text-center"><span t-field="o.chamber_mc_received_lock_no"/></td>
+                                            <td class="text-center"><span t-field="o.chamber_rc_received_lock_no"/></td>
+                                            <td></td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>Seal Lock Number:</strong></td>
+                                            <td class="text-center"><span t-field="o.chamber_fc_sended_lock_no"/></td>
+                                            <td class="text-center"><span t-field="o.chamber_mc_sended_lock_no"/></td>
+                                            <td class="text-center"><span t-field="o.chamber_rc_sended_lock_no"/></td>
+                                            <td></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Tanker Loading Status -->
+                        <table class="table table-bordered mb-3">
+                            <thead>
+                                <tr class="table-secondary">
+                                    <th colspan="5" class="text-center">Tanker Loading Status</th>
+                                </tr>
+                                <tr class="table-secondary">
+                                    <th class="text-center">Chamber</th>
+                                    <th class="text-center">Quantity/Ltr</th>
+                                    <th class="text-center">Full</th>
+                                    <th class="text-center">Partial</th>
+                                    <th class="text-center">Seal Lock Number</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td class="text-center"><strong>FC</strong></td>
+                                    <td class="text-center"><span t-field="o.chamber_fc_quantity_ltr"/></td>
+                                    <td class="text-center">
+                                        <t t-if="o.chamber_fc_is_fully_loaded">✓</t>
+                                    </td>
+                                    <td class="text-center">
+                                        <t t-if="o.chamber_fc_is_partially_loaded">✓</t>
+                                    </td>
+                                    <td class="text-center"><span t-field="o.chamber_fc_sended_lock_no"/></td>
+                                </tr>
+                                <tr>
+                                    <td class="text-center"><strong>MC</strong></td>
+                                    <td class="text-center"><span t-field="o.chamber_mc_quantity_ltr"/></td>
+                                    <td class="text-center">
+                                        <t t-if="o.chamber_mc_is_fully_loaded">✓</t>
+                                    </td>
+                                    <td class="text-center">
+                                        <t t-if="o.chamber_mc_is_partially_loaded">✓</t>
+                                    </td>
+                                    <td class="text-center"><span t-field="o.chamber_mc_sended_lock_no"/></td>
+                                </tr>
+                                <tr>
+                                    <td class="text-center"><strong>RC</strong></td>
+                                    <td class="text-center"><span t-field="o.chamber_rc_quantity_ltr"/></td>
+                                    <td class="text-center">
+                                        <t t-if="o.chamber_rc_is_fully_loaded">✓</t>
+                                    </td>
+                                    <td class="text-center">
+                                        <t t-if="o.chamber_rc_is_partially_loaded">✓</t>
+                                    </td>
+                                    <td class="text-center"><span t-field="o.chamber_rc_sended_lock_no"/></td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <!-- Remarks Section -->
+                        <div class="mb-4">
+                            <strong>Remarks:</strong>
+                            <div style="min-height: 50px; border: 1px solid #dee2e6; padding: 10px;">
+                                <span t-field="o.remarks"/>
+                            </div>
+                        </div>
+
+                        <!-- Signatures Section -->
+                        <div class="row mt-5">
+                            <div class="col-3 text-center">
+                                <div style="height: 80px; border-top: 1px solid #000; margin-top: 40px;">
+                                    <div class="mt-2">
+                                        <strong>Chilling Center</strong><br/>
+                                        <small>Signature:</small><br/>
+                                        <small>Designation:</small><br/>
+                                        <small>Date:</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-3 text-center">
+                                <div style="height: 80px; border-top: 1px solid #000; margin-top: 40px;">
+                                    <div class="mt-2">
+                                        <strong>QA Department</strong><br/>
+                                        <small>Signature:</small><br/>
+                                        <small>Designation:</small><br/>
+                                        <small>Date:</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-3 text-center">
+                                <div style="height: 80px; border-top: 1px solid #000; margin-top: 40px;">
+                                    <div class="mt-2">
+                                        <strong>Production Department</strong><br/>
+                                        <small>Signature:</small><br/>
+                                        <small>Designation:</small><br/>
+                                        <small>Date:</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-3 text-center">
+                                <div style="height: 80px; border-top: 1px solid #000; margin-top: 40px;">
+                                    <div class="mt-2">
+                                        <strong>Accounts Department</strong><br/>
+                                        <small>Signature:</small><br/>
+                                        <small>Designation:</small><br/>
+                                        <small>Date:</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Footer Note -->
+                        <div class="text-center mt-4">
+                            <small><em>For any change in the document, please contact with QMS Department</em></small>
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+</odoo>
