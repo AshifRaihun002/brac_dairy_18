@@ -21,7 +21,37 @@ class MilkTransfer(models.Model):
     def create(self, vals_list):
         for vals in vals_list:
             if vals.get('seq', 'New') == 'New':
-                vals['seq'] = self.env['ir.sequence'].next_by_code('milk.transfer') or 'New'
+                # Get company for potential company-specific sequence
+                company = self.env['res.company'].sudo().browse(vals.get('chilling_center_id')) or self.env.company
+
+                # Generate company prefix from company name initials (filter out special characters)
+                import re
+                # Clean company name and split into words, filtering out special characters
+                clean_name = re.sub(r'[^\w\s]', '', company.name)  # Remove special characters except spaces
+                words = clean_name.split()
+                company_prefix = ''.join(word[0] for word in words if word and word[0].isalpha()).upper()
+
+                # If no valid prefix found, use first 4 letters of company name
+                if not company_prefix:
+                    company_prefix = re.sub(r'[^\w]', '', company.name)[:4].upper()
+
+                # Get the base sequence number with date formatting
+                seq = self.env['ir.sequence'].next_by_code('milk.transfer') or 'CHALAN-202509-0001'
+
+                # Replace the CHALAN prefix with CHALAN-{company_prefix} in the sequence
+                # The sequence comes as CHALAN-202509-0001, we want CHALAN-BD&FP-202509-0001
+                if seq.startswith('CHALAN-') and '-' in seq:
+                    # Split the sequence: CHALAN-202509-0001 -> ['CHALAN', '202509', '0001']
+                    parts = seq.split('-')
+                    if len(parts) >= 3:
+                        # Reconstruct as CHALAN-{company_prefix}-202509-0001
+                        vals['seq'] = f"CHALAN-{company_prefix}-{parts[1]}-{parts[2]}"
+                    else:
+                        vals['seq'] = f"CHALAN-{company_prefix}-{seq[7:]}"  # Remove 'CHALAN-' prefix
+                else:
+                    # Fallback if sequence format is unexpected
+                    vals['seq'] = f"CHALAN-{company_prefix}-202509-0001"
+
         return super(MilkTransfer, self).create(vals_list)
     
     def action_print_report(self):
