@@ -30,6 +30,101 @@ class MilkTransfer(models.Model):
     # Stock Picking fields
     picking_id = fields.Many2one('stock.picking', string="Stock Transfer", readonly=True)
     picking_state = fields.Selection(related='picking_id.state', string="Transfer Status", readonly=True)
+    overall_transfer_state = fields.Selection([
+        ('draft', 'Draft'),
+        ('waiting', 'Waiting Another Move'),
+        ('confirmed', 'Waiting Availability'),
+        ('assigned', 'Ready'),
+        ('done', 'Done'),
+        ('cancel', 'Cancelled'),
+        ('partial', 'Partially Done'),
+        ('mixed', 'Mixed States')
+    ], string="Overall Status", compute='_compute_overall_transfer_state', store=True)
+    has_backorders = fields.Boolean(string="Has Backorders", compute='_compute_has_backorders', store=True)
+    backorder_count = fields.Integer(string="Backorder Count", compute='_compute_has_backorders', store=True)
+
+    @api.depends('picking_id', 'picking_id.backorder_ids', 'picking_id.backorder_ids.state', 'picking_id.state')
+    def _compute_overall_transfer_state(self):
+        """Compute overall transfer state considering all pickings and backorders"""
+        for record in self:
+            if not record.picking_id:
+                record.overall_transfer_state = False
+                continue
+
+            # Get all related pickings
+            all_pickings = record.picking_id
+            if record.picking_id.backorder_ids:
+                all_pickings |= record.picking_id.backorder_ids
+
+            # If this picking is itself a backorder, get the original and all backorders
+            if record.picking_id.backorder_id:
+                original_picking = record.picking_id.backorder_id
+                all_backorders = original_picking.backorder_ids
+                all_pickings = original_picking | all_backorders
+
+            if len(all_pickings) == 1:
+                # Single picking - use its state
+                record.overall_transfer_state = all_pickings.state
+            else:
+                # Multiple pickings - determine overall state
+                states = set(all_pickings.mapped('state'))
+
+                if len(states) == 1:
+                    # All pickings have the same state
+                    record.overall_transfer_state = states.pop()
+                elif 'done' in states and len(states) == 2:
+                    # Some done, some other state - check if it's partial completion
+                    if any(state in ['draft', 'confirmed', 'assigned'] for state in states):
+                        record.overall_transfer_state = 'partial'
+                    else:
+                        record.overall_transfer_state = 'mixed'
+                elif 'done' in states:
+                    # At least one is done, others are not
+                    record.overall_transfer_state = 'partial'
+                else:
+                    # Mixed states, none done
+                    record.overall_transfer_state = 'mixed'
+
+    @api.depends('picking_id', 'picking_id.backorder_ids', 'picking_id.backorder_ids.state')
+    def _compute_has_backorders(self):
+        """Compute if there are pending backorders for this transfer"""
+        for record in self:
+            if record.picking_id:
+                # Get all related pickings
+                all_pickings = record.picking_id
+                if record.picking_id.backorder_ids:
+                    all_pickings |= record.picking_id.backorder_ids
+
+                # If this picking is itself a backorder, get the original and all backorders
+                if record.picking_id.backorder_id:
+                    original_picking = record.picking_id.backorder_id
+                    all_backorders = original_picking.backorder_ids
+                    all_pickings = original_picking | all_backorders
+
+                # Only count pending backorders (not done or cancelled)
+                pending_pickings = all_pickings.filtered(lambda p: p.state not in ['done', 'cancel'])
+
+                # Check if we actually have backorders (more than one picking exists)
+                has_multiple_pickings = len(all_pickings) > 1
+
+                if has_multiple_pickings:
+                    # Count only pending backorders
+                    if record.picking_id.backorder_id:
+                        # This is a backorder, count all pending pickings except completed ones
+                        record.backorder_count = len(pending_pickings)
+                    else:
+                        # This is the original, count only pending backorders
+                        pending_backorders = record.picking_id.backorder_ids.filtered(lambda p: p.state not in ['done', 'cancel'])
+                        record.backorder_count = len(pending_backorders)
+
+                    # Only show backorders if there are actually pending ones
+                    record.has_backorders = record.backorder_count > 0
+                else:
+                    record.backorder_count = 0
+                    record.has_backorders = False
+            else:
+                record.backorder_count = 0
+                record.has_backorders = False
 
     def action_create_stock_transfer(self):
         """Create stock picking for milk transfer"""
@@ -120,18 +215,46 @@ class MilkTransfer(models.Model):
         }
 
     def action_view_stock_transfer(self):
-        """View the related stock picking"""
+        """View the related stock picking and any backorders"""
         if not self.picking_id:
             raise UserError("No stock transfer found for this milk transfer.")
 
-        return {
-            'type': 'ir.actions.act_window',
-            'name': 'Stock Transfer',
-            'res_model': 'stock.picking',
-            'res_id': self.picking_id.id,
-            'view_mode': 'form',
-            'target': 'current',
-        }
+        # Get all related pickings (original + backorders)
+        pickings = self.picking_id
+        if self.picking_id.backorder_ids:
+            pickings |= self.picking_id.backorder_ids
+
+        # Also check if this picking is itself a backorder
+        if self.picking_id.backorder_id:
+            original_picking = self.picking_id.backorder_id
+            all_backorders = original_picking.backorder_ids
+            pickings = original_picking | all_backorders
+
+        if len(pickings) == 1:
+            # Single picking - show form view
+            return {
+                'type': 'ir.actions.act_window',
+                'name': 'Stock Transfer',
+                'res_model': 'stock.picking',
+                'res_id': pickings.id,
+                'view_mode': 'form',
+                'target': 'current',
+                'context': {'default_picking_type_code': 'internal'}
+            }
+        else:
+            # Multiple pickings (with backorders) - show list view
+            return {
+                'type': 'ir.actions.act_window',
+                'name': 'Stock Transfers & Backorders',
+                'res_model': 'stock.picking',
+                'domain': [('id', 'in', pickings.ids)],
+                'view_mode': 'list,form',
+                'target': 'current',
+                'context': {
+                    'default_picking_type_code': 'internal',
+                    'search_default_group_by_state': 1,
+                }
+            }
 
     chilling_center_id = fields.Many2one(
         'res.company',

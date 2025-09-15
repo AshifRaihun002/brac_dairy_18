@@ -10,8 +10,12 @@
                     <button name="action_create_stock_transfer" string="Create Stock Transfer" type="object"
                             class="oe_highlight" invisible="picking_id != False"/>
                     <button name="action_view_stock_transfer" string="View Stock Transfer" type="object"
-                            class="oe_highlight" invisible="picking_id == False"/>
-                    <field name="picking_state" widget="statusbar" statusbar_visible="draft,confirmed,assigned,done"/>
+                            class="oe_highlight" invisible="picking_id == False or has_backorders == True"/>
+                    <button name="action_view_stock_transfer" string="View All Transfers" type="object"
+                            class="oe_highlight" invisible="picking_id == False or has_backorders == False"/>
+                    <field name="overall_transfer_state" widget="statusbar"
+                           statusbar_visible="draft,confirmed,assigned,partial,done"
+                           invisible="picking_id == False"/>
                 </header>
                 <sheet>
 
@@ -38,7 +42,11 @@
                     <!-- Stock Transfer Information -->
                     <div class="oe_button_box" name="button_box" invisible="picking_id == False">
                         <button name="action_view_stock_transfer" type="object" class="oe_stat_button" icon="fa-truck">
-                            <field name="picking_state" widget="statinfo" string="Stock Transfer"/>
+                            <field name="overall_transfer_state" widget="statinfo" string="Stock Transfer"/>
+                        </button>
+                        <button name="action_view_stock_transfer" type="object" class="oe_stat_button" icon="fa-cubes"
+                                invisible="has_backorders == False">
+                            <field name="backorder_count" widget="statinfo" string="Backorders"/>
                         </button>
                     </div>
 
@@ -49,6 +57,8 @@
                             <field name="warehouse_id"/>
                             <field name="default_location_id"/>
                             <field name="picking_id" readonly="1" invisible="picking_id == False"/>
+                            <field name="has_backorders" invisible="1"/>
+                            <field name="backorder_count" invisible="1"/>
                         </group>
                         <group string="Tanker Information" name="vehicle_info">
                             <field name="tanker_id"/>
