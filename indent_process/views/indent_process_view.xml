@@ -45,18 +45,18 @@
         <field name="arch" type="xml">
             <form string="Indent">
                 <header>
-                    <button class="oe_highlight" invisible="state in ['approved']" name="approve_indent"
-                            string="Approve" type="object"/>
-                    <button class="btn-warning" name="send_back_indent" string="Send Back" type="object"/>
-                    <button class="btn-success" name="create_transfer" string="Create Transfer" type="object"/>
-                    <button class="btn-danger" name="action_cancel" string="Cancel" type="object"/>
-                    <field name="state" statusbar_visible="draft,approved" widget="statusbar"/>
+                    <button class="oe_highlight" invisible="state in ('approved', 'cancel')" name="approve_indent" string="Approve" type="object"/>
+                    <button class="btn-warning" name="send_back_indent" string="Send Back" type="object" invisible="state in ('cancel')"/>
+                    <button class="btn-success" name="create_transfer" invisible="state not in ('approved')" string="Create Transfer" type="object"/>
+                    <button name="action_generate_purchase_requisition" type="object" string="Generate Purchase Requisition"
+                            class="btn-primary" invisible="state not in ('approved')"/>
+                    <button class="btn-danger" name="action_cancel" string="Cancel" type="object" invisible="state in ('approved', 'cancel')"/>
+                    <field name="state" statusbar_visible="draft,approval_pending,approved" widget="statusbar"/>
                     <field name="stage_id" widget="statusbar"/>
                 </header>
                 <sheet>
                     <div class="oe_button_box" name="button_box">
-                        <!--        Smart button for Purchase Requisition from Money Requisition-->
-                        <button class="oe_stat_button" icon="fa-list-alt" name="action_view_picking"
+                        <button class="oe_stat_button" icon="fa-truck" name="action_view_picking"
                                 style="height: 60px;" type="object">
                             <div class="o_field_widget o_stat_info px-2">
                                 <span class="o_stat_text">
@@ -64,35 +64,39 @@
                                 </span>
                             </div>
                         </button>
-                        <!--        Smart button for Purchase Requisition from Money Requisition(ends)-->
+                        <button class="oe_stat_button" icon="fa-files-o" name="action_view_purchase_requisition"
+                                style="height: 60px;" type="object">
+                            <div class="o_field_widget o_stat_info px-2">
+                                <span class="o_stat_text">
+                                    Purchase Requisition
+                                </span>
+                            </div>
+                        </button>
                     </div>
                     <div class="oe_title">
                         <label for="name"/>
                         <h1>
-                            <field default="New" force_save="1" name="name" placeholder="Indent No." readonly="1"/>
+                            <field default="New" name="name" placeholder="Indent No." readonly="1" force_save="1"/>
                         </h1>
                     </div>
                     <group>
                         <group>
-                            <field name="requesting_user_id" options="{'no_create': True,'no_create_edit': True}"
-                                   readonly="1"/>
-                            <field name="company_id" options="{'no_create': True,'no_create_edit': True}" required="1"/>
-                            <field name="indent_date" required="1"/>
-                            <field name="approval_config_id" options="{'no_create': True,'no_create_edit': True}"
-                                   required="1"/>
+                            <field name="requesting_user_id" options="{'no_create': True,'no_create_edit': True}" readonly="1" force_save="1"/>
+                            <field name="company_id" options="{'no_create': True,'no_create_edit': True}" required="1" readonly="1" force_save="1"/>
+                            <field name="indent_date" required="1" readonly="state in ('approved', 'cancel')" force_save="1"/>
+                            <field name="approval_config_id" options="{'no_create': True,'no_create_edit': True}" required="1"
+                                   readonly="state in ('approved', 'cancel')" force_save="1"/>
                         </group>
                         <group>
                             <field name="indent_ref" required="1"/>
-                            <field name="requesting_department_id" options="{'no_create': True,'no_create_edit': True}"
-                                   required="1"/>
+                            <field name="requesting_department_id" options="{'no_create': True,'no_create_edit': True}" required="1"
+                                   readonly="state in ('approved', 'cancel')" force_save="1"/>
                             <field invisible="1" name="allowed_location_ids" widget="many2many_tags"/>
-                            <field name="warehouse_id" options="{'no_create': True,'no_create_edit': True}" readonly="0"
-                                   required="1"/>
-                            <field name="location_id" options="{'no_create': True,'no_create_edit': True}" readonly="0"
-                                   required="1"/>
-                            <field name="scheduled_date" required="1"/>
-                            <field name="responsible_person"/>
-                            <field name="priority"/>
+                            <field name="warehouse_id" options="{'no_create': True,'no_create_edit': True}" readonly="state in ('approved', 'cancel')" force_save="1" required="1"/>
+                            <field name="location_id" options="{'no_create': True,'no_create_edit': True}" readonly="state in ('approved', 'cancel')" force_save="1" required="1"/>
+                            <field name="scheduled_date" required="1" readonly="state in ('approved', 'cancel')" force_save="1"/>
+                            <field name="responsible_person" readonly="state in ('approved', 'cancel')" force_save="1"/>
+                            <field name="priority" readonly="state in ('approved', 'cancel')" force_save="1"/>
                         </group>
                     </group>
                     <notebook>
@@ -100,13 +104,13 @@
                             <field name="indent_line_ids">
                                 <list editable="bottom">
                                     <field name="product_id" options="{'no_create': True,'no_create_edit': True}"
-                                           required="1"/>
-                                    <field name="product_specification" required="1"/>
-                                    <field name="quantity" required="1"/>
-                                    <field name="product_uom" required="1"/>
-                                    <field name="unit_price"/>
-                                    <field name="on_hand_qty"/>
-                                    <field name="remarks"/>
+                                           readonly="parent.state in ('approved', 'cancel')" force_save="1" required="1"/>
+                                    <field name="product_specification" required="1" readonly="parent.state in ('approved', 'cancel')" force_save="1"/>
+                                    <field name="quantity" required="1" readonly="parent.state in ('approved', 'cancel')" force_save="1"/>
+                                    <field name="product_uom" required="1" readonly="parent.state in ('approved', 'cancel')" force_save="1"/>
+                                    <field name="unit_price" readonly="parent.state in ('approved', 'cancel')" force_save="1"/>
+                                    <field name="on_hand_qty" readonly="parent.state in ('approved', 'cancel')" force_save="1"/>
+                                    <field name="remarks" readonly="parent.state in ('approved', 'cancel')" force_save="1"/>
                                     <button class="oe_highlight mx-auto" name="action_open_quants"
                                             string="Check Availability" type="object" width="75"/>
                                 </list>
@@ -115,12 +119,12 @@
                         <page string="Notes">
                             <label for="note"/>
                             <div>
-                                <field name="note"/>
+                                <field name="note" readonly="state in ('approved', 'cancel')" force_save="1"/>
                             </div>
                         </page>
                         <!-- New Page for Approval History -->
                         <page string="Approval History">
-                            <field name="approval_history_ids" readonly="1">
+                            <field name="approval_history_ids" readonly="1" force_save="1">
                                 <list>
                                     <field name="date"/>
                                     <field name="stage_id"/>

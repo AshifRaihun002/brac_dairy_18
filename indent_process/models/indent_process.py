@@ -11,15 +11,12 @@ class IndentProcess(models.Model):
 
     name = fields.Char(string='Indent Number', default="New", copy=True)
     company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company, tracking=True)
-    state = fields.Selection([('draft', 'Draft'), ('approved', 'Approved'), ('cancel', 'Cancel')], string='Status', default='draft', tracking=True)
+    state = fields.Selection([('draft', 'Draft'), ('approval_pending', 'Approved Pending'), ('approved', 'Approved'), ('cancel', 'Cancel')], string='Status', default='draft', tracking=True)
     requesting_user_id = fields.Many2one('hr.employee', string='Requisitioner', default=lambda self: self.env.user.employee_id, tracking=True)
     requesting_department_id = fields.Many2one(related="requesting_user_id.department_id", string='Requesting Department', tracking=True)
     indent_date = fields.Date(string='Indent Date', default=fields.Datetime.now, tracking=True)
     allowed_location_ids = fields.Many2many("stock.location", compute="_compute_allowed_locations", store=False)
-    warehouse_id = fields.Many2one(
-        "stock.warehouse", string="Destination Warehouse",
-        compute="_compute_warehouse", tracking=True, store=True,
-    )
+    warehouse_id = fields.Many2one("stock.warehouse", string="Destination Warehouse", compute="_compute_warehouse", tracking=True, store=True)
     location_id = fields.Many2one(
         'stock.location', string='Destination Location',  tracking=True,
         domain="[('id', 'in', allowed_location_ids), '|', ('company_id', '=', False), ('company_id', '=', company_id)]"
@@ -27,23 +24,72 @@ class IndentProcess(models.Model):
     indent_ref = fields.Char(string='Indent Reference', tracking=True)
     indent_line_ids = fields.One2many('indent.line', 'indent_id', string='Indent Lines', tracking=True)
     approval_config_id = fields.Many2one(
-        'approval.config', string='Approval', tracking=True,
-        domain="[('approval_type', '=', 'in_pr'), ('company_id', '=', company_id)]"
+        'approval.config', string='Approval', tracking=True, domain="[('approval_type', '=', 'in_pr'), ('company_id', '=', company_id)]"
     )
     stage_id = fields.Many2one(
         "approval.line", string="Approval Stage", copy=False, tracking=True,
         domain="[('config_id', '=', approval_config_id), ('config_id', '!=', False)]"
     )
     approval_history_ids = fields.One2many(
-        'approval.history',
-        'res_id',
-        string="Approval History",
+        'approval.history', 'res_id', string="Approval History",
         domain=lambda self: [('res_model', '=', self._name), ('company_id', '=', self.company_id.id)],
     )
     scheduled_date = fields.Datetime(string='Scheduled Date', tracking=True)
     responsible_person = fields.Many2one('hr.employee', string='Responsible Person', tracking=True)
     priority = fields.Selection([('low', 'Low'), ('normal', 'Normal'), ('high', 'High'), ('urgent', 'Urgent')], string='Priority', default='low', tracking=True)
     note = fields.Html(string='Note')
+
+    def action_generate_purchase_requisition(self):
+        """Generate Purchase Requisition from Indent Process lines."""
+        for rec in self:
+            pr_lines_vals = []
+            for line in rec.indent_line_ids:
+                if line.on_hand_qty > 0:
+                    pr_lines_vals.append((0, 0, {
+                        'product_id': line.product_id.id,
+                        'specification': line.product_specification or '',
+                        'product_uom_qty': line.quantity,
+                        'uom_id': line.product_id.uom_id.id,
+                        'price_unit': line.unit_price or 0.0,
+                        'remarks': line.remarks or '',
+                        'process_id': False,
+                    }))
+
+            if not pr_lines_vals:
+                raise UserError(_("No lines meet the stock condition for Purchase Requisition."))
+
+            requisition = self.env['brac.purchase.requisition'].sudo().create({
+                'initiator': rec.requesting_user_id.user_id.id if rec.requesting_user_id.user_id else self.env.user.id,
+                'department_name': rec.requesting_department_id.id,
+                'requisition_date': fields.Date.today(),
+                'warehouse_id': rec.warehouse_id.id or False,
+                'line_ids': pr_lines_vals,
+                'indent_id': rec.id,
+                'remarks': rec.note or '',
+            })
+
+            rec.indent_ref = requisition.name  # back reference if you want
+            rec.message_post(body=_("Purchase Requisition %s created.") % requisition.name)
+
+        return {
+            'name': _('Purchase Requisition'),
+            'type': 'ir.actions.act_window',
+            'res_model': 'brac.purchase.requisition',
+            'view_mode': 'list,form',
+            'domain': [('indent_id', '=', self.id)],
+            'target': 'current',
+        }
+
+    def action_view_purchase_requisition(self):
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Purchase Requisition'),
+            'res_model': 'brac.purchase.requisition',
+            'view_mode': 'list,form',
+            'domain': [('indent_id', '=', self.id)],
+            'target': 'current',
+        }
 
     def create_transfer(self):
         self.ensure_one()
@@ -199,9 +245,9 @@ class IndentProcess(models.Model):
         )
 
         if next_stage:
-            self.write({'stage_id': next_stage.id, 'state': 'draft'})  # Keep state draft until final stage
+            self.write({'stage_id': next_stage.id, 'state': 'approval_pending'})
         else:
-            self.write({'stage_id': self.stage_id.id, 'state': 'approved'})  # Final approval
+            self.write({'stage_id': self.stage_id.id, 'state': 'approved'})
 
     @api.onchange('approval_config_id')
     def onchange_approval_config_id(self):
