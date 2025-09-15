@@ -8,7 +8,7 @@
                 <header>
 
                     <button name="action_approve" string="Approve" type="object" class="oe_highlight"
-                            invisible="state == 'pending_approval'"/>
+                            invisible="state not in ['pending_approval','draft']"/>
                     <button name="action_disburse" string="Disburse" type="object" class="oe_highlight"
                             invisible="state != 'approved'"/>
                     <button name="action_cancel" string="Cancel" type="object"
@@ -39,9 +39,10 @@
                             <field name="payment_journal_id"
                                    readonly="state != 'approved'"/>
                             <field name="requested_amount"/>
-                            <field name="disbursed_amount"/>
-                            <field name="disbursement_date"/>
+                            <field name="disbursed_amount" required="state != 'approved'"/>
+                            <field name="disbursement_date" required="state != 'approved'"/>
                             <field name="related_journal_entry_id" readonly="1"/>
+
                         </group>
                     </group>
 

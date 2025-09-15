@@ -71,6 +71,7 @@ class IouRequest(models.Model):
     disbursement_date = fields.Date(string='Disbursement Date', copy=False)
     related_journal_entry_id = fields.Many2one('account.move', string='Related Journal Entry',
                                                copy=False)
+
     state = fields.Selection([
         ('draft', 'Draft'),
         ('pending_approval', 'Pending Approval'),
@@ -93,30 +94,18 @@ class IouRequest(models.Model):
     def create(self, vals_list):
         for vals in vals_list:
             if vals.get('name', 'New') == 'New':
-                company = self.env['res.company'].sudo().browse(vals.get('company_id')) or self.env.company
+                company = self.env['res.company'].sudo().browse(vals['chilling_center_id']) if vals.get(
+                    'chilling_center_id') else self.env.company
+
                 prefix = ''.join(word[0] for word in company.name.split() if word).upper()
-                vals['name'] = f"IOU/{prefix}/{self.env['ir.sequence'].next_by_code('iou.request') or 'New'}"
-        return super(IouRequest, self).create(vals_list)
+                # prefix += '-INT' if vals.get('loan_type') == 'internal' else '-EXT'
 
-    @api.model_create_multi
-    def create(self, vals_list):
+                seq = self.env['ir.sequence'].next_by_code('iou.request') or '000000'
 
-
-        for vals in vals_list:
-            if vals.get('name', 'New') == 'New':
-                # Use company_id
-                company = self.env['res.company'].sudo().browse(vals.get('company_id')) or self.env.company
-
-                # Generate prefix from company name initials
-                prefix = ''.join(word[0] for word in company.name.split() if word).upper()
-
-                # Get sequence
-                seq = self.env['ir.sequence'].next_by_code('iou.request') or '00001'
-
-                # Final name format
-                vals['name'] = f"IOU-{prefix}-{seq}"
+                vals['name'] = f"{prefix}-IOU-{seq}"
 
         return super().create(vals_list)
+
 
     # def action_submit_for_approval(self):
     #     self.ensure_one()
@@ -131,12 +120,13 @@ class IouRequest(models.Model):
 
     def action_disburse(self):
         self.ensure_one()
+        if self.disbursed_amount > self.requested_amount or self.disbursed_amount<=0:
+            raise UserError(_('Disbursed Amount must be less than Requested Amount.'))
         if not self.iou_account_id or not self.payment_journal_id:
             raise UserError(_('Please select the IOU Advance Account and Payment Journal.'))
         journal_entry = self._create_journal_entry()
         self.write({
             'state': 'disbursed',
-            'disbursed_amount': self.requested_amount,
             'disbursement_date': fields.Date.context_today(self),
             'related_journal_entry_id': journal_entry.id,
         })
@@ -149,15 +139,18 @@ class IouRequest(models.Model):
             'date': fields.Date.context_today(self),
             'line_ids': [
                 (0, 0, {'name': f'IOU Advance for {self.employee_id.name}', 'account_id': self.iou_account_id.id,
-                        'debit': self.requested_amount, 'credit': 0.0}),
+                        'debit': self.disbursed_amount, 'credit': 0.0}),
                 (0, 0, {'name': f'IOU Advance for {self.employee_id.name}',
                         'account_id': self.payment_journal_id.default_account_id.id, 'debit': 0.0,
-                        'credit': self.requested_amount}),
+                        'credit': self.disbursed_amount}),
             ],
         }
         move = self.env['account.move'].sudo().create(move_vals)
         move.action_post()
         return move
+
+
+
 
     def action_settle(self):
         self.write({'state': 'settled'})
@@ -167,6 +160,8 @@ class IouRequest(models.Model):
 
     def action_reset_to_draft(self):
         self.write({'state': 'draft'})
+
+
 
 #
 # class IouRequestLine(models.Model):

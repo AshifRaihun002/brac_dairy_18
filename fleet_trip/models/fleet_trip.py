@@ -1,6 +1,11 @@
 from odoo import models, fields, api, _
+from odoo.exceptions import UserError
+from odoo import models, fields, api, _
 from odoo.exceptions import UserError, ValidationError
 from collections import defaultdict
+
+
+
 
 
 class ResCompany(models.Model):
@@ -12,7 +17,7 @@ class ResCompany(models.Model):
 class TripRequisitionLine(models.Model):
     _name = 'trip.requisition.line'
     _description = 'Trip Requisition Line'
-
+    trip_sequence = fields.Char(string='Trip Sequence', default=1)
     trip_id = fields.Many2one('fleet.trip', string='Trip',readonly=True)
     requisition_id = fields.Many2one('milk.tanker.requisition', string='Requisition',domain="[('trip_id', '!=', trip_id)]")
     company_id = fields.Many2one('res.company', string='Center', related='requisition_id.company_id', store=True)
@@ -24,6 +29,7 @@ class TripRequisitionLine(models.Model):
 class TransportRequisition(models.Model):
     _inherit = 'milk.tanker.requisition'
     _description = 'Transport Requisition'
+
 
     trip_id = fields.Many2one('fleet.trip', string='Trip')
     route_id = fields.Many2one('fleet.route', string='Route', related='company_id.route_id', store=True)
@@ -101,6 +107,12 @@ class FleetTripStop(models.Model):
     region_id = fields.Many2one('region.region', string='Region', related='to_company_id.region_id')
 
 
+
+class HrEmployee(models.Model):
+    _inherit = 'hr.employee'
+
+    is_driver = fields.Boolean(string="Is Driver")
+
 class FleetTrip(models.Model):
     _name = 'fleet.trip'
     _description = 'Fleet Trip'
@@ -153,56 +165,32 @@ class FleetTrip(models.Model):
         compute='_compute_trip_locations',
         store=True
     )
+    subroute_id = fields.Many2one(
+        'fleet.route',
+        string='Subroute',
+    )
 
     trip_stops = fields.One2many('fleet.trip.stop', 'trip_id', string='Trip Stops')
 
-    @api.depends('trip_requisition_ids.requisition_id')
+    @api.depends('trip_requisition_ids.requisition_id','trip_requisition_ids.trip_sequence')
     def _compute_requisition_ids(self):
         """Computes the related requisitions for easy access."""
         for trip in self:
-            trip.requisition_ids = trip.trip_requisition_ids.mapped('requisition_id')
+            # trip.trip_requisition_ids = trip.trip_requisition_ids.sorted(key=lambda req: req.trip_sequence).mapped('requisition_id')
+            trip.requisition_ids = trip.trip_requisition_ids.sorted(key=lambda req: req.trip_sequence).mapped('requisition_id')
 
-    @api.depends('trip_requisition_ids.company_id', 'trip_requisition_ids.route_id')
+    @api.depends('trip_requisition_ids.trip_sequence','trip_requisition_ids.company_id', 'trip_requisition_ids.route_id')
     def _compute_trip_locations(self):
         """
         CORRECTED: This compute method now ONLY calculates and sets field values.
         It does NOT have side effects like creating records.
         """
         for trip in self:
-            centers = trip.trip_requisition_ids.mapped('company_id')
+            reqs = trip.trip_requisition_ids.sorted(key=lambda req: req.trip_sequence)
+            centers = reqs.mapped('company_id')
             trip.chilling_center_ids = [(6, 0, centers.ids)]
             trip.route_ids = [(6, 0, centers.mapped('route_id').ids)]
 
-
-    # @api.depends('trip_requisition_ids')
-    # def _compute_chilling_center_ids(self):
-    #     for record in self:
-    #         record.chilling_center_ids = record.trip_requisition_ids.mapped('company_id')
-    #         record.route_ids = record.chilling_center_ids.mapped('route_id')
-    #         sorted_lines = record.chilling_center_ids
-    #         stops_to_create = []
-    #         for i in range(len(sorted_lines) - 1):
-    #             if i == 0:
-    #                 from_center = self.start_location_id
-    #                 to_center = sorted_lines[0].id
-    #             elif i == len(sorted_lines) - 1:
-    #                 from_center = sorted_lines[i].id
-    #                 to_center = self.ending_location_id
-    #             else:
-    #                 from_center = sorted_lines[i].id
-    #                 to_center = sorted_lines[i + 1].id
-    #
-    #             stops_to_create.append({
-    #                 'trip_id': record.id,
-    #                 'sequence': i + 1,
-    #                 'from_company_id': from_center.id,
-    #                 'to_company_id': to_center.id,
-    #                 'distance_covered': 0,  # User must fill this in later
-    #                 'time_elapsed': 0,  # User must fill this in later
-    #             })
-    #
-    #         if stops_to_create:
-    #             self.env['fleet.trip.stop'].create(stops_to_create)
 
     vehicle_id = fields.Many2one('fleet.vehicle', string='Vehicle', tracking=True,
                                  domain="[('state', '=', 'available')]")
@@ -240,8 +228,18 @@ class FleetTrip(models.Model):
         ('equipment', 'Equipment'),
         ('other', 'Other'),
     ], string='Item Type')
-    item_quantity = fields.Float(string='Quantity')
+    item_quantity = fields.Float(string='Quantity',compute='_compute_item_quantity')
     item_value = fields.Float(string='Value', help="Monetary value of the items being transported.")
+
+    @api.depends('requisition_ids')
+    def _compute_item_quantity(self):
+        for trip in self:
+            trip.item_quantity = sum(req.quantity for req in trip.requisition_ids)
+
+    # @api.depends('requisition_ids')
+    # def _compute_item_value(self):
+    #     for trip in self:
+    #         trip.item_value = sum(req.value for req in trip.requisition_ids)
 
     # --- Timestamps & Odometer Readings ---
     starting_date = fields.Datetime(string='Planned Start Time')
@@ -274,10 +272,50 @@ class FleetTrip(models.Model):
 
     # --- Action Buttons ---
     def action_confirm(self):
+        route_sudo = self.env['fleet.route'].sudo()
         for trip in self:
             if trip.chilling_center_ids and trip.start_location_id and trip.ending_location_id:
+                chilling_center_ids = set(trip.trip_requisition_ids.mapped('company_id').ids)
+
+                # Find if an existing route already covers all these chilling centers
+                existing_route_found = False
+                if chilling_center_ids:
+                    all_routes = route_sudo.search([])
+                    for route in all_routes:
+                        route_chilling_center_ids = set(route.chilling_center_ids.mapped('id'))
+
+                        if chilling_center_ids.issubset(route_chilling_center_ids):
+                            existing_route_found = True
+                            break
+                if not existing_route_found and len(trip.route_ids) > 1:
+                    # stops_in_order_for_route = trip.trip_requisition_ids.mapped('company_id')
+                    # all_locations_for_route = [trip.start_location_id] + list(stops_in_order_for_route) + [
+                    #     trip.ending_location_id]
+                    all_ccs = trip.chilling_center_ids
+                    route_stops_vals = []
+                    for i in range(len(all_ccs) - 1):
+                        route_stops_vals.append((0, 0, {
+                            'sequence': i + 1,
+                            'from_company_id': all_ccs[i].id,
+                            'to_company_id': all_ccs[i + 1].id,
+                        }))
+
+                    if route_stops_vals:
+                        new_subroute = self.env['fleet.route'].create({
+                            'route_name': f"Ad-hoc Route from {trip.name}",
+                            'active': False,  # Created as inactive for review
+                            'start_location_id': trip.start_location_id.id,
+                            'end_location_id': trip.ending_location_id.id,
+                            'stop_ids': route_stops_vals,
+                            'company_id': trip.driver_id.company_id.id if trip.driver_id else self.env.company.id,
+                        })
+                        trip.write({'subroute_id': new_subroute.id})
+                else:
+                    if trip.route_ids:
+                        trip.write({'subroute_id': trip.route_ids[0].id})
                 # Assuming chilling centers are intermediate stops.
                 # You may need to add sorting logic here based on the route sequence.
+
                 stops_in_order = trip.chilling_center_ids
 
                 all_locations = [trip.start_location_id] + list(stops_in_order) + [trip.ending_location_id]

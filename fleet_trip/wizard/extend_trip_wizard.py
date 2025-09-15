@@ -26,11 +26,16 @@ class FleetTripExtendWizard(models.TransientModel):
         """
         self.ensure_one()
         if self.trip_id and self.requisition_ids:
-            # The (4, req_id) command adds an existing record to a Many2many field
-            for req in self.requisition_ids:
-                self.trip_id.write({'requisition_ids': [(4, req.id)]})
+            trip_lines_vals = [(0,0, {'requisition_id': req_id.id}) for req_id in self.requisition_ids]
 
-            # Log a note in the trip's chatter
+            self.trip_id.write({'trip_requisition_ids': trip_lines_vals,'state':'draft'})
+            for req in self.requisition_ids:
+                req.write({'trip_id': self.trip_id.id})
+            # # The (4, req_id) command adds an existing record to a Many2many field
+            # for req in self.requisition_ids:
+            #     self.trip_id.write({'requisition_ids': [(4, req.id)]})
+            #
+            # # Log a note in the trip's chatter
             self.trip_id.message_post(
                 body=_("Trip extended with new requisitions: %s") %
                      ', '.join(self.requisition_ids.mapped('name'))

@@ -1,11 +1,20 @@
 from odoo import models, fields, api, _
 from odoo.exceptions import UserError
+import re
 
 
 class MilkTankerRequisition(models.Model):
     _name = "milk.tanker.requisition"
     _description = "Milk Tanker Requisition"
     _inherit = ['mail.thread', 'mail.activity.mixin']
+    _order = "id desc"
+
+    def _get_default_product(self):
+        milk_product = self.env['product.product'].sudo().search([('is_milk', '=', True)], limit=1)
+        if not milk_product:
+            raise UserError(_("Please create a milk product first!"))
+
+        return milk_product
 
     name = fields.Char(
         string="Requisition Reference",
@@ -35,7 +44,8 @@ class MilkTankerRequisition(models.Model):
     product_id = fields.Many2one(
         'product.product',
         string="Product",
-        required=True
+        required=True,
+        default=_get_default_product
     )
     quantity = fields.Float(
         string="Quantity / Volume",
@@ -83,15 +93,25 @@ class MilkTankerRequisition(models.Model):
         readonly=True
     )
 
+    # Milk Transfer Information
+    milk_transfer_ids = fields.One2many('milk.transfer', 'tanker_requisition_id', string="Milk Transfers")
+    has_milk_transfers = fields.Boolean(string="Has Transfers", compute='_compute_has_milk_transfers', store=True)
+
+    @api.depends('milk_transfer_ids')
+    def _compute_has_milk_transfers(self):
+        for record in self:
+            record.has_milk_transfers = len(record.milk_transfer_ids) > 0
+
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
             if vals.get('name', 'New') == 'New':
                 # Get company for potential company-specific sequence
                 company = self.env['res.company'].sudo().browse(vals.get('company_id')) or self.env.company
-
+                clean_name = re.sub(r'[^\w\s]', ' ', company.name)
+                words = [word.strip() for word in clean_name.split() if word.strip()]
                 # Generate company prefix from company name initials
-                company_prefix = ''.join(word[0] for word in company.name.split() if word).upper()
+                company_prefix = ''.join(word[0].upper() for word in words if word)
 
                 # Get the base sequence number with date formatting
                 seq = self.env['ir.sequence'].next_by_code('milk.tanker.requisition') or 'REQ-202509-0001'
@@ -214,10 +234,73 @@ class MilkTankerRequisition(models.Model):
             else:
                 raise UserError(_("Only approved or cancelled requisitions can be reset to draft."))
 
+    def action_create_milk_transfer(self):
+        """Create a milk transfer from approved requisition"""
+        for rec in self:
+            if rec.state != 'approved':
+                raise UserError(_("Only approved requisitions can create milk transfers."))
+
+            if not rec.tanker_id:
+                raise UserError(_("Please assign a tanker before creating milk transfer."))
+
+            if not rec.driver_id:
+                raise UserError(_("Please assign a driver before creating milk transfer."))
+
+            # Create milk transfer record
+            transfer_vals = {
+                'tanker_requisition_id': rec.id,
+                'chilling_center_id': rec.company_id.id,
+                'tanker_id': rec.tanker_id.id,
+                'driver_id': rec.driver_id.id,
+                'transfer_date': rec.date,
+                'tanker_in_time': fields.Datetime.now(),
+            }
+
+            milk_transfer = self.env['milk.transfer'].create(transfer_vals)
+
+            # Return action to open the created milk transfer
+            return {
+                'type': 'ir.actions.act_window',
+                'name': _('Milk Transfer'),
+                'res_model': 'milk.transfer',
+                'res_id': milk_transfer.id,
+                'view_mode': 'form',
+                'target': 'current',
+            }
+
     @api.onchange('product_id')
     def _onchange_product_id(self):
         if self.product_id:
             self.uom_id = self.product_id.uom_id.id
+
+    def action_view_milk_transfer(self):
+        """View the milk transfers created from this requisition"""
+        if not self.milk_transfer_ids:
+            raise UserError(_("No milk transfers found for this requisition."))
+
+        if len(self.milk_transfer_ids) == 1:
+            # Single transfer - show form view
+            return {
+                'type': 'ir.actions.act_window',
+                'name': _('Milk Transfer'),
+                'res_model': 'milk.transfer',
+                'res_id': self.milk_transfer_ids.id,
+                'view_mode': 'form',
+                'target': 'current',
+            }
+        else:
+            # Multiple transfers - show list view
+            return {
+                'type': 'ir.actions.act_window',
+                'name': _('Milk Transfers'),
+                'res_model': 'milk.transfer',
+                'domain': [('id', 'in', self.milk_transfer_ids.ids)],
+                'view_mode': 'list,form',
+                'target': 'current',
+                'context': {
+                    'default_tanker_requisition_id': self.id,
+                }
+            }
 
     def _log_history(self, action_type, stage_id=None, to_stage_id=None, note=''):
         history_vals = {
@@ -231,3 +314,4 @@ class MilkTankerRequisition(models.Model):
             'note': note,
         }
         self.env['approval.history'].create(history_vals)
+
