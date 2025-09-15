@@ -23,7 +23,8 @@ class LoanManagement(models.Model):
     partner_id = fields.Many2one('res.partner', string="Farmer", tracking=True)
     description = fields.Text(string="Description", tracking=True)
     principle_amount = fields.Float(string="Principle Amount", tracking=True)
-    installment_amount = fields.Float(string="Installment Amount", tracking=True)
+    installment_amount = fields.Float(string="Installment Amount", tracking=True, compute="_compute_installment_amount",
+                                      store=True)
     loan_date = fields.Date(string="Loan Request Date", tracking=True, default=fields.Date.context_today)
     bank_id = fields.Many2one('res.bank', string="Bank", tracking=True)
     branch_id = fields.Many2one('branch.configuration', string="Branch", domain="[('bank_id', '=', bank_id)]")
@@ -62,6 +63,15 @@ class LoanManagement(models.Model):
     loan_payment_adjustment_recovery_move_ids = fields.One2many('account.move', 'loan_management_id', string="Loan Payment Adjustments")
     loan_payment_adjustment_recovery_move_count = fields.Integer(string="Loan Payment Adjustment Move Count", compute="_compute_loan_payment_adjustment_recovery_move_count", store=True)
     is_closed = fields.Boolean(string="Is Closed", default=False, compute="_compute_is_closed", store=True)
+
+    @api.depends('loan_period', 'total_amount')
+    def _compute_installment_amount(self):
+        for rec in self:
+            if rec.loan_period > 0 and rec.total_amount > 0:
+                total_weeks = int(rec.loan_period) * 4
+                rec.installment_amount = round(rec.total_amount / total_weeks, 2)
+            else:
+                rec.installment_amount = 0.0
 
     @api.depends('loan_installment_line_ids.status')
     def _compute_is_closed(self):
@@ -163,13 +173,11 @@ class LoanManagement(models.Model):
                     'date': current_date,
                     'amount': remaining,
                     'adjust_with_bill': True,
-                    'status': 'unpaid',
+                    'status': 'not_adjusted',
                 })
-                generated_weeks += 1
 
         self.env['loan.installment'].sudo().create(installments)
 
-        self.installment_amount = base_amount
         self.is_installment_generated = True
 
     @api.depends('loan_type', 'chilling_center_id')
@@ -281,8 +289,8 @@ class LoanManagement(models.Model):
                     body=_("Eligibility check failed due to minimum number of milk collections requirement not met!"))
                 continue
 
-            today = date.today()
-            week_start = today - timedelta(days=7)
+            loan_date = rec.loan_date
+            week_start = loan_date - timedelta(days=7)
             weekly_lines = milk_lines.filtered(
                 lambda l: l.milk_collection_id.date and l.milk_collection_id.date >= week_start
             )

@@ -63,7 +63,8 @@
                 <header>
                     <button name="button_check_eligibility" type="object"
                             string="Check Eligibility" class="btn-info"
-                            invisible="state != 'draft' or is_eligibility_checked" icon="fa-check-circle-o"/>
+                            invisible="state != 'draft' or is_eligibility_checked" icon="fa-check-circle-o"
+                            confirm="Are you sure you want to check eligibility?"/>
 
                     <button name="action_approve" string="Approve" type="object" class="btn-outline-success"
                             icon="fa-check-circle"
@@ -123,8 +124,8 @@
                             <field name="interest_rate" readonly="state in ('done','cancel') or is_closed" invisible="loan_type != 'external'"/>
                             <field name="total_interest"/>
                             <field name="total_amount"/>
-<!--                            <field name="installment_amount" readonly="state in ('done','cancel')" />-->
                             <field name="loan_period" readonly="state in ('done','cancel') or is_closed" required="1"/>
+                            <field name="installment_amount"/>
                             <field name="eligibility_status" readonly="1" force_save="1"/>
                             <field name="is_eligibility_checked" readonly="1" force_save="1"/>
                         </group>
