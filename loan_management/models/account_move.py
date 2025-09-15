@@ -5,6 +5,7 @@ class AccountMove(models.Model):
     _inherit = 'account.move'
 
     loan_management_id = fields.Many2one('loan.management', string='Loan Reference')
+    loan_installment_cash_recovery_id = fields.Many2one('loan.installment', string='Loan Installment')
 
 
 class AccountMoveLine(models.Model):

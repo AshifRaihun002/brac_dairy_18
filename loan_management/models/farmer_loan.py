@@ -57,6 +57,8 @@ class LoanManagement(models.Model):
     loan_installment_line_ids = fields.One2many('loan.installment', 'loan_management_id', string="Loan Installments")
     installment_start_date = fields.Date(string="Installment Start Date", tracking=True)
     is_installment_generated = fields.Boolean(string="Is Installment Generated", default=False)
+    external_liability_account_id = fields.Many2one('account.account', string="External Liability Account",
+                                                    domain="[('account_type', 'in', ('liability_payable', 'liability_current', 'liability_non_current'))]")
 
     @api.depends('interest_rate', 'principle_amount')
     def _compute_total_amount(self):
@@ -113,7 +115,7 @@ class LoanManagement(models.Model):
                     'date': current_date,
                     'amount': amount,
                     'adjust_with_bill': True,
-                    'status': 'unpaid',
+                    'status': 'not_adjusted',
                 })
 
                 generated_weeks += 1
@@ -324,10 +326,49 @@ class LoanInstallment(models.Model):
     _name = 'loan.installment'
     _description = 'Loan Installment'
 
+    name = fields.Char(string='Name', readonly=True, default='New', copy=False)
     loan_management_id = fields.Many2one('loan.management', string='Loan Management', required=True)
+    partner_id = fields.Many2one('res.partner', string='Farmer', related='loan_management_id.partner_id', store=True)
     date = fields.Date(string='Date', required=True)
     amount = fields.Float(string='Amount', required=True)
     adjust_with_bill = fields.Boolean(string='Adjust with Bill', default=True)
-    status = fields.Selection([('paid', 'Paid'), ('unpaid', 'Unpaid')], string='Status', default='unpaid')
+    status = fields.Selection([('adjusted', 'Adjusted'), ('not_adjusted', 'Not Adjusted')], string='Status',
+                              default='not_adjusted')
     chilling_center_id = fields.Many2one('res.company', string='Chilling Center',
                                          related='loan_management_id.chilling_center_id', store=True)
+    cash_recovery_ho_move_id = fields.Many2one('account.move', string="Cash Recovery Journal Entry (HO)")
+    cash_recovery_cc_move_id = fields.Many2one('account.move', string="Cash Recovery Journal Entry (CC)")
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get('name', 'New') == 'New':
+                company = self.env['res.company'].sudo().browse(vals['chilling_center_id']) if vals.get(
+                    'chilling_center_id') else self.env.company
+
+                partner = self.env['res.partner'].sudo().browse(vals['partner_id'])
+
+                prefix = ''.join(word[0] for word in company.name.split() if word).upper()
+                prefix += '-INT' if vals.get('loan_type') == 'internal' else '-EXT'
+
+                seq = self.env['ir.sequence'].next_by_code('loan.installment') or '000000'
+
+                vals['name'] = f"{prefix}-INSTALLMENT-{partner.name or ''}-{seq}"
+
+        return super().create(vals_list)
+
+    def button_create_cash_recovery(self):
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Cash Recovery'),
+            'res_model': 'loan.installment.cash.recovery.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {
+                'default_installment_id': self.id,
+                'default_partner_id': self.partner_id.id,
+                'default_amount': self.amount,
+                'default_date': fields.Date.context_today(self),
+            }
+        }
