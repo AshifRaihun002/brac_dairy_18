@@ -7,6 +7,7 @@ class MilkTankerRequisition(models.Model):
     _name = "milk.tanker.requisition"
     _description = "Milk Tanker Requisition"
     _inherit = ['mail.thread', 'mail.activity.mixin']
+    _order = "id desc"
 
     def _get_default_product(self):
         milk_product = self.env['product.product'].sudo().search([('is_milk', '=', True)], limit=1)

@@ -389,8 +389,26 @@ class MilkTransfer(models.Model):
     fat_chilling = fields.Float(string="Fat Chilling")
     fat_factory = fields.Float(string="Fat Factory")
 
-    snf_chilling = fields.Float(string="SNF Chilling")
-    snf_factory = fields.Float(string="SNF Factory")
+    snf_chilling = fields.Float(string="SNF Chilling", compute='_compute_snf_chilling', store=True)
+    snf_factory = fields.Float(string="SNF Factory", compute='_compute_snf_factory', store=True)
+
+    @api.depends('fat_chilling', 'clr_chilling')
+    def _compute_snf_chilling(self):
+        """Calculate SNF for chilling using the formula: SNF = (Fat / 5.0) + (CLR / 4.0) + 0.14"""
+        for record in self:
+            if record.fat_chilling and record.clr_chilling:
+                record.snf_chilling = (record.fat_chilling / 5.0) + (record.clr_chilling / 4.0) + 0.14
+            else:
+                record.snf_chilling = 0.0
+
+    @api.depends('fat_factory', 'clr_factory')
+    def _compute_snf_factory(self):
+        """Calculate SNF for factory using the formula: SNF = (Fat / 5.0) + (CLR / 4.0) + 0.14"""
+        for record in self:
+            if record.fat_factory and record.clr_factory:
+                record.snf_factory = (record.fat_factory / 5.0) + (record.clr_factory / 4.0) + 0.14
+            else:
+                record.snf_factory = 0.0
 
     transfer_date = fields.Date(string="Date", required=True, default=fields.Date.context_today)
 
