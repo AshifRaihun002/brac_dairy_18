@@ -475,6 +475,7 @@ class PurchaseRequisition(models.Model):
         default='central',
         required=True
     )
+    indent_id = fields.Many2one('indent.process', string='Indent Reference', tracking=True)
     department_name = fields.Many2one('hr.department', string='Department',
                                       default=lambda self: self.env.user.department_id.id, readonly=False)
     requisition_date = fields.Date(
