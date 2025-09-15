@@ -1,4 +1,5 @@
 from odoo import fields, models, api
+from odoo.exceptions import UserError
 
 
 class MilkTransfer(models.Model):
@@ -25,12 +26,147 @@ class MilkTransfer(models.Model):
     
     def action_print_report(self):
         return self.env.ref('milk_delivery.action_milk_transfer_report').report_action(self)
+
+    # Stock Picking fields
+    picking_id = fields.Many2one('stock.picking', string="Stock Transfer", readonly=True)
+    picking_state = fields.Selection(related='picking_id.state', string="Transfer Status", readonly=True)
+
+    def action_create_stock_transfer(self):
+        """Create stock picking for milk transfer"""
+        if self.picking_id:
+            raise UserError("Stock transfer already created for this milk transfer.")
+
+        # Calculate total quantity
+        total_quantity = (self.chamber_fc_quantity_ltr or 0) + (self.chamber_mc_quantity_ltr or 0) + (self.chamber_rc_quantity_ltr or 0)
+
+        if total_quantity <= 0:
+            raise UserError("Please enter chamber quantities before creating stock transfer.")
+
+        # Find milk product - raise error if not found
+        milk_product = self.env['product.product'].search([
+            '|',
+            ('default_code', '=', 'MILK'),
+            ('name', 'ilike', 'milk')
+        ], limit=1)
+
+        if not milk_product:
+            raise UserError("Milk product not found. Please create a milk product with default code 'MILK' or name containing 'milk'.")
+
+        # Get source and destination locations
+        # Source: milk transit location from company settings
+        source_location = self.chilling_center_id.milk_transit_location_id
+        if not source_location:
+            raise UserError("Please configure Milk Transit Location in the company settings.")
+
+        # Destination: warehouse lot stock location
+        dest_location = self.default_location_id if self.warehouse_id else None
+        if not dest_location:
+            raise UserError("Please select a warehouse or configure the warehouse stock location.")
+
+        # Get internal transfer picking type for the warehouse
+        picking_type = self.warehouse_id.int_type_id if self.warehouse_id else None
+        if not picking_type:
+            # Fallback to any internal picking type for the warehouse
+            picking_type = self.env['stock.picking.type'].search([
+                ('code', '=', 'internal'),
+                ('warehouse_id', '=', self.warehouse_id.id if self.warehouse_id else False)
+            ], limit=1)
+
+        if not picking_type:
+            # Last fallback to any internal picking type
+            picking_type = self.env['stock.picking.type'].search([('code', '=', 'internal')], limit=1)
+
+        if not picking_type:
+            raise UserError("No internal transfer picking type found. Please configure warehouse operations.")
+
+        # Create stock picking for internal transfer
+        picking_vals = {
+            'picking_type_id': picking_type.id,
+            'location_id': source_location.id,
+            'location_dest_id': dest_location.id,
+            'origin': self.seq,
+            'move_type': 'direct',  # Direct transfer
+        }
+
+        picking = self.env['stock.picking'].create(picking_vals)
+
+        # Create stock move
+        move_vals = {
+            'name': f'Milk Transfer - {self.seq}',
+            'product_id': milk_product.id,
+            'product_uom_qty': total_quantity,
+            'product_uom': milk_product.uom_id.id,
+            'picking_id': picking.id,
+            'location_id': source_location.id,
+            'location_dest_id': dest_location.id,
+            'state': 'draft',
+        }
+
+        self.env['stock.move'].create(move_vals)
+
+        # Link the picking to milk transfer
+        self.picking_id = picking.id
+
+        # Confirm the picking to make it ready for transfer
+        picking.action_confirm()
+
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Internal Transfer',
+            'res_model': 'stock.picking',
+            'res_id': picking.id,
+            'view_mode': 'form',
+            'target': 'current',
+        }
+
+    def action_view_stock_transfer(self):
+        """View the related stock picking"""
+        if not self.picking_id:
+            raise UserError("No stock transfer found for this milk transfer.")
+
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Stock Transfer',
+            'res_model': 'stock.picking',
+            'res_id': self.picking_id.id,
+            'view_mode': 'form',
+            'target': 'current',
+        }
+
     chilling_center_id = fields.Many2one(
         'res.company',
         string="Chilling Center",
         required=True,
         default=lambda self: self.env.company
     )
+
+    warehouse_id = fields.Many2one('stock.warehouse', string="Destination Warehouse", required=True,
+                                   domain="[('company_id', '=', chilling_center_id)]",
+                                   default=lambda self: self._get_default_warehouse())
+
+    default_location_id = fields.Many2one('stock.location', string="Default Location",
+                                         compute='_compute_default_location', store=True)
+
+    @api.model
+    def _get_default_warehouse(self):
+        """Get default warehouse for the current company"""
+        warehouse = self.env['stock.warehouse'].search([
+            ('company_id', '=', self.env.company.id)
+        ], limit=1)
+        if not warehouse:
+            # Fallback to any warehouse if none found for current company
+            warehouse = self.env['stock.warehouse'].search([], limit=1)
+        return warehouse
+
+    @api.depends('warehouse_id')
+    def _compute_default_location(self):
+        """Compute the default location (lot_stock_id) from the selected warehouse"""
+        for record in self:
+            if record.warehouse_id:
+                record.default_location_id = record.warehouse_id.lot_stock_id
+            else:
+                record.default_location_id = False
+
     tanker_requisition_id = fields.Many2one('milk.tanker.requisition', string="Tanker Requisition")
     tanker_id = fields.Many2one('fleet.vehicle', string="Tanker", required=True)
     driver_id = fields.Many2one('res.partner', string="Driver", required=True)

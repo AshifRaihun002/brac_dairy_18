@@ -6,9 +6,13 @@
         <field name="model">milk.transfer</field>
         <field name="arch" type="xml">
             <form string="Milk Dispatch Challan">
-                <!--                <header>-->
-                <!--                    <button name="action_print_report" string="Print" type="object" class="oe_highlight"/>-->
-                <!--                </header>-->
+                <header>
+                    <button name="action_create_stock_transfer" string="Create Stock Transfer" type="object"
+                            class="oe_highlight" invisible="picking_id != False"/>
+                    <button name="action_view_stock_transfer" string="View Stock Transfer" type="object"
+                            class="oe_highlight" invisible="picking_id == False"/>
+                    <field name="picking_state" widget="statusbar" statusbar_visible="draft,confirmed,assigned,done"/>
+                </header>
                 <sheet>
 
                     <style>
@@ -30,10 +34,21 @@
                             <field name="seq" readonly="1"/>
                         </h1>
                     </div>
+
+                    <!-- Stock Transfer Information -->
+                    <div class="oe_button_box" name="button_box" invisible="picking_id == False">
+                        <button name="action_view_stock_transfer" type="object" class="oe_stat_button" icon="fa-truck">
+                            <field name="picking_state" widget="statinfo" string="Stock Transfer"/>
+                        </button>
+                    </div>
+
                     <group col="3">
                         <group string="Basic Information" name="basic_info">
                             <field name="chilling_center_id" string="Name of Chilling Center"/>
                             <field name="transfer_date"/>
+                            <field name="warehouse_id"/>
+                            <field name="default_location_id"/>
+                            <field name="picking_id" readonly="1" invisible="picking_id == False"/>
                         </group>
                         <group string="Tanker Information" name="vehicle_info">
                             <field name="tanker_id"/>
@@ -130,7 +145,7 @@
                                 </tr>
                                 <tr>
                                     <td>
-                                        <field name="factory_receiving_time" widget="time"/>
+                                        <field name="factory_receiving_time"/>
                                     </td>
                                     <td>
                                         <field name="factory_receiving_temp_c"/>
