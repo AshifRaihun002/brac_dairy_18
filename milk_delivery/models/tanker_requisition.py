@@ -92,6 +92,15 @@ class MilkTankerRequisition(models.Model):
         readonly=True
     )
 
+    # Milk Transfer Information
+    milk_transfer_ids = fields.One2many('milk.transfer', 'tanker_requisition_id', string="Milk Transfers")
+    has_milk_transfers = fields.Boolean(string="Has Transfers", compute='_compute_has_milk_transfers', store=True)
+
+    @api.depends('milk_transfer_ids')
+    def _compute_has_milk_transfers(self):
+        for record in self:
+            record.has_milk_transfers = len(record.milk_transfer_ids) > 0
+
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
@@ -263,6 +272,35 @@ class MilkTankerRequisition(models.Model):
         if self.product_id:
             self.uom_id = self.product_id.uom_id.id
 
+    def action_view_milk_transfer(self):
+        """View the milk transfers created from this requisition"""
+        if not self.milk_transfer_ids:
+            raise UserError(_("No milk transfers found for this requisition."))
+
+        if len(self.milk_transfer_ids) == 1:
+            # Single transfer - show form view
+            return {
+                'type': 'ir.actions.act_window',
+                'name': _('Milk Transfer'),
+                'res_model': 'milk.transfer',
+                'res_id': self.milk_transfer_ids.id,
+                'view_mode': 'form',
+                'target': 'current',
+            }
+        else:
+            # Multiple transfers - show list view
+            return {
+                'type': 'ir.actions.act_window',
+                'name': _('Milk Transfers'),
+                'res_model': 'milk.transfer',
+                'domain': [('id', 'in', self.milk_transfer_ids.ids)],
+                'view_mode': 'list,form',
+                'target': 'current',
+                'context': {
+                    'default_tanker_requisition_id': self.id,
+                }
+            }
+
     def _log_history(self, action_type, stage_id=None, to_stage_id=None, note=''):
         history_vals = {
             'res_model': 'milk.tanker.requisition',
@@ -275,3 +313,4 @@ class MilkTankerRequisition(models.Model):
             'note': note,
         }
         self.env['approval.history'].create(history_vals)
+
