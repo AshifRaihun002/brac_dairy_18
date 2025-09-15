@@ -8,13 +8,6 @@
             <field name="groups" eval="[(4, ref('base.group_user'))]"/>
         </record>
 
-        <record id="cs_quotation_order_multi_company_rule" model="ir.rule">
-            <field name="name">QO: Multi-company</field>
-            <field name="model_id" ref="comparative_statement.model_cs_quotation_order"/>
-            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
-            <field name="groups" eval="[(4, ref('base.group_user'))]"/>
-        </record>
-
         <record id="request_for_quotation_multi_company_rule" model="ir.rule">
             <field name="name">RFQ: Multi-company</field>
             <field name="model_id" ref="comparative_statement.model_request_for_quotation"/>
@@ -22,11 +15,5 @@
             <field name="groups" eval="[(4, ref('base.group_user'))]"/>
         </record>
 
-        <record id="cs_quotation_order_vendor_multi_company_rule" model="ir.rule">
-            <field name="name">QO Vendor: Multi-company</field>
-            <field name="model_id" ref="comparative_statement.model_cs_quotation_order_vendor"/>
-            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
-            <field name="groups" eval="[(4, ref('base.group_user'))]"/>
-        </record>
     </data>
 </odoo>
