@@ -1,5 +1,6 @@
 from odoo import models, fields, api, _
 from odoo.exceptions import UserError
+import re
 
 
 class MilkTankerRequisition(models.Model):
@@ -97,9 +98,10 @@ class MilkTankerRequisition(models.Model):
             if vals.get('name', 'New') == 'New':
                 # Get company for potential company-specific sequence
                 company = self.env['res.company'].sudo().browse(vals.get('company_id')) or self.env.company
-
+                clean_name = re.sub(r'[^\w\s]', ' ', company.name)
+                words = [word.strip() for word in clean_name.split() if word.strip()]
                 # Generate company prefix from company name initials
-                company_prefix = ''.join(word[0] for word in company.name.split() if word).upper()
+                company_prefix = ''.join(word[0].upper() for word in words if word)
 
                 # Get the base sequence number with date formatting
                 seq = self.env['ir.sequence'].next_by_code('milk.tanker.requisition') or 'REQ-202509-0001'

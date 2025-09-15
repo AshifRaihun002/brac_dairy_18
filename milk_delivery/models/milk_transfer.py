@@ -1,58 +1,45 @@
 from odoo import fields, models, api
 from odoo.exceptions import UserError
-
+import re
 
 class MilkTransfer(models.Model):
     _name = 'milk.transfer'
     _inherit = ["mail.thread", "mail.activity.mixin"]
     _description = 'Milk Transfer'
-    _rec_name =  'seq'
+    _rec_name =  'name'
     _order = 'id desc'
 
-    seq = fields.Char(
+    name = fields.Char(
         string="Challan No",
         required=True,
         copy=False,
         readonly=True,
         default=lambda self: "New"
     )
-    # TODO: Review sequence generation logic for 'seq' field to ensure uniqueness and handle concurrency issues.
+
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
-            if vals.get('seq', 'New') == 'New':
+            if vals.get('name', 'New') == 'New':
                 # Get company for potential company-specific sequence
-                company = self.env['res.company'].sudo().browse(vals.get('chilling_center_id')) or self.env.company
-
-                # Generate company prefix from company name initials (filter out special characters)
-                import re
-                # Clean company name and split into words, filtering out special characters
-                clean_name = re.sub(r'[^\w\s]', '', company.name)  # Remove special characters except spaces
-                words = clean_name.split()
-                company_prefix = ''.join(word[0] for word in words if word and word[0].isalpha()).upper()
-
-                # If no valid prefix found, use first 4 letters of company name
-                if not company_prefix:
-                    company_prefix = re.sub(r'[^\w]', '', company.name)[:4].upper()
+                company = self.env['res.company'].sudo().browse(vals.get('company_id')) or self.env.company
+                clean_name = re.sub(r'[^\w\s]', ' ', company.name)
+                words = [word.strip() for word in clean_name.split() if word.strip()]
+                # Generate company prefix from company name initials
+                company_prefix = ''.join(word[0].upper() for word in words if word)
+                # company_prefix = ''.join(word[0] for word in company.name.split() if word).upper()
 
                 # Get the base sequence number with date formatting
-                seq = self.env['ir.sequence'].next_by_code('milk.transfer') or 'CHALAN-202509-0001'
+                seq = self.env['ir.sequence'].next_by_code('milk.transfer.seq') or 'CHALLAN-202509-0001'
 
-                # Replace the CHALAN prefix with CHALAN-{company_prefix} in the sequence
-                # The sequence comes as CHALAN-202509-0001, we want CHALAN-BD&FP-202509-0001
-                if seq.startswith('CHALAN-') and '-' in seq:
-                    # Split the sequence: CHALAN-202509-0001 -> ['CHALAN', '202509', '0001']
-                    parts = seq.split('-')
-                    if len(parts) >= 3:
-                        # Reconstruct as CHALAN-{company_prefix}-202509-0001
-                        vals['seq'] = f"CHALAN-{company_prefix}-{parts[1]}-{parts[2]}"
-                    else:
-                        vals['seq'] = f"CHALAN-{company_prefix}-{seq[7:]}"  # Remove 'CHALAN-' prefix
+                # Replace the REQ prefix with REQ-{company_prefix} in the sequence
+                if seq.startswith('CHALAN-'):
+                    vals['name'] = seq.replace('CHALAN-', f'CHALAN-{company_prefix}-', 1)
                 else:
                     # Fallback if sequence format is unexpected
-                    vals['seq'] = f"CHALAN-{company_prefix}-202509-0001"
+                    vals['name'] = f"CHALAN-{company_prefix}-{seq}"
 
-        return super(MilkTransfer, self).create(vals_list)
+        return super().create(vals_list)
     
     def action_print_report(self):
         return self.env.ref('milk_delivery.action_milk_transfer_report').report_action(self)

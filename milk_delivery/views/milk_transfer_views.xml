@@ -35,7 +35,7 @@
                     <!-- Header Section -->
                     <div class="oe_title">
                         <h1>
-                            <field name="seq" readonly="1"/>
+                            <field name="name" readonly="1"/>
                         </h1>
                     </div>
 
@@ -98,7 +98,7 @@
                         </group>
 
                     </group>
-                    <group string="">
+                    <group>
                         <group string="Loading Information" name="loading_info">
                             <table class="milk-transfer-table" style="width:100%">
                                 <tr>
@@ -317,7 +317,7 @@
         <field name="model">milk.transfer</field>
         <field name="arch" type="xml">
             <list string="Milk Delivery" create="true" edit="true">
-                <field name="seq" string="Challan No"/>
+                <field name="name" string="Challan No"/>
 
             </list>
         </field>
