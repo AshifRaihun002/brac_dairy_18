@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_fleet_trip_extend_wizard_form" model="ir.ui.view">
+        <field name="name">fleet.trip.extend.wizard.form</field>
+        <field name="model">fleet.trip.extend.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="trip_id"/>
+                    <field name="requisition_ids" widget="many2many_tags"
+                           placeholder="Select requisitions..."/>
+                </group>
+                <footer>
+                    <button name="action_extend_trip" string="Extend Trip" type="object" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_fleet_trip_form_inherit_extend" model="ir.ui.view">
+        <field name="name">fleet.trip.form.inherit.extend</field>
+        <field name="model">fleet.trip</field>
+        <field name="inherit_id" ref="fleet_trip.view_fleet_trip_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_open_extend_wizard"
+                        string="Extend Trip"
+                        type="object"
+                        class="oe_highlight"
+                        />
+            </xpath>
+        </field>
+    </record>
+
+</odoo>

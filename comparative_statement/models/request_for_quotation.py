@@ -33,10 +33,11 @@ class RFQOrders(models.Model):
 
     def generate_cs(self):
         for record in self:
+            cs_lines = []
             for rfq_line in record.line_ids:
                 quotation_order_lines = self.env['cs.quotation.order.vendor'].search([('lot_id', '=', rfq_line.id)])
 
-                cs_lines = [
+                cs_lines.extend(
                     (0, 0, {
                         'vendor_id': qol.cs_quotation_order_ids.vendor_id.id,
                         'partner_ref': qol.cs_quotation_order_ids.partner_ref,
@@ -54,8 +55,8 @@ class RFQOrders(models.Model):
                         'foreign_price_subtotal': qol.foreign_price_subtotal,
                         'product_qty': rfq_line.product_uom_qty,
                         'qo_line': qol.id
-                        }) for qol in quotation_order_lines if qol.cs_quotation_order_ids.state == 'done'
-                ]
+                    }) for qol in quotation_order_lines if qol.cs_quotation_order_ids.state == 'done'
+                )
             cs_vals = {
                 'request_by_id': self.env.user.id,
                 'rfq_id': record.id,

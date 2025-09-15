@@ -1,0 +1,246 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_fleet_trip_search" model="ir.ui.view">
+        <field name="name">fleet.trip.search</field>
+        <field name="model">fleet.trip</field>
+        <field name="arch" type="xml">
+            <search string="Search Fleet Trips">
+                <field name="name" string="Trip ID"/>
+                <field name="vehicle_id"/>
+                <field name="driver_id"/>
+                <field name="subroute_id"/>
+                <field name="trip_type"/>
+                <field name="state"/>
+                <separator/>
+                <filter string="Draft" name="draft" domain="[('state', '=', 'draft')]"/>
+                <filter string="At Factory" name="at_factory" domain="[('state', '=', 'at_factory')]"/>
+                <filter string="In Progress" name="in_progress" domain="[('state', '=', 'in_progress')]"/>
+                <group expand="0" string="Group By">
+                    <filter string="Vehicle" name="group_by_vehicle" context="{'group_by': 'vehicle_id'}"/>
+                    <filter string="Driver" name="group_by_driver" context="{'group_by': 'driver_id'}"/>
+                    <filter string="Status" name="group_by_state" context="{'group_by': 'state'}"/>
+                    <filter string="Subroutes" name="group_by_state" context="{'group_by': 'subroute_id'}"/>
+                    <filter string="Trip Type" name="group_by_trip_type" context="{'group_by': 'trip_type'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_fleet_trip_list" model="ir.ui.view">
+        <field name="name">fleet.trip.list</field>
+        <field name="model">fleet.trip</field>
+        <field name="arch" type="xml">
+            <list string="Fleet Trips" decoration-info="state=='draft'" decoration-muted="state=='cancelled'"
+                  decoration-success="state=='finished'">
+                <field name="name"/>
+                <field name="vehicle_id"/>
+                <field name="driver_id"/>
+                <field name="route_ids" widget="many2many_tags"/>
+                <field name="subroute_id"/>
+                <field name="driver_id"/>
+                <field name="trip_type"/>
+                <field name="starting_date"/>
+                <field name="ending_date"/>
+                <field name="state" widget="badge" decoration-success="state == 'finished'"
+                       decoration-info="state in ('in_progress', 'at_factory')"
+                       decoration-warning="state == 'confirmed'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_fleet_trip_form" model="ir.ui.view">
+        <field name="name">fleet.trip.form</field>
+        <field name="model">fleet.trip</field>
+        <field name="arch" type="xml">
+            <form string="Fleet Trip">
+                <header>
+                    <button name="action_confirm" string="Confirm" type="object" class="btn-primary"
+                            invisible="state != 'draft'"/>
+                    <button name="action_move_to_factory" string="Ready at Factory" type="object" class="btn-primary"
+                            invisible="state != 'confirmed'"/>
+                    <button name="action_gate_out" string="Confirm Gate Out" type="object" class="btn-primary"
+                            invisible="state != 'at_factory'"
+                            confirm="You are about to start this trip. This action cannot be undone. Do you want to proceed?"/>
+                    <button name="action_gate_in" string="Confirm Gate In" type="object" class="btn-primary"
+                            invisible="state != 'in_progress'"/>
+                    <button name="action_cancel" string="Cancel" type="object"
+                            invisible="state in ['in_progress', 'finished', 'cancelled']"
+                            confirm="Are you sure you want to cancel this trip?"/>
+                    <button name="action_fuel_pump_in" string="Fuel Pump Entry" type="object"
+                            invisible="state != 'in_progress'"/>
+                    <button name="action_fuel_pump_out" string="Fuel Pump Exit" type="object"
+                            invisible="state != 'in_progress'"/>
+                    <button name="action_workshop_in" string="Workshop Entry" type="object"
+                            invisible="state != 'in_progress'"/>
+                    <button name="action_workshop_out" string="Workshop Exit" type="object"
+                            invisible="state != 'in_progress'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,at_factory,in_progress,finished"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" readonly="1"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group id="group_left">
+                            <field name="vehicle_id" readonly="state != 'draft'"/>
+                            <field name="driver_id" readonly="state != 'draft'"/>
+                            <field name="helper_id" readonly="state != 'draft'"/>
+                            <field name="start_location_id" string="Start Point"
+                                   readonly="state not in ['draft', 'confirmed']"/>
+                            <field name="starting_date" string="Planned Start Time"/>
+                            <field name="route_ids" widget="many2many_tags"/>
+                            <field name="subroute_id" readonly="1"/>
+                            <field name="ending_date" string="Planned End Time"/>
+                            <field name="starting_odometer" readonly="state not in ['confirmed', 'at_factory']"/>
+                            <field name="trip_start_time"/>
+                            <field name="factory_gate_out_time"/>
+                            <field name="trip_end_time"/>
+                            <field name="ending_odometer" readonly="state != 'in_progress'"/>
+                        </group>
+                        <group id="group_right">
+                            <field name="trip_type"/>
+                            <field name="movement_type"/>
+                            <field name="distance_type"/>
+                            <field name="item_type" invisible="trip_type == 'staff_transport'"/>
+                            <field name="item_quantity" invisible="trip_type == 'staff_transport'"/>
+                            <field name="item_value" invisible="trip_type == 'staff_transport'"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Requisitions Lines">
+                            <field name="trip_requisition_ids">
+                                <list editable="bottom">
+                                    <field name="trip_sequence" widget="handle"/>
+                                    <field name="trip_id" readonly="1"/>
+                                    <field name="requisition_id"/>
+                                    <field name="company_id"/>
+                                    <field name="route_id"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Requisitions" invisible="trip_type != 'milk_collection'">
+                            <field name="requisition_ids">
+                                <list editable="bottom">
+                                    <field name="name"/>
+                                    <field name="company_id"/>
+                                    <field name="quantity"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Trip Stops">
+                            <field name="trip_stops">
+                                <list editable="bottom">
+                                    <field name="from_company_id"/>
+                                    <field name="to_company_id"/>
+                                    <field name="distance_covered"/>
+                                    <field name="time_elapsed"/>
+                                    <field name="route_id"/>
+                                    <field name="area_id"/>
+                                    <field name="region_id"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Chilling Centers" invisible="trip_type != 'milk_collection'">
+                            <field name="chilling_center_ids">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="route_id"/>
+                                    <field name="area_id"/>
+                                    <field name="region_id"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Trip Logs">
+                            <field name="trip_log_ids" readonly="1">
+                                <list>
+                                    <field name="timestamp"/>
+                                    <field name="event_type" string="Event"/>
+                                    <field name="odometer_reading"/>
+                                    <field name="odometer_reading"/>
+                                    <field name="remarks"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_fleet_trip" model="ir.actions.act_window">
+        <field name="name">Fleet Trips</field>
+        <field name="res_model">fleet.trip</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_fleet_trip_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create a new Fleet Trip
+            </p>
+        </field>
+    </record>
+<!--    <record id="view_transport_requisition_form" model="ir.ui.view">-->
+<!--        <field name="name">transport.requisition.form</field>-->
+<!--        <field name="model">transport.requisition</field>-->
+<!--        <field name="arch" type="xml">-->
+<!--            <form string="Transport Requisition">-->
+<!--                <sheet>-->
+<!--                    <div class="oe_title">-->
+<!--                        <h1>-->
+<!--                            <field name="name" readonly="1"/>-->
+<!--                        </h1>-->
+<!--                    </div>-->
+<!--                    <group>-->
+<!--                        <group>-->
+<!--                            <field name="chilling_center_id"/>-->
+<!--                            <field name="vehicle_type"/>-->
+<!--                        </group>-->
+<!--                        <group string="Load Details">-->
+<!--                            <field name="load_weight"/>-->
+<!--                            <field name="load_volume"/>-->
+<!--                            <field name="load_person"/>-->
+<!--                        </group>-->
+<!--                    </group>-->
+<!--                </sheet>-->
+<!--            </form>-->
+<!--        </field>-->
+<!--    </record>-->
+
+<!--    <record id="view_transport_requisition_list" model="ir.ui.view">-->
+<!--        <field name="name">transport.requisition.list</field>-->
+<!--        <field name="model">transport.requisition</field>-->
+<!--        <field name="arch" type="xml">-->
+<!--            <list string="Transport Requisitions">-->
+<!--                <field name="name"/>-->
+<!--                <field name="chilling_center_id"/>-->
+<!--                <field name="vehicle_type"/>-->
+<!--                <field name="load_weight"/>-->
+<!--            </list>-->
+<!--        </field>-->
+<!--    </record>-->
+
+<!--    <record id="action_transport_requisition" model="ir.actions.act_window">-->
+<!--        <field name="name">Transport Requisitions</field>-->
+<!--        <field name="res_model">transport.requisition</field>-->
+<!--        <field name="view_mode">list,form</field>-->
+<!--        <field name="help" type="html">-->
+<!--            <p class="o_view_nocontent_smiling_face">-->
+<!--                Create a new Transport Requisition-->
+<!--            </p>-->
+<!--        </field>-->
+<!--    </record>-->
+
+
+    <menuitem id="menu_fleet_trip_root" name="Fleet Operations" parent="fleet.menu_root" sequence="10"/>
+    <menuitem id="menu_fleet_trip" name="Fleet Trips" parent="menu_fleet_trip_root" action="action_fleet_trip"
+              sequence="1"/>
+<!--    <menuitem id="menu_transport_requisition"-->
+<!--              name="Requisitions"-->
+<!--              parent="menu_fleet_trip_root"-->
+<!--              action="action_transport_requisition"-->
+<!--              sequence="10"/>-->
+
+</odoo>

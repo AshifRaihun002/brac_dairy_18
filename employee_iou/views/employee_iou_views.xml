@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_iou_request_form" model="ir.ui.view">
+        <field name="name">iou.request.form</field>
+        <field name="model">iou.request</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+
+                    <button name="action_approve" string="Approve" type="object" class="oe_highlight"
+                            invisible="state not in ['pending_approval','draft']"/>
+                    <button name="action_disburse" string="Disburse" type="object" class="oe_highlight"
+                            invisible="state != 'approved'"/>
+                    <button name="action_cancel" string="Cancel" type="object"
+                            invisible="state in ['disbursed', 'settled', 'cancelled']"/>
+                    <button name="action_reset_to_draft" string="Reset to Draft" type="object"
+                            invisible="state not in ['cancelled']"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="draft,pending_approval,approved,disbursed"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" readonly="1"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="iou_type"/>
+                            <field name="employee_id"/>
+                            <field name="department_id"/>
+                            <field name="request_date"/>
+                        </group>
+                        <group>
+                            <field name="reason_for_advance"/>
+                            <!--                                <field name="trip_id"/>-->
+                            <!--                                <field name="approved_by_id"/>-->
+                            <field name="iou_account_id" readonly="state != 'approved'"/>
+                            <field name="payment_journal_id"
+                                   readonly="state != 'approved'"/>
+                            <field name="requested_amount"/>
+                            <field name="disbursed_amount" required="state != 'approved'"/>
+                            <field name="disbursement_date" required="state != 'approved'"/>
+                            <field name="related_journal_entry_id" readonly="1"/>
+
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page string="Description" name="description">
+                            <field name="description"/>
+                        </page>
+                    </notebook>
+
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_iou_request_list" model="ir.ui.view">
+        <field name="name">iou.request.list</field>
+        <field name="model">iou.request</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="employee_id"/>
+                <field name="request_date"/>
+                <field name="requested_amount" sum="Total Amount"/>
+                <field name="disbursed_amount" sum="Total Disbursed Amount"/>
+                <field name="state" widget="badge"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_advance_reason_list" model="ir.ui.view">
+        <field name="name">advance.reason.list</field>
+        <field name="model">advance.reason</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="name"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <!--
+      Form View for Advance Reasons
+    -->
+    <record id="view_advance_reason_form" model="ir.ui.view">
+        <field name="name">advance.reason.form</field>
+        <field name="model">advance.reason</field>
+        <field name="arch" type="xml">
+            <form string="Advance Reason">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                        </group>
+                        <group>
+                            <field name="active"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!--
+      Window Action for Advance Reasons
+      This action opens the list and form views of the reasons.
+    -->
+    <record id="action_advance_reason" model="ir.actions.act_window">
+        <field name="name">Advance Reasons</field>
+        <field name="res_model">advance.reason</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create a new reason for advances
+            </p><p>
+                Here you can define all the possible reasons an employee might request a cash advance.
+            </p>
+        </field>
+    </record>
+
+    <record id="action_iou_request" model="ir.actions.act_window">
+        <field name="name">IOU Requests</field>
+        <field name="res_model">iou.request</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem
+            id="menu_iou_request_root"
+            name="IOU Management"
+            sequence="30"/>
+
+    <menuitem
+            id="menu_iou_request"
+            name="IOU Requests"
+            parent="menu_iou_request_root"
+            action="action_iou_request"
+            sequence="10"/>
+
+    <menuitem
+            id="menu_iou_advance_reason"
+            name="IOU Advance Reasons"
+            parent="menu_iou_request_root"
+            action="action_advance_reason"
+            sequence="40"/>
+
+</odoo>

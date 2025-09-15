@@ -31,8 +31,11 @@
                             class="btn-secondary"
                             invisible="state not in ['cancel']"/>
 
-                    <!--                    <button name="action_create_tranfer" type="object" string="Milk Transfer" class="btn-warning"-->
-                    <!--                            invisible="state not in ['approved']"/>-->
+                    <button name="action_create_milk_transfer"
+                            type="object"
+                            string="Create Milk Transfer"
+                            class="btn-warning"
+                            invisible="state != 'approved' or has_milk_transfers"/>
 
 
                     <field name="approval_stage_id"
@@ -45,16 +48,22 @@
                 </header>
 
                 <sheet>
+                    <!-- Button Box for Milk Transfers -->
+                    <div class="oe_button_box" name="button_box" invisible="has_milk_transfers == False">
+                        <button name="action_view_milk_transfer" type="object" class="oe_stat_button" icon="fa-truck" string="View Milk Transfer"/>
+                    </div>
+
                     <group>
                         <field name="name" readonly="1"/>
                         <field name="company_id" readonly="state == 'cancel'"/>
                         <field name="date" readonly="state == 'cancel'"/>
                         <field name="initiator_id" readonly="1"/>
-                        <field name="product_id" readonly="state == 'cancel'"/>
+                        <field name="product_id" readonly="1" force_save="1"/>
                         <field name="quantity" readonly="state == 'cancel'"/>
                         <field name="uom_id" readonly="state == 'cancel'"/>
                         <field name="remarks" readonly="state == 'cancel'"/>
                         <field name="tanker_allocated" invisible="1"/>
+                        <field name="has_milk_transfers" invisible="1"/>
                     </group>
 
                     <notebook>

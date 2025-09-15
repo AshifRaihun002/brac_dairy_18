@@ -2,12 +2,12 @@
 <odoo>
     <!-- Report Definition -->
     <record id="action_milk_transfer_report" model="ir.actions.report">
-        <field name="name">Milk Dispatch Challan</field>
+        <field name="name">Milk Delivery</field>
         <field name="model">milk.transfer</field>
         <field name="report_type">qweb-pdf</field>
         <field name="report_name">milk_delivery.milk_transfer_report_template</field>
         <field name="report_file">milk_delivery.milk_transfer_report_template</field>
-        <field name="print_report_name">'Milk Dispatch Challan - %s' % (object.seq)</field>
+        <field name="print_report_name">'Milk Delivery - %s' % (object.seq)</field>
         <field name="binding_model_id" ref="model_milk_transfer"/>
         <field name="binding_type">report</field>
     </record>
@@ -21,7 +21,7 @@
                         <!-- Header -->
                         <div class="text-center mb-3">
                             <h3><strong>BRAC Dairy &amp; Food Project</strong></h3>
-                            <h4><strong>Milk Dispatch Challan</strong></h4>
+                            <h4><strong>Milk Delivery</strong></h4>
                         </div>
 
                         <!-- Basic Information Table -->
