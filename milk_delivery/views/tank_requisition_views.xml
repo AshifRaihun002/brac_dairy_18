@@ -31,8 +31,11 @@
                             class="btn-secondary"
                             invisible="state not in ['cancel']"/>
 
-                    <!--                    <button name="action_create_tranfer" type="object" string="Milk Transfer" class="btn-warning"-->
-                    <!--                            invisible="state not in ['approved']"/>-->
+                    <button name="action_create_milk_transfer"
+                            type="object"
+                            string="Create Milk Transfer"
+                            class="btn-warning"
+                            invisible="state != 'approved'"/>
 
 
                     <field name="approval_stage_id"
@@ -50,7 +53,7 @@
                         <field name="company_id" readonly="state == 'cancel'"/>
                         <field name="date" readonly="state == 'cancel'"/>
                         <field name="initiator_id" readonly="1"/>
-                        <field name="product_id" readonly="state == 'cancel'"/>
+                        <field name="product_id" readonly="1" force_save="1"/>
                         <field name="quantity" readonly="state == 'cancel'"/>
                         <field name="uom_id" readonly="state == 'cancel'"/>
                         <field name="remarks" readonly="state == 'cancel'"/>

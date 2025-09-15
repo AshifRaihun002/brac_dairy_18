@@ -122,7 +122,7 @@ class RequestForQuotationDeliverySchedule(models.Model):
 
 class RequestForQuotation(models.Model):
     _name = 'request.for.quotation'
-    _inherit = ['mail.thread', 'mail.activity.mixin', 'analytic.mixin']
+    _inherit = ['mail.thread', 'mail.activity.mixin', 'analytic.mixin', 'log.history.mixin']
     _description = 'Request For Quotation'
     _order = "name desc"
 
@@ -176,6 +176,7 @@ class RequestForQuotation(models.Model):
         domain=lambda self: [('id', '=', self.env.company.id)],
         tracking=True
     )
+    res_person = fields.Many2one('hr.employee', string="Responsible Person")
     vendor_assignment_ids = fields.One2many(
         comodel_name='rfq.vendor.assignment',
         inverse_name='rfq_id',
@@ -196,8 +197,14 @@ class RequestForQuotation(models.Model):
         comodel_name='request.for.quotation.delivery.schedule', inverse_name='rfq_id',
         string="Delivery Schedules", copy=True, auto_join=True
     )
+    # rfq_approval_history_ids = fields.One2many(
+    #     comodel_name='rfq.approval.history', inverse_name='rfq_id', string="Approval History", copy=True, auto_join=True
+    # )
     rfq_approval_history_ids = fields.One2many(
-        comodel_name='rfq.approval.history', inverse_name='rfq_id', string="Approval History", copy=True, auto_join=True
+        'approval.history',
+        'res_id',
+        string="Approval History",
+        domain=lambda self: [('res_model', '=', self._name), ('company_id', '=', self.company_id.id)],
     )
     additional_evaluation_criteria_ids = fields.One2many(
         'rfq.additional.evaluation.criteria', 'rfq_id', string='Additional Evaluation Criteria'
@@ -386,27 +393,53 @@ class RequestForQuotation(models.Model):
         if not template:
             raise UserError("Email template not found!")
 
-        # Compose the context for the email compose wizard
-        context = dict(self.env.context or {})
-        context.update({
-            'default_model': 'request.for.quotation',
-            'default_res_ids': self.ids,
-            'default_template_id': template.id,
-            'default_composition_mode': 'comment',
-            'default_email_layout_xmlid': "mail.mail_notification_layout_with_responsible_signature",
-            'mark_rfq_as_sent': True,
+        # Collect responsible person emails from res_person field (hr.employee)
+        responsible_emails = []
+        if self.res_person and self.res_person.work_email:
+            responsible_emails.append(self.res_person.work_email)
+
+        # Collect company emails (company + child contacts)
+        company_emails = []
+        if self.company_id.email:
+            company_emails.append(self.company_id.email)
+        if self.company_id.child_ids:
+            company_emails += [c.email for c in self.company_id.child_ids if c.email]
+
+        # Vendor emails (for BCC)
+        vendor_emails_bcc = []
+        vendor_ids = []
+
+        for vendor_assignment in self.vendor_assignment_ids:
+            if vendor_assignment.email:
+                vendor_emails_bcc.append(vendor_assignment.email)
+            if vendor_assignment.vendor_id:
+                vendor_ids.append(vendor_assignment.vendor_id.id)
+
+        # Update invited status
+        self.vendor_assignment_ids.write({
+            'invited': True,
+            'invited_date': fields.Datetime.now()
         })
 
-        # Define the action for opening the email compose wizard without sending immediately
+        compose_ctx = {
+            'default_model': 'request.for.quotation',
+            'default_res_ids': [self.id],
+            'default_use_template': bool(template),
+            'default_template_id': template.id,
+            'default_composition_mode': 'mass_mail',
+            'default_partner_ids': vendor_ids,
+            'default_email_cc': ','.join(responsible_emails),  # Responsible hr.employee + company
+            'default_email_bcc': ','.join(vendor_emails_bcc),  # Vendors
+            'mark_rfq_as_sent': True,
+            'force_email': True,
+        }
+
         return {
-            'name': 'Compose Email',
             'type': 'ir.actions.act_window',
             'view_mode': 'form',
             'res_model': 'mail.compose.message',
-            'views': [(self.env.ref('mail.email_compose_message_wizard_form').id, 'form')],
-            'view_id': self.env.ref('mail.email_compose_message_wizard_form').id,
             'target': 'new',
-            'context': context,
+            'context': compose_ctx,
         }
 
     @api.onchange('performance_template_id')
@@ -565,15 +598,19 @@ class RequestForQuotation(models.Model):
             record.sudo().write({"state": "approval_pending"})
 
     def send_back_note(self):
+        """Open wizard to capture send-back note"""
+        self.ensure_one()
         return {
             'type': 'ir.actions.act_window',
-            'name': _('SendBack Note'),
-            'res_model': 'sent.back.wizard.rfq',
+            'name': _('Send Back Note'),
+            'res_model': 'send.back.wizard',
             'target': 'new',
             'view_mode': 'form',
             'view_type': 'form',
             'context': {
-                'rfq_id': self.id,
+                'default_note': '',
+                'active_id': self.id,
+                'active_model': self._name
             },
         }
 
@@ -601,14 +638,12 @@ class RequestForQuotation(models.Model):
                 limit=1
             )
 
-            # Prepare history data
-            history_data = {
-                'action_type': 'authorized',
-                'rfq_id': record.id,
-                'stage_id': record.stage_id.id,
-                'user_id': self.env.user.id,
-                'date': fields.Datetime.now()
-            }
+            record._log_history(
+                action_type='authorized',
+                stage_id=self.stage_id.id,
+                to_stage_id=next_stage.id if next_stage else False,
+                note=_("Approved by %s") % self.env.user.name
+            )
 
             if next_stage and self.env.user in record.stage_id.user_ids:
                 # Check if the next stage is the final stage
@@ -628,10 +663,6 @@ class RequestForQuotation(models.Model):
             elif record.state == 'approval_pending':
                 record.write({'state': 'done'})
                 record.line_ids.state = 'done'
-                self.env['rfq.approval.history'].create(history_data)
-                # send mail to next approver
-                # if next_stage.is_email_send:
-                #     self.action_send_email(next_stage)
             else:
                 # If no next stage, raise an error (this should technically not happen)
                 raise ValidationError(_("No Approval Remaining"))
@@ -939,7 +970,7 @@ class RfqVendorAssignment(models.Model):
     )
     phone = fields.Char(
         string='Phone',
-        related='vendor_id.phone',
+        related='vendor_id.mobile',
         readonly=False,
         store=True
     )
@@ -956,3 +987,60 @@ class RfqVendorAssignment(models.Model):
          'UNIQUE(rfq_id, vendor_id)',
          'Vendor already assigned to this RFQ!')
     ]
+
+class MailTemplate(models.Model):
+    _inherit = 'mail.template'
+
+    email_bcc = fields.Char(
+        string='Bcc',
+        help='Blind carbon copy recipients (placeholders may be used here)'
+    )
+
+
+class MailComposeMessage(models.TransientModel):
+    _inherit = 'mail.compose.message'
+
+    # These fields already exist in the base model in Odoo 18, but if you need to customize them:
+    email_cc = fields.Char(
+        string='Cc',
+        help='Carbon copy recipients',
+        compute='_compute_email_cc',  # Optional: if you want computed values
+        readonly=False,
+        store=True
+    )
+
+    email_bcc = fields.Char(
+        string='Bcc',
+        help='Blind carbon copy recipients',
+        compute='_compute_email_bcc',  # Optional: if you want computed values
+        readonly=False,
+        store=True
+    )
+
+    # Optional: Compute methods if you want dynamic values
+    def _compute_email_cc(self):
+        for record in self:
+            # Add your custom logic here if needed
+            record.email_cc = record.email_cc or ''
+
+    def _compute_email_bcc(self):
+        for record in self:
+            # Add your custom logic here if needed
+            record.email_bcc = record.email_bcc or ''
+
+    # Your existing methods continue here...
+    mass_mailing_id = fields.Many2one('mailing.mailing', string='Mass Mailing', ondelete='cascade')
+    campaign_id = fields.Many2one('utm.campaign', string='Mass Mailing Campaign', ondelete='set null')
+    mass_mailing_name = fields.Char(string='Mass Mailing Name',
+                                    help='If set, a mass mailing will be created so that you can track its results in the Email Marketing app.')
+    mailing_list_ids = fields.Many2many('mailing.list', string='Mailing List')
+
+    def _action_send_mail(self, auto_commit=False):
+        """ Override to generate the mass mailing in case only the name was
+        given. It is used afterwards for traces generation. """
+        if self.composition_mode == 'mass_mail' and \
+                self.mass_mailing_name and not self.mass_mailing_id and \
+                self.model_is_thread:
+            mass_mailing = self.env['mailing.mailing'].create(self._prepare_mailing_values())
+            self.mass_mailing_id = mass_mailing.id
+        return super()._action_send_mail(auto_commit=auto_commit)
