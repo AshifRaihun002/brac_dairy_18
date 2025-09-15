@@ -4,6 +4,7 @@ from odoo.exceptions import ValidationError
 
 class SentBackWizard(models.TransientModel):
     _name = 'sent.back.wizard'
+    _description = 'Sent Back Wizard'
 
     note = fields.Text(string='Note')
 
