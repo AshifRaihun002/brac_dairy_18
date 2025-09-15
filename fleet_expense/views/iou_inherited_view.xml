@@ -20,8 +20,8 @@
                 </xpath>
 
                 <xpath expr="//field[@name='requested_amount']" position="after">
-                    <field name="iou_adjustment_amount" readonly="1"/>
-                    <field name="iou_remaining_amount" readonly="1" class="oe_subtotal_footer_separator"/>
+                    <field name="iou_adjustment_amount" readonly="1" force_save="1"/>
+                    <field name="iou_remaining_amount" force_save="1" readonly="1" class="oe_subtotal_footer_separator"/>
                 </xpath>
 
                 <xpath expr="//notebook" position="inside">
@@ -46,7 +46,7 @@
                 <xpath expr="//field[@name='requested_amount']" position="after">
                     <field name="settled_expense_sheet_ids" widget="many2many_tags" string="Expense Sheets"/>
                     <field name="iou_adjustment_amount" readonly="1"/>
-                    <field name="iou_remaining_amount" readonly="1" class="oe_subtotal_footer_separator"/>
+                    <field name="iou_remaining_amount" force_save="1" readonly="1" class="oe_subtotal_footer_separator"/>
 
                 </xpath>
             </field>
