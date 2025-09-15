@@ -15,6 +15,25 @@
                 <button string="Close RFQ" name="close_quotation" type="object" class="oe_highlight btn-info"
                         invisible="state not in ('done')" groups="brac_procurement.group_rfq_manager"/>
             </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page string="Late Submissions" name="late_submissions">
+                    <field name="late_submission_log_ids"
+                           context="{'default_rfq_id': id}"
+                           mode="list,form"
+                           readonly="1">
+                        <list string="Late Submission Logs"
+                              delete="false">
+                            <field name="quotation_order_id" string="Quotation Order"/>
+                            <field name="vendor_id" string="Vendor"/>
+                            <field name="submission_deadline" string="Deadline"/>
+                            <field name="actual_submission_date" string="Actual Submission"/>
+                            <field name="submitted_by_user_id" string="Submitted By"/>
+                            <field name="submission_date" string="Log Date"/>
+                            <field name="reason" string="Reason"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
             <xpath expr="//group[1]" position="after">
                 <div class="oe_button_box" name="button_box">
                     <button class="oe_stat_button" type="object" icon="fa-brands fa-quora"
@@ -24,6 +43,12 @@
                     <button class="oe_stat_button" type="object" icon="fa-file-text"
                             name="action_get_cs_lines" invisible="cs_line_count == 0">
                         <field string="Comparative Statement" name="cs_line_count" widget="statinfo"/>
+                    </button>
+                    <button name="action_view_late_submissions"
+                            type="object"
+                            class="oe_stat_button"
+                            icon="fa-clock-o">
+                        <field string="Late Submissions" name="late_submission_count" widget="statinfo"/>
                     </button>
                 </div>
             </xpath>

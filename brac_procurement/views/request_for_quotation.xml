@@ -143,6 +143,7 @@
                                     </list>
                                 </field>
                             </page>
+
                             <page string="Approval History">
                                 <field name="rfq_approval_history_ids" readonly="1">
                                     <list create="false" delete="false" edit="true">
