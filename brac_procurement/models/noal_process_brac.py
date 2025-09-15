@@ -84,19 +84,14 @@ class NotificationAwardLetter(models.Model):
             # update noal template
             rec.sudo().render_template()
 
-    @api.model
-    def create(self, vals):
-        # Generate the sequence number
-        if vals.get('name', '/') == '/':
-            requested_date = datetime.today().date()
-            new_seq = self.env['ir.sequence'].next_by_code('notification.award.letter', requested_date) or '/'
-            # Add your custom string to the sequence number
-            vals['name'] = new_seq
-
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get('name', '/') == '/':
+                requested_date = datetime.today().date()
+                vals['name'] = self.env['ir.sequence'].next_by_code(self._name, requested_date) or '/'
         # Create the requisition
-        notificatio_award = super(NotificationAwardLetter, self).create(vals)
-
-        return notificatio_award
+        return super(NotificationAwardLetter, self).create(vals_list)
 
     def action_send_email(self):
         self.ensure_one()

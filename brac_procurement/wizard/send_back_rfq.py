@@ -4,6 +4,7 @@ from odoo.exceptions import ValidationError, UserError
 
 class SentBackWizardRfq(models.TransientModel):
     _name = 'sent.back.wizard.rfq'
+    _description = 'Sent Back Wizard RFQ'
 
     note = fields.Text(string='Note')
 
@@ -48,6 +49,7 @@ class SentBackWizardRfq(models.TransientModel):
 
 class SentBackWizardFP(models.TransientModel):
     _name = 'sent.back.wizard.fp'
+    _description = 'Sent Back Wizard FP'
 
     note = fields.Text(string='Note')
 
@@ -88,6 +90,7 @@ class SentBackWizardFP(models.TransientModel):
 
 class SentBackWizardSingleSource(models.TransientModel):
     _name = 'sent.back.wizard.ss'
+    _description = 'Sent Back Wizard Single Source'
 
 
     note = fields.Text(string='Note')
@@ -127,6 +130,7 @@ class SentBackWizardSingleSource(models.TransientModel):
 
 class SentBackWizardPurchase(models.TransientModel):
     _name = 'sent.back.wizard.po'
+    _description = 'Sent Back Wizard Purchase'
 
     note = fields.Text(string='Note')
 
@@ -167,6 +171,7 @@ class SentBackWizardPurchase(models.TransientModel):
 
 class SentBackWizardInvoice(models.TransientModel):
     _name = 'sent.back.wizard.invoice'
+    _description = 'Sent Back Wizard Invoice'
 
     note = fields.Text(string='Note')
 
@@ -205,6 +210,7 @@ class SentBackWizardInvoice(models.TransientModel):
 
 class SentBackWizardProcurementPlan(models.TransientModel):
     _name = 'sent.back.wizard.pplan'
+    _description = 'Sent Back Wizard Procurement Plan'
 
     note = fields.Text(string='Note')
 
