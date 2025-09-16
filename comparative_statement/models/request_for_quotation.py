@@ -12,7 +12,7 @@ class RFQOrders(models.Model):
         string="Comparative Statement", compute='compute_cs_line_ids', default=0
     )
     quotation_order_ids = fields.One2many(
-        comodel_name='cs.quotation.order', inverse_name='rfq_id',
+        comodel_name='quotation.order', inverse_name='rfq_id',
         string="Quotation Order", copy=False, auto_join=True, tracking=True
     )
 
@@ -22,7 +22,7 @@ class RFQOrders(models.Model):
 
     def compute_quotation_line_ids(self):
         for record in self:
-            record.quotation_line_count = self.env['cs.quotation.order'].search_count(
+            record.quotation_line_count = self.env['quotation.order'].search_count(
                 [('rfq_id', '=', self.id)])
 
     def compute_cs_line_ids(self):
@@ -71,7 +71,7 @@ class RFQOrders(models.Model):
             'type': 'ir.actions.act_window',
             'name': 'Quotation Order',
             'view_mode': 'list,form',
-            'res_model': 'cs.quotation.order',
+            'res_model': 'quotation.order',
             'domain': [('rfq_id', '=', self.id)],
             'context': "{'create': False}"
         }
@@ -91,7 +91,7 @@ class RFQOrders(models.Model):
         return {
             'type': 'ir.actions.act_window',
             'name': _('Submit Quotation'),
-            'res_model': 'cs.quotation.order',
+            'res_model': 'quotation.order',
             'target': 'current',
             'view_mode': 'form',
             'view_type': 'form',

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <record id="view_quotation_order_form" model="ir.ui.view">
-        <field name="name">view.cs.quotation.order.form</field>
-        <field name="model">cs.quotation.order</field>
+        <field name="name">view.quotation.order.form</field>
+        <field name="model">quotation.order</field>
         <field name="arch" type="xml">
             <form delete="false">
                 <header>
@@ -62,15 +62,13 @@
                             <field invisible="1" name="is_create_po"/>
                         </group>
                         <group>
-                            <!--                            <field name="is_foreign" readonly="state in ('done', 'cancel')" force_save="1"/>-->
                             <field force_save="1" name="purchase_process" readonly="state in ('done', 'cancel')"/>
                             <field force_save="1" invisible="purchase_process == 'local_purchase'" name="local_currency"
                                    readonly="state in ('done', 'cancel') or purchase_process == 'local_purchase'"
                                    string="Conversion Rate"/>
                             <field force_save="1" invisible="purchase_process == 'local_purchase'"
                                    name="local_currency_id" readonly="1"/>
-                            <field force_save="1" invisible="purchase_process == 'local_purchase'"
-                                   name="foreign_currency_id"
+                            <field force_save="1" invisible="purchase_process == 'local_purchase'" name="foreign_currency_id"
                                    readonly="state in ('done', 'cancel') or purchase_process == 'local_purchase'"/>
                             <field invisible="1" name="noal_count"/>
                         </group>
@@ -153,8 +151,8 @@
         </field>
     </record>
     <record id="view_quotation_order_tree" model="ir.ui.view">
-        <field name="name">view.cs.quotation.order.tree</field>
-        <field name="model">cs.quotation.order</field>
+        <field name="name">view.quotation.order.tree</field>
+        <field name="model">quotation.order</field>
         <field name="arch" type="xml">
             <list>
                 <field name="name"/>
@@ -197,7 +195,7 @@
     <!-- Action -->
     <record id="quotation_order_action" model="ir.actions.act_window">
         <field name="name">Quotation Order</field>
-        <field name="res_model">cs.quotation.order</field>
+        <field name="res_model">quotation.order</field>
         <field name="view_mode">list,form</field>
         <field name="view_id" ref="view_quotation_order_tree"/>
     </record>

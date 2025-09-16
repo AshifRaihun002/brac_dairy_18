@@ -620,8 +620,6 @@ class RequestForQuotation(models.Model):
                 record.write({'stage_id': next_stage.id, 'state': 'approval_pending'})
                 record.line_ids.state = 'approval_pending'
 
-                # Create the approval history record
-                self.env['rfq.approval.history'].create(history_data)
                 # send mail to next approver
                 if next_stage.is_email_send:
                     self.action_send_email(next_stage)

@@ -4,6 +4,7 @@ from odoo.exceptions import ValidationError
 
 class RFQTimeExtensionWizard(models.TransientModel):
     _name = 'rfq.time.extension.wizard'
+    _description = "RFQ time extension wizard"
 
     rfq_id = fields.Many2one(
         comodel_name='request.for.quotation',

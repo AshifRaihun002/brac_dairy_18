@@ -12,7 +12,7 @@ class NotificationAwardLetter(models.Model):
     _inherit = 'notification.award.letter'
 
     quotation_order_id = fields.Many2one(
-        'cs.quotation.order', string='Quotation Order'
+        'quotation.order', string='Quotation Order'
     )
     is_ps_create = fields.Boolean(
         string='PS Created', default=False,
