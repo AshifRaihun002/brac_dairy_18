@@ -358,9 +358,7 @@ class CSQuotationLine(models.Model):
     rfq_line_id = fields.Many2one('request.for.quotation.line', string='RFQ LOT')
     cs_id = fields.Many2one('comparative.statement', string='CS')
     product_qty = fields.Float(string='quantity')
-    qo_line = fields.Many2one(
-        comodel_name='quotation.line', string="RFQ Line", copy=True, auto_join=True
-    )
+    qo_line = fields.Many2one(comodel_name='quotation.line', string="RFQ Line", copy=True)
     vendor_status = fields.Selection(
         selection=[('responsive', 'Responsive'), ('non_responsive', "Non-Responsive")],
         default='responsive', string='Vendor Status'

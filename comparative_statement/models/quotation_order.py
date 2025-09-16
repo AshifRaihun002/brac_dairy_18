@@ -69,6 +69,7 @@ class QuotationOrder(models.Model):
     state = fields.Selection([
         ('draft', 'Draft'),
         ('confirm', 'Confirm'),
+        ('technical_evaluation', "Technical Evaluation"),
         ('done', "Approved"),
         ('cancel', 'Rejected'),
     ], default='draft', string='State', tracking=True)
@@ -374,13 +375,19 @@ class QuotationOrder(models.Model):
                 'state': 'confirm'
             })
 
-    def approved(self):
+    def action_technical_evaluation(self):
         for record in self:
-            price_history_ids = self.env['price.history'].search([('qo_line_id', 'in', record.qo_vender_ids.ids)])
-            if not price_history_ids:
-                raise ValidationError(
-                    _('You cannot approve this record because no Price Negotiation has been performed for its quotation lines.')
-                )
+            record.state = 'technical_evaluation'
+
+    def action_approved(self):
+        for record in self:
+            for qo_line in record.qo_vender_ids:
+                # check if that line has price history
+                price_history_id = self.env['price.history'].search([('qo_line_id', '=', qo_line.id)])
+                if not price_history_id:
+                    raise ValidationError(_(
+                        "You cannot approve this record because quotation line '%s' has no Price Negotiation history."
+                    ) % qo_line.display_name)
             record.state = 'done'
 
     def cancel(self):
@@ -601,80 +608,49 @@ class QuotationOrder(models.Model):
         }
 
     def update_cs(self):
-        for rec in self:
-            all_cs_done = True
-            quotation_lines_to_create = []
+        """
+        Update or create Comparative Statement lines for this quotation.
+        Called from Quotation Order or Quotation Line.
+        """
+        for record in self:
+            rfq = record.rfq_id
+            cs = self.env['comparative.statement'].sudo().search([('rfq_id', '=', rfq.id)], limit=1)
 
-            for qo_line in rec.qo_vender_ids:
-                # Skip lines already marked as done
-                if qo_line.cs_status == 'done':
-                    continue
-
-                # Search existing CS for this RFQ line
-                cs = self.env['comparative.statement'].search(
-                    [('rfq_line_id', '=', qo_line.lot_id.id), ('state', '!=', 'cancel')],
-                    limit=1
-                )
-
-                values = {
-                    'partner_ref': rec.partner_ref,
-                    'expected_delivery_date': rec.expected_delivery_date,
-                    'payment_terms': rec.payment_terms,
-                    'vat_and_ait': qo_line.vat_and_ait,
-                    'vendor_specification': qo_line.vendor_specification,
-                    'price_unit': qo_line.price_unit,
-                    'local_price_unit_currency_id': qo_line.local_price_unit_currency_id.id,
-                    'foreign_price_unit': qo_line.foreign_price_unit,
-                    'foreign_price_unit_currency_id': qo_line.foreign_price_unit_currency_id.id,
-                    'price_subtotal': qo_line.price_subtotal,
-                    'foreign_price_subtotal': qo_line.foreign_price_subtotal,
-                    'product_qty': qo_line.product_qty,
-                    'qo_line': qo_line.id,
-                    'rfq_id': rec.rfq_id.id,
-                    'rfq_line_id': qo_line.lot_id.id,
-                }
-
-                if cs:
-                    # At least one CS is not done
-                    if cs.state != 'done':
-                        all_cs_done = False
-
-                    # Find existing quotation line for this vendor and qo_line
-                    existing_cs_lines = cs.quotation_ids.filtered(
-                        lambda l: l.vendor_id == rec.vendor_id and l.qo_line == qo_line
-                    )
-
-                    if existing_cs_lines:
-                        # Update all existing lines
-                        for line in existing_cs_lines:
-                            line.write(values)
-                    else:
-                        # Add new quotation line to existing CS
-                        cs.quotation_ids = [(0, 0, dict(values, vendor_id=rec.vendor_id.id))]
-
-                    cs.update_position()
-
-                else:
-                    # No CS exists → prepare for creation
-                    all_cs_done = False
-                    quotation_lines_to_create.append((0, 0, dict(values, vendor_id=rec.vendor_id.id)))
-
-            # Create new CS if necessary
-            if quotation_lines_to_create:
-                cs_vals = {
+            # if no CS yet, create it
+            if not cs:
+                cs = self.env['comparative.statement'].sudo().create({
+                    'rfq_id': rfq.id,
                     'request_by_id': self.env.user.id,
-                    'quotation_ids': quotation_lines_to_create,
-                    'rfq_id': rec.qo_vender_ids[0].rfq_id.id if rec.qo_vender_ids else False,
-                    'rfq_line_id': rec.qo_vender_ids[0].lot_id.id if rec.qo_vender_ids else False,
-                }
-                new_cs = self.env['comparative.statement'].create(cs_vals)
-                new_cs.update_position()
+                })
+            cs.quotation_ids.filtered(lambda l: l.qo_line == record.id).unlink()
+            new_lines = []
+            for rfq_line in record.line_ids:     # or whatever lines you want
+                new_lines.extend([
+                    (0, 0, {
+                        'vendor_id': record.vendor_id.id,
+                        'partner_ref': record.partner_ref,
+                        'rfq_id': rfq.id,
+                        'rfq_line_id': rfq_line.id,
+                        'expected_delivery_date': record.expected_delivery_date,
+                        'payment_terms': record.payment_terms,
+                        'vat_and_ait': rfq_line.vat_and_ait,
+                        'vendor_specification': rfq_line.vendor_specification,
+                        'price_unit': rfq_line.price_unit,
+                        'local_price_unit_currency_id': rfq_line.local_price_unit_currency_id.id,
+                        'foreign_price_unit': rfq_line.foreign_price_unit,
+                        'foreign_price_unit_currency_id': rfq_line.foreign_price_unit_currency_id.id,
+                        'price_subtotal': rfq_line.price_subtotal,
+                        'foreign_price_subtotal': rfq_line.foreign_price_subtotal,
+                        'product_qty': rfq_line.product_uom_qty,
+                        'qo_line': rfq_line.id
+                    })
+                ])
 
-            # Validation if all CS are done
-            if all_cs_done and not quotation_lines_to_create:
-                raise ValidationError(_('All comparative statements are already approved. Cannot update.'))
+            if new_lines:
+                cs.write({'quotation_ids': new_lines})
+                cs.update_position()
 
-            rec.need_update = False
+            record.need_update = False
 
 
 class QOLine(models.Model):
@@ -714,7 +690,7 @@ class QOLine(models.Model):
     def cs_vendor_awarded(self):
         # assume all self belong to same CS
         cs_obj = self.env['comparative.statement'].sudo().search([
-            ('rfq_id', '=', self[0].cs_quotation_order_ids.id)
+            ('rfq_id', '=', self[0].rfq_id.id)
         ], limit=1)
 
         if cs_obj:
@@ -746,10 +722,17 @@ class QOLine(models.Model):
 
             product_qty_sum = sum(qty or 0.0 for qty in quotation_line_ids.mapped('approve_qty'))
 
-            if rec.product_qty < product_qty_sum:
+            rfq_line = self.env[self._name].sudo().search([
+                ('rfq_id', '=', rec.rfq_id.id),
+                ('product_id', '=', rec.product_id.id)
+            ], limit=1)
+
+            original_qty = rfq_line.product_qty if rfq_line else rec.product_qty
+
+            if product_qty_sum > original_qty:
                 raise ValidationError(_(
-                    "Approved Quantity (%s) is greater than Product Quantity (%s) for product '%s'"
-                ) % (product_qty_sum, rec.product_qty, rec.product_id.display_name))
+                    "Total Approved Quantity (%s) exceeds the original Product Quantity (%s) for product '%s'."
+                ) % (product_qty_sum, original_qty, rec.product_id.display_name))
 
 
     @api.constrains('price_unit')

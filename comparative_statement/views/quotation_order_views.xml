@@ -10,8 +10,10 @@
                     <field invisible="1" name="need_update"/>
                     <button class="oe_hightlight btn btn-primary" invisible="state not in ('draft')" name="confirm"
                             string="Confirm" type="object"/>
+                    <button class="oe_hightlight btn btn-primary" groups="comparative_statement.group_technical_evaluation"
+                            invisible="state not in ('confirm')" name="action_technical_evaluation" string="Technical Evaluation" type="object"/>
                     <button class="oe_hightlight btn btn-primary" groups="comparative_statement.group_qo_manager"
-                            invisible="state not in ('confirm')" name="approved" string="Approve" type="object"/>
+                            invisible="state not in ('technical_evaluation')" name="action_approved" string="Approve" type="object"/>
                     <button class="oe_hightlight btn btn-warning" groups="comparative_statement.group_qo_manager"
                             invisible="state in ('done', 'cancel') or not need_update" name="cancel" string="Reject"
                             type="object"/>
@@ -30,7 +32,7 @@
                     <button class="oe_highlight btn-info" groups="comparative_statement.group_cs_request"
                             invisible="state not in ('done') or all_line_done ==1" name="update_cs" string="Update CS"
                             type="object"/>
-                    <field name="state" readonly="1" statusbar_visible="draft,confirm,done" widget="statusbar"/>
+                    <field name="state" readonly="1" statusbar_visible="draft,confirm,technical_evaluation,done" widget="statusbar"/>
                 </header>
                 <sheet>
                     <div class="oe_button_box" name="button_box">
@@ -50,7 +52,7 @@
                     <group>
                         <group>
                             <field name="name" readonly="1" force_save="1"/>
-                            <field force_save="1" name="rfq_id" readonly="1"/>
+                            <field name="rfq_id" readonly="1" force_save="1"/>
                             <field name="vendor_id" domain="[('id', 'in', available_vendor_ids)]"
                                    readonly="state in ('done', 'cancel')" widget="many2one_avatar_user"/>
                             <field force_save="1" invisible="1" name="all_line_done" readonly="0"/>
