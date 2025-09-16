@@ -374,8 +374,15 @@ class MilkTransfer(models.Model):
     loading_temperature_c = fields.Float(string="Loading Temperature (°C)")
 
     # QC parameters
-    alc_cob_chilling = fields.Float(string="Alc/Cob Chilling")
-    alc_cob_factory = fields.Float(string="Alc/Cob Factory")
+    alc_cob_chilling = fields.Selection([
+        ('positive', 'Positive'),
+        ('negative', 'Negative'),
+    ], string="Alc/Cob Chilling")
+
+    alc_cob_factory = fields.Selection([
+        ('positive', 'Positive'),
+        ('negative', 'Negative'),
+    ], string="Alc/Cob Factory")
 
     clr_chilling = fields.Float(string="CLR Chilling")
     clr_factory = fields.Float(string="CLR Factory")
