@@ -168,7 +168,7 @@
     </record>
     <record id="quotation_order_line_list_view" model="ir.ui.view">
         <field name="name">quotation.order.line.list</field>
-        <field name="model">cs.quotation.order.vendor</field>
+        <field name="model">quotation.line</field>
         <field name="arch" type="xml">
             <list create="false" delete="false" editable="bottom">
                 <field name="product_id" readonly="1" force_save="1"/>
@@ -183,8 +183,8 @@
         </field>
     </record>
     <record id="quotation_order_line_search" model="ir.ui.view">
-        <field name="name">cs.quotation.order.vendor.search</field>
-        <field name="model">cs.quotation.order.vendor</field>
+        <field name="name">quotation.line.search</field>
+        <field name="model">quotation.line</field>
         <field name="arch" type="xml">
             <search string="Search Quotation Order">
                 <field name="product_id"/>
@@ -204,8 +204,8 @@
 
     <record id="cs_quotation_order_vendor_server_action" model="ir.actions.server">
         <field name="name">Vendor Awarded</field>
-        <field name="model_id" ref="comparative_statement.model_cs_quotation_order_vendor"/>
-        <field name="binding_model_id" ref="comparative_statement.model_cs_quotation_order_vendor"/>
+        <field name="model_id" ref="comparative_statement.model_quotation_line"/>
+        <field name="binding_model_id" ref="comparative_statement.model_quotation_line"/>
         <field name="state">code</field>
         <field name="code">action = records.cs_vendor_awarded()</field>
     </record>

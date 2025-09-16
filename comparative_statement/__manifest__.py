@@ -14,7 +14,7 @@
     # for the full list
     'category': 'comparative_statement',
 
-    'version': '18.0.1.0.3',
+    'version': '18.0.1.0.4',
 
     # any module necessary for this one to work correctly
     'depends': ['product', 'brac_procurement'],
@@ -28,7 +28,7 @@
         # 'security/ir.rule.xml',
         'data/cs_sequence.xml',
         'data/qo_sequence.xml',
-        'data/comparative_statement_mail_template.xml',
+        # 'data/comparative_statement_mail_template.xml',
 
         'views/res_framework_agreement.xml',
         'views/quotation_order_views.xml',

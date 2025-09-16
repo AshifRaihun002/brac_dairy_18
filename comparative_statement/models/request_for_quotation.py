@@ -40,7 +40,7 @@ class RFQOrders(models.Model):
         for record in self:
             cs_lines = []
             for rfq_line in record.line_ids:
-                quotation_order_lines = self.env['cs.quotation.order.vendor'].search([('lot_id', '=', rfq_line.id)])
+                quotation_order_lines = self.env['quotation.line'].search([('lot_id', '=', rfq_line.id)])
 
                 cs_lines.extend(
                     (0, 0, {

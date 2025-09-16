@@ -67,7 +67,7 @@ class ComparativeStatement(models.Model):
             "name": _("Compare Quotation Lines"),
             "type": "ir.actions.act_window",
             "view_mode": "list",
-            "res_model": "cs.quotation.order.vendor",
+            "res_model": "quotation.line",
             "views": [(view_id, "list")],
             "domain": [("id", "in", quotation_orders.ids)],
             "context": ctx,
@@ -356,7 +356,7 @@ class CSQuotationLine(models.Model):
     cs_id = fields.Many2one('comparative.statement', string='CS')
     product_qty = fields.Float(string='quantity')
     qo_line = fields.Many2one(
-        comodel_name='cs.quotation.order.vendor', string="RFQ Line", copy=True, auto_join=True
+        comodel_name='quotation.line', string="RFQ Line", copy=True, auto_join=True
     )
     vendor_status = fields.Selection(
         selection=[('responsive', 'Responsive'), ('non_responsive', "Non-Responsive")],
