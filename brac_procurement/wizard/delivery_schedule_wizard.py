@@ -4,6 +4,7 @@ from odoo.exceptions import ValidationError
 
 class DeliveryScheduleWizard(models.TransientModel):
     _name = 'delivery.schedule.wizard'
+    _description = 'Delivery Schedule Wizard'
 
     requisition_id = fields.Many2one(
         comodel_name='brac.purchase.requisition',
@@ -75,6 +76,7 @@ class DeliveryScheduleWizard(models.TransientModel):
 
 class PurchaseDeliveryScheduleWizard(models.TransientModel):
     _name = 'purchase.delivery.schedule.wizard'
+    _description = 'Purchase Delivery Schedule Wizard'
 
     purchase_id = fields.Many2one(
         comodel_name='purchase.order',

@@ -93,15 +93,13 @@ class ProcurementPlan(models.Model):
         compute='_compute_is_user_approver'
     )
 
-    @api.model
-    def create(self, vals):
-        requested_date = datetime.today().date()
-        # Generate the sequence number
-        new_seq = self.env['ir.sequence'].next_by_code('procurement.plan', requested_date) or '/'
-        # Add your custom string to the sequence number
-        custom_string = 'ProcurementPlan-'  # Example custom string
-        vals['name'] = new_seq
-        return super(ProcurementPlan, self).create(vals)
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            requested_date = datetime.today().date()
+            # Generate the sequence number
+            vals['name'] = self.env['ir.sequence'].next_by_code(self._name, requested_date) or '/'
+        return super(ProcurementPlan, self).create(vals_list)
 
     def confirm(self):
         for record in self:

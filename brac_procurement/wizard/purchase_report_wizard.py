@@ -286,6 +286,7 @@ class PurchaseOrderReportWizard(models.TransientModel):
 class PurchaseOrderXlsx(models.AbstractModel):
     """Transient Model to generate Purchase Order Report"""
     _name = "report.brac_procurement.brac_procurement_excel"
+    _description = "Purchase Order Report Xlsx"
     _inherit = 'report.report_xlsx.abstract'
 
     def generate_xlsx_report(self, workbook, data, docs):

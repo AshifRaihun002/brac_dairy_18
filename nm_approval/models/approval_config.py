@@ -9,7 +9,7 @@ class ApprovalConfig(models.Model):
     name = fields.Char(string='Approval Name', required=True, tracking=True, help="Name of the Approval")
     approval_type = fields.Selection([('none', 'None')], string="Approval Type", required=True, tracking=True,
                                      help="Type of the Approval", default='none')
-    approval_line_ids = fields.One2many('approval.line', 'config_id', string="Approval Lines")
+    approval_line_ids = fields.One2many('approval.line', 'config_id', string="Approval Lines", copy=True)
     company_id = fields.Many2one(
         'res.company',
         string='Company',

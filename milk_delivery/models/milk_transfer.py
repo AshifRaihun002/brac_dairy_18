@@ -1,58 +1,45 @@
 from odoo import fields, models, api
 from odoo.exceptions import UserError
-
+import re
 
 class MilkTransfer(models.Model):
     _name = 'milk.transfer'
     _inherit = ["mail.thread", "mail.activity.mixin"]
     _description = 'Milk Transfer'
-    _rec_name =  'seq'
+    _rec_name =  'name'
     _order = 'id desc'
 
-    seq = fields.Char(
+    name = fields.Char(
         string="Challan No",
         required=True,
         copy=False,
         readonly=True,
         default=lambda self: "New"
     )
-    # TODO: Review sequence generation logic for 'seq' field to ensure uniqueness and handle concurrency issues.
+
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
-            if vals.get('seq', 'New') == 'New':
+            if vals.get('name', 'New') == 'New':
                 # Get company for potential company-specific sequence
-                company = self.env['res.company'].sudo().browse(vals.get('chilling_center_id')) or self.env.company
-
-                # Generate company prefix from company name initials (filter out special characters)
-                import re
-                # Clean company name and split into words, filtering out special characters
-                clean_name = re.sub(r'[^\w\s]', '', company.name)  # Remove special characters except spaces
-                words = clean_name.split()
-                company_prefix = ''.join(word[0] for word in words if word and word[0].isalpha()).upper()
-
-                # If no valid prefix found, use first 4 letters of company name
-                if not company_prefix:
-                    company_prefix = re.sub(r'[^\w]', '', company.name)[:4].upper()
+                company = self.env['res.company'].sudo().browse(vals.get('company_id')) or self.env.company
+                clean_name = re.sub(r'[^\w\s]', ' ', company.name)
+                words = [word.strip() for word in clean_name.split() if word.strip()]
+                # Generate company prefix from company name initials
+                company_prefix = ''.join(word[0].upper() for word in words if word)
+                # company_prefix = ''.join(word[0] for word in company.name.split() if word).upper()
 
                 # Get the base sequence number with date formatting
-                seq = self.env['ir.sequence'].next_by_code('milk.transfer') or 'CHALAN-202509-0001'
+                seq = self.env['ir.sequence'].next_by_code('milk.transfer.seq') or 'CHALLAN-202509-0001'
 
-                # Replace the CHALAN prefix with CHALAN-{company_prefix} in the sequence
-                # The sequence comes as CHALAN-202509-0001, we want CHALAN-BD&FP-202509-0001
-                if seq.startswith('CHALAN-') and '-' in seq:
-                    # Split the sequence: CHALAN-202509-0001 -> ['CHALAN', '202509', '0001']
-                    parts = seq.split('-')
-                    if len(parts) >= 3:
-                        # Reconstruct as CHALAN-{company_prefix}-202509-0001
-                        vals['seq'] = f"CHALAN-{company_prefix}-{parts[1]}-{parts[2]}"
-                    else:
-                        vals['seq'] = f"CHALAN-{company_prefix}-{seq[7:]}"  # Remove 'CHALAN-' prefix
+                # Replace the REQ prefix with REQ-{company_prefix} in the sequence
+                if seq.startswith('CHALAN-'):
+                    vals['name'] = seq.replace('CHALAN-', f'CHALAN-{company_prefix}-', 1)
                 else:
                     # Fallback if sequence format is unexpected
-                    vals['seq'] = f"CHALAN-{company_prefix}-202509-0001"
+                    vals['name'] = f"CHALAN-{company_prefix}-{seq}"
 
-        return super(MilkTransfer, self).create(vals_list)
+        return super().create(vals_list)
     
     def action_print_report(self):
         return self.env.ref('milk_delivery.action_milk_transfer_report').report_action(self)
@@ -65,9 +52,9 @@ class MilkTransfer(models.Model):
         ('waiting', 'Waiting Another Move'),
         ('confirmed', 'Waiting Availability'),
         ('assigned', 'Ready'),
+        ('partial', 'Partially Done'),
         ('done', 'Done'),
         ('cancel', 'Cancelled'),
-        ('partial', 'Partially Done'),
         ('mixed', 'Mixed States')
     ], string="Overall Status", compute='_compute_overall_transfer_state', store=True)
     has_backorders = fields.Boolean(string="Has Backorders", compute='_compute_has_backorders', store=True)
@@ -178,15 +165,15 @@ class MilkTransfer(models.Model):
             raise UserError("Milk product not found. Please create a milk product with default code 'MILK' or name containing 'milk'.")
 
         # Get source and destination locations
-        # Source: milk transit location from company settings
-        source_location = self.chilling_center_id.milk_transit_location_id
+        # Source: warehouse lot stock location
+        source_location = self.default_location_id if self.warehouse_id else None
         if not source_location:
-            raise UserError("Please configure Milk Transit Location in the company settings.")
-
-        # Destination: warehouse lot stock location
-        dest_location = self.default_location_id if self.warehouse_id else None
-        if not dest_location:
             raise UserError("Please select a warehouse or configure the warehouse stock location.")
+
+        # Destination: milk transit location from company settings
+        dest_location = self.chilling_center_id.milk_transit_location_id
+        if not dest_location:
+            raise UserError("Please configure Milk Transit Location in the company settings.")
 
         # Get internal transfer picking type for the warehouse
         picking_type = self.warehouse_id.int_type_id if self.warehouse_id else None
@@ -209,7 +196,7 @@ class MilkTransfer(models.Model):
             'picking_type_id': picking_type.id,
             'location_id': source_location.id,
             'location_dest_id': dest_location.id,
-            'origin': self.seq,
+            'origin': self.name,
             'move_type': 'direct',  # Direct transfer
         }
 
@@ -217,7 +204,7 @@ class MilkTransfer(models.Model):
 
         # Create stock move
         move_vals = {
-            'name': f'Milk Transfer - {self.seq}',
+            'name': f'Milk Transfer - {self.name}',
             'product_id': milk_product.id,
             'product_uom_qty': total_quantity,
             'product_uom': milk_product.uom_id.id,
@@ -345,7 +332,7 @@ class MilkTransfer(models.Model):
                                    domain="[('company_id', '=', chilling_center_id)]",
                                    default=lambda self: self._get_default_warehouse())
 
-    default_location_id = fields.Many2one('stock.location', string="Default Location",
+    default_location_id = fields.Many2one('stock.location', string="Source Location",
                                          compute='_compute_default_location', store=True)
 
     @api.model
@@ -387,8 +374,15 @@ class MilkTransfer(models.Model):
     loading_temperature_c = fields.Float(string="Loading Temperature (°C)")
 
     # QC parameters
-    alc_cob_chilling = fields.Float(string="Alc/Cob Chilling")
-    alc_cob_factory = fields.Float(string="Alc/Cob Factory")
+    alc_cob_chilling = fields.Selection([
+        ('positive', 'Positive'),
+        ('negative', 'Negative'),
+    ], string="Alc/Cob Chilling")
+
+    alc_cob_factory = fields.Selection([
+        ('positive', 'Positive'),
+        ('negative', 'Negative'),
+    ], string="Alc/Cob Factory")
 
     clr_chilling = fields.Float(string="CLR Chilling")
     clr_factory = fields.Float(string="CLR Factory")
@@ -399,11 +393,51 @@ class MilkTransfer(models.Model):
     acidity_chilling = fields.Float(string="Acidity Chilling")
     acidity_factory = fields.Float(string="Acidity Factory")
 
-    fat_chilling = fields.Float(string="Fat Chilling")
-    fat_factory = fields.Float(string="Fat Factory")
+    fat_chilling_percent = fields.Float(string="Fat Chilling (%)")
+    fat_chilling = fields.Float(string="Fat Chilling", compute='_compute_fat_chilling', store=True)
+    fat_factory_percent = fields.Float(string="Fat Factory (%)")
+    fat_factory = fields.Float(string="Fat Factory", compute='_compute_fat_factory', store=True)
 
-    snf_chilling = fields.Float(string="SNF Chilling")
-    snf_factory = fields.Float(string="SNF Factory")
+    snf_chilling_percent = fields.Float(string="SNF Chilling (%)")
+    snf_chilling = fields.Float(string="SNF Chilling", compute='_compute_snf_chilling', store=True)
+    snf_factory_percent = fields.Float(string="SNF Factory (%)")
+    snf_factory = fields.Float(string="SNF Factory", compute='_compute_snf_factory', store=True)
+
+    @api.depends('chilling_center_qty_kg', 'fat_chilling_percent')
+    def _compute_fat_chilling(self):
+        """Calculate fat_chilling using the formula: fat_chilling = (chilling_center_qty_kg * fat_chilling_percent) / 100"""
+        for record in self:
+            if record.chilling_center_qty_kg and record.fat_chilling_percent:
+                record.fat_chilling = (record.chilling_center_qty_kg * record.fat_chilling_percent) / 100
+            else:
+                record.fat_chilling = 0.0
+
+    @api.depends('factory_qty_kg', 'fat_factory_percent')
+    def _compute_fat_factory(self):
+        """Calculate fat_factory using the formula: fat_factory = (factory_qty_kg * fat_factory_percent) / 100"""
+        for record in self:
+            if record.factory_qty_kg and record.fat_factory_percent:
+                record.fat_factory = (record.factory_qty_kg * record.fat_factory_percent) / 100
+            else:
+                record.fat_factory = 0.0
+
+    @api.depends('chilling_center_qty_kg', 'snf_chilling_percent')
+    def _compute_snf_chilling(self):
+        """Calculate snf_chilling using the formula: snf_chilling = (chilling_center_qty_kg * snf_chilling_percent) / 100"""
+        for record in self:
+            if record.chilling_center_qty_kg and record.snf_chilling_percent:
+                record.snf_chilling = (record.chilling_center_qty_kg * record.snf_chilling_percent) / 100
+            else:
+                record.snf_chilling = 0.0
+
+    @api.depends('factory_qty_kg', 'snf_factory_percent')
+    def _compute_snf_factory(self):
+        """Calculate snf_factory using the formula: snf_factory = (factory_qty_kg * snf_factory_percent) / 100"""
+        for record in self:
+            if record.factory_qty_kg and record.snf_factory_percent:
+                record.snf_factory = (record.factory_qty_kg * record.snf_factory_percent) / 100
+            else:
+                record.snf_factory = 0.0
 
     transfer_date = fields.Date(string="Date", required=True, default=fields.Date.context_today)
 
@@ -431,8 +465,7 @@ class MilkTransfer(models.Model):
 
     def _compute_total_available_qty_ltr(self):
         for record in self:
-            record.total_available_qty_ltr = (record.morning_shift_qty_ltr or 0) + (
-                    record.evening_shift_qty_ltr or 0) + (record.previous_stock_ltr or 0)
+            record.total_available_qty_ltr = record.chilling_center_qty_ltr
 
     # Tanker Loading Status
     chamber_fc_quantity_ltr = fields.Float(string="Chamber FC Quantity (Ltr)")

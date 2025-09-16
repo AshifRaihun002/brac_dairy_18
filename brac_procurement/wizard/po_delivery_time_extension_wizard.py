@@ -3,6 +3,7 @@ from odoo import fields, models, _
 
 class PODeliveryTimeExtensionWizard(models.TransientModel):
     _name = 'po.delivery.schedule.wizard'
+    _description = 'PO Delivery Time Extension Wizard'
 
     receive_date = fields.Date(string='New Receive Date')
     po_receive_date = fields.Date(string='Purchase Order Receive Date')

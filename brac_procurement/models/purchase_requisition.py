@@ -11,6 +11,7 @@ from odoo.exceptions import UserError
 class PurchaseRequisitionLine(models.Model):
     _name = 'brac.purchase.requisition.line'
     _description = 'Purchase Requisition Line'
+    _inherit = ['mail.thread', 'mail.activity.mixin']
 
     requisition_id = fields.Many2one(
         comodel_name='brac.purchase.requisition',
@@ -41,7 +42,7 @@ class PurchaseRequisitionLine(models.Model):
         default=1,
         required=True
     )
-    process_id = fields.Many2one('procurement.process', required=True)
+    process_id = fields.Many2one('procurement.process')
     pro_state = fields.Selection(
         related='process_id.state',
         store=True,
@@ -216,18 +217,18 @@ class PurchaseRequisitionLine(models.Model):
 
         return result
 
-    @api.model
-    def create(self, vals):
-        create_note = ''
-        if vals.get('product_id'):
-            product_name = self.env['product.product'].browse(vals['product_id']).name
-            create_note = u'\u2022' + " Product Added. Name: {}, Requesting Qty: {}, Unit Price: {} ".format(
-                product_name, str(vals.get('product_uom_qty', 0)), str(vals.get('price_unit', 0))
-            )
-        result = super(PurchaseRequisitionLine, self).create(vals)
-        if len(create_note) > 0:
-            result.requisition_id.message_post(body=create_note)
-
+    @api.model_create_multi
+    def create(self, vals_list):
+        result = super(PurchaseRequisitionLine, self).create(vals_list)
+        for vals in vals_list:
+            create_note = ''
+            if vals.get('product_id'):
+                product_name = self.env['product.product'].browse(vals['product_id']).name
+                create_note = u'\u2022' + " Product Added. Name: {}, Requesting Qty: {}, Unit Price: {} ".format(
+                    product_name, str(vals.get('product_uom_qty', 0)), str(vals.get('price_unit', 0))
+                )
+            if len(create_note) > 0:
+                result.requisition_id.message_post(body=create_note)
         return result
 
     def write(self, vals):
@@ -475,6 +476,7 @@ class PurchaseRequisition(models.Model):
         default='central',
         required=True
     )
+    indent_id = fields.Many2one('indent.process', string='Indent Reference', tracking=True)
     department_name = fields.Many2one('hr.department', string='Department',
                                       default=lambda self: self.env.user.department_id.id, readonly=False)
     requisition_date = fields.Date(
@@ -501,7 +503,7 @@ class PurchaseRequisition(models.Model):
         comodel_name='brac.purchase.requisition.line',
         inverse_name='requisition_id',
         string="Purchase Requisition Line",
-        copy=True, auto_join=True, ondelete='cascade'
+        copy=True, auto_join=True
     )
 
     delivery_schedule_ids = fields.One2many(
@@ -678,28 +680,13 @@ class PurchaseRequisition(models.Model):
             'context': "{'create': False}"
         }
 
-    # @api.model
-    # def create(self, vals):
-    #     # Generate the sequence number
-    #     if vals.get('name', '/') == '/':
-    #         requested_date = datetime.today().date()
-    #         new_seq = self.env['ir.sequence'].next_by_code('brac.purchase.requisition', requested_date) or '/'
-    #         # Add your custom string to the sequence number
-    #         vals['name'] = new_seq
-    #
-    #     # Create the requisition
-    #     requisition = super(PurchaseRequisition, self).create(vals)
-    #
-    #     return requisition
-
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
             if vals.get('name', _("New")) == _("New"):
                 requested_date = datetime.today().date()
                 company_id = vals.get('company_id') or self.env.company.id
-                new_seq = self.env['ir.sequence'].with_company(company_id).next_by_code('brac.purchase.requisition', requested_date) or '/'
-                vals['name'] = new_seq
+                vals['name'] = self.env['ir.sequence'].with_company(company_id).next_by_code(self._name, requested_date) or '/'
         return super(PurchaseRequisition, self).create(vals_list)
 
     def review_requisition(self):

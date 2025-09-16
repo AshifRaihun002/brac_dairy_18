@@ -3,12 +3,12 @@
     'name': 'Indent Process for Product Transfer',
     'summary': 'Indent Process for Product Transfer',
     'description': 'Indent Process for Product Transfer from store to store other wise do Purchase Order by PR',
-    'version': '18.0.1.0.0',
+    'version': '18.0.1.0.2',
     'category': 'Purchase',
     'author': 'Mehedi Khan',
     'maintainer': 'Mehedi Khan',
     'license': 'OPL-1',
-    'depends': ['base', 'mail', 'nm_approval', 'product', 'hr', 'stock'],
+    'depends': ['base', 'mail', 'nm_approval', 'product', 'hr', 'stock', 'brac_procurement'],
     'data': [
         'data/index_process_seq.xml',
 
@@ -18,6 +18,7 @@
         'views/indent_process_view.xml',
         'views/res_stock_picking_view.xml',
         'views/res_stock_move_view.xml',
+        'views/res_purchase_requisition_view.xml',
     ],
     'installable': True,
     'application': True,

@@ -69,7 +69,7 @@ class FrameworkAgreement(models.Model):
 
     line_ids = fields.One2many(
         comodel_name='framework.agreement.line', inverse_name='fp_id',
-        string="FP Line", copy=True, auto_join=True, tracking=True, ondelete='cascade'
+        string="FP Line", copy=True, auto_join=True, tracking=True
     )
 
     fp_template_id = fields.Many2one(
@@ -327,20 +327,14 @@ class FrameworkAgreement(models.Model):
         employee = self.env['hr.employee'].search([('user_id', '=', self.env.uid)], limit=1)
         return employee.department_id.id if employee else False
 
-    @api.model
-    def create(self, vals):
-        # Generate the sequence number
-        if vals.get('name', '/') == '/':
-            requested_date = datetime.today().date()
-            new_seq = self.env['ir.sequence'].next_by_code('framework.agreement', requested_date) or '/'
-            # Add your custom string to the sequence number
-            custom_string = 'FP-'  # Example custom string
-            vals['name'] = new_seq
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get('name', '/') == '/':
+                requested_date = datetime.today().date()
+                vals['name'] = self.env['ir.sequence'].next_by_code(self._name, requested_date) or '/'
 
-        # Create the RFQ
-        fp = super(FrameworkAgreement, self).create(vals)
-
-        return fp
+        return super(FrameworkAgreement, self).create(vals_list)
 
     @api.onchange('contract_person_name')
     def _onchange_contract_person_name(self):
@@ -491,6 +485,7 @@ class FrameworkAgreement(models.Model):
 class FrameworkAgreementLine(models.Model):
     _name = 'framework.agreement.line'
     _description = 'Framework Agreement Line'
+    _inherit = ['mail.thread', 'mail.activity.mixin']
 
     lot_number = fields.Char(
         string='Lot Number',
@@ -599,6 +594,7 @@ class ApprovalLine(models.Model):
 class WitnessPerson(models.Model):
     _name = 'witness.person'
     _description = 'Witness Person'
+    _inherit = ['mail.thread', 'mail.activity.mixin']
 
     partner_id = fields.Many2one('hr.employee', string='Witness Person')
     designation = fields.Many2one('hr.job', string='Job Position')

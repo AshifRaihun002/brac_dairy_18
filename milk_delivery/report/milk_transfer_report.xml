@@ -7,7 +7,7 @@
         <field name="report_type">qweb-pdf</field>
         <field name="report_name">milk_delivery.milk_transfer_report_template</field>
         <field name="report_file">milk_delivery.milk_transfer_report_template</field>
-        <field name="print_report_name">'Milk Delivery - %s' % (object.seq)</field>
+        <field name="print_report_name">'Milk Delivery - %s' % (object.name)</field>
         <field name="binding_model_id" ref="model_milk_transfer"/>
         <field name="binding_type">report</field>
     </record>
@@ -42,7 +42,7 @@
                                 <td><strong>Dispatch Time:</strong></td>
                                 <td><span t-field="o.tanker_out_time" t-options="{'widget': 'datetime'}"/></td>
                                 <td><strong>Challan No:</strong></td>
-                                <td><span t-field="o.seq"/></td>
+                                <td><span t-field="o.name"/></td>
                             </tr>
                             <tr>
                                 <td><strong>Date:</strong></td>
