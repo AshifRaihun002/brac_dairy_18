@@ -393,10 +393,14 @@ class MilkTransfer(models.Model):
     acidity_chilling = fields.Float(string="Acidity Chilling")
     acidity_factory = fields.Float(string="Acidity Factory")
 
+    fat_chilling_percent = fields.Float(string="Fat Chilling (%)")
     fat_chilling = fields.Float(string="Fat Chilling")
+    fat_factory_percent = fields.Float(string="Fat Factory (%)")
     fat_factory = fields.Float(string="Fat Factory")
 
+    snf_chilling_percent = fields.Float(string="SNF Chilling (%)")
     snf_chilling = fields.Float(string="SNF Chilling", compute='_compute_snf_chilling', store=True)
+    snf_factory_percent = fields.Float(string="SNF Factory (%)")
     snf_factory = fields.Float(string="SNF Factory", compute='_compute_snf_factory', store=True)
 
     @api.depends('fat_chilling', 'clr_chilling')
