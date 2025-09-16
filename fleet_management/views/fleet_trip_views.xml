@@ -24,11 +24,12 @@
         <field name="arch" type="xml">
             <form string="Fleet Trip">
                 <header>
-                    <button name="action_confirm" string="Confirm" type="object" class="btn-primary" attrs="{'invisible': [('state', '!=', 'draft')]}"/>
-                    <button name="action_start" string="Start Trip" type="object" attrs="{'invisible': [('state', '!=', 'confirmed')]}"/>
-                    <button name="action_gate_out" string="Gate Out" type="object" attrs="{'invisible': [('state', '!=', 'in_progress')]}"/>
-                    <button name="action_gate_in" string="Gate In" type="object" attrs="{'invisible': [('state', '!=', 'in_progress')]}"/>
-                    <button name="action_cancel" string="Cancel" type="object" attrs="{'invisible': [('state', 'in', ['finished', 'cancelled'])]}"/>
+                    <button name="action_confirm" string="Confirm" type="object" class="btn-primary"
+                            invisible="state != 'draft'"/>
+                    <button name="action_start" string="Start Trip" type="object" invisible="state != 'confirmed'"/>
+                    <button name="action_gate_out" string="Gate Out" type="object" invisible="state != 'in_progress'"/>
+                    <button name="action_gate_in" string="Gate In" type="object" invisible="state != 'in_progress'"/>
+                    <button name="action_cancel" string="Cancel" type="object" invisible="state in ['finished', 'cancelled']"/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,in_progress,finished"/>
                 </header>
                 <sheet>
@@ -54,7 +55,7 @@
                             <field name="movement_type"/>
                             <field name="allocation_type"/>
                             <field name="is_route_based"/>
-                            <field name="route_id" attrs="{'invisible': [('is_route_based', '=', False)], 'required': [('is_route_based', '=', True)]}"/>
+                            <field name="route_id" invisible="not is_route_based" required="is_route_based"/>
                         </group>
                     </group>
                     <group>

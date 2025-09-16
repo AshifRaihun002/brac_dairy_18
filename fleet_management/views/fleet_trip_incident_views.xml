@@ -11,12 +11,12 @@
                             type="object"
                             string="Resolve"
                             class="btn-primary"
-                            attrs="{'invisible': [('status', '=', 'resolved')]}"/>
+                            invisible="status == 'resolved'"/>
                     <button name="action_close"
                             type="object"
                             string="Close"
                             class="btn-secondary"
-                            attrs="{'invisible': [('status', '=', 'closed')]}"/>
+                            invisible="status == 'closed'"/>
                     <field name="status" widget="statusbar" statusbar_visible="open,in_progress,resolved,closed"/>
                 </header>
 

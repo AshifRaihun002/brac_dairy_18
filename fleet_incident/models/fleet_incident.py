@@ -32,7 +32,7 @@ class FleetTrip(models.Model):
             'type': 'ir.actions.act_window',
             'name': _('Incidents for Trip %s') % self.name,
             'res_model': 'fleet.trip.incident',
-            'view_mode': 'tree,form',
+            'view_mode': 'list,form',
             'domain': [('id', 'in', self.incident_ids.ids)],
             'context': {'default_trip_id': self.id},  # Pre-fill trip on new record
             'target': 'current',
