@@ -88,6 +88,16 @@ class ProducerRegistration(models.Model):
         'registration_id',
         string="Registration Approval History",
     )
+    cross = fields.Integer(string="Cross", tracking=True, default=0)
+    local_cows = fields.Integer(string="Local Cows", tracking=True, default=0)
+    heifer = fields.Integer(string="Heifer", tracking=True, default=0)
+    calf = fields.Integer(string="Calf", tracking=True, default=0)
+    total_cows = fields.Integer(string="Total Cows", compute='_compute_total_cows', store=True)
+
+    @api.depends('cross', 'local_cows', 'heifer', 'calf')
+    def _compute_total_cows(self):
+        for record in self:
+            record.total_cows = record.cross + record.local_cows + record.heifer + record.calf
 
     def action_sent_back(self, notes='', company_id=None):
         self.ensure_one()
@@ -241,7 +251,11 @@ class ProducerRegistration(models.Model):
                 'bkash_account_holder_name': rec.bkash_account_holder_name or '',
                 'bkash_attachment': rec.bkash_attachment or False,
                 'registration_id': rec.id,
-                'image_1920': rec.producer_image or False
+                'image_1920': rec.producer_image or False,
+                'cross': rec.cross or 0,
+                'local_cows': rec.local_cows or 0,
+                'heifer': rec.heifer or 0,
+                'calf': rec.calf or 0
             }
 
             partner = self.env['res.partner'].sudo().create(partner_vals)
