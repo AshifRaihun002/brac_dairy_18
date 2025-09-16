@@ -341,7 +341,7 @@ class MilkTransfer(models.Model):
         default=lambda self: self.env.company
     )
 
-    warehouse_id = fields.Many2one('stock.warehouse', string="Destination Warehouse", required=True,
+    warehouse_id = fields.Many2one('stock.warehouse', string="Destination Warehouse",
                                    domain="[('company_id', '=', chilling_center_id)]",
                                    default=lambda self: self._get_default_warehouse())
 
@@ -369,8 +369,8 @@ class MilkTransfer(models.Model):
                 record.default_location_id = False
 
     tanker_requisition_id = fields.Many2one('milk.tanker.requisition', string="Tanker Requisition")
-    tanker_id = fields.Many2one('fleet.vehicle', string="Tanker", required=True)
-    driver_id = fields.Many2one('res.partner', string="Driver", required=True)
+    # tanker_id = fields.Many2one('fleet.vehicle', string="Tanker", required=True)
+    # driver_id = fields.Many2one('res.partner', string="Driver", required=True)
     tanker_in_time = fields.Datetime(string="Tanker In Time", required=True)
     tanker_out_time = fields.Datetime(string="Dispatch Time")
     tanker_load_time = fields.Float(string="Tanker Load Time (Hr)", compute='_compute_tanker_load_time', store=True)
@@ -449,33 +449,33 @@ class MilkTransfer(models.Model):
 
     # Chamber Lock Number Information
 
-    chamber_fc_received_lock_no = fields.Char(string="Chamber FC Lock No", compute='_compute_chamber_lock_no',
-                                              store=True)
-    chamber_mc_received_lock_no = fields.Char(string="Chamber MC Lock No", compute='_compute_chamber_lock_no',
-                                              store=True)
-    chamber_rc_received_lock_no = fields.Char(string="Chamber RC Lock No", compute='_compute_chamber_lock_no',
-                                              store=True)
+    chamber_fc_received_lock_no = fields.Char(string="Chamber FC Lock No", compute='_compute_chamber_lock_no'
+                                             )
+    chamber_mc_received_lock_no = fields.Char(string="Chamber MC Lock No", compute='_compute_chamber_lock_no'
+                                              )
+    chamber_rc_received_lock_no = fields.Char(string="Chamber RC Lock No", compute='_compute_chamber_lock_no'
+                                              )
 
-    def _compute_chamber_lock_no(self):
-        for record in self:
-            if record.tanker_id:
-                record.chamber_fc_received_lock_no = record.tanker_id.chamber_fc_lock_no
-                record.chamber_mc_received_lock_no = record.tanker_id.chamber_mc_lock_no
-                record.chamber_rc_received_lock_no = record.tanker_id.chamber_rc_lock_no
+    # def _compute_chamber_lock_no(self):
+    #     for record in self:
+    #         if record.tanker_id:
+    #             record.chamber_fc_received_lock_no = record.tanker_id.chamber_fc_lock_no
+    #             record.chamber_mc_received_lock_no = record.tanker_id.chamber_mc_lock_no
+    #             record.chamber_rc_received_lock_no = record.tanker_id.chamber_rc_lock_no
 
     chamber_fc_sended_lock_no = fields.Char(string="Chamber FC Sent Lock No")
     chamber_mc_sended_lock_no = fields.Char(string="Chamber MC Sent Lock No")
     chamber_rc_sended_lock_no = fields.Char(string="Chamber RC Sent Lock No")
 
-    @api.depends('chamber_fc_sended_lock_no', 'chamber_mc_sended_lock_no', 'chamber_rc_sended_lock_no')
-    def _update_chamber_lock_no(self):
-        for record in self:
-            if record.tanker_id:
-                # batch the changes into a single write call
-                record.tanker_id.write({
-                    'chamber_fc_lock_no': record.chamber_fc_sended_lock_no,
-                    'chamber_mc_lock_no': record.chamber_mc_sended_lock_no,
-                    'chamber_rc_lock_no': record.chamber_rc_sended_lock_no,
-                })
+    # @api.depends('chamber_fc_sended_lock_no', 'chamber_mc_sended_lock_no', 'chamber_rc_sended_lock_no')
+    # def _update_chamber_lock_no(self):
+    #     for record in self:
+    #         if record.tanker_id:
+    #             # batch the changes into a single write call
+    #             record.tanker_id.write({
+    #                 'chamber_fc_lock_no': record.chamber_fc_sended_lock_no,
+    #                 'chamber_mc_lock_no': record.chamber_mc_sended_lock_no,
+    #                 'chamber_rc_lock_no': record.chamber_rc_sended_lock_no,
+    #             })
 
     remarks = fields.Text(string="Remarks")

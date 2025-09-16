@@ -61,8 +61,6 @@
                             <field name="backorder_count" invisible="1"/>
                         </group>
                         <group string="Tanker Information" name="vehicle_info">
-                            <field name="tanker_id"/>
-                            <field name="driver_id"/>
                             <field name="tanker_in_time"/>
                             <field name="tanker_out_time"/>
                         </group>

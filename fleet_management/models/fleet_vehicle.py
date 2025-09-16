@@ -11,7 +11,7 @@ class OperatingUnit(models.Model):
     code = fields.Char(string='Code')
     parent_id = fields.Many2one('operating.unit', string='Parent Unit', ondelete='cascade', index=True)
     child_ids = fields.One2many('operating.unit', 'parent_id', string='Sub-units')
-    parent_path = fields.Char(index=True, unaccent=False)
+    parent_path = fields.Char(index=True)
 
 
 class FleetVehicleGroup(models.Model):
@@ -21,66 +21,13 @@ class FleetVehicleGroup(models.Model):
     description = fields.Text(string='Description')
 
 
-# class FleetVehicleModelBrand(models.Model):
-#     _name = 'fleet.vehicle.model.brand'
-#     _description = 'Vehicle Model Brand'
-#     _order = 'name'
-#     name = fields.Char(string='Brand Name')
-#     image_128 = fields.Image("Image", max_width=128, max_height=128)  # Add this field
 
-
-# class FleetVehicleModel(models.Model):
-#     _name = 'fleet.vehicle.model'
-#     _description = 'Fleet Vehicle Model'
-#     _order = 'brand_id, name'
-#     name = fields.Char(string='Model Name')
-#     brand_id = fields.Many2one('fleet.vehicle.model.brand', string='Brand', ondelete='restrict')
-#     display_name = fields.Char(string='Display Name', compute='_compute_display_name', store=True)
-#     image_128 = fields.Image(related='brand_id.image_128', readonly=True)  # Add this field
-
-    # @api.depends('name', 'brand_id.name')
-    # def _compute_display_name(self):
-    #     for record in self:
-    #         if record.brand_id and record.name:
-    #             record.display_name = f"{record.brand_id.name} / {record.name}"
-    #         else:
-    #             record.display_name = record.name
-
-class VehicleChamber(models.Model):
-    _name = 'vehicle.chamber'
-    name = fields.Char(string='Chamber ID', required=True,default=lambda self: _("New"))
-
-    vehicle_id = fields.Many2one('fleet.vehicle', string='Vehicle')
-    capacity = fields.Float(string='Capacity (Kg/Ltr/Persn)')
-    type = fields.Selection([
-        ('covered_van', 'Covered Van'),
-        ('tanker', 'Tanker'),
-        ('truck', 'Truck'),
-        ('other', 'Other'),
-    ], string='Body Type')
-    previous_lock_number = fields.Char(string='Previous Lock Number')
-    current_lock_number = fields.Char(string='Lock Number')
-
-    @api.onchange('current_lock_number')
-    def _onchange_current_lock_number(self):
-        if self._origin.current_lock_number:
-            self.previous_lock_number = self._origin.current_lock_number
-
-    @api.model_create_multi
-    def create(self, vals_list):
-        for vals in vals_list:
-            if vals.get('name', 'New') == 'New':
-                company = self.env['res.company'].sudo().browse(vals.get('company_id')) or self.env.company
-                prefix = ''.join(word[0] for word in company.name.split() if word).upper()
-                seq = self.env['ir.sequence'].next_by_code('vehicle.chamber') or '00001'
-                vals['name'] = f"CH-{prefix}-{seq}"
-                return super().create(vals_list)
 
 class FleetVehicle(models.Model):
     _inherit = 'fleet.vehicle'
 
     image_128 = fields.Image(related='model_id.image_128', readonly=True)
-    chamber_ids = fields.One2many('vehicle.chamber', 'vehicle_id', string='Chambers')
+    # chamber_ids = fields.One2many('vehicle.chamber', 'vehicle_id', string='Chambers')
     helper_id = fields.Many2one('hr.employee', string='Helper')
     bdfp_driver_id = fields.Many2one('hr.employee', string='Driver')
     vehicle_code = fields.Char(string='Vehicle Code')
@@ -149,6 +96,53 @@ class FleetVehicle(models.Model):
     idle_time = fields.Float(string='Idle Time', store=True)
     idle_time_start = fields.Datetime(string='Idle Time Start',default=fields.Datetime.now)
     # idle_time_end = fields.Datetime(string='Idle Time End')
+
+    outlet_lock_number = fields.Char(string='Outlet Lock Number')
+
+
+    fc_capacity = fields.Float(string='First Chamber Capacity')
+    mc_capacity = fields.Float(string='Middle Chamber Capacity')
+    rc_capacity = fields.Float(string='Rear Chamber Capacity')
+
+    fc_occupied = fields.Float(string='First Chamber Occupied',default=0.0)
+    mc_occupied = fields.Float(string='Middle Chamber Occupied',default=0.0)
+    rc_occupied = fields.Float(string='Rear Chamber Occupied',default=0.0)
+
+    fc_remaining = fields.Float(string='First Chamber Remaining')
+    mc_remaining = fields.Float(string='Middle Chamber Remaining')
+    rc_remaining = fields.Float(string='Rear Chamber Remaining')
+
+    @api.depends('fc_capacity','fc_occupied')
+    def _compute_fc_remaining(self):
+        for vehicle in self:
+            vehicle.fc_remaining = vehicle.fc_capacity - vehicle.fc_occupied
+
+    @api.depends('mc_capacity','mc_occupied')
+    def _compute_mc_remaining(self):
+        for vehicle in self:
+            vehicle.mc_remaining = vehicle.mc_capacity - vehicle.mc_occupied
+
+    @api.depends('rc_capacity','rc_occupied')
+    def _compute_rc_remaining(self):
+        for vehicle in self:
+            vehicle.rc_remaining = vehicle.rc_capacity - vehicle.rc_occupied
+
+    fc_current_lock_number = fields.Char(string='First Chamber Current Lock Number')
+    mc_current_lock_number = fields.Char(string='Middle Chamber Current Lock Number')
+    rc_current_lock_number = fields.Char(string='Rear Chamber Current Lock Number')
+
+    fc_previous_lock_number = fields.Char(string='First Chamber Previous Lock Number')
+    mc_previous_lock_number = fields.Char(string='Middle Chamber Previous Lock Number')
+    rc_previous_lock_number = fields.Char(string='Rear Chamber Previous Lock Number')
+
+    @api.onchange('fc_current_lock_number','mc_current_lock_number','rc_current_lock_number')
+    def _onchange_current_lock_number(self):
+        if self._origin.fc_current_lock_number:
+            self.fc_previous_lock_number = self._origin.fc_current_lock_number
+        if self._origin.mc_current_lock_number:
+            self.mc_previous_lock_number = self._origin.mc_current_lock_number
+        if self._origin.rc_current_lock_number:
+            self.rc_previous_lock_number = self._origin.rc_current_lock_number
 
     @api.depends('state')
     def _compute_idle_time(self):

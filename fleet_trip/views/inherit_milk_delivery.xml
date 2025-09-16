@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="view_milk_transfer_form_inherit_fleet" model="ir.ui.view">
+            <field name="name">milk.transfer.form.inherit.fleet</field>
+            <field name="model">milk.transfer</field>
+            <field name="inherit_id" ref="milk_delivery.view_milk_transfer_form"/>
+            <field name="arch" type="xml">
+                <xpath expr="//group[@name='vehicle_info']/field[@name='tanker_in_time']" position="before">
+                    <field name="tanker_id"/>
+                    <field name="driver_id"/>
+                </xpath>
+                <xpath expr="//field[@name='chamber_fc_received_lock_no']" position="attributes">
+                    <attribute name="readonly">1</attribute>
+                </xpath>
+                <xpath expr="//field[@name='chamber_mc_received_lock_no']" position="attributes">
+                    <attribute name="readonly">1</attribute>
+                </xpath>
+                <xpath expr="//field[@name='chamber_rc_received_lock_no']" position="attributes">
+                    <attribute name="readonly">1</attribute>
+                </xpath>
+                <xpath expr="//sheet/group[5]" position="after">
+                    <notebook>
+                        <page name="Trip">
+                            <field name="trip_id" readonly="1"/>
+                        </page>
+                        <page name="Trip Log">
+                            <field mode="list" name="vehicle_log_ids" readonly="1">
+                                <list>
+                                    <field name="trip_id"/>
+                                    <field name="location_id"/>
+                                    <field name="event_type"/>
+                                    <field name="timestamp"/>
+                                    <field name="remarks"/>
+                                </list>
+                            </field>
+
+                        </page>
+                    </notebook>
+                </xpath>
+            </field>
+        </record>
+    </data>
+</odoo>

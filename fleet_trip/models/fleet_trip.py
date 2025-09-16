@@ -1,11 +1,7 @@
+from email.policy import default
+
 from odoo import models, fields, api, _
 from odoo.exceptions import UserError
-from odoo import models, fields, api, _
-from odoo.exceptions import UserError, ValidationError
-from collections import defaultdict
-
-
-
 
 
 class ResCompany(models.Model):
@@ -18,8 +14,9 @@ class TripRequisitionLine(models.Model):
     _name = 'trip.requisition.line'
     _description = 'Trip Requisition Line'
     trip_sequence = fields.Char(string='Trip Sequence', default=1)
-    trip_id = fields.Many2one('fleet.trip', string='Trip',readonly=True)
-    requisition_id = fields.Many2one('milk.tanker.requisition', string='Requisition',domain="[('trip_id', '!=', trip_id)]")
+    trip_id = fields.Many2one('fleet.trip', string='Trip', readonly=True)
+    requisition_id = fields.Many2one('milk.tanker.requisition', string='Requisition',
+                                     domain="[('trip_id', '!=', trip_id)]")
     company_id = fields.Many2one('res.company', string='Center', related='requisition_id.company_id', store=True)
     route_id = fields.Many2one('fleet.route', string='Route', related='company_id.route_id', store=True)
     # area_id = fields.Many2one('res.company', string='Area', related='company_id.area_id')
@@ -30,11 +27,15 @@ class TransportRequisition(models.Model):
     _inherit = 'milk.tanker.requisition'
     _description = 'Transport Requisition'
 
-
     trip_id = fields.Many2one('fleet.trip', string='Trip')
-    route_id = fields.Many2one('fleet.route', string='Route', related='company_id.route_id', store=True)
+    route_id = fields.Many2one('fleet.route', string='Route', related='company_id.base_route_id', store=True)
     area_id = fields.Many2one('res.company', string='Area', related='company_id.area_id')
     region_id = fields.Many2one('res.company', string='Region', related='company_id.region_id')
+
+    tanker_allocated = fields.Boolean(string="Tanker Allocated", default=False)
+    tanker_id = fields.Many2one('fleet.vehicle', related='trip_id.vehicle_id', string="Tanker No")
+    driver_id = fields.Many2one('hr.employee', string="Driver", related='tanker_id.bdfp_driver_id', store=True)
+    driver_contact = fields.Char(string="Driver Contact", related='driver_id.phone', store=True)
 
     # in your models/milk_tanker_requisition.py
 
@@ -48,12 +49,13 @@ class TransportRequisition(models.Model):
             raise UserError(_("No requisitions selected."))
 
         # --- Validation ---
-        # if any(self.env['trip.requisition.line'].search([('requisition_id', 'in', self.ids)], limit=1)):
-        #     raise UserError(_("One or more selected requisitions are already assigned to a trip."))
+        if any(self.env['trip.requisition.line'].sudo().search([('requisition_id', 'in', self.ids)], limit=1)):
+            raise UserError(_("One or more selected requisitions are already assigned to a trip."))
         # if any(not req.route_id for req in self):
         #     raise UserError(_("All selected requisitions must have a route assigned to create a trip."))
 
         # --- Group requisitions by route ---
+
         new_trips_created = []
         unique_routes = self.mapped('route_id')
         trip_lines_vals = [(0, 0, {'requisition_id': req_id}) for req_id in self.ids]
@@ -65,17 +67,23 @@ class TransportRequisition(models.Model):
         # if not unique_routes:
         #     raise UserError(_("No routes selected."))
         if unique_routes:
-            trip_vals['start_location_id'] = unique_routes[0].start_location_id.id if unique_routes[0].start_location_id else False
-            trip_vals['ending_location_id'] = unique_routes[0].end_location_id.id if unique_routes[0].end_location_id else False
-            trip_vals['vehicle_id'] = unique_routes[0].default_vehicle_id.id if unique_routes[0].default_vehicle_id else False
-            trip_vals['driver_id'] = unique_routes[0].default_bdfp_driver_id.id if unique_routes[0].default_bdfp_driver_id else False
+            trip_vals['start_location_id'] = unique_routes[0].start_location_id.id if unique_routes[
+                0].start_location_id else False
+            trip_vals['ending_location_id'] = unique_routes[0].end_location_id.id if unique_routes[
+                0].end_location_id else False
+            trip_vals['vehicle_id'] = unique_routes[0].default_vehicle_id.id if unique_routes[
+                0].default_vehicle_id else False
+            trip_vals['driver_id'] = unique_routes[0].default_bdfp_driver_id.id if unique_routes[
+                0].default_bdfp_driver_id else False
 
         trip = self.env['fleet.trip'].create(trip_vals)
+
         new_trips_created.append(trip.id)
         if not new_trips_created:
             raise UserError(_("No trips were created."))
 
         # Make sure the action xml_id is correct
+
         action = self.env['ir.actions.act_window']._for_xml_id('fleet_trip.action_fleet_trip')
 
         if len(new_trips_created) == 1:
@@ -107,11 +115,11 @@ class FleetTripStop(models.Model):
     region_id = fields.Many2one('region.region', string='Region', related='to_company_id.region_id')
 
 
-
 class HrEmployee(models.Model):
     _inherit = 'hr.employee'
 
     is_driver = fields.Boolean(string="Is Driver")
+
 
 class FleetTrip(models.Model):
     _name = 'fleet.trip'
@@ -172,14 +180,16 @@ class FleetTrip(models.Model):
 
     trip_stops = fields.One2many('fleet.trip.stop', 'trip_id', string='Trip Stops')
 
-    @api.depends('trip_requisition_ids.requisition_id','trip_requisition_ids.trip_sequence')
+    @api.depends('trip_requisition_ids.requisition_id', 'trip_requisition_ids.trip_sequence')
     def _compute_requisition_ids(self):
         """Computes the related requisitions for easy access."""
         for trip in self:
             # trip.trip_requisition_ids = trip.trip_requisition_ids.sorted(key=lambda req: req.trip_sequence).mapped('requisition_id')
-            trip.requisition_ids = trip.trip_requisition_ids.sorted(key=lambda req: req.trip_sequence).mapped('requisition_id')
+            trip.requisition_ids = trip.trip_requisition_ids.sorted(key=lambda req: req.trip_sequence).mapped(
+                'requisition_id')
 
-    @api.depends('trip_requisition_ids.trip_sequence','trip_requisition_ids.company_id', 'trip_requisition_ids.route_id')
+    @api.depends('trip_requisition_ids.trip_sequence', 'trip_requisition_ids.company_id',
+                 'trip_requisition_ids.route_id')
     def _compute_trip_locations(self):
         """
         CORRECTED: This compute method now ONLY calculates and sets field values.
@@ -187,15 +197,23 @@ class FleetTrip(models.Model):
         """
         for trip in self:
             reqs = trip.trip_requisition_ids.sorted(key=lambda req: req.trip_sequence)
-            centers = reqs.mapped('company_id')
+            centers = reqs.filtered(lambda req: req.company_id.is_chilling_center == True).mapped('company_id')
             trip.chilling_center_ids = [(6, 0, centers.ids)]
             trip.route_ids = [(6, 0, centers.mapped('route_id').ids)]
 
-
     vehicle_id = fields.Many2one('fleet.vehicle', string='Vehicle', tracking=True,
                                  domain="[('state', '=', 'available')]")
+
+    def _get_default_driver(self):
+        return self.vehicle_id.bdfp_driver_id
+
+    def _get_default_helper(self):
+        return self.vehicle_id.helper_id
+
     driver_id = fields.Many2one('hr.employee', string='Driver', tracking=True,
-                                domain=[('driver_designation', '=', 'driver'), ('driver_status', '=', 'available')])
+                                domain=[('driver_designation', '=', 'driver'), ('driver_status', '=', 'available')],
+                                default=_get_default_driver)
+
     helper_id = fields.Many2one('hr.employee', string='Helper', tracking=True,
                                 domain=[('driver_designation', '=', 'helper'), ('driver_status', '=', 'available')])
     start_location_id = fields.Many2one('res.company', string='Start Point', help="Starting point of the trip")
@@ -228,7 +246,7 @@ class FleetTrip(models.Model):
         ('equipment', 'Equipment'),
         ('other', 'Other'),
     ], string='Item Type')
-    item_quantity = fields.Float(string='Quantity',compute='_compute_item_quantity')
+    item_quantity = fields.Float(string='Quantity', compute='_compute_item_quantity')
     item_value = fields.Float(string='Value', help="Monetary value of the items being transported.")
 
     @api.depends('requisition_ids')
@@ -301,6 +319,7 @@ class FleetTrip(models.Model):
                         }))
 
                     if route_stops_vals:
+                        self.trip_stops = [(5, 0, 0)]
                         new_subroute = self.env['fleet.route'].create({
                             'route_name': f"Ad-hoc Route from {trip.name}",
                             'active': False,  # Created as inactive for review
@@ -310,6 +329,7 @@ class FleetTrip(models.Model):
                             'company_id': trip.driver_id.company_id.id if trip.driver_id else self.env.company.id,
                         })
                         trip.write({'subroute_id': new_subroute.id})
+
                 else:
                     if trip.route_ids:
                         trip.write({'subroute_id': trip.route_ids[0].id})
@@ -330,6 +350,8 @@ class FleetTrip(models.Model):
                 if stops_vals:
                     # Use write to add the stops to the newly created trip
                     trip.write({'trip_stops': stops_vals})
+            for reqs in trip.trip_requisition_ids:
+                reqs.write({'trip_id': trip.id})
             trip.write({'state': 'confirmed'})
 
     def action_move_to_factory(self):
@@ -400,7 +422,6 @@ class FleetTrip(models.Model):
         return super(FleetTrip, self).create(vals_list)
         # trips = super(FleetTrip, self).create(vals_list)
         # return trips
-
 
         # if vals.get('name', 'New') == 'New':
         #     vals['name'] = self.env['ir.sequence'].next_by_code('fleet.trip') or 'New'

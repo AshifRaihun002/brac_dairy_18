@@ -16,22 +16,22 @@ Long description of module's purpose
     # for the full list
     'category': 'Uncategorized',
     'version': '18.0.0.1',
-
+    'license': 'LGPL-3',
     # any module necessary for this one to work correctly
-        'depends': ['base', 'fleet_management','milk_delivery'],
+    'depends': ['base', 'fleet_management', 'milk_delivery'],
 
     # always loaded
     'data': [
         'data/ir_sequence.xml',
         'security/ir.model.access.csv',
         'views/fleet_trip_views.xml',
+        'views/inherit_milk_delivery.xml',
         'views/fleet_trip_vehicle_log.xml',
         'views/inherited_hr_employee_view.xml',
 
         'wizard/extend_trip_wizard_view.xml',
-        'wizard/trip_summary_report_wizard_views.xml',
+        # 'wizard/trip_summary_report_wizard_views.xml',
         'views/tanker_requisition_view.xml',
-        'wizard/extend_trip_wizard_view.xml',
 
     ],
     # only loaded in demonstration mode

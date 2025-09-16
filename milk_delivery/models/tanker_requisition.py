@@ -69,10 +69,10 @@ class MilkTankerRequisition(models.Model):
     )
 
     # Fleet Information
-    tanker_allocated = fields.Boolean(string="Tanker Allocated", default=False)
-    tanker_id = fields.Many2one('fleet.vehicle', string="Tanker No")
-    driver_id = fields.Many2one('res.partner', string="Driver", related='tanker_id.driver_id', store=True)
-    driver_contact = fields.Char(string="Driver Contact", related='driver_id.phone', store=True)
+    # tanker_allocated = fields.Boolean(string="Tanker Allocated", default=False)
+    # tanker_id = fields.Many2one('fleet.vehicle', string="Tanker No")
+    # driver_id = fields.Many2one('res.partner', string="Driver", related='tanker_id.driver_id', store=True)
+    # driver_contact = fields.Char(string="Driver Contact", related='driver_id.phone', store=True)
 
     approval_stage_id = fields.Many2one(
         'approval.line',
@@ -238,8 +238,6 @@ class MilkTankerRequisition(models.Model):
             transfer_vals = {
                 'tanker_requisition_id': rec.id,
                 'chilling_center_id': rec.company_id.id,
-                'tanker_id': rec.tanker_id.id,
-                'driver_id': rec.driver_id.id,
                 'transfer_date': rec.date,
                 'tanker_in_time': fields.Datetime.now(),
             }
