@@ -443,8 +443,7 @@ class MilkTransfer(models.Model):
 
     def _compute_total_available_qty_ltr(self):
         for record in self:
-            record.total_available_qty_ltr = (record.morning_shift_qty_ltr or 0) + (
-                    record.evening_shift_qty_ltr or 0) + (record.previous_stock_ltr or 0)
+            record.total_available_qty_ltr = record.chilling_center_qty_ltr
 
     # Tanker Loading Status
     chamber_fc_quantity_ltr = fields.Float(string="Chamber FC Quantity (Ltr)")
