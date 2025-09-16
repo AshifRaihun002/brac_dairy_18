@@ -10,7 +10,7 @@ class LoanInstallmentCashRecoveryWizard(models.TransientModel):
     date = fields.Date(string="Date", default=fields.Date.context_today, required=True)
     journal_id = fields.Many2one('account.journal', string="Journal", domain="[('type', 'in', ('bank', 'cash'))]",
                                  required=True)
-    account_id = fields.Many2one('account.account', string="Account", related='installment_id.loan_management_id.external_liability_account_id')
+    account_id = fields.Many2one('account.account', string="Account")
     amount = fields.Float(string="Amount", required=True)
     remarks = fields.Text(string="Remarks")
     chilling_center_id = fields.Many2one('res.company', string='Chilling Center',
@@ -31,72 +31,111 @@ class LoanInstallmentCashRecoveryWizard(models.TransientModel):
             raise UserError(_("Head Office or Chilling Center Current Account not found!"))
 
         external_liability_account = loan.external_liability_account_id
-        if not external_liability_account:
+        if not external_liability_account and loan.loan_type == 'external':
             raise UserError(_("External Liability Account not found!"))
 
 
         if self.amount <= 0:
             raise UserError(_("Payment amount must be greater than 0!"))
 
-        cc_move = self.env['account.move'].sudo().create({
-            'date': self.date,
-            'journal_id': self.journal_id.id,
-            'ref': f"Installment Cash Recovery for CC - {loan.name} - {installment.name}",
-            'company_id': self.chilling_center_id.id,
-            'loan_installment_cash_recovery_id': installment.id,
-            'loan_management_id': loan.id,
-            'line_ids': [
-                (0, 0, {
-                    'account_id': ho_current_account.id,
-                    'company_id': self.chilling_center_id.id,
-                    'debit': 0,
-                    'credit': self.amount,
-                    'name': self.remarks or f"Cash Recovery for Installment {installment.name}",
-                    'loan_management_id': loan.id
-                }),
-                (0, 0, {
-                    'account_id': self.journal_id.default_account_id.id,
-                    'partner_id': loan.partner_id.id,
-                    'debit': self.amount,
-                    'company_id': self.chilling_center_id.id,
-                    'credit': 0,
-                    'name': self.remarks or f"Cash Recovery for Installment {installment.name}",
-                    'loan_management_id': loan.id
-                }),
-            ]
-        })
-        cc_move.sudo().action_post()
+        if loan.loan_type == 'external':
+            cc_move = self.env['account.move'].sudo().create({
+                'date': self.date,
+                'journal_id': self.journal_id.id,
+                'ref': f"Installment Cash Recovery for CC - {loan.name} - {installment.name}",
+                'company_id': self.chilling_center_id.id,
+                'loan_installment_cash_recovery_id': installment.id,
+                'loan_management_id': loan.id,
+                'line_ids': [
+                    (0, 0, {
+                        'account_id': ho_current_account.id,
+                        'company_id': self.chilling_center_id.id,
+                        'partner_id': loan.partner_id.id,
+                        'debit': 0,
+                        'credit': self.amount,
+                        'name': self.remarks or f"Cash Recovery for Installment {installment.name}",
+                        'loan_management_id': loan.id
+                    }),
+                    (0, 0, {
+                        'account_id': self.journal_id.default_account_id.id,
+                        'partner_id': loan.partner_id.id,
+                        'debit': self.amount,
+                        'company_id': self.chilling_center_id.id,
+                        'credit': 0,
+                        'name': self.remarks or f"Cash Recovery for Installment {installment.name}",
+                        'loan_management_id': loan.id
+                    }),
+                ]
+            })
+            cc_move.sudo().action_post()
 
-        ho_move = self.env['account.move'].sudo().create({
-            'date': self.date,
-            'journal_id': self.journal_id.id,
-            'ref': f"Installment Cash Recovery for HO - {loan.name} - {installment.name}",
-            'company_id': head_office.id,
-            'loan_installment_cash_recovery_id': installment.id,
-            'loan_management_id': loan.id,
-            'line_ids': [
-                (0, 0, {
-                    'account_id': external_liability_account.id,
-                    'company_id': head_office.id,
-                    'debit': 0,
-                    'credit': self.amount,
-                    'name': self.remarks or f"Cash Recovery for Installment {installment.name}",
-                    'loan_management_id': loan.id
-                }),
-                (0, 0, {
-                    'account_id': cc_current_account.id,
-                    'debit': self.amount,
-                    'company_id': head_office.id,
-                    'credit': 0,
-                    'name': self.remarks or f"Cash Recovery for Installment {installment.name}",
-                    'loan_management_id': loan.id
-                }),
-            ]
-        })
-        ho_move.sudo().action_post()
+            ho_move = self.env['account.move'].sudo().create({
+                'date': self.date,
+                'journal_id': self.journal_id.id,
+                'ref': f"Installment Cash Recovery for HO - {loan.name} - {installment.name}",
+                'company_id': head_office.id,
+                'loan_installment_cash_recovery_id': installment.id,
+                'loan_management_id': loan.id,
+                'line_ids': [
+                    (0, 0, {
+                        'account_id': external_liability_account.id,
+                        'company_id': head_office.id,
+                        'debit': 0,
+                        'credit': self.amount,
+                        'name': self.remarks or f"Cash Recovery for Installment {installment.name}",
+                        'loan_management_id': loan.id
+                    }),
+                    (0, 0, {
+                        'account_id': cc_current_account.id,
+                        'debit': self.amount,
+                        'company_id': head_office.id,
+                        'credit': 0,
+                        'name': self.remarks or f"Cash Recovery for Installment {installment.name}",
+                        'loan_management_id': loan.id
+                    }),
+                ]
+            })
+            ho_move.sudo().action_post()
 
-        installment.sudo().write({
-            'status': 'adjusted',
-            'cash_recovery_ho_move_id': ho_move.id,
-            'cash_recovery_cc_move_id': cc_move.id
-        })
+            installment.sudo().write({
+                'status': 'adjusted',
+                'cash_recovery_ho_move_id': ho_move.id,
+                'cash_recovery_cc_move_id': cc_move.id
+            })
+
+        else:
+            move = self.env['account.move'].sudo().create({
+                'date': self.date,
+                'journal_id': self.journal_id.id,
+                'ref': f"Installment Cash Recovery (Internal Loan) - {loan.name} - {installment.name}",
+                'company_id': self.chilling_center_id.id,
+                'loan_installment_cash_recovery_id': installment.id,
+                'loan_management_id': loan.id,
+                'line_ids': [
+                    (0, 0, {
+                        'account_id': self.account_id.id,
+                        'partner_id': loan.partner_id.id,
+                        'debit': 0,
+                        'credit': self.amount,
+                        'company_id': self.chilling_center_id.id,
+                        'name': self.remarks or f"Cash Recovery for Installment {installment.name}",
+                        'loan_management_id': loan.id
+                    }),
+                    (0, 0, {
+                        'account_id': self.journal_id.default_account_id.id,
+                        'partner_id': loan.partner_id.id,
+                        'debit': self.amount,
+                        'credit': 0,
+                        'company_id': self.chilling_center_id.id,
+                        'name': self.remarks or f"Cash Recovery for Installment {installment.name}",
+                        'loan_management_id': loan.id
+                    }),
+                ]
+            })
+            move.sudo().action_post()
+
+            installment.sudo().write({
+                'status': 'adjusted',
+                'cash_recovery_cc_move_id': move.id
+            })
+

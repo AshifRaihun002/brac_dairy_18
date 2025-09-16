@@ -65,8 +65,6 @@
                             <field name="driver_id"/>
                             <field name="tanker_in_time"/>
                             <field name="tanker_out_time"/>
-                            <field name="tanker_load_time" string="Loading time"/>
-                            <field name="loading_temperature_c" string="Loading Temp (°C)"/>
                         </group>
 
                         <group string="Quantity Information" name="quantity_info">
@@ -102,19 +100,29 @@
                     </group>
                     <group>
                         <group string="Chilling Center Parameters">
+                            <field name="tanker_load_time" string="Loading time" widget="float_time"/>
+                            <field name="loading_temperature_c" string="Loading Temp (°C)"/>
                             <table class="milk-transfer-table" style="width:100%">
                                 <tr>
-                                    <th>ALC/COB</th>
-                                    <th>CLR</th>
-                                    <th>Acidity</th>
-                                    <th>FAT</th>
-                                    <th>SNF</th>
+                                    <th rowspan="2">ALC/COB</th>
+                                    <th rowspan="2">CLR</th>
+                                    <th rowspan="2">Acidity</th>
+                                    <th colspan="2">FAT</th>
+                                    <th colspan="2">SNF</th>
+                                </tr>
+                                <tr>
+                                    <th>%</th>
+                                    <th>Value</th>
+                                    <th>%</th>
+                                    <th>Value</th>
                                 </tr>
                                 <tr>
                                     <td><field name="alc_cob_chilling"/></td>
                                     <td><field name="clr_chilling"/></td>
                                     <td><field name="acidity_chilling"/></td>
+                                    <td><field name="fat_chilling_percent"/></td>
                                     <td><field name="fat_chilling"/></td>
+                                    <td><field name="snf_chilling_percent"/></td>
                                     <td><field name="snf_chilling"/></td>
                                 </tr>
                             </table>
@@ -126,17 +134,25 @@
 
                             <table class="milk-transfer-table" style="width:100%">
                                 <tr>
-                                    <th>ALC/COB</th>
-                                    <th>CLR</th>
-                                    <th>Acidity</th>
-                                    <th>FAT</th>
-                                    <th>SNF</th>
+                                    <th rowspan="2">ALC/COB</th>
+                                    <th rowspan="2">CLR</th>
+                                    <th rowspan="2">Acidity</th>
+                                    <th colspan="2">FAT</th>
+                                    <th colspan="2">SNF</th>
+                                </tr>
+                                <tr>
+                                    <th>%</th>
+                                    <th>Value</th>
+                                    <th>%</th>
+                                    <th>Value</th>
                                 </tr>
                                 <tr>
                                     <td><field name="alc_cob_factory" readonly="1" force_save="1"/></td>
                                     <td><field name="clr_factory" readonly="1" force_save="1"/></td>
                                     <td><field name="acidity_factory" readonly="1" force_save="1"/></td>
+                                    <td><field name="fat_factory_percent" readonly="1" force_save="1"/></td>
                                     <td><field name="fat_factory" readonly="1" force_save="1"/></td>
+                                    <td><field name="snf_factory_percent" readonly="1" force_save="1"/></td>
                                     <td><field name="snf_factory" readonly="1" force_save="1"/></td>
                                 </tr>
                             </table>

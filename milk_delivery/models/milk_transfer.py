@@ -393,27 +393,49 @@ class MilkTransfer(models.Model):
     acidity_chilling = fields.Float(string="Acidity Chilling")
     acidity_factory = fields.Float(string="Acidity Factory")
 
-    fat_chilling = fields.Float(string="Fat Chilling")
-    fat_factory = fields.Float(string="Fat Factory")
+    fat_chilling_percent = fields.Float(string="Fat Chilling (%)")
+    fat_chilling = fields.Float(string="Fat Chilling", compute='_compute_fat_chilling', store=True)
+    fat_factory_percent = fields.Float(string="Fat Factory (%)")
+    fat_factory = fields.Float(string="Fat Factory", compute='_compute_fat_factory', store=True)
 
+    snf_chilling_percent = fields.Float(string="SNF Chilling (%)")
     snf_chilling = fields.Float(string="SNF Chilling", compute='_compute_snf_chilling', store=True)
+    snf_factory_percent = fields.Float(string="SNF Factory (%)")
     snf_factory = fields.Float(string="SNF Factory", compute='_compute_snf_factory', store=True)
 
-    @api.depends('fat_chilling', 'clr_chilling')
-    def _compute_snf_chilling(self):
-        """Calculate SNF for chilling using the formula: SNF = (Fat / 5.0) + (CLR / 4.0) + 0.14"""
+    @api.depends('chilling_center_qty_kg', 'fat_chilling_percent')
+    def _compute_fat_chilling(self):
+        """Calculate fat_chilling using the formula: fat_chilling = (chilling_center_qty_kg * fat_chilling_percent) / 100"""
         for record in self:
-            if record.fat_chilling and record.clr_chilling:
-                record.snf_chilling = (record.fat_chilling / 5.0) + (record.clr_chilling / 4.0) + 0.14
+            if record.chilling_center_qty_kg and record.fat_chilling_percent:
+                record.fat_chilling = (record.chilling_center_qty_kg * record.fat_chilling_percent) / 100
+            else:
+                record.fat_chilling = 0.0
+
+    @api.depends('factory_qty_kg', 'fat_factory_percent')
+    def _compute_fat_factory(self):
+        """Calculate fat_factory using the formula: fat_factory = (factory_qty_kg * fat_factory_percent) / 100"""
+        for record in self:
+            if record.factory_qty_kg and record.fat_factory_percent:
+                record.fat_factory = (record.factory_qty_kg * record.fat_factory_percent) / 100
+            else:
+                record.fat_factory = 0.0
+
+    @api.depends('chilling_center_qty_kg', 'snf_chilling_percent')
+    def _compute_snf_chilling(self):
+        """Calculate snf_chilling using the formula: snf_chilling = (chilling_center_qty_kg * snf_chilling_percent) / 100"""
+        for record in self:
+            if record.chilling_center_qty_kg and record.snf_chilling_percent:
+                record.snf_chilling = (record.chilling_center_qty_kg * record.snf_chilling_percent) / 100
             else:
                 record.snf_chilling = 0.0
 
-    @api.depends('fat_factory', 'clr_factory')
+    @api.depends('factory_qty_kg', 'snf_factory_percent')
     def _compute_snf_factory(self):
-        """Calculate SNF for factory using the formula: SNF = (Fat / 5.0) + (CLR / 4.0) + 0.14"""
+        """Calculate snf_factory using the formula: snf_factory = (factory_qty_kg * snf_factory_percent) / 100"""
         for record in self:
-            if record.fat_factory and record.clr_factory:
-                record.snf_factory = (record.fat_factory / 5.0) + (record.clr_factory / 4.0) + 0.14
+            if record.factory_qty_kg and record.snf_factory_percent:
+                record.snf_factory = (record.factory_qty_kg * record.snf_factory_percent) / 100
             else:
                 record.snf_factory = 0.0
 
