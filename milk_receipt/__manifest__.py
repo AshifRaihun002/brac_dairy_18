@@ -1,0 +1,29 @@
+# -*- coding: utf-8 -*-
+{
+    'name': "Milk Receipt",
+    'summary': "Milk Receipt Proccess",
+    'description': """
+    The Milk Receipt module will help user to mnage their tanker gate entry exit and milk quality ensure and measurement
+    """,
+
+    'author': "Mir Info System, Md Raihan Alam",
+
+    'category': 'Uncategorized',
+    'version': '18.0.0.0.1',
+    'license': 'LGPL-3',
+
+    # any module necessary for this one to work correctly
+    'depends': ['product','stock', 'contacts', 'nm_approval', 'fleet', 'fleet_trip', ],
+
+    # always loaded
+    'data': [
+        'security/dairy_milk_receipt_security.xml',
+        'security/ir.model.access.csv',
+        # 'data/sequence_data.xml',
+        'views/tanker_entry_views.xml',
+        'views/menu_items.xml',
+    ],
+    'installable': True,
+    'application': True,
+}
+
