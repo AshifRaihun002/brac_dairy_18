@@ -5,7 +5,7 @@ from odoo.exceptions import ValidationError
 class PurchaseOrder(models.Model):
     _inherit = 'purchase.order'
 
-    quotation_order_id = fields.Many2one('cs.quotation.order', string='Quotation Order')
+    quotation_order_id = fields.Many2one('quotation.order', string='Quotation Order')
     performance_security_ids = fields.Many2many(
         'performance.security', string='Performance Security',
         compute='get_noal_by_quotation_line_id'
@@ -129,7 +129,7 @@ class PurchaseOrderLine(models.Model):
 class PerformanceSecurity(models.Model):
     _name = 'performance.security'
     _description = 'Performance Security'
-    qo_id = fields.Many2one('cs.quotation.order', string='Quotation Order')
+    qo_id = fields.Many2one('quotation.order', string='Quotation Order')
     noal_id = fields.Many2one('notification.award.letter', string='Notification Award Letter')
     ps_number = fields.Char(string='Performance Security No', related='noal_id.ps_number', store=True)
     ps_amount = fields.Float(string='Performance Security Amount', related='noal_id.ps_amount', store=True)

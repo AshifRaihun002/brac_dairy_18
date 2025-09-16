@@ -8,7 +8,7 @@ class PriceNegotiation(models.TransientModel):
     _name = 'price.negotiation'
     _description = "Price Negotiation"
 
-    qo_id = fields.Many2one('cs.quotation.order', string='Quotation Order')
+    qo_id = fields.Many2one('quotation.order', string='Quotation Order')
     qo_line_id = fields.Many2one('cs.quotation.order.vendor', string='Product')
     product_qty = fields.Float(string='Quantity', digits='Product Unit of Measure')
     unit_price = fields.Float(string='Unit Price')
@@ -73,7 +73,7 @@ class PriceHistory(models.Model):
     _name = 'price.history'
     _description = 'Price History'
 
-    qo_id = fields.Many2one('cs.quotation.order', string='Quotation Order')
+    qo_id = fields.Many2one('quotation.order', string='Quotation Order')
     qo_line_id = fields.Many2one('cs.quotation.order.vendor', string='Quotation Order Line')
     user = fields.Many2one('res.users', string='User')
     old_price = fields.Float(string='Old Price')

@@ -63,8 +63,8 @@
 
     <menuitem id="menu_model_farmer"
               parent="menu_registered_producers"
-              name="Model Farmers"
-              action="action_model_farmer"
+              name="Approved Model Farmers"
+              action="action_approved_model_farmers"
               sequence="3"
     />
 
@@ -114,14 +114,13 @@
 
     <menuitem id="menu_producer_transfer_root"
               name="Producer Transfers"
-              parent="producer_management.menu_form_root"
+              parent="menu_form_root"
               action="action_producer_transfer"
               sequence="30"/>
 
-<!--    <menuitem id="menu_all_status_changes"-->
-<!--              parent="menu_producer_status"-->
-<!--              name="All Status Changes"-->
-<!--              action="producer_management.action_producer_status_change"-->
-<!--    />-->
-
+    <menuitem id="menu_model_farmer_applications"
+              name="Model Farmer Applications"
+              parent="menu_form_root"
+              action="action_model_farmer"
+              sequence="35"/>
 </odoo>

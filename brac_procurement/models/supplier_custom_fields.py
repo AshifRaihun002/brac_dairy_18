@@ -80,14 +80,14 @@ class SupplierType(models.Model):
     _name = 'supplier.type'
     _description = 'Supplier Type'
 
-    name = fields.Char(string='Supplier Type', required=True, unique=True)
+    name = fields.Char(string='Supplier Type', required=True)
 
 
 class SupplierTypeBrac(models.Model):
     _name = 'supplier.type.brac'
     _description = 'Supplier Type'
 
-    name = fields.Char(string='Supplier Type Based On BRAC Activity', required=True, unique=True)
+    name = fields.Char(string='Supplier Type Based On BRAC Activity', required=True)
 
 
 class TaxCircle(models.Model):
@@ -95,7 +95,7 @@ class TaxCircle(models.Model):
     _description = 'Tax Circle'
 
     name = fields.Char(string='Tax Circle Name', required=True)
-    code = fields.Char(string='Tax Circle Code', unique=True)
+    code = fields.Char(string='Tax Circle Code')
 
 
 class VatCircle(models.Model):
@@ -103,4 +103,4 @@ class VatCircle(models.Model):
     _description = 'VAT Circle'
 
     name = fields.Char(string='Vat Circle Name', required=True)
-    code = fields.Char(string='Vat Circle Code', unique=True)
+    code = fields.Char(string='Vat Circle Code')

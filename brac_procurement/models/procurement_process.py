@@ -347,7 +347,7 @@ class ProcurementProcess(models.Model):
         auto_join=True
     )
 
-    is_report_purchase = fields.Boolean(string='is repeat purchase', defaule=False)
+    is_report_purchase = fields.Boolean(string='is repeat purchase', default=False)
     previous_po_id = fields.Many2one('purchase.order', string="Previous PO")
     partner_id = fields.Many2one('res.partner', string="Vendor Name")
     company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company, tracking=True)

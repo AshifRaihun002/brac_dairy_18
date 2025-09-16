@@ -17,7 +17,7 @@ class QuotationEvaluationCriteria(models.Model):
     ], default='financial', string="Type", required=True)
     received = fields.Boolean(default=False, string='Received?')
     attachment_id = fields.Binary(string='Attachment')
-    quotation_id = fields.Many2one('cs.quotation.order', string='Quotation Order')
+    quotation_id = fields.Many2one('quotation.order', string='Quotation Order')
 
 
 class TenderSubmissionCriteria(models.Model):
@@ -36,11 +36,11 @@ class TenderSubmissionCriteria(models.Model):
     )
     received = fields.Boolean(default=False, string='Received?')
     attachment_id = fields.Binary(string='Attachment')
-    quotation_id = fields.Many2one('cs.quotation.order', string='Quotation Order')
+    quotation_id = fields.Many2one('quotation.order', string='Quotation Order')
 
 
 class QuotationOrder(models.Model):
-    _name = 'cs.quotation.order'
+    _name = 'quotation.order'
     _inherit = ['mail.thread', 'mail.activity.mixin', 'analytic.mixin']
     _description = 'Quotation Order'
     _order = 'id desc'
@@ -49,6 +49,10 @@ class QuotationOrder(models.Model):
         string='Quotation ID',
         default=lambda self: _('New'),
         copy=False, readonly=True, tracking=True
+    )
+    vendor_id = fields.Many2one(
+        'res.partner',
+        string='Vendor', required=True, tracking=True
     )
     partner_ref = fields.Char(string='Vendor Reference')
     rfq_id = fields.Many2one(
@@ -291,38 +295,35 @@ class QuotationOrder(models.Model):
                 # Assign an empty recordset if no related records found
                 rec.brac_evaluation_id = [(5, 0, 0)]
 
-    @api.model
-    def create(self, vals):
-        """ Create a sequence for the quotation model and handle late submissions """
-        # Check if this is a late submission from context
-        is_late_submission = self.env.context.get('default_is_late_submission', False)
-        late_submission_date = self.env.context.get('default_late_submission_date', False)
+    @api.model_create_multi
+    def create(self, vals_list):
+        quotation_order = super(QuotationOrder, self).create(vals_list)
+        for vals in vals_list:
+            """ Create a sequence for the quotation model and handle late submissions """
+            # Check if this is a late submission from context
+            is_late_submission = self.env.context.get('default_is_late_submission', False)
+            late_submission_date = self.env.context.get('default_late_submission_date', False)
 
-        # Generate sequence number if needed
-        if vals.get('name', _('New')) == _('New'):
-            vals['name'] = self.env['ir.sequence'].next_by_code('cs.quotation.order')
+            # Generate sequence number if needed
+            if vals.get('name', _('New')) == _('New'):
+                vals['name'] = self.env['ir.sequence'].next_by_code(self._name)
 
-        # Create the quotation order first
-        quotation_order = super(QuotationOrder, self).create(vals)
-
-        # If it's a late submission, create the log record
-        if is_late_submission and quotation_order.rfq_id and quotation_order.vendor_id:
-            # Create late submission log
-            self.env['late.quotation.submission.log'].create({
-                'rfq_id': quotation_order.rfq_id.id,
-                'quotation_order_id': quotation_order.id,
-                'vendor_id': quotation_order.vendor_id.id,
-                'submission_deadline': quotation_order.rfq_id.tender_submission_date,
-                'actual_submission_date': late_submission_date or fields.Datetime.now(),
-                'submitted_by_user_id': self.env.user.id,
-                'reason': 'Submitted after deadline'  # You can make this configurable
-            })
-
-            # Update the quotation order with late submission info
-            quotation_order.write({
-                'is_late_submission': True,
-                'late_submission_date': late_submission_date or fields.Datetime.now()
-            })
+            # If it's a late submission, create the log record
+            if is_late_submission and quotation_order.rfq_id and quotation_order.vendor_id:
+                # Create late submission log
+                self.env['late.quotation.submission.log'].create({
+                    'rfq_id': quotation_order.rfq_id.id,
+                    'quotation_order_id': quotation_order.id,
+                    'vendor_id': quotation_order.vendor_id.id,
+                    'submission_deadline': quotation_order.rfq_id.tender_submission_date,
+                    'actual_submission_date': late_submission_date or fields.Datetime.now(),
+                    'submitted_by_user_id': self.env.user.id,
+                    'reason': 'Submitted after deadline'  # You can make this configurable
+                })
+                quotation_order.write({
+                    'is_late_submission': True,
+                    'late_submission_date': late_submission_date or fields.Datetime.now()
+                })
 
         return quotation_order
 
@@ -331,7 +332,7 @@ class QuotationOrder(models.Model):
         for record in self:
             for line in record.qo_vender_ids:
                 # Search for an existing quotation with the same vendor, product, rfq, and rfq line
-                existing_quotation = self.env['cs.quotation.order'].search([
+                existing_quotation = self.env['quotation.order'].search([
                     ('vendor_id', '=', record.vendor_id.id),
                     ('rfq_id', '=', record.rfq_id.id),
                     ('qo_vender_ids.product_id', '=', line.product_id.id),
@@ -384,6 +385,11 @@ class QuotationOrder(models.Model):
 
     def approved(self):
         for record in self:
+            price_history_ids = self.env['price.history'].search([('qo_line_id', 'in', record.qo_vender_ids.ids)])
+            if not price_history_ids:
+                raise ValidationError(
+                    _('You cannot approve this record because no Price Negotiation has been performed for its quotation lines.')
+                )
             record.state = 'done'
 
     def cancel(self):
@@ -604,100 +610,77 @@ class QuotationOrder(models.Model):
         }
 
     def update_cs(self):
-        # Flag to check if all associated CS lines are in 'done' state
-        all_cs_done = True
+        for rec in self:
+            all_cs_done = True
+            quotation_lines_to_create = []
 
-        for qo_line in self.qo_vender_ids:
-            # Skip processing lines where cs_status is 'done'
-            if qo_line.cs_status == 'done':
-                continue  # Skip this line, don't process it further
+            for qo_line in rec.qo_vender_ids:
+                # Skip lines already marked as done
+                if qo_line.cs_status == 'done':
+                    continue
 
-            cs = self.env['comparative.statement'].search(
-                [('rfq_line_id', '=', qo_line.lot_id.id), ('state', '!=', 'cancel')]
-            )
-            if cs:
-                if cs.state != 'done':
-                    all_cs_done = False  # At least one CS is not 'done'
-
-                existing_cs_line = self.env['cs.quotation.line'].search(
-                    [('vendor_id', '=', self.vendor_id.id), ('cs_id', '=', cs.id)]
+                # Search existing CS for this RFQ line
+                cs = self.env['comparative.statement'].search(
+                    [('rfq_line_id', '=', qo_line.lot_id.id), ('state', '!=', 'cancel')],
+                    limit=1
                 )
-                if existing_cs_line:
-                    # Update the existing CS line
-                    existing_cs_line.write(
-                        {
-                            'partner_ref': self.partner_ref,
-                            'expected_delivery_date': self.expected_delivery_date,
-                            'payment_terms': self.payment_terms,
-                            'vat_and_ait': qo_line.vat_and_ait,
-                            'vendor_specification': qo_line.vendor_specification,
-                            'price_unit': qo_line.price_unit,
-                            'local_price_unit_currency_id': qo_line.local_price_unit_currency_id.id,
-                            'foreign_price_unit': qo_line.foreign_price_unit,
-                            'foreign_price_unit_currency_id': qo_line.foreign_price_unit_currency_id.id,
-                            'price_subtotal': qo_line.price_subtotal,
-                            'foreign_price_subtotal': qo_line.foreign_price_subtotal,
-                            'product_qty': qo_line.product_qty,
-                            'qo_line': qo_line.id
-                        }
+
+                values = {
+                    'partner_ref': rec.partner_ref,
+                    'expected_delivery_date': rec.expected_delivery_date,
+                    'payment_terms': rec.payment_terms,
+                    'vat_and_ait': qo_line.vat_and_ait,
+                    'vendor_specification': qo_line.vendor_specification,
+                    'price_unit': qo_line.price_unit,
+                    'local_price_unit_currency_id': qo_line.local_price_unit_currency_id.id,
+                    'foreign_price_unit': qo_line.foreign_price_unit,
+                    'foreign_price_unit_currency_id': qo_line.foreign_price_unit_currency_id.id,
+                    'price_subtotal': qo_line.price_subtotal,
+                    'foreign_price_subtotal': qo_line.foreign_price_subtotal,
+                    'product_qty': qo_line.product_qty,
+                    'qo_line': qo_line.id,
+                    'rfq_id': rec.rfq_id.id,
+                    'rfq_line_id': qo_line.lot_id.id,
+                }
+
+                if cs:
+                    # At least one CS is not done
+                    if cs.state != 'done':
+                        all_cs_done = False
+
+                    # Find existing quotation line for this vendor and qo_line
+                    existing_cs_lines = cs.quotation_ids.filtered(
+                        lambda l: l.vendor_id == rec.vendor_id and l.qo_line == qo_line
                     )
+
+                    if existing_cs_lines:
+                        # Update all existing lines
+                        for line in existing_cs_lines:
+                            line.write(values)
+                    else:
+                        # Add new quotation line to existing CS
+                        cs.quotation_ids = [(0, 0, dict(values, vendor_id=rec.vendor_id.id))]
+
+                    cs.update_position()
+
                 else:
-                    # Add a new quotation line to the existing CS
-                    cs.quotation_ids = [
-                        (0, 0, {
-                            'vendor_id': self.vendor_id.id,
-                            'partner_ref': self.partner_ref,
-                            'expected_delivery_date': self.expected_delivery_date,
-                            'payment_terms': self.payment_terms,
-                            'vat_and_ait': qo_line.vat_and_ait,
-                            'vendor_specification': qo_line.vendor_specification,
-                            'price_unit': qo_line.price_unit,
-                            'local_price_unit_currency_id': qo_line.local_price_unit_currency_id.id,
-                            'foreign_price_unit': qo_line.foreign_price_unit,
-                            'foreign_price_unit_currency_id': qo_line.foreign_price_unit_currency_id.id,
-                            'price_subtotal': qo_line.price_subtotal,
-                            'foreign_price_subtotal': qo_line.foreign_price_subtotal,
-                            'product_qty': qo_line.product_qty,
-                            'qo_line': qo_line.id
-                        })
-                    ]
-                cs.update_position()
-            else:
-                # Create a new comparative statement
-                quotation_lines = [
-                    (0, 0, {
-                        'vendor_id': self.vendor_id.id,
-                        'partner_ref': self.partner_ref,
-                        'expected_delivery_date': self.expected_delivery_date,
-                        'payment_terms': self.payment_terms,
-                        'vat_and_ait': qo_line.vat_and_ait,
-                        'vendor_specification': qo_line.vendor_specification,
-                        'price_unit': qo_line.price_unit,
-                        'local_price_unit_currency_id': qo_line.local_price_unit_currency_id.id,
-                        'foreign_price_unit': qo_line.foreign_price_unit,
-                        'foreign_price_unit_currency_id': qo_line.foreign_price_unit_currency_id.id,
-                        'price_subtotal': qo_line.price_subtotal,
-                        'foreign_price_subtotal': qo_line.foreign_price_subtotal,
-                        'product_qty': qo_line.product_qty,
-                        'qo_line': qo_line.id
-                    })
-                ]
+                    # No CS exists → prepare for creation
+                    all_cs_done = False
+                    quotation_lines_to_create.append((0, 0, dict(values, vendor_id=rec.vendor_id.id)))
+
+            # Create new CS if necessary
+            if quotation_lines_to_create:
                 cs_vals = {
                     'request_by_id': self.env.user.id,
-                    'product_id': qo_line.product_id.id,
-                    'specification': qo_line.specification,
-                    'product_qty': qo_line.product_qty,
-                    'quotation_ids': quotation_lines,
-                    'rfq_id': qo_line.rfq_id.id,
-                    'rfq_line_id': qo_line.lot_id.id,
+                    'quotation_ids': quotation_lines_to_create,
+                    'rfq_id': rec.qo_vender_ids[0].rfq_id.id if rec.qo_vender_ids else False,
+                    'rfq_line_id': rec.qo_vender_ids[0].lot_id.id if rec.qo_vender_ids else False,
                 }
                 new_cs = self.env['comparative.statement'].create(cs_vals)
                 new_cs.update_position()
-                all_cs_done = False  # Newly created CS is not 'done'
 
-        # Raise validation error if all CS lines are 'done'
-        if all_cs_done:
-            raise ValidationError(_('All comparative statements are already approved. Cannot update.'))
+            # Validation if all CS are done
+            if all_cs_done and not quotation_lines_to_create:
+                raise ValidationError(_('All comparative statements are already approved. Cannot update.'))
 
-        # Set the `need_update` flag to False after successful update
-        self.need_update = False
+            rec.need_update = False

@@ -52,9 +52,9 @@ class MilkTransfer(models.Model):
         ('waiting', 'Waiting Another Move'),
         ('confirmed', 'Waiting Availability'),
         ('assigned', 'Ready'),
+        ('partial', 'Partially Done'),
         ('done', 'Done'),
         ('cancel', 'Cancelled'),
-        ('partial', 'Partially Done'),
         ('mixed', 'Mixed States')
     ], string="Overall Status", compute='_compute_overall_transfer_state', store=True)
     has_backorders = fields.Boolean(string="Has Backorders", compute='_compute_has_backorders', store=True)
@@ -374,8 +374,15 @@ class MilkTransfer(models.Model):
     loading_temperature_c = fields.Float(string="Loading Temperature (°C)")
 
     # QC parameters
-    alc_cob_chilling = fields.Float(string="Alc/Cob Chilling")
-    alc_cob_factory = fields.Float(string="Alc/Cob Factory")
+    alc_cob_chilling = fields.Selection([
+        ('positive', 'Positive'),
+        ('negative', 'Negative'),
+    ], string="Alc/Cob Chilling")
+
+    alc_cob_factory = fields.Selection([
+        ('positive', 'Positive'),
+        ('negative', 'Negative'),
+    ], string="Alc/Cob Factory")
 
     clr_chilling = fields.Float(string="CLR Chilling")
     clr_factory = fields.Float(string="CLR Factory")
@@ -436,8 +443,7 @@ class MilkTransfer(models.Model):
 
     def _compute_total_available_qty_ltr(self):
         for record in self:
-            record.total_available_qty_ltr = (record.morning_shift_qty_ltr or 0) + (
-                    record.evening_shift_qty_ltr or 0) + (record.previous_stock_ltr or 0)
+            record.total_available_qty_ltr = record.chilling_center_qty_ltr
 
     # Tanker Loading Status
     chamber_fc_quantity_ltr = fields.Float(string="Chamber FC Quantity (Ltr)")

@@ -65,6 +65,8 @@
                             <field name="driver_id"/>
                             <field name="tanker_in_time"/>
                             <field name="tanker_out_time"/>
+                            <field name="tanker_load_time" string="Loading time"/>
+                            <field name="loading_temperature_c" string="Loading Temp (°C)"/>
                         </group>
 
                         <group string="Quantity Information" name="quantity_info">
@@ -99,91 +101,54 @@
 
                     </group>
                     <group>
-                        <group string="Loading Information" name="loading_info">
+                        <group string="Chilling Center Parameters">
                             <table class="milk-transfer-table" style="width:100%">
                                 <tr>
-                                    <th rowspan="2">Loading time</th>
-                                    <th rowspan="2">Loading Temp (°C)</th>
-                                    <th colspan="2">ALC/COB</th>
-                                    <th colspan="2">CLR</th>
+                                    <th>ALC/COB</th>
+                                    <th>CLR</th>
+                                    <th>Acidity</th>
+                                    <th>FAT</th>
+                                    <th>SNF</th>
                                 </tr>
                                 <tr>
-                                    <th>Chilling</th>
-                                    <th>Factory</th>
-                                    <th>Chilling</th>
-                                    <th>Factory</th>
-                                </tr>
-                                <tr>
-                                    <td>
-                                        <field name="tanker_load_time"/>
-                                    </td>
-                                    <td>
-                                        <field name="loading_temperature_c"/>
-                                    </td>
-                                    <td>
-                                        <field name="alc_cob_chilling"/>
-                                    </td>
-                                    <td>
-                                        <field name="alc_cob_factory"/>
-                                    </td>
-                                    <td>
-                                        <field name="clr_chilling"/>
-                                    </td>
-                                    <td>
-                                        <field name="clr_factory"/>
-                                    </td>
+                                    <td><field name="alc_cob_chilling"/></td>
+                                    <td><field name="clr_chilling"/></td>
+                                    <td><field name="acidity_chilling"/></td>
+                                    <td><field name="fat_chilling"/></td>
+                                    <td><field name="snf_chilling"/></td>
                                 </tr>
                             </table>
                         </group>
-                        <group string="Factory Receiving Information" name="receiving_info">
+
+                        <group string="Factory Parameters">
+                            <field name="factory_receiving_time" string="Receiving Time" widget="datetime"/>
+                            <field name="factory_receiving_temp_c" string="Temperature (°C)"/>
+
                             <table class="milk-transfer-table" style="width:100%">
                                 <tr>
-                                    <th colspan="2">Factory</th>
-                                    <th colspan="2">Acidity</th>
-                                    <th colspan="2">FAT</th>
-                                    <th colspan="2">SNF</th>
+                                    <th>ALC/COB</th>
+                                    <th>CLR</th>
+                                    <th>Acidity</th>
+                                    <th>FAT</th>
+                                    <th>SNF</th>
                                 </tr>
                                 <tr>
-                                    <th>Receiving Time</th>
-                                    <th>Temperature</th>
-                                    <th>Chilling</th>
-                                    <th>Factory</th>
-                                    <th>Chilling</th>
-                                    <th>Factory</th>
-                                    <th>Chilling</th>
-                                    <th>Factory</th>
-                                </tr>
-                                <tr>
-                                    <td>
-                                        <field name="factory_receiving_time"/>
-                                    </td>
-                                    <td>
-                                        <field name="factory_receiving_temp_c"/>
-                                    </td>
-                                    <td>
-                                        <field name="acidity_chilling"/>
-                                    </td>
-                                    <td>
-                                        <field name="acidity_factory"/>
-                                    </td>
-                                    <td>
-                                        <field name="fat_chilling"/>
-                                    </td>
-                                    <td>
-                                        <field name="fat_factory"/>
-                                    </td>
-
-                                    <td>
-                                        <field name="snf_chilling"/>
-                                    </td>
-                                    <td>
-                                        <field name="snf_factory"/>
-                                    </td>
+                                    <td><field name="alc_cob_factory" readonly="1" force_save="1"/></td>
+                                    <td><field name="clr_factory" readonly="1" force_save="1"/></td>
+                                    <td><field name="acidity_factory" readonly="1" force_save="1"/></td>
+                                    <td><field name="fat_factory" readonly="1" force_save="1"/></td>
+                                    <td><field name="snf_factory" readonly="1" force_save="1"/></td>
                                 </tr>
                             </table>
+
+
                         </group>
 
                     </group>
+
+
+
+
 
                     <group>
                         <group string="Milk Receiving Information" name="milk_receiving_info">
@@ -191,7 +156,7 @@
                             <field name="morning_shift_qty_ltr"/>
                             <field name="evening_shift_qty_ltr"/>
                             <field name="previous_stock_ltr"/>
-                            <field name="total_available_qty_ltr"/>
+                            <field name="total_available_qty_ltr" string="Total Qty ltr"/>
 
                         </group>
 

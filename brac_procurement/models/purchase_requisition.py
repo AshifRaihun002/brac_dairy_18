@@ -11,6 +11,7 @@ from odoo.exceptions import UserError
 class PurchaseRequisitionLine(models.Model):
     _name = 'brac.purchase.requisition.line'
     _description = 'Purchase Requisition Line'
+    _inherit = ['mail.thread', 'mail.activity.mixin']
 
     requisition_id = fields.Many2one(
         comodel_name='brac.purchase.requisition',
@@ -41,7 +42,7 @@ class PurchaseRequisitionLine(models.Model):
         default=1,
         required=True
     )
-    process_id = fields.Many2one('procurement.process', required=True)
+    process_id = fields.Many2one('procurement.process')
     pro_state = fields.Selection(
         related='process_id.state',
         store=True,
@@ -502,7 +503,7 @@ class PurchaseRequisition(models.Model):
         comodel_name='brac.purchase.requisition.line',
         inverse_name='requisition_id',
         string="Purchase Requisition Line",
-        copy=True, auto_join=True, ondelete='cascade'
+        copy=True, auto_join=True
     )
 
     delivery_schedule_ids = fields.One2many(
@@ -685,8 +686,7 @@ class PurchaseRequisition(models.Model):
             if vals.get('name', _("New")) == _("New"):
                 requested_date = datetime.today().date()
                 company_id = vals.get('company_id') or self.env.company.id
-                new_seq = self.env['ir.sequence'].with_company(company_id).next_by_code('brac.purchase.requisition', requested_date) or '/'
-                vals['name'] = new_seq
+                vals['name'] = self.env['ir.sequence'].with_company(company_id).next_by_code(self._name, requested_date) or '/'
         return super(PurchaseRequisition, self).create(vals_list)
 
     def review_requisition(self):

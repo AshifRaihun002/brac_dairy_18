@@ -23,7 +23,7 @@ class QOVendor(models.Model):
     price_subtotal = fields.Float(string='Subtotal', compute='onchange_price_subtotal')
     foreign_price_subtotal = fields.Float(string='Foreign Subtotal', default=0.0, tracking=True)
     price_with_tax = fields.Float(string='Price with Tax', default=0.0, tracking=True)
-    cs_quotation_order_ids = fields.Many2one('cs.quotation.order', string='Quotation Order')
+    cs_quotation_order_ids = fields.Many2one('quotation.order', string='Quotation Order')
     qo_partner_id = fields.Many2one('res.partner', related='cs_quotation_order_ids.vendor_id', string="QO Vendor")
     rfq_id = fields.Many2one('request.for.quotation', related='cs_quotation_order_ids.rfq_id')
     requisition_line_id = fields.Many2one('brac.purchase.requisition.line')
@@ -66,7 +66,7 @@ class QOVendor(models.Model):
 
     def _compute_cs_status(self):
         for rec in self:
-            cs_line = self.env['cs.quotation.line'].search([('qo_line', '=', rec.id), ('cs_id.state', '!=', 'cancel')])
+            cs_line = self.env['cs.line'].search([('qo_line', '=', rec.id), ('cs_id.state', '!=', 'cancel')])
             if cs_line:
                 rec.cs_status = cs_line.cs_id.state
             else:
@@ -74,7 +74,7 @@ class QOVendor(models.Model):
 
     def _compute_status(self):
         for rec in self:
-            cs_line = self.env['cs.quotation.line'].search([('qo_line', '=', rec.id), ('cs_id.state', '!=', 'cancel')])
+            cs_line = self.env['cs.line'].search([('qo_line', '=', rec.id), ('cs_id.state', '!=', 'cancel')])
             if cs_line:
                 rec.status = cs_line.vendor_status
             else:
