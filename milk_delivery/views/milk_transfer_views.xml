@@ -121,6 +121,8 @@
                         </group>
 
                         <group string="Factory Parameters">
+                            <field name="factory_receiving_time" string="Receiving Time" widget="datetime"/>
+                            <field name="factory_receiving_temp_c" string="Temperature (°C)"/>
 
                             <table class="milk-transfer-table" style="width:100%">
                                 <tr>
@@ -139,8 +141,7 @@
                                 </tr>
                             </table>
 
-                            <field name="factory_receiving_time" string="Receiving Time" widget="datetime"/>
-                            <field name="factory_receiving_temp_c" string="Temperature (°C)"/>
+
                         </group>
 
                     </group>

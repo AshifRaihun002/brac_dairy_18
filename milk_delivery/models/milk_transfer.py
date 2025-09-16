@@ -52,9 +52,9 @@ class MilkTransfer(models.Model):
         ('waiting', 'Waiting Another Move'),
         ('confirmed', 'Waiting Availability'),
         ('assigned', 'Ready'),
+        ('partial', 'Partially Done'),
         ('done', 'Done'),
         ('cancel', 'Cancelled'),
-        ('partial', 'Partially Done'),
         ('mixed', 'Mixed States')
     ], string="Overall Status", compute='_compute_overall_transfer_state', store=True)
     has_backorders = fields.Boolean(string="Has Backorders", compute='_compute_has_backorders', store=True)
