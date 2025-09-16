@@ -73,6 +73,7 @@ class QuotationOrder(models.Model):
         'cs_quotation_order_ids',
         string='Quotation Order Vendor'
     )
+    company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company, tracking=True)
     state = fields.Selection([
         ('draft', 'Draft'),
         ('confirm', 'Confirm'),
@@ -126,6 +127,38 @@ class QuotationOrder(models.Model):
         compute="_compute_all_line_done",
         store=True
     )
+    is_late_submission = fields.Boolean(string='Late Submission', default=False)
+    late_submission_date = fields.Datetime(string='Late Submission Date')
+    late_submission_reason = fields.Text(string='Reason for Late Submission')
+    submitted_by_user_id = fields.Many2one('res.users', string='Submitted By')
+    submission_timestamp = fields.Datetime(string='Submission Time')
+    vendor_id = fields.Many2one(
+        'res.partner',
+        string='Vendor',
+        required=True,
+        tracking=True,
+        domain="[('id', 'in', available_vendor_ids)]"
+    )
+
+    available_vendor_ids = fields.Many2many(
+        'res.partner',
+        string='Available Vendors',
+        compute='_compute_available_vendors'
+    )
+
+    @api.depends('rfq_id')
+    def _compute_available_vendors(self):
+        for record in self:
+            if record.rfq_id:
+                vendor_ids = record.rfq_id.vendor_assignment_ids.mapped('vendor_id').ids
+                record.available_vendor_ids = [(6, 0, vendor_ids)]
+            else:
+                record.available_vendor_ids = False
+
+    @api.onchange('rfq_id')
+    def _onchange_rfq_id(self):
+        """Clear vendor when RFQ changes"""
+        self.vendor_id = False
 
     @api.depends('qo_vender_ids.cs_status')  # Explicit dependency
     def _compute_all_line_done(self):
@@ -262,12 +295,37 @@ class QuotationOrder(models.Model):
                 # Assign an empty recordset if no related records found
                 rec.brac_evaluation_id = [(5, 0, 0)]
 
-    @api.model
-    def create(self, vals):
-        """ Create a sequence for the quotation model """
-        if vals.get('name', _('New')) == _('New'):
-            vals['name'] = self.env['ir.sequence'].next_by_code(self._name)
-        return super(QuotationOrder, self).create(vals)
+    @api.model_create_multi
+    def create(self, vals_list):
+        quotation_order = super(QuotationOrder, self).create(vals_list)
+        for vals in vals_list:
+            """ Create a sequence for the quotation model and handle late submissions """
+            # Check if this is a late submission from context
+            is_late_submission = self.env.context.get('default_is_late_submission', False)
+            late_submission_date = self.env.context.get('default_late_submission_date', False)
+
+            # Generate sequence number if needed
+            if vals.get('name', _('New')) == _('New'):
+                vals['name'] = self.env['ir.sequence'].next_by_code(self._name)
+
+            # If it's a late submission, create the log record
+            if is_late_submission and quotation_order.rfq_id and quotation_order.vendor_id:
+                # Create late submission log
+                self.env['late.quotation.submission.log'].create({
+                    'rfq_id': quotation_order.rfq_id.id,
+                    'quotation_order_id': quotation_order.id,
+                    'vendor_id': quotation_order.vendor_id.id,
+                    'submission_deadline': quotation_order.rfq_id.tender_submission_date,
+                    'actual_submission_date': late_submission_date or fields.Datetime.now(),
+                    'submitted_by_user_id': self.env.user.id,
+                    'reason': 'Submitted after deadline'  # You can make this configurable
+                })
+                quotation_order.write({
+                    'is_late_submission': True,
+                    'late_submission_date': late_submission_date or fields.Datetime.now()
+                })
+
+        return quotation_order
 
     @api.constrains('vendor_id', 'rfq_id', 'qo_vender_ids')
     def _check_duplicate_vendor_product_rfq(self):
@@ -292,7 +350,38 @@ class QuotationOrder(models.Model):
 
     def confirm(self):
         for record in self:
-            record.state = 'confirm'
+            # Check if this is a late submission
+            if record.is_late_submission:
+                # Create log entry for late submission
+                self.env['late.quotation.submission.log'].create({
+                    'rfq_id': record.rfq_id.id,
+                    'quotation_order_id': record.id,
+                    'vendor_id': record.vendor_id.id,
+                    'submission_deadline': record.rfq_id.tender_submission_date,
+                    'actual_submission_date': record.late_submission_date or fields.Datetime.now(),
+                    'submitted_by_user_id': self.env.user.id,
+                    'reason': record.late_submission_reason
+                })
+
+            # Update the responded status in RfqVendorAssignment
+            if record.rfq_id and record.vendor_id:
+                vendor_assignment = self.env['rfq.vendor.assignment'].search([
+                    ('rfq_id', '=', record.rfq_id.id),
+                    ('vendor_id', '=', record.vendor_id.id)
+                ], limit=1)
+
+                if vendor_assignment:
+                    vendor_assignment.write({
+                        'responded': True,
+                        'responded_date': fields.Datetime.now()
+                    })
+
+            # Update submission info
+            record.write({
+                'submitted_by_user_id': self.env.user.id,
+                'submission_timestamp': fields.Datetime.now(),
+                'state': 'confirm'
+            })
 
     def approved(self):
         for record in self:

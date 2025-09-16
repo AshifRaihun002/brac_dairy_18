@@ -955,6 +955,7 @@ class ProcurementProcess(models.Model):
                 'state': 'draft',  # Initial state of the RFQ
                 'procurement_method': procurement.procurement_method,  # Set the procurement method
                 'procurement_id': procurement.id,  # Link to procurement process if necessary
+                'company_id': self.company_id.id,
             })
 
             # Loop through each procurement line and create corresponding RFQ lines

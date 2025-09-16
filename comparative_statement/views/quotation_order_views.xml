@@ -49,14 +49,16 @@
                     </div>
                     <group>
                         <group>
-                            <field name="name"/>
+                            <field name="name" />
                             <field force_save="1" name="rfq_id" readonly="1"/>
-                            <field domain="[('is_vendor', '=', True)]" name="vendor_id"
+                            <field name="vendor_id" domain="[('id', 'in', available_vendor_ids)]"
                                    readonly="state in ('done', 'cancel')" widget="many2one_avatar_user"/>
                             <field force_save="1" invisible="1" name="all_line_done" readonly="0"/>
                             <field name="partner_ref" readonly="state in ('done', 'cancel')"/>
                             <field name="expected_delivery_date" readonly="state in ('done', 'cancel')"/>
                             <field name="payment_terms" readonly="state in ('done', 'cancel')"/>
+                            <field name="company_id" readonly="1" force_save="1"/>
+                            <field name="available_vendor_ids" readonly="1" force_save="1" widget="many2many_tags"/>
                             <field invisible="1" name="position"/>
                             <field invisible="1" name="po_count"/>
                             <field invisible="1" name="is_create_po"/>
