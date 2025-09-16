@@ -1,5 +1,5 @@
 from odoo import api, fields, models, _
-from odoo.exceptions import ValidationError
+from odoo.exceptions import ValidationError, UserError
 
 
 class RFQOrders(models.Model):
@@ -138,7 +138,7 @@ class LateQuotationSubmissionLog(models.Model):
     _order = 'submission_date desc'
 
     rfq_id = fields.Many2one('request.for.quotation', string='RFQ', required=False,ondelete='cascade')
-    quotation_order_id = fields.Many2one('cs.quotation.order', string='Quotation Order', required=True)
+    quotation_order_id = fields.Many2one('quotation.order', string='Quotation Order', required=True)
     vendor_id = fields.Many2one('res.partner', string='Vendor', required=True)
     submission_deadline = fields.Datetime(string='Submission Deadline', required=True)
     actual_submission_date = fields.Datetime(string='Actual Submission Date', required=True)

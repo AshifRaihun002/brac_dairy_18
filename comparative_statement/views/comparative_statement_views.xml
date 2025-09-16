@@ -67,6 +67,21 @@
                                 </list>
                             </field>
                         </page>
+                        <!-- Product Awarded History -->
+                        <page string="Product Awarded History">
+                            <field force_save="1" name="awarded_history_ids" readonly="1">
+                                <list>
+                                    <field name="qo_id"/>
+                                    <field name="qo_line_id"/>
+                                    <field name="cs_id"/>
+                                    <field name="product_id"/>
+                                    <field name="qty"/>
+                                    <field name="unit_price"/>
+                                    <field name="selected_vendor_id"/>
+                                    <field name="company_id"/>
+                                </list>
+                            </field>
+                        </page>
                         <!-- New Page for Approval History -->
                         <page string="Approval History">
                             <field force_save="1" name="cs_approval_history_ids" readonly="1">

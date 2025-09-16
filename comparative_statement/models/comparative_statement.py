@@ -50,6 +50,9 @@ class ComparativeStatement(models.Model):
     is_user_approver = fields.Boolean(string='Is User Approver', compute='_compute_is_user_approver')
     approver = fields.Many2one('res.users', string='Approver', store=True)
     is_pnt_show = fields.Boolean(string='PTN', default=False)
+    awarded_history_ids = fields.One2many(
+        'product.awarded.history', 'cs_id', string='Awarded History', domain="[('cs_id', '=', id)]"
+    )
 
     def action_compare_quotation_lines(self):
         quotation_orders = self.mapped("quotation_ids").filtered(lambda q: q.vendor_status == 'responsive').mapped("qo_line")
@@ -426,3 +429,17 @@ class CSQuotationLine(models.Model):
                 'awarded_partner_ids': [(4, self.vendor_id.id)]  # Add vendor to awarded list
             })
 
+
+class AwardedProductHistory(models.Model):
+    _name = 'product.awarded.history'
+    _description = 'Product Awarded History'
+    _order = 'id desc'
+
+    qo_id = fields.Many2one('quotation.order', string='Quotation Order')
+    qo_line_id = fields.Many2one('quotation.line', string='Quotation Line')
+    cs_id = fields.Many2one('comparative.statement', string='Comparative Statement')
+    product_id = fields.Many2one('product.product', string='Product')
+    qty = fields.Float(string='Quantity')
+    unit_price = fields.Float(string='Unit Price')
+    selected_vendor_id = fields.Many2one('res.partner', string='Selected Vendor')
+    company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company)

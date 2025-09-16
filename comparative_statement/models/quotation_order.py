@@ -45,15 +45,7 @@ class QuotationOrder(models.Model):
     _description = 'Quotation Order'
     _order = 'id desc'
 
-    name = fields.Char(
-        string='Quotation ID',
-        default=lambda self: _('New'),
-        copy=False, readonly=True, tracking=True
-    )
-    vendor_id = fields.Many2one(
-        'res.partner',
-        string='Vendor', required=True, tracking=True
-    )
+    name = fields.Char(string='Reference', copy=False, tracking=True, default='New')
     partner_ref = fields.Char(string='Vendor Reference')
     rfq_id = fields.Many2one(
         'request.for.quotation',
@@ -304,7 +296,6 @@ class QuotationOrder(models.Model):
             is_late_submission = self.env.context.get('default_is_late_submission', False)
             late_submission_date = self.env.context.get('default_late_submission_date', False)
 
-            # Generate sequence number if needed
             if vals.get('name', _('New')) == _('New'):
                 vals['name'] = self.env['ir.sequence'].next_by_code(self._name)
 
@@ -686,7 +677,7 @@ class QuotationOrder(models.Model):
             rec.need_update = False
 
 
-class QOVendor(models.Model):
+class QOLine(models.Model):
     _name = 'quotation.line'
     _description = 'Quotation Order Vendor'
 
@@ -718,10 +709,29 @@ class QOVendor(models.Model):
         ], sring='CS Status', compute='_compute_cs_status'
     )
     is_award = fields.Boolean(string="Awarded", default=False)
+    is_addition_cost = fields.Boolean(string="Is Addition Service", default=False)
 
     def cs_vendor_awarded(self):
-        for rec in self:
-            rec.is_award = True
+        # assume all self belong to same CS
+        cs_obj = self.env['comparative.statement'].sudo().search([
+            ('rfq_id', '=', self[0].cs_quotation_order_ids.id)
+        ], limit=1)
+
+        if cs_obj:
+            cs_obj.awarded_history_ids.unlink()  # clear old
+            new_lines = []
+            for rec in self:
+                rec.is_award = True
+                new_lines.append((0, 0, {
+                    'qo_id': rec.cs_quotation_order_ids.id,
+                    'qo_line_id': rec.id,
+                    'cs_id': cs_obj.id,
+                    'product_id': rec.product_id.id,
+                    'qty': rec.approve_qty,
+                    'unit_price': rec.price_unit,
+                    'selected_vendor_id': rec.qo_partner_id.id,
+                }))
+            cs_obj.write({'awarded_history_ids': new_lines})
 
     @api.onchange('approve_qty', 'is_award')
     def _check_quantity_for_award(self):
