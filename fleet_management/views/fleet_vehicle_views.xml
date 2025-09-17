@@ -47,26 +47,45 @@
                 <field name="operating_unit_id"/>
                 <field name="op_sub_unit_id"/>
                 <field name="vehicle_group_id"/>
+                <field name="fleet_body_type" required="1"/>
                 <field name="manuf_year"/>
                 <field name="reg_date"/>
                 <field name="age"/>
                 <field name="engine_cc"/>
-                <field name="capacity"/>
+                <field name="capacity" required="1"/>
                 <field name="fuel_type"/>
                 <field name="general_kpl"/>
                 <field name="dhaka_kpl"/>
             </xpath>
             <xpath expr="//notebook" position="inside">
-                <page string="Vehicle Chamber" name="vehicle_chamber">
-                    <field name="chamber_ids" >
-                        <list editable="bottom">
-                            <field name="name" readonly="1"/>
-                            <field name="type"/>
-                            <field name="capacity"/>
-<!--                            <field name="current_lock_number"/>-->
-<!--                            <field name="previous_lock_number" force_save="1" readonly="1"/>-->
-                        </list>
-                    </field>
+                <page string="Vehicle Chamber" name="vehicle_chamber" invisible="fleet_body_type != 'tanker'">
+                    <group>
+                        <group string="Outlet Details">
+                            <field name="outlet_lock_number"/>
+                        </group>
+                        <group string="First Chamber Details">
+                            <field name="fc_capacity" required="1"/>
+                            <field name="fc_occupied" readonly="1"/>
+                            <field name="fc_remaining" readonly="1"/>
+                            <field name="fc_current_lock_number"/>
+                            <field name="fc_previous_lock_number" readonly="1" force_save="1"/>
+                        </group>
+                        <group string="Middle Chamber Details">
+                            <field name="mc_capacity" required="1"/>
+                            <field name="mc_occupied" readonly="1"/>
+                            <field name="mc_remaining" readonly="1"/>
+                            <field name="mc_current_lock_number"/>
+                            <field name="mc_previous_lock_number" readonly="1" force_save="1"/>
+                        </group>
+                        <group string="Rear Chamber Details">
+                            <field name="rc_capacity" required="1"/>
+                            <field name="rc_occupied" readonly="1"/>
+                            <field name="rc_remaining" readonly="1"/>
+                            <field name="rc_current_lock_number"/>
+                            <field name="rc_previous_lock_number" readonly="1" force_save="1"/>
+                        </group>
+
+                    </group>
                 </page>
             </xpath>
 

@@ -6,6 +6,7 @@ class ResCompany(models.Model):
     _inherit = 'res.company'
 
     route_id = fields.Many2one('fleet.route', string='Route')
+    base_route_id = fields.Many2one('fleet.route', string='Base Route')
 
 
 class FleetRouteStop(models.Model):
@@ -122,8 +123,9 @@ class FleetRoute(models.Model):
                 to_ids = route.stop_ids.mapped('to_company_id')
                 # Using a set union automatically handles duplicates
                 all_companies = from_ids | to_ids
-                for cc in all_companies:
-                    cc.route_id = route.id
+                if route.active:
+                    for cc in all_companies:
+                        cc.route_id = route.id
                 route.chilling_center_ids = [(6, 0, all_companies.ids)]
 
     @api.depends('stop_ids.sequence', 'stop_ids.distance_covered', 'stop_ids.time_elapsed')

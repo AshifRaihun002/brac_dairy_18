@@ -24,8 +24,10 @@
         <field name="arch" type="xml">
             <form string="Fleet Route">
                 <header>
-                    <button name="action_activate" string="Activate" type="object" class="btn-primary" attrs="{'invisible': [('status', '=', 'active')]}"/>
-                    <button name="action_deactivate" string="Deactivate" type="object" class="btn-secondary" attrs="{'invisible': [('status', '=', 'inactive')]}"/>
+                    <button name="action_activate" string="Activate" type="object" class="btn-primary"
+                            invisible="status == 'active'"/>
+                    <button name="action_deactivate" string="Deactivate" type="object" class="btn-secondary"
+                            invisible="status == 'inactive'"/>
                     <field name="status" widget="statusbar" statusbar_visible="active,inactive"/>
                 </header>
                 <sheet>
