@@ -41,6 +41,7 @@
         'views/noal_process_brac.xml',
 
         'wizard/price_negotiation.xml',
+        'wizard/addition_cost_wizard_view.xml',
 
         'report/comparative_statement_action.xml',
         'report/comparative_statement_report_template.xml',

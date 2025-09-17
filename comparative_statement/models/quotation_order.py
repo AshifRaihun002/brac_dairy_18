@@ -134,6 +134,19 @@ class QuotationOrder(models.Model):
         'res.partner', string='Available Vendors', compute='_compute_available_vendors'
     )
 
+    def action_additional_cost(self):
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Additional Cost',
+            'view_mode': 'form',
+            'target': 'new',
+            'res_model': 'addition.cost',
+            'context': {
+                'default_qo_id': self.id
+            }
+        }
+
     @api.depends('rfq_id')
     def _compute_available_vendors(self):
         for record in self:
@@ -293,7 +306,7 @@ class QuotationOrder(models.Model):
             late_submission_date = self.env.context.get('default_late_submission_date', False)
 
             if vals.get('name', _('New')) == _('New'):
-                vals['name'] = self.env['ir.sequence'].next_by_code(self._name)
+                vals['name'] = self.env['ir.sequence'].next_by_code('quotation.order')
 
             # If it's a late submission, create the log record
             if is_late_submission and quotation_order.rfq_id and quotation_order.vendor_id:
@@ -639,7 +652,8 @@ class QuotationOrder(models.Model):
                     'price_subtotal': rfq_line.price_subtotal,
                     'foreign_price_subtotal': rfq_line.foreign_price_subtotal,
                     'product_qty': rfq_line.product_qty,
-                    'qo_line': rfq_line.id
+                    'qo_line': rfq_line.id,
+                    'remark': rfq_line.remark,
                 }
 
                 if existing:
@@ -683,6 +697,7 @@ class QOLine(models.Model):
     )
     is_award = fields.Boolean(string="Awarded", default=False)
     is_addition_cost = fields.Boolean(string="Is Addition Service", default=False)
+    remark = fields.Text(string="Remark")
 
     def cs_vendor_awarded(self):
         # assume all self belong to same CS

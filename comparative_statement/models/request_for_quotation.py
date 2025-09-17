@@ -59,7 +59,8 @@ class RFQOrders(models.Model):
                         'price_subtotal': qol.price_subtotal,
                         'foreign_price_subtotal': qol.foreign_price_subtotal,
                         'product_qty': rfq_line.product_uom_qty,
-                        'qo_line': qol.id
+                        'qo_line': qol.id,
+                        'remark': qol.remark,
                     }) for qol in quotation_order_lines if qol.cs_quotation_order_ids.state == 'done'
                 )
             cs_vals = {

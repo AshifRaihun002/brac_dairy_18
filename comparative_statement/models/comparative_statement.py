@@ -53,6 +53,7 @@ class ComparativeStatement(models.Model):
     awarded_history_ids = fields.One2many(
         'product.awarded.history', 'cs_id', string='Awarded History', domain="[('cs_id', '=', id)]"
     )
+    recommendation_box = fields.Text(string='Recommendation Box')
 
     def action_compare_quotation_lines(self):
         quotation_orders = self.mapped("quotation_ids").filtered(lambda q: q.vendor_status == 'responsive').mapped("qo_line")
@@ -369,6 +370,7 @@ class CSQuotationLine(models.Model):
     line_state = fields.Selection(
         selection=[('in_ptn', 'PTN'), ('not_ptn', "Not In PTN")], default='not_ptn', string='PTN Status'
     )
+    remark = fields.Text(string="Remark")
 
     @api.depends('vendor_status')
     def update_positions(self):
