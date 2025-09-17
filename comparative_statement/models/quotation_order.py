@@ -45,11 +45,7 @@ class QuotationOrder(models.Model):
     _description = 'Quotation Order'
     _order = 'id desc'
 
-    name = fields.Char(
-        string='Quotation ID',
-        default=lambda self: _('New'),
-        copy=False, readonly=True, tracking=True
-    )
+    name = fields.Char(string='Reference', required=False, copy=False, tracking=True, readonly=False, default='New')
     partner_ref = fields.Char(string='Vendor Reference')
     rfq_id = fields.Many2one(
         'request.for.quotation',
@@ -70,6 +66,8 @@ class QuotationOrder(models.Model):
         string='Quotation Order Vendor'
     )
     company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company, tracking=True)
+    quotation_date = fields.Date(string="Quotation Order Date")
+
     state = fields.Selection([
         ('draft', 'Draft'),
         ('confirm', 'Confirm'),
@@ -293,21 +291,21 @@ class QuotationOrder(models.Model):
 
     @api.model
     def create(self, vals):
-        """ Create a sequence for the quotation model and handle late submissions """
-        # Check if this is a late submission from context
-        is_late_submission = self.env.context.get('default_is_late_submission', False)
-        late_submission_date = self.env.context.get('default_late_submission_date', False)
+        """Create a quotation order with sequence and handle late submissions"""
 
-        # Generate sequence number if needed
+        # ✅ Generate sequence if name is still "New"
         if vals.get('name', _('New')) == _('New'):
             vals['name'] = self.env['ir.sequence'].next_by_code('cs.quotation.order')
 
-        # Create the quotation order first
+        # ✅ Create the quotation order first
         quotation_order = super(QuotationOrder, self).create(vals)
 
-        # If it's a late submission, create the log record
+        # ✅ Check late submission flags from context
+        is_late_submission = self.env.context.get('default_is_late_submission', False)
+        late_submission_date = self.env.context.get('default_late_submission_date', False)
+
         if is_late_submission and quotation_order.rfq_id and quotation_order.vendor_id:
-            # Create late submission log
+            # Create late submission log entry
             self.env['late.quotation.submission.log'].create({
                 'rfq_id': quotation_order.rfq_id.id,
                 'quotation_order_id': quotation_order.id,
@@ -315,13 +313,13 @@ class QuotationOrder(models.Model):
                 'submission_deadline': quotation_order.rfq_id.tender_submission_date,
                 'actual_submission_date': late_submission_date or fields.Datetime.now(),
                 'submitted_by_user_id': self.env.user.id,
-                'reason': 'Submitted after deadline'  # You can make this configurable
+                'reason': 'Submitted after deadline',  # Optional: make configurable
             })
 
-            # Update the quotation order with late submission info
+            # Update quotation with late submission info
             quotation_order.write({
                 'is_late_submission': True,
-                'late_submission_date': late_submission_date or fields.Datetime.now()
+                'late_submission_date': late_submission_date or fields.Datetime.now(),
             })
 
         return quotation_order

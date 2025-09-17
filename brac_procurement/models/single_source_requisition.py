@@ -108,7 +108,7 @@ class SingleSourceREQ(models.Model):
         for vals in vals_list:
             if vals.get('name', '/') == '/':
                 requested_date = datetime.today().date()
-                vals['name'] = self.env['ir.sequence'].next_by_code(self._name, requested_date) or '/'
+                vals['name'] = self.env['ir.sequence'].next_by_code('single.source.req', requested_date) or '/'
             if ss_dp.procurement_id:
                 ss_dp.procurement_id.ssdp_id = ss_dp.id
         return ss_dp

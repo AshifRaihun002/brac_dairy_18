@@ -49,7 +49,7 @@
                     </div>
                     <group>
                         <group>
-                            <field name="name" />
+                            <field name="name"  readonly="1" force_save="1" required="1"/>
                             <field force_save="1" name="rfq_id" readonly="1"/>
                             <field name="vendor_id" domain="[('id', 'in', available_vendor_ids)]"
                                    readonly="state in ('done', 'cancel')" widget="many2one_avatar_user"/>
@@ -66,6 +66,7 @@
                         <group>
                             <!--                            <field name="is_foreign" readonly="state in ('done', 'cancel')" force_save="1"/>-->
                             <field force_save="1" name="purchase_process" readonly="state in ('done', 'cancel')"/>
+                            <field name="quotation_date"/>
                             <field force_save="1" invisible="purchase_process == 'local_purchase'" name="local_currency"
                                    readonly="state in ('done', 'cancel') or purchase_process == 'local_purchase'"
                                    string="Conversion Rate"/>

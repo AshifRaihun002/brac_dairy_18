@@ -89,9 +89,10 @@ class FrameworkAgreement(models.Model):
     currency_id = fields.Many2one(
         'res.currency',
         string='Currency',
-        default=lambda self: self.env.user.company_id.currency_id.id,  # Default to the company's currency (BDT)
+        default=lambda self: self.env.user.company_id.currency_id.id,
         required=True
     )
+    company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company, tracking=True)
 
     fp_approval_history_ids = fields.One2many(
         comodel_name='fp.approval.history',
@@ -111,7 +112,10 @@ class FrameworkAgreement(models.Model):
         copy=False,
         tracking=True,
         default=lambda self: self.env["approval.line"].search(
-            [('config_id.approval_type', '=', 'fp')],
+            [
+                ('company_id', '=', self.env.company.id),
+                ('config_id.approval_type', '=', 'fp')
+            ],
             order="sequence asc",
             limit=1,
         ),

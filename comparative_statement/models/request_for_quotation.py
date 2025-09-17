@@ -1,5 +1,5 @@
 from odoo import api, fields, models, _
-from odoo.exceptions import ValidationError
+from odoo.exceptions import ValidationError,UserError
 
 
 class RFQOrders(models.Model):
@@ -99,7 +99,7 @@ class RFQOrders(models.Model):
 
         if self.tender_submission_date and current_datetime > self.tender_submission_date:
             # Check if user is in the allowed group to submit after deadline
-            if not self.env.user.has_group('brac_procurement.group_rfq_request'):
+            if not self.env.user.has_group('brac_procurement.group_rfq_manager'):
                 raise UserError(
                     _("Quotation submission deadline has passed. You cannot submit quotations after the deadline."))
             is_late_submission = True
