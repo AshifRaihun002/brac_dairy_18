@@ -27,13 +27,17 @@
                     <group>
                         <group>
                             <field invisible="1" name="is_pnt_show"/>
-                            <field name="name" readonly="1"/>
-                            <field name="request_by_id" readonly="1" widget="many2one_avatar_user"/>
-                            <field name="approval_config_id" readonly="state != 'draft'" required="1"/>
-                            <field name="date" readonly="1"/>
+                            <field name="name" readonly="1" force_save="1"/>
+                            <field name="request_by_id" readonly="1" widget="many2one_avatar_user" force_save="1"/>
+                            <field name="approval_config_id" readonly="state != 'draft'" required="1" force_save="1"/>
+                            <field name="date" readonly="1" force_save="1"/>
                             <field invisible="1" name="company_id"/>
                             <field invisible="1" name="is_user_approver"/>
-                            <field name="rfq_id" readonly="1"/>
+                            <field name="rfq_id" readonly="1" force_save="1"/>
+                            <div style="border:1px solid #ccc; max-height:200px; overflow:auto; padding:5px;">
+                                <label for="recommendation_box"/>
+                                <field name="recommendation_box"/>
+                            </div>
                         </group>
                     </group>
                     <notebook>
@@ -59,11 +63,27 @@
                                     <field force_save="1" name="vendor_specification" optional="hide" readonly="1"/>
                                     <field force_save="1" name="position" readonly="1"/>
                                     <field force_save="1" name="line_state" readonly="1"/>
+                                    <field force_save="1" name="remark" readonly="1"/>
                                     <field force_save="1" name="vendor_status"
                                            readonly="parent.state in ('done', 'cancel')"/>
                                     <field column_invisible="0" force_save="1" name="award_status" readonly="1"/>
                                     <button class="oe_highlight" force_save="1" name="view_quotation"
                                             string="View Quotation" type="object"/>
+                                </list>
+                            </field>
+                        </page>
+                        <!-- Product Awarded History -->
+                        <page string="Product Awarded History">
+                            <field force_save="1" name="awarded_history_ids" readonly="1">
+                                <list>
+                                    <field name="qo_id"/>
+                                    <field name="qo_line_id"/>
+                                    <field name="cs_id"/>
+                                    <field name="product_id"/>
+                                    <field name="qty"/>
+                                    <field name="unit_price"/>
+                                    <field name="selected_vendor_id"/>
+                                    <field name="company_id"/>
                                 </list>
                             </field>
                         </page>

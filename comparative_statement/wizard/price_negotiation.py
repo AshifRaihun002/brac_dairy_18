@@ -9,7 +9,7 @@ class PriceNegotiation(models.TransientModel):
     _description = "Price Negotiation"
 
     qo_id = fields.Many2one('quotation.order', string='Quotation Order')
-    qo_line_id = fields.Many2one('cs.quotation.order.vendor', string='Product')
+    qo_line_id = fields.Many2one('quotation.line', string='Product')
     product_qty = fields.Float(string='Quantity', digits='Product Unit of Measure')
     unit_price = fields.Float(string='Unit Price')
     new_price = fields.Float(string='New Price')
@@ -33,7 +33,7 @@ class PriceNegotiation(models.TransientModel):
     @api.model
     def create(self, vals):
         """ Create a sequence for the quotation model """
-        qo_line_obj = self.env['cs.quotation.order.vendor'].search(
+        qo_line_obj = self.env['quotation.line'].search(
             [('id', '=', vals.get('qo_line_id')), ('cs_status', '!=', 'done')]
         )
         if qo_line_obj.cs_status == 'done':
@@ -74,7 +74,7 @@ class PriceHistory(models.Model):
     _description = 'Price History'
 
     qo_id = fields.Many2one('quotation.order', string='Quotation Order')
-    qo_line_id = fields.Many2one('cs.quotation.order.vendor', string='Quotation Order Line')
+    qo_line_id = fields.Many2one('quotation.line', string='Quotation Order Line')
     user = fields.Many2one('res.users', string='User')
     old_price = fields.Float(string='Old Price')
     new_price = fields.Float(string='New Price')

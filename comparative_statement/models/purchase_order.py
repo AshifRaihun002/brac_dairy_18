@@ -69,7 +69,7 @@ class PurchaseOrder(models.Model):
 class PurchaseOrderLine(models.Model):
     _inherit = 'purchase.order.line'
 
-    quotation_line_id = fields.Many2one('cs.quotation.order.vendor', string='Qo line')
+    quotation_line_id = fields.Many2one('quotation.line', string='Qo line')
     procurement_line_id = fields.Many2one('procurement.process.line', string="procurement line")
 
     @api.onchange('foreign_currency')

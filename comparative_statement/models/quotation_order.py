@@ -45,15 +45,7 @@ class QuotationOrder(models.Model):
     _description = 'Quotation Order'
     _order = 'id desc'
 
-    name = fields.Char(
-        string='Quotation ID',
-        default=lambda self: _('New'),
-        copy=False, readonly=True, tracking=True
-    )
-    vendor_id = fields.Many2one(
-        'res.partner',
-        string='Vendor', required=True, tracking=True
-    )
+    name = fields.Char(string='Reference', copy=False, tracking=True, default='New')
     partner_ref = fields.Char(string='Vendor Reference')
     rfq_id = fields.Many2one(
         'request.for.quotation',
@@ -69,14 +61,17 @@ class QuotationOrder(models.Model):
         'comparative.statement', string='CS'
     )
     qo_vender_ids = fields.One2many(
-        'cs.quotation.order.vendor',
+        'quotation.line',
         'cs_quotation_order_ids',
         string='Quotation Order Vendor'
     )
     company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company, tracking=True)
+    quotation_date = fields.Date(string="Quotation Order Date")
+
     state = fields.Selection([
         ('draft', 'Draft'),
         ('confirm', 'Confirm'),
+        ('technical_evaluation', "Technical Evaluation"),
         ('done', "Approved"),
         ('cancel', 'Rejected'),
     ], default='draft', string='State', tracking=True)
@@ -133,18 +128,26 @@ class QuotationOrder(models.Model):
     submitted_by_user_id = fields.Many2one('res.users', string='Submitted By')
     submission_timestamp = fields.Datetime(string='Submission Time')
     vendor_id = fields.Many2one(
-        'res.partner',
-        string='Vendor',
-        required=True,
-        tracking=True,
+        'res.partner', string='Vendor', required=True, tracking=True,
         domain="[('id', 'in', available_vendor_ids)]"
     )
 
     available_vendor_ids = fields.Many2many(
-        'res.partner',
-        string='Available Vendors',
-        compute='_compute_available_vendors'
+        'res.partner', string='Available Vendors', compute='_compute_available_vendors'
     )
+
+    def action_additional_cost(self):
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Additional Cost',
+            'view_mode': 'form',
+            'target': 'new',
+            'res_model': 'addition.cost',
+            'context': {
+                'default_qo_id': self.id
+            }
+        }
 
     @api.depends('rfq_id')
     def _compute_available_vendors(self):
@@ -304,9 +307,8 @@ class QuotationOrder(models.Model):
             is_late_submission = self.env.context.get('default_is_late_submission', False)
             late_submission_date = self.env.context.get('default_late_submission_date', False)
 
-            # Generate sequence number if needed
             if vals.get('name', _('New')) == _('New'):
-                vals['name'] = self.env['ir.sequence'].next_by_code(self._name)
+                vals['name'] = self.env['ir.sequence'].next_by_code('quotation.order')
 
             # If it's a late submission, create the log record
             if is_late_submission and quotation_order.rfq_id and quotation_order.vendor_id:
@@ -383,13 +385,19 @@ class QuotationOrder(models.Model):
                 'state': 'confirm'
             })
 
-    def approved(self):
+    def action_technical_evaluation(self):
         for record in self:
-            price_history_ids = self.env['price.history'].search([('qo_line_id', 'in', record.qo_vender_ids.ids)])
-            if not price_history_ids:
-                raise ValidationError(
-                    _('You cannot approve this record because no Price Negotiation has been performed for its quotation lines.')
-                )
+            record.state = 'technical_evaluation'
+
+    def action_approved(self):
+        for record in self:
+            for qo_line in record.qo_vender_ids:
+                # check if that line has price history
+                price_history_id = self.env['price.history'].search([('qo_line_id', '=', qo_line.id)])
+                if not price_history_id:
+                    raise ValidationError(_(
+                        "You cannot approve this record because quotation line '%s' has no Price Negotiation history."
+                    ) % qo_line.display_name)
             record.state = 'done'
 
     def cancel(self):
@@ -610,77 +618,178 @@ class QuotationOrder(models.Model):
         }
 
     def update_cs(self):
-        for rec in self:
-            all_cs_done = True
-            quotation_lines_to_create = []
+        """
+        Update or create Comparative Statement lines for this quotation.
+        Called from Quotation Order or Quotation Line.
+        """
+        for record in self:
+            rfq = record.rfq_id
+            cs = self.env['comparative.statement'].sudo().search([('rfq_id', '=', rfq.id)], limit=1)
 
-            for qo_line in rec.qo_vender_ids:
-                # Skip lines already marked as done
-                if qo_line.cs_status == 'done':
-                    continue
-
-                # Search existing CS for this RFQ line
-                cs = self.env['comparative.statement'].search(
-                    [('rfq_line_id', '=', qo_line.lot_id.id), ('state', '!=', 'cancel')],
-                    limit=1
-                )
-
-                values = {
-                    'partner_ref': rec.partner_ref,
-                    'expected_delivery_date': rec.expected_delivery_date,
-                    'payment_terms': rec.payment_terms,
-                    'vat_and_ait': qo_line.vat_and_ait,
-                    'vendor_specification': qo_line.vendor_specification,
-                    'price_unit': qo_line.price_unit,
-                    'local_price_unit_currency_id': qo_line.local_price_unit_currency_id.id,
-                    'foreign_price_unit': qo_line.foreign_price_unit,
-                    'foreign_price_unit_currency_id': qo_line.foreign_price_unit_currency_id.id,
-                    'price_subtotal': qo_line.price_subtotal,
-                    'foreign_price_subtotal': qo_line.foreign_price_subtotal,
-                    'product_qty': qo_line.product_qty,
-                    'qo_line': qo_line.id,
-                    'rfq_id': rec.rfq_id.id,
-                    'rfq_line_id': qo_line.lot_id.id,
+            # if no CS yet, create it
+            if not cs:
+                cs = self.env['comparative.statement'].sudo().create({
+                    'rfq_id': rfq.id, 'request_by_id': self.env.user.id,
+                })
+            for rfq_line in record.qo_vender_ids:
+                existing = self.env['cs.line'].sudo().search([
+                    ('cs_id', '=', cs.id),
+                    ('rfq_line_id', '=', rfq_line.id),
+                    ('vendor_id', '=', record.vendor_id.id)
+                ], limit=1)
+                vals = {
+                    'cs_id': cs.id,
+                    'vendor_id': record.vendor_id.id,
+                    'partner_ref': record.partner_ref,
+                    'rfq_id': rfq.id,
+                    'rfq_line_id': rfq_line.lot_id.id,
+                    'expected_delivery_date': record.expected_delivery_date,
+                    'payment_terms': record.payment_terms,
+                    'vat_and_ait': rfq_line.vat_and_ait,
+                    'vendor_specification': rfq_line.vendor_specification,
+                    'price_unit': rfq_line.price_unit,
+                    'local_price_unit_currency_id': rfq_line.local_price_unit_currency_id.id,
+                    'foreign_price_unit': rfq_line.foreign_price_unit,
+                    'foreign_price_unit_currency_id': rfq_line.foreign_price_unit_currency_id.id,
+                    'price_subtotal': rfq_line.price_subtotal,
+                    'foreign_price_subtotal': rfq_line.foreign_price_subtotal,
+                    'product_qty': rfq_line.product_qty,
+                    'qo_line': rfq_line.id,
+                    'remark': rfq_line.remark,
                 }
 
-                if cs:
-                    # At least one CS is not done
-                    if cs.state != 'done':
-                        all_cs_done = False
-
-                    # Find existing quotation line for this vendor and qo_line
-                    existing_cs_lines = cs.quotation_ids.filtered(
-                        lambda l: l.vendor_id == rec.vendor_id and l.qo_line == qo_line
-                    )
-
-                    if existing_cs_lines:
-                        # Update all existing lines
-                        for line in existing_cs_lines:
-                            line.write(values)
-                    else:
-                        # Add new quotation line to existing CS
-                        cs.quotation_ids = [(0, 0, dict(values, vendor_id=rec.vendor_id.id))]
-
-                    cs.update_position()
-
+                if existing:
+                    existing.sudo().write(vals)
                 else:
-                    # No CS exists → prepare for creation
-                    all_cs_done = False
-                    quotation_lines_to_create.append((0, 0, dict(values, vendor_id=rec.vendor_id.id)))
+                    self.env['cs.line'].sudo().create(vals)
+            cs.update_position()
+            record.need_update = False
 
-            # Create new CS if necessary
-            if quotation_lines_to_create:
-                cs_vals = {
-                    'request_by_id': self.env.user.id,
-                    'quotation_ids': quotation_lines_to_create,
-                    'rfq_id': rec.qo_vender_ids[0].rfq_id.id if rec.qo_vender_ids else False,
-                    'rfq_line_id': rec.qo_vender_ids[0].lot_id.id if rec.qo_vender_ids else False,
-                }
-                new_cs = self.env['comparative.statement'].create(cs_vals)
-                new_cs.update_position()
 
-            # Validation if all CS are done
-            if all_cs_done and not quotation_lines_to_create:
-                raise ValidationError(_('All comparative statements are already approved. Cannot update.'))
+class QOLine(models.Model):
+    _name = 'quotation.line'
+    _description = 'Quotation Order Vendor'
 
-            rec.need_update = False
+    lot_number = fields.Char(string='Lot Number')
+    lot_id = fields.Many2one('request.for.quotation.line', string='RFQ LOT', domain="""[('id', 'in', rfq_line_ids)]""")
+    rfq_line_ids = fields.Binary(compute='compute_rfq_lines')
+    product_id = fields.Many2one('product.product', string='Product')
+    specification = fields.Text(string='Specification')
+    vendor_specification = fields.Text(string='Vendor Specification')
+    product_qty = fields.Float(string='Quantity', digits='Product Unit of Measure')
+    approve_qty = fields.Float(string='Approved Quantity', digits='Product Unit of Measure')
+    unit_of_measure = fields.Many2one('uom.uom', string='Unit of Measure')
+    price_unit = fields.Float(string='Unit Price', tracking=True)
+    local_price_unit_currency_id = fields.Many2one('res.currency', string='Local Currency', default=lambda self: self.env.company.currency_id, tracking=True)
+    foreign_price_unit = fields.Float(string='Foreign Unit Price', tracking=True)
+    foreign_price_unit_currency_id = fields.Many2one('res.currency', string='Foreign Currency', tracking=True)
+    vat_and_ait = fields.Selection([('included', 'Included'), ('excluded', 'Excluded')], default='included', string='VAT & AIT')
+    price_subtotal = fields.Float(string='Subtotal', compute='onchange_price_subtotal')
+    foreign_price_subtotal = fields.Float(string='Foreign Subtotal', default=0.0, tracking=True)
+    price_with_tax = fields.Float(string='Price with Tax', default=0.0, tracking=True)
+    cs_quotation_order_ids = fields.Many2one('quotation.order', string='Quotation Order')
+    qo_partner_id = fields.Many2one('res.partner', related='cs_quotation_order_ids.vendor_id', string="QO Vendor")
+    rfq_id = fields.Many2one('request.for.quotation', related='cs_quotation_order_ids.rfq_id')
+    requisition_line_id = fields.Many2one('brac.purchase.requisition.line')
+    status = fields.Selection([('responsive', 'Responsive'), ('non_responsive', "Non-Responsive")], compute='_compute_status', string='Status')
+    cs_status = fields.Selection(
+        [
+            ('draft', "Draft"), ('approval_pending', "Approval Pending"), ('done', "Approved"), ('cancel', "Rejected"),
+        ], sring='CS Status', compute='_compute_cs_status'
+    )
+    is_award = fields.Boolean(string="Awarded", default=False)
+    is_addition_cost = fields.Boolean(string="Is Addition Service", default=False)
+    remark = fields.Text(string="Remark")
+
+    def cs_vendor_awarded(self):
+        # assume all self belong to same CS
+        cs_obj = self.env['comparative.statement'].sudo().search([
+            ('rfq_id', '=', self[0].rfq_id.id)
+        ], limit=1)
+
+        if cs_obj:
+            cs_obj.awarded_history_ids.unlink()  # clear old
+            new_lines = []
+            for rec in self:
+                rec.is_award = True
+                new_lines.append((0, 0, {
+                    'qo_id': rec.cs_quotation_order_ids.id,
+                    'qo_line_id': rec.id,
+                    'cs_id': cs_obj.id,
+                    'product_id': rec.product_id.id,
+                    'qty': rec.approve_qty,
+                    'unit_price': rec.price_unit,
+                    'selected_vendor_id': rec.qo_partner_id.id,
+                }))
+            cs_obj.write({'awarded_history_ids': new_lines})
+
+    @api.onchange('approve_qty', 'is_award')
+    def _check_quantity_for_award(self):
+        """Check approve_qty is greater than product_qty specific product wise"""
+        for rec in self:
+            quotation_line_ids = self.env[self._name].sudo().search(
+                [('rfq_id', '=', rec.rfq_id.id), ('product_id', '=', rec.product_id.id)]
+            )
+
+            if not quotation_line_ids:
+                raise ValidationError(_("No quotation lines found for this product."))
+
+            product_qty_sum = sum(qty or 0.0 for qty in quotation_line_ids.mapped('approve_qty'))
+
+            rfq_line = self.env[self._name].sudo().search([
+                ('rfq_id', '=', rec.rfq_id.id),
+                ('product_id', '=', rec.product_id.id)
+            ], limit=1)
+
+            original_qty = rfq_line.product_qty if rfq_line else rec.product_qty
+
+            if product_qty_sum > original_qty:
+                raise ValidationError(_(
+                    "Total Approved Quantity (%s) exceeds the original Product Quantity (%s) for product '%s'."
+                ) % (product_qty_sum, original_qty, rec.product_id.display_name))
+
+    @api.constrains('price_unit')
+    def _check_price(self):
+        for rec in self:
+            if rec.price_unit <= 0:
+                raise ValidationError(_('Price must be greater than 0.'))
+
+    def _compute_cs_status(self):
+        for rec in self:
+            cs_line = self.env['cs.line'].search([('qo_line', '=', rec.id), ('cs_id.state', '!=', 'cancel')])
+            if cs_line:
+                rec.cs_status = cs_line.cs_id.state
+            else:
+                rec.cs_status = None
+
+    def _compute_status(self):
+        for rec in self:
+            cs_line = self.env['cs.line'].search([('qo_line', '=', rec.id), ('cs_id.state', '!=', 'cancel')])
+            if cs_line:
+                rec.status = cs_line.vendor_status
+            else:
+                rec.status = None
+
+    def _compute_display_name(self):
+        for rec in self:
+            rec.display_name = f"{rec.lot_id.lot_number} - {rec.product_id.name}"
+
+    @api.depends('rfq_id')
+    def compute_rfq_lines(self):
+        for rec in self:
+            rec.rfq_line_ids = list(
+                set(rec.rfq_id.line_ids.mapped('id')) -
+                set(rec.cs_quotation_order_ids.qo_vender_ids.filtered(
+                    lambda line: line.id != rec.id).mapped('lot_id.id'))
+            )
+
+    @api.depends('price_unit')
+    def onchange_price_subtotal(self):
+        for line in self:
+            line.price_subtotal = line.product_qty * line.price_unit
+
+    @api.onchange('foreign_price_unit')
+    def onchange_foreign_price_subtotal(self):
+        for line in self:
+            line.price_unit = line.cs_quotation_order_ids.local_currency * line.foreign_price_unit
+            line.foreign_price_subtotal = line.product_qty * line.foreign_price_unit
