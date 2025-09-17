@@ -1,0 +1,91 @@
+from odoo import models, fields, api, _
+from odoo.exceptions import UserError, ValidationError
+
+
+class VehicleLogDelivery(models.Model):
+    _inherit = 'fleet.vehicle.log'
+
+    delivery_id = fields.Many2one('milk.transfer', string='Trip')
+
+
+class MilkDeliveryChallan(models.Model):
+    _inherit = 'milk.transfer'
+
+    vehicle_log_ids = fields.One2many('fleet.vehicle.log','delivery_id', string='Vehicle Log')
+    trip_id = fields.Many2one('fleet.trip', string='Trip',related = 'tanker_requisition_id.trip_id',store=True)
+    tanker_id = fields.Many2one('fleet.vehicle', string="Tanker",related='trip_id.vehicle_id',store=True)
+    driver_id = fields.Many2one('hr.employee', string="Driver",related='tanker_id.bdfp_driver_id',store=True)
+    chamber_fc_received_lock_no = fields.Char(string="Chamber FC Lock No", compute='_compute_chamber_lock_no',store=True
+                                              )
+    chamber_mc_received_lock_no = fields.Char(string="Chamber MC Lock No", compute='_compute_chamber_lock_no',store=True
+                                              )
+    chamber_rc_received_lock_no = fields.Char(string="Chamber RC Lock No", compute='_compute_chamber_lock_no',store=True
+                                              )
+    @api.depends('tanker_id','tanker_id.fc_current_lock_number','tanker_id.mc_current_lock_number','tanker_id.rc_current_lock_number')
+    def _compute_chamber_lock_no(self):
+        for record in self:
+            if record.tanker_id:
+                if not record.chamber_fc_received_lock_no:
+                    record.chamber_fc_received_lock_no = record.tanker_id.fc_current_lock_number
+                if not record.chamber_mc_received_lock_no:
+                    record.chamber_mc_received_lock_no = record.tanker_id.mc_current_lock_number
+                if not record.chamber_rc_received_lock_no:
+                    record.chamber_rc_received_lock_no = record.tanker_id.rc_current_lock_number
+
+    @api.depends('chamber_fc_sended_lock_no', 'chamber_mc_sended_lock_no', 'chamber_rc_sended_lock_no')
+    def _update_vehicle_chamber_lock_no(self):
+        for record in self:
+            if record.tanker_id:
+                ##prev loc##
+                record.tanker_if.fc_previous_lock_number = record.chamber_fc_received_lock_no
+                record.tanker_if.mc_previous_lock_number = record.chamber_mc_received_lock_no
+                record.tanker_if.rc_previous_lock_number = record.chamber_rc_received_lock_no
+
+                ##current loc##
+                record.tanker_id.fc_current_lock_number = record.chamber_fc_sended_lock_no
+                record.tanker_id.mc_current_lock_number = record.chamber_mc_sended_lock_no
+                record.tanker_id.rc_current_lock_number = record.chamber_rc_sended_lock_no
+
+
+    @api.depends('chamber_fc_quantity_ltr','chamber_mc_quantity_ltr','chamber_rc_quantity_ltr')
+    def _update_tanker_occupancy(self):
+        for record in self:
+            if record.tanker_id:
+                if record.tanker_id.fc_occupied+record.chamber_fc_quantity_ltr>record.tanker_id.fc_capacity:
+                    raise ValidationError(_("FC Occupancy Exceeded"))
+                if record.tanker_id.mc_occupied+record.chamber_mc_quantity_ltr>record.tanker_id.mc_capacity:
+                    raise ValidationError(_("MC Occupancy Exceeded"))
+                if record.tanker_id.rc_occupied+record.chamber_rc_quantity_ltr>record.tanker_id.rc_capacity:
+                    raise ValidationError(_("RC Occupancy Exceeded"))
+                record.tanker_id.fc_occupied += record.chamber_fc_quantity_ltr
+                record.tanker_id.mc_occupied += record.chamber_mc_quantity_ltr
+                record.tanker_id.rc_occupied += record.chamber_rc_quantity_ltr
+
+    def _create_vehicle_log(self):
+        log_sudo=self.env['fleet.vehicle.log'].sudo()
+        for rec in self:
+            in_log=log_sudo._create_trip_log(trip_id=rec.trip_id.id,company_id=rec.chilling_center_id.id,event_type='gate_in',time_stamp=rec.tanker_in_time,remarks=f'Automated Gate In at {rec.chilling_center_id.name}')
+            out_log=log_sudo._create_trip_log(trip_id=rec.trip_id.id,company_id=rec.chilling_center_id.id,event_type='gate_out',time_stamp=rec.tanker_out_time,remarks=f'Automated Gate Out at {rec.chilling_center_id.name}')
+            rec.vehicle_log_ids = [(6, 0, [in_log.id, out_log.id])]
+
+    def action_create_stock_transfer(self):
+        self.ensure_one()
+        res = super().action_create_stock_transfer()
+        self._create_vehicle_log()
+        self._update_vehicle_chamber_lock_no()
+        self._update_tanker_occupancy()
+        return res
+
+
+
+class DeliveryTrip(models.Model):
+    _inherit = 'fleet.trip'
+
+    milk_transfer_ids = fields.One2many('milk.transfer', 'trip_id', string='Milk Transfers')
+
+
+
+
+
+
+

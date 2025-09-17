@@ -1,4 +1,4 @@
-from odoo import models, fields
+from odoo import models, fields,api
 
 
 class FleetVehicleLog(models.Model):
@@ -7,8 +7,10 @@ class FleetVehicleLog(models.Model):
     _order = 'timestamp desc'
     _inherit = ['mail.thread', 'mail.activity.mixin']
 
-    trip_id = fields.Many2one('fleet.trip', string='Trip', required=True)
-    location_id = fields.Many2one('res.company', string='Location', 
+    log_id = fields.Char(string='Log ID',default ='New')
+    trip_id = fields.Many2one('fleet.trip', string='Trip')
+    vehicle_id = fields.Many2one('fleet.vehicle', string='Vehicle',related='trip_id.vehicle_id')
+    location_id = fields.Many2one('res.company', string='Location',
                                   domain=['|', ('is_chilling_center', '=', True), ('is_factory', '=', True)])
     event_type = fields.Selection([
         ('gate_in', 'Gate In'),
@@ -29,7 +31,28 @@ class FleetVehicleLog(models.Model):
         ('extension', 'Trip Extended'),
         ('other', 'Other'),
     ], string='Event', required=True)
-    company_id = fields.Many2one('res.company', string='Company',default=lambda self: self.env.company)
-    timestamp = fields.Datetime(string='Timestamp',  default=fields.Datetime.now)
+    company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company)
+    timestamp = fields.Datetime(string='Timestamp', default=fields.Datetime.now)
     odometer_reading = fields.Float(string='Odometer Reading')
     remarks = fields.Text(string='Remarks')
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get('log_id') == 'New':
+                vals['log_id'] = self.env['ir.sequence'].next_by_code('fleet.vehicle.log') or 'New'
+        return super(FleetVehicleLog, self).create(vals_list)
+
+
+
+    def _create_trip_log(self, trip_id, company_id, event_type, time_stamp=False, odometer=False, remarks=False):
+        vehicel_log = self.create({
+            'trip_id': trip_id,
+            'company_id': company_id,
+            'location_id': company_id,
+            'event_type': event_type,
+            'timestamp': time_stamp,
+            'odometer_reading': odometer,
+            'remarks': remarks,
+        })
+        return vehicel_log

@@ -6,4 +6,11 @@
         <field name="padding">5</field>
         <field name="company_id" eval="False"/>
     </record>
+    <record id="seq_fleet_vehicle_log" model="ir.sequence">
+        <field name="name">FLeet Vehicle Sequence</field>
+        <field name="code">fleet.vehicle.log</field>
+        <field name="prefix">Ve-Log-</field>
+        <field name="padding">5</field>
+        <field name="company_id" eval="False"/>
+    </record>
 </odoo>

@@ -28,7 +28,6 @@ Manager for approval.
         'data/milk_transfer_sequence.xml',
         'views/action_menu_views.xml',
         'views/tank_requisition_views.xml',
-        'views/fleet_vehicle_inherit_view.xml',
         'views/milk_transfer_views.xml',
         'views/res_config_settings.xml',
         'report/milk_transfer_report.xml',

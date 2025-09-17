@@ -8,6 +8,24 @@
             <xpath expr="//field[@name='company_id']" position="after">
                 <field name="route_id" readonly="state == 'cancel'"/>
             </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page name="fleet_info" string="Fleet Information">
+
+                    <group>
+                        <!--                                todo: make it readonly after confirm-->
+                        <field name="route_id" readonly="state == 'cancel'"/>
+                        <field name="trip_id" readonly="state == 'cancel'"/>
+                        <field name="tanker_id" readonly="trip_id"/>
+                        <!--                                <field name="tanker_id" readonly="1" force_save="1" />-->
+                        <field name="driver_id" readonly="trip_id" />
+                        <field name="driver_contact"/>
+
+                    </group>
+
+
+                </page>
+
+            </xpath>
         </field>
     </record>
 
@@ -43,13 +61,13 @@
     <record id="action_create_draft_trip" model="ir.actions.server">
         <field name="name">Create Draft Trip</field>
         <field name="model_id" ref="milk_delivery.model_milk_tanker_requisition"/>
-<!--         <field name="groups_id" eval="[(4, ref('account.group_account_manager'))]"/>-->
+        <!--         <field name="groups_id" eval="[(4, ref('account.group_account_manager'))]"/>-->
         <field name="binding_model_id" ref="milk_delivery.model_milk_tanker_requisition"/>
         <field name="binding_view_types">list</field>
         <field name="state">code</field>
         <field name="code">
-if records:
-    action = records.action_create_trip_from_selection()
+            if records:
+            action = records.action_create_trip_from_selection()
         </field>
     </record>
 
