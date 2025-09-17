@@ -126,17 +126,12 @@ class QuotationOrder(models.Model):
     submitted_by_user_id = fields.Many2one('res.users', string='Submitted By')
     submission_timestamp = fields.Datetime(string='Submission Time')
     vendor_id = fields.Many2one(
-        'res.partner',
-        string='Vendor',
-        required=True,
-        tracking=True,
+        'res.partner', string='Vendor', required=True, tracking=True,
         domain="[('id', 'in', available_vendor_ids)]"
     )
 
     available_vendor_ids = fields.Many2many(
-        'res.partner',
-        string='Available Vendors',
-        compute='_compute_available_vendors'
+        'res.partner', string='Available Vendors', compute='_compute_available_vendors'
     )
 
     @api.depends('rfq_id')
@@ -619,37 +614,39 @@ class QuotationOrder(models.Model):
             # if no CS yet, create it
             if not cs:
                 cs = self.env['comparative.statement'].sudo().create({
-                    'rfq_id': rfq.id,
-                    'request_by_id': self.env.user.id,
+                    'rfq_id': rfq.id, 'request_by_id': self.env.user.id,
                 })
-            cs.quotation_ids.filtered(lambda l: l.qo_line == record.id).unlink()
-            new_lines = []
-            for rfq_line in record.line_ids:     # or whatever lines you want
-                new_lines.extend([
-                    (0, 0, {
-                        'vendor_id': record.vendor_id.id,
-                        'partner_ref': record.partner_ref,
-                        'rfq_id': rfq.id,
-                        'rfq_line_id': rfq_line.id,
-                        'expected_delivery_date': record.expected_delivery_date,
-                        'payment_terms': record.payment_terms,
-                        'vat_and_ait': rfq_line.vat_and_ait,
-                        'vendor_specification': rfq_line.vendor_specification,
-                        'price_unit': rfq_line.price_unit,
-                        'local_price_unit_currency_id': rfq_line.local_price_unit_currency_id.id,
-                        'foreign_price_unit': rfq_line.foreign_price_unit,
-                        'foreign_price_unit_currency_id': rfq_line.foreign_price_unit_currency_id.id,
-                        'price_subtotal': rfq_line.price_subtotal,
-                        'foreign_price_subtotal': rfq_line.foreign_price_subtotal,
-                        'product_qty': rfq_line.product_uom_qty,
-                        'qo_line': rfq_line.id
-                    })
-                ])
+            for rfq_line in record.qo_vender_ids:
+                existing = self.env['cs.line'].sudo().search([
+                    ('cs_id', '=', cs.id),
+                    ('rfq_line_id', '=', rfq_line.id),
+                    ('vendor_id', '=', record.vendor_id.id)
+                ], limit=1)
+                vals = {
+                    'cs_id': cs.id,
+                    'vendor_id': record.vendor_id.id,
+                    'partner_ref': record.partner_ref,
+                    'rfq_id': rfq.id,
+                    'rfq_line_id': rfq_line.lot_id.id,
+                    'expected_delivery_date': record.expected_delivery_date,
+                    'payment_terms': record.payment_terms,
+                    'vat_and_ait': rfq_line.vat_and_ait,
+                    'vendor_specification': rfq_line.vendor_specification,
+                    'price_unit': rfq_line.price_unit,
+                    'local_price_unit_currency_id': rfq_line.local_price_unit_currency_id.id,
+                    'foreign_price_unit': rfq_line.foreign_price_unit,
+                    'foreign_price_unit_currency_id': rfq_line.foreign_price_unit_currency_id.id,
+                    'price_subtotal': rfq_line.price_subtotal,
+                    'foreign_price_subtotal': rfq_line.foreign_price_subtotal,
+                    'product_qty': rfq_line.product_qty,
+                    'qo_line': rfq_line.id
+                }
 
-            if new_lines:
-                cs.write({'quotation_ids': new_lines})
-                cs.update_position()
-
+                if existing:
+                    existing.sudo().write(vals)
+                else:
+                    self.env['cs.line'].sudo().create(vals)
+            cs.update_position()
             record.need_update = False
 
 
@@ -733,7 +730,6 @@ class QOLine(models.Model):
                 raise ValidationError(_(
                     "Total Approved Quantity (%s) exceeds the original Product Quantity (%s) for product '%s'."
                 ) % (product_qty_sum, original_qty, rec.product_id.display_name))
-
 
     @api.constrains('price_unit')
     def _check_price(self):
