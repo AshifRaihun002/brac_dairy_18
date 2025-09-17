@@ -219,6 +219,7 @@ class MilkTransfer(models.Model):
 
         # Link the picking to milk transfer
         self.picking_id = picking.id
+        self.closing_stock_ltr = self.previous_stock_ltr - total_quantity
 
         # Confirm the picking to make it ready for transfer
         picking.action_confirm()
