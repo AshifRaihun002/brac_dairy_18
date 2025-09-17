@@ -117,9 +117,12 @@
                             <thead>
                                 <tr>
                                     <th rowspan="2">SI</th>
-                                    <th rowspan="2">Budget Code</th>
+                                    <th rowspan="2">Requisition Details</th>
                                     <th rowspan="2">Item/Service Name and Specificaton</th>
                                     <th rowspan="2">Unit</th>
+                                    <th rowspan="2">Last Vendor</th>
+                                    <th rowspan="2">Last PO QTY</th>
+                                    <th rowspan="2">Last Po Price</th>
                                     <th rowspan="2">Quantity</th>
                                     <th colspan="2">Approx. Const</th>
                                     <th rowspan="2">Present Stock Position</th>
@@ -161,6 +164,15 @@
                                     <td>
                                         <span t-field="line.uom_id.name"/>
                                     </td>
+                                     <td>
+                                        <span t-field="line.last_po_vendor.name"/>
+                                    </td>
+                                    <td>
+                                        <span t-field="line.last_po_qty"/>
+                                    </td>
+                                     <td>
+                                        <span t-field="line.last_price_unit"/>
+                                    </td>
                                     <td>
                                         <span t-field="line.product_uom_qty"/>
                                     </td>
@@ -184,7 +196,7 @@
                                     <td style="text-align:right;" colspan="7">
                                         <strong>Grand Total:</strong>
                                     </td>
-                                    <td style="text-align:left;" colspan="3">
+                                    <td style="text-align:left;" colspan="5">
                                         <strong>
                                             <span t-esc="sum(line.subtotal for line in doc.line_ids)"/>
                                         </strong>
@@ -193,7 +205,7 @@
                                 <!--Amount in world row-->
                                 <tr>
                                     <td style="text-align:left;" colspan="2">Amount in Word:</td>
-                                    <td style="text-align:left;" colspan="8">
+                                    <td style="text-align:left;" colspan="10">
                                         <strong>
                                             <span t-esc="order_line_total"/>
                                         </strong>

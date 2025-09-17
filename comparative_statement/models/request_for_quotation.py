@@ -1,5 +1,5 @@
 from odoo import api, fields, models, _
-from odoo.exceptions import ValidationError
+from odoo.exceptions import ValidationError, UserError
 
 
 class RFQOrders(models.Model):
@@ -40,7 +40,7 @@ class RFQOrders(models.Model):
         for record in self:
             cs_lines = []
             for rfq_line in record.line_ids:
-                quotation_order_lines = self.env['cs.quotation.order.vendor'].search([('lot_id', '=', rfq_line.id)])
+                quotation_order_lines = self.env['quotation.line'].search([('lot_id', '=', rfq_line.id)])
 
                 cs_lines.extend(
                     (0, 0, {
@@ -59,7 +59,8 @@ class RFQOrders(models.Model):
                         'price_subtotal': qol.price_subtotal,
                         'foreign_price_subtotal': qol.foreign_price_subtotal,
                         'product_qty': rfq_line.product_uom_qty,
-                        'qo_line': qol.id
+                        'qo_line': qol.id,
+                        'remark': qol.remark,
                     }) for qol in quotation_order_lines if qol.cs_quotation_order_ids.state == 'done'
                 )
             cs_vals = {
@@ -99,7 +100,7 @@ class RFQOrders(models.Model):
 
         if self.tender_submission_date and current_datetime > self.tender_submission_date:
             # Check if user is in the allowed group to submit after deadline
-            if not self.env.user.has_group('brac_procurement.group_rfq_request'):
+            if not self.env.user.has_group('brac_procurement.group_rfq_manager'):
                 raise UserError(
                     _("Quotation submission deadline has passed. You cannot submit quotations after the deadline."))
             is_late_submission = True
@@ -138,7 +139,7 @@ class LateQuotationSubmissionLog(models.Model):
     _order = 'submission_date desc'
 
     rfq_id = fields.Many2one('request.for.quotation', string='RFQ', required=False,ondelete='cascade')
-    quotation_order_id = fields.Many2one('cs.quotation.order', string='Quotation Order', required=True)
+    quotation_order_id = fields.Many2one('quotation.order', string='Quotation Order', required=True)
     vendor_id = fields.Many2one('res.partner', string='Vendor', required=True)
     submission_deadline = fields.Datetime(string='Submission Deadline', required=True)
     actual_submission_date = fields.Datetime(string='Actual Submission Date', required=True)

@@ -25,7 +25,8 @@
                             string="PO Generate" type="object"/>
                     <field name="state" readonly="1" statusbar_visible="draft,confirm,approval_pending,done"
                            widget="statusbar"/>
-                    <field name="stage_id" widget="statusbar"/>
+                    <field name="stage_id" widget="statusbar"
+                           domain="[('company_id', '=', company_id), ('config_id.approval_type', '=', 'fp')]"/>
                 </header>
                 <sheet>
                     <div class="oe_button_box" name="button_box">

@@ -50,6 +50,10 @@ class ComparativeStatement(models.Model):
     is_user_approver = fields.Boolean(string='Is User Approver', compute='_compute_is_user_approver')
     approver = fields.Many2one('res.users', string='Approver', store=True)
     is_pnt_show = fields.Boolean(string='PTN', default=False)
+    awarded_history_ids = fields.One2many(
+        'product.awarded.history', 'cs_id', string='Awarded History', domain="[('cs_id', '=', id)]"
+    )
+    recommendation_box = fields.Text(string='Recommendation Box')
 
     def action_compare_quotation_lines(self):
         quotation_orders = self.mapped("quotation_ids").filtered(lambda q: q.vendor_status == 'responsive').mapped("qo_line")
@@ -67,7 +71,7 @@ class ComparativeStatement(models.Model):
             "name": _("Compare Quotation Lines"),
             "type": "ir.actions.act_window",
             "view_mode": "list",
-            "res_model": "cs.quotation.order.vendor",
+            "res_model": "quotation.line",
             "views": [(view_id, "list")],
             "domain": [("id", "in", quotation_orders.ids)],
             "context": ctx,
@@ -355,9 +359,7 @@ class CSQuotationLine(models.Model):
     rfq_line_id = fields.Many2one('request.for.quotation.line', string='RFQ LOT')
     cs_id = fields.Many2one('comparative.statement', string='CS')
     product_qty = fields.Float(string='quantity')
-    qo_line = fields.Many2one(
-        comodel_name='cs.quotation.order.vendor', string="RFQ Line", copy=True, auto_join=True
-    )
+    qo_line = fields.Many2one(comodel_name='quotation.line', string="RFQ Line", copy=True)
     vendor_status = fields.Selection(
         selection=[('responsive', 'Responsive'), ('non_responsive', "Non-Responsive")],
         default='responsive', string='Vendor Status'
@@ -368,6 +370,7 @@ class CSQuotationLine(models.Model):
     line_state = fields.Selection(
         selection=[('in_ptn', 'PTN'), ('not_ptn', "Not In PTN")], default='not_ptn', string='PTN Status'
     )
+    remark = fields.Text(string="Remark")
 
     @api.depends('vendor_status')
     def update_positions(self):
@@ -426,3 +429,17 @@ class CSQuotationLine(models.Model):
                 'awarded_partner_ids': [(4, self.vendor_id.id)]  # Add vendor to awarded list
             })
 
+
+class AwardedProductHistory(models.Model):
+    _name = 'product.awarded.history'
+    _description = 'Product Awarded History'
+    _order = 'id desc'
+
+    qo_id = fields.Many2one('quotation.order', string='Quotation Order')
+    qo_line_id = fields.Many2one('quotation.line', string='Quotation Line')
+    cs_id = fields.Many2one('comparative.statement', string='Comparative Statement')
+    product_id = fields.Many2one('product.product', string='Product')
+    qty = fields.Float(string='Quantity')
+    unit_price = fields.Float(string='Unit Price')
+    selected_vendor_id = fields.Many2one('res.partner', string='Selected Vendor')
+    company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company)
