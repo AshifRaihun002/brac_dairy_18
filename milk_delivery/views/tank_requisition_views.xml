@@ -35,7 +35,7 @@
                             type="object"
                             string="Create Milk Transfer"
                             class="btn-warning"
-                            invisible="state != 'approved' or has_milk_transfers"/>
+                            invisible="state != 'approved'"/>
 
 
                     <field name="approval_stage_id"
@@ -48,11 +48,6 @@
                 </header>
 
                 <sheet>
-                    <!-- Button Box for Milk Transfers -->
-                    <div class="oe_button_box" name="button_box" invisible="has_milk_transfers == False">
-                        <button name="action_view_milk_transfer" type="object" class="oe_stat_button" icon="fa-truck" string="View Milk Transfer"/>
-                    </div>
-
                     <group>
                         <field name="name" readonly="1"/>
                         <field name="company_id" readonly="state == 'cancel'"/>
@@ -62,27 +57,12 @@
                         <field name="quantity" readonly="state == 'cancel'"/>
                         <field name="uom_id" readonly="state == 'cancel'"/>
                         <field name="remarks" readonly="state == 'cancel'"/>
-                        <field name="tanker_allocated" invisible="1"/>
-                        <field name="has_milk_transfers" invisible="1"/>
                     </group>
 
                     <notebook>
                         <!--                        Fleet information-->
                         <!-- todo: make it readonly after confirm-->
                         <!-- <page name="fleet_info" string="Fleet Information" invisible="tanker_allocated"> -->
-                        <page name="fleet_info" string="Fleet Information">
-
-                            <group>
-                                <!--                                todo: make it readonly after confirm-->
-                                <field name="tanker_id"/>
-                                <!--                                <field name="tanker_id" readonly="1" force_save="1" />-->
-                                <field name="driver_id" readonly="state == 'cancel'"/>
-                                <field name="driver_contact"/>
-
-                            </group>
-
-
-                        </page>
 
 
                         <page string="Approval History">

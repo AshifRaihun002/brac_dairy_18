@@ -16,7 +16,7 @@ Long description of module's purpose
     # for the full list
     'category': 'Uncategorized',
     'version': '18.0.0.3',
-
+    'license': 'LGPL-3',
     # any module necessary for this one to work correctly
         'depends': ['base', 'milk_delivery', 'fleet_management', 'report_xlsx'],
 
@@ -25,6 +25,7 @@ Long description of module's purpose
         'data/ir_sequence.xml',
         'security/ir.model.access.csv',
         'views/fleet_trip_views.xml',
+        'views/inherit_milk_delivery.xml',
         'views/fleet_trip_vehicle_log.xml',
         'views/inherited_hr_employee_view.xml',
 
