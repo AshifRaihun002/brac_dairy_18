@@ -138,86 +138,86 @@ class ProcurementProcessLine(models.Model):
                                       })
 
 
-def _get_last_po_line_obj(self, product_id, partner_id):
-    """This method is used to get last PO line object for specific vendor and product.
-    :param product_id: Product ID
-    :param partner_id: Vendor ID
-    :return: PO Line Object
-    """
-    domain = [
-        ('product_id', '=', product_id),
-        ('company_id', '=', self.env.company.id),
-        ('state', '=', 'done')
-    ]
+    def _get_last_po_line_obj(self, product_id, partner_id):
+        """This method is used to get last PO line object for specific vendor and product.
+        :param product_id: Product ID
+        :param partner_id: Vendor ID
+        :return: PO Line Object
+        """
+        domain = [
+            ('product_id', '=', product_id),
+            ('company_id', '=', self.env.company.id),
+            ('state', '=', 'done')
+        ]
 
-    # Add partner filter if vendor is selected
-    if partner_id:
-        domain.append(('order_id.partner_id', '=', partner_id))
+        # Add partner filter if vendor is selected
+        if partner_id:
+            domain.append(('order_id.partner_id', '=', partner_id))
 
-    po_obj = self.env['purchase.order.line'].search(
-        domain, order='id desc', limit=1
-    )
-    return po_obj
+        po_obj = self.env['purchase.order.line'].search(
+            domain, order='id desc', limit=1
+        )
+        return po_obj
 
 
-@api.onchange('product_id', 'product_uom_qty')
-def _onchange_product_id_update_po_info(self):
-    """Update last PO info when product changes, based on selected vendor"""
-    for rec in self:
-        if rec.product_id and rec.pp_id.partner_id:
-            partner_id = rec.pp_id.partner_id.id
-            po_obj = rec._get_last_po_line_obj(rec.product_id.id, partner_id)
-            if po_obj:
-                rec.last_po_id = po_obj.order_id.id
-                rec.po_unit_price = po_obj.price_unit
-                rec.last_po_qty = po_obj.product_qty
+    @api.onchange('product_id', 'product_uom_qty')
+    def _onchange_product_id_update_po_info(self):
+        """Update last PO info when product changes, based on selected vendor"""
+        for rec in self:
+            if rec.product_id and rec.pp_id.partner_id:
+                partner_id = rec.pp_id.partner_id.id
+                po_obj = rec._get_last_po_line_obj(rec.product_id.id, partner_id)
+                if po_obj:
+                    rec.last_po_id = po_obj.order_id.id
+                    rec.po_unit_price = po_obj.price_unit
+                    rec.last_po_qty = po_obj.product_qty
 
-                # Check validation if it's a repeat purchase
-                try:
-                    rec._check_repeat_purchase_validation()
-                except ValidationError as ve:
-                    # Display warning but allow user to continue
-                    return {
-                        'warning': {
-                            'title': _('Validation Warning'),
-                            'message': str(ve)
+                    # Check validation if it's a repeat purchase
+                    try:
+                        rec._check_repeat_purchase_validation()
+                    except ValidationError as ve:
+                        # Display warning but allow user to continue
+                        return {
+                            'warning': {
+                                'title': _('Validation Warning'),
+                                'message': str(ve)
+                            }
                         }
-                    }
-            else:
-                rec.last_po_id = False
-                rec.po_unit_price = 0.0
-                rec.last_po_qty = 0.0
+                else:
+                    rec.last_po_id = False
+                    rec.po_unit_price = 0.0
+                    rec.last_po_qty = 0.0
 
 
-@api.constrains('product_uom_qty')
-def _check_repeat_purchase_constraint(self):
-    """Constraint to enforce repeat purchase validation on save"""
-    for rec in self:
-        if rec.is_repeat_purchase:
-            rec._check_repeat_purchase_validation()
+    @api.constrains('product_uom_qty')
+    def _check_repeat_purchase_constraint(self):
+        """Constraint to enforce repeat purchase validation on save"""
+        for rec in self:
+            if rec.is_repeat_purchase:
+                rec._check_repeat_purchase_validation()
 
 
-@api.onchange('pp_id.partner_id')
-def _onchange_partner_id_update_po_info(self):
-    """Update last PO info when vendor changes in parent"""
-    for rec in self:
-        if rec.product_id and rec.pp_id.partner_id:
-            partner_id = rec.pp_id.partner_id.id
-            po_obj = self._get_last_po_line_obj(rec.product_id.id, partner_id)
-            if po_obj:
-                rec.last_po_id = po_obj.order_id.id
-                rec.po_unit_price = po_obj.price_unit
-                rec.last_po_qty = po_obj.product_qty
-            else:
-                rec.last_po_id = False
-                rec.po_unit_price = 0.0
-                rec.last_po_qty = 0.0
+    @api.onchange('pp_id.partner_id')
+    def _onchange_partner_id_update_po_info(self):
+        """Update last PO info when vendor changes in parent"""
+        for rec in self:
+            if rec.product_id and rec.pp_id.partner_id:
+                partner_id = rec.pp_id.partner_id.id
+                po_obj = self._get_last_po_line_obj(rec.product_id.id, partner_id)
+                if po_obj:
+                    rec.last_po_id = po_obj.order_id.id
+                    rec.po_unit_price = po_obj.price_unit
+                    rec.last_po_qty = po_obj.product_qty
+                else:
+                    rec.last_po_id = False
+                    rec.po_unit_price = 0.0
+                    rec.last_po_qty = 0.0
 
 
-@api.depends('product_uom_qty', 'price_unit')
-def _compute_subtotal(self):
-    for line in self:
-        line.subtotal = line.product_uom_qty * line.price_unit
+    @api.depends('product_uom_qty', 'price_unit')
+    def _compute_subtotal(self):
+        for line in self:
+            line.subtotal = line.product_uom_qty * line.price_unit
 
 
 # @api.depends('product_id')
@@ -1023,10 +1023,22 @@ class ProcurementProcess(models.Model):
 
     def po_generate(self):
         """Generate Purchase Order with send context
-        Note: Modified to handle previous PO reference and price validation
+        Note: Modified to handle repeat purchase validation and previous PO checks
         """
         for procurement in self:
-            # Check if previous_po_id is set and validate prices
+            # ✅ NEW CHECK for repeat purchase (last_po_id must be set on all lines)
+            if procurement.is_report_purchase:
+                missing_refs = procurement.line_ids.filtered(lambda l: not l.last_po_id)
+                if missing_refs:
+                    product_names = ", ".join(missing_refs.mapped('product_id.display_name'))
+                    raise ValidationError(_(
+                        "Repeat Purchase validation failed:\n\n"
+                        "The following products do not have a Last Purchase Order reference:\n"
+                        "%s\n\n"
+                        "You cannot create a Repeat Purchase order without a previous PO reference."
+                    ) % product_names)
+
+            # Existing previous_po_id validation
             if procurement.previous_po_id:
                 self._validate_previous_po_prices(procurement)
 
@@ -1052,12 +1064,12 @@ class ProcurementProcess(models.Model):
                             "Minimum allowed quantity: %(min_qty)s (based on %(percentage)s%%)\n"
                             "Please increase quantity to at least %(min_qty)s or contact administrator."
                         ) % {
-                                                  'product_name': line.product_id.display_name,
-                                                  'last_qty': line.last_po_qty,
-                                                  'entered_qty': line.product_uom_qty,
-                                                  'min_qty': min_allowed_qty,
-                                                  'percentage': repeat_percentage
-                                              })
+                            'product_name': line.product_id.display_name,
+                            'last_qty': line.last_po_qty,
+                            'entered_qty': line.product_uom_qty,
+                            'min_qty': min_allowed_qty,
+                            'percentage': repeat_percentage
+                        })
 
             # If there are validation errors, show them and prevent PO generation
             if error_messages:
@@ -1065,6 +1077,7 @@ class ProcurementProcess(models.Model):
                 error_message = "\n\n".join(error_messages)
                 raise ValidationError(f"{error_title}:\n\n{error_message}")
 
+            # Validate purchase types consistency
             purchase_types = procurement.requisition_ids.mapped('purchase_type')
             if len(set(purchase_types)) > 1:
                 raise ValidationError(_("Multiple requisitions have different purchase types."))

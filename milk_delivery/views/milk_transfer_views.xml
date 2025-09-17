@@ -61,8 +61,6 @@
                             <field name="backorder_count" invisible="1"/>
                         </group>
                         <group string="Tanker Information" name="vehicle_info">
-                            <field name="tanker_id"/>
-                            <field name="driver_id"/>
                             <field name="tanker_in_time"/>
                             <field name="tanker_out_time"/>
                         </group>
@@ -234,47 +232,7 @@
                             </table>
 
                         </group>
-                        <group string="Tanker Chamber Lock Details">
-                            <table class="milk-transfer-table">
-                                <tr>
-                                    <th>Name of the Chamber</th>
-                                    <th>
-                                        FC
-                                    </th>
-                                    <th>
-                                        MC
-                                    </th>
-                                    <th>
-                                        RC
-                                    </th>
-                                </tr>
-                                <tr>
-                                    <th>Received Lock Number</th>
-                                    <td>
-                                        <field name="chamber_fc_received_lock_no"/>
-                                    </td>
-                                    <td>
-                                        <field name="chamber_mc_received_lock_no"/>
-                                    </td>
-                                    <td>
-                                        <field name="chamber_rc_received_lock_no"/>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <th>Send Lock Number</th>
-                                    <td>
-                                        <field name="chamber_fc_sended_lock_no"/>
-                                    </td>
-                                    <td>
-                                        <field name="chamber_mc_sended_lock_no"/>
-                                    </td>
-                                    <td>
-                                        <field name="chamber_rc_sended_lock_no"/>
-                                    </td>
-                                </tr>
-                            </table>
 
-                        </group>
                     </group>
 
 

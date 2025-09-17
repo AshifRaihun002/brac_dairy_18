@@ -2,11 +2,12 @@ from odoo import fields, models, api
 from odoo.exceptions import UserError
 import re
 
+
 class MilkTransfer(models.Model):
     _name = 'milk.transfer'
     _inherit = ["mail.thread", "mail.activity.mixin"]
     _description = 'Milk Transfer'
-    _rec_name =  'name'
+    _rec_name = 'name'
     _order = 'id desc'
 
     name = fields.Char(
@@ -40,7 +41,7 @@ class MilkTransfer(models.Model):
                     vals['name'] = f"CHALAN-{company_prefix}-{seq}"
 
         return super().create(vals_list)
-    
+
     def action_print_report(self):
         return self.env.ref('milk_delivery.action_milk_transfer_report').report_action(self)
 
@@ -131,7 +132,8 @@ class MilkTransfer(models.Model):
                         record.backorder_count = len(pending_pickings)
                     else:
                         # This is the original, count only pending backorders
-                        pending_backorders = record.picking_id.backorder_ids.filtered(lambda p: p.state not in ['done', 'cancel'])
+                        pending_backorders = record.picking_id.backorder_ids.filtered(
+                            lambda p: p.state not in ['done', 'cancel'])
                         record.backorder_count = len(pending_backorders)
 
                     # Only show backorders if there are actually pending ones
@@ -149,20 +151,19 @@ class MilkTransfer(models.Model):
             raise UserError("Stock transfer already created for this milk transfer.")
 
         # Calculate total quantity
-        total_quantity = (self.chamber_fc_quantity_ltr or 0) + (self.chamber_mc_quantity_ltr or 0) + (self.chamber_rc_quantity_ltr or 0)
+        total_quantity = (self.chamber_fc_quantity_ltr or 0) + (self.chamber_mc_quantity_ltr or 0) + (
+                    self.chamber_rc_quantity_ltr or 0)
+        total_quantity_in_kg = total_quantity * (self.chilling_center_id.litre_to_kg_factor or 1.027)
 
         if total_quantity <= 0:
             raise UserError("Please enter chamber quantities before creating stock transfer.")
 
         # Find milk product - raise error if not found
-        milk_product = self.env['product.product'].search([
-            '|',
-            ('default_code', '=', 'MILK'),
-            ('name', 'ilike', 'milk')
-        ], limit=1)
+        milk_product = self.env['product.product'].sudo().search([('is_milk', '=', True)], limit=1)
 
         if not milk_product:
-            raise UserError("Milk product not found. Please create a milk product with default code 'MILK' or name containing 'milk'.")
+            raise UserError(
+                "Milk product not found. Please create a milk product with default code 'MILK' or name containing 'milk'.")
 
         # Get source and destination locations
         # Source: warehouse lot stock location
@@ -206,7 +207,7 @@ class MilkTransfer(models.Model):
         move_vals = {
             'name': f'Milk Transfer - {self.name}',
             'product_id': milk_product.id,
-            'product_uom_qty': total_quantity,
+            'product_uom_qty': total_quantity_in_kg,
             'product_uom': milk_product.uom_id.id,
             'picking_id': picking.id,
             'location_id': source_location.id,
@@ -218,6 +219,7 @@ class MilkTransfer(models.Model):
 
         # Link the picking to milk transfer
         self.picking_id = picking.id
+        self.closing_stock_ltr = self.previous_stock_ltr - total_quantity
 
         # Confirm the picking to make it ready for transfer
         picking.action_confirm()
@@ -328,12 +330,12 @@ class MilkTransfer(models.Model):
         default=lambda self: self.env.company
     )
 
-    warehouse_id = fields.Many2one('stock.warehouse', string="Destination Warehouse", required=True,
+    warehouse_id = fields.Many2one('stock.warehouse', string="Destination Warehouse",
                                    domain="[('company_id', '=', chilling_center_id)]",
                                    default=lambda self: self._get_default_warehouse())
 
     default_location_id = fields.Many2one('stock.location', string="Source Location",
-                                         compute='_compute_default_location', store=True)
+                                          compute='_compute_default_location', store=True)
 
     @api.model
     def _get_default_warehouse(self):
@@ -356,8 +358,8 @@ class MilkTransfer(models.Model):
                 record.default_location_id = False
 
     tanker_requisition_id = fields.Many2one('milk.tanker.requisition', string="Tanker Requisition")
-    tanker_id = fields.Many2one('fleet.vehicle', string="Tanker", required=True)
-    driver_id = fields.Many2one('res.partner', string="Driver", required=True)
+    # tanker_id = fields.Many2one('fleet.vehicle', string="Tanker", required=True)
+    # driver_id = fields.Many2one('res.partner', string="Driver", required=True)
     tanker_in_time = fields.Datetime(string="Tanker In Time", required=True)
     tanker_out_time = fields.Datetime(string="Dispatch Time")
     tanker_load_time = fields.Float(string="Tanker Load Time (Hr)", compute='_compute_tanker_load_time', store=True)
@@ -442,27 +444,68 @@ class MilkTransfer(models.Model):
     transfer_date = fields.Date(string="Date", required=True, default=fields.Date.context_today)
 
     chilling_center_qty_ltr = fields.Float(string="Chilling Center Qty (Ltr)")
-    chilling_center_qty_kg = fields.Float(string="Chilling Center Qty (Kg)")
+    chilling_center_qty_kg = fields.Float(string="Chilling Center Qty (Kg)", compute='_compute_chilling_center_qty_kg',
+                                          store=True)
+
+    @api.depends('chilling_center_qty_ltr', 'chilling_center_id.litre_to_kg_factor')
+    def _compute_chilling_center_qty_kg(self):
+        """Compute kg from liters using company's conversion factor"""
+        for record in self:
+            if record.chilling_center_qty_ltr and record.chilling_center_id:
+                factor = record.chilling_center_id.litre_to_kg_factor or 1.027
+                record.chilling_center_qty_kg = record.chilling_center_qty_ltr * factor
+            else:
+                record.chilling_center_qty_kg = 0.0
 
     factory_qty_ltr = fields.Float(string="Factory Qty (Ltr)")
-    factory_qty_kg = fields.Float(string="Factory Qty (Kg)")
+    factory_qty_kg = fields.Float(string="Factory Qty (Kg)", compute='_compute_factory_qty_kg', store=True)
+
+    @api.depends('factory_qty_ltr', 'chilling_center_id.litre_to_kg_factor')
+    def _compute_factory_qty_kg(self):
+        """Compute kg from liters using company's conversion factor"""
+        for record in self:
+            if record.factory_qty_ltr and record.chilling_center_id:
+                factor = record.chilling_center_id.litre_to_kg_factor or 1.027
+                record.factory_qty_kg = record.factory_qty_ltr * factor
+            else:
+                record.factory_qty_kg = 0.0
 
     # Milk Receiving Information
     milk_receiving_date = fields.Date(string="Milk Receive on Date", default=fields.Date.context_today)
     morning_shift_qty_ltr = fields.Float(string="Morning Shift Qty (Ltr)")
     evening_shift_qty_ltr = fields.Float(string="Evening Shift Qty (Ltr)")
-    previous_stock_ltr = fields.Float(string="Previous Stock (Ltr)")
+    previous_stock_kg = fields.Float(string="Previous Stock (Kg)", compute='_compute_previous_stock_kg', store=True)
+    @api.depends('default_location_id', 'chilling_center_id.litre_to_kg_factor')
+    def _compute_previous_stock_kg(self):
+        """Compute previous stock (in Kg) of the milk product in the default location.
+        Also compute previous_stock_ltr by converting kg -> litres using chilling_center.litre_to_kg_factor.
+        """
+        milk_product = self.env['product.product'].sudo().search([('is_milk', '=', True)], limit=1)
+        for record in self:
+            if not milk_product or not record.default_location_id:
+                record.previous_stock_kg = 0.0
+                record.previous_stock_ltr = 0.0
+                continue
+
+            # Sum quants in the location (including children). Quants are stored in kg.
+            quants = self.env['stock.quant'].search([
+                ('product_id', '=', milk_product.id),
+                ('location_id', 'child_of', record.default_location_id.id)
+            ])
+            qty_kg = sum(quants.mapped('quantity')) or 0.0
+            record.previous_stock_kg = qty_kg
+
+            # Convert kg -> litres using company's litre_to_kg_factor (1 L -> X kg).
+            factor = record.chilling_center_id.litre_to_kg_factor or 1.027
+            record.previous_stock_ltr = qty_kg / factor if factor else 0.0
+    previous_stock_ltr = fields.Float(string="Previous Stock (Ltr)", readonly=True, compute='_compute_previous_stock_kg', store=True)
     total_available_qty_ltr = fields.Float(string="Total Available Qty (Ltr)",
                                            compute='_compute_total_available_qty_ltr')
 
-    closing_stock_ltr = fields.Float(string="Closing Stock (Ltr)", compute='_compute_closing_stock_ltr')
-
-    def _compute_closing_stock_ltr(self):
-        for record in self:
-            record.closing_stock_ltr = (record.total_available_qty_ltr or 0) - (record.chilling_center_qty_ltr or 0)
+    closing_stock_ltr = fields.Float(string="Closing Stock (Ltr)")
 
     # Tanker Loading Status
-
+    @api.depends('chilling_center_qty_ltr')
     def _compute_total_available_qty_ltr(self):
         for record in self:
             record.total_available_qty_ltr = record.chilling_center_qty_ltr
@@ -482,12 +525,20 @@ class MilkTransfer(models.Model):
 
     # Chamber Lock Number Information
 
-    chamber_fc_received_lock_no = fields.Char(string="Chamber FC Lock No", compute='_compute_chamber_lock_no',
-                                              store=True)
-    chamber_mc_received_lock_no = fields.Char(string="Chamber MC Lock No", compute='_compute_chamber_lock_no',
-                                              store=True)
-    chamber_rc_received_lock_no = fields.Char(string="Chamber RC Lock No", compute='_compute_chamber_lock_no',
-                                              store=True)
+    # chamber_fc_received_lock_no = fields.Char(string="Chamber FC Lock No", compute='_compute_chamber_lock_no'
+    #                                          )
+    # chamber_mc_received_lock_no = fields.Char(string="Chamber MC Lock No", compute='_compute_chamber_lock_no'
+    #                                           )
+    # chamber_rc_received_lock_no = fields.Char(string="Chamber RC Lock No", compute='_compute_chamber_lock_no'
+    #                                           )
+
+    # todo:  will be enabled later if needed
+    # chamber_fc_quantity_kg = fields.Float(string="Chamber FC Quantity (Kg)", compute='_compute_chamber_quantities_kg',
+    #                                       store=True)
+    # chamber_mc_quantity_kg = fields.Float(string="Chamber MC Quantity (Kg)", compute='_compute_chamber_quantities_kg',
+    #                                       store=True)
+    # chamber_rc_quantity_kg = fields.Float(string="Chamber RC Quantity (Kg)", compute='_compute_chamber_quantities_kg',
+    #                                       store=True)
 
     def _compute_chamber_lock_no(self):
         for record in self:
@@ -495,10 +546,28 @@ class MilkTransfer(models.Model):
                 record.chamber_fc_received_lock_no = record.tanker_id.chamber_fc_lock_no
                 record.chamber_mc_received_lock_no = record.tanker_id.chamber_mc_lock_no
                 record.chamber_rc_received_lock_no = record.tanker_id.chamber_rc_lock_no
+    # def _compute_chamber_lock_no(self):
+    #     for record in self:
+    #         if record.tanker_id:
+    #             record.chamber_fc_received_lock_no = record.tanker_id.chamber_fc_lock_no
+    #             record.chamber_mc_received_lock_no = record.tanker_id.chamber_mc_lock_no
+    #             record.chamber_rc_received_lock_no = record.tanker_id.chamber_rc_lock_no
 
     chamber_fc_sended_lock_no = fields.Char(string="Chamber FC Sent Lock No")
     chamber_mc_sended_lock_no = fields.Char(string="Chamber MC Sent Lock No")
     chamber_rc_sended_lock_no = fields.Char(string="Chamber RC Sent Lock No")
+
+    # todo:  will be enabled later if needed
+    # @api.depends('chamber_fc_quantity_ltr', 'chamber_mc_quantity_ltr', 'chamber_rc_quantity_ltr',
+    #              'chilling_center_id.litre_to_kg_factor')
+    # def _compute_chamber_quantities_kg(self):
+    #     """Compute kg from liters for all chamber quantities using company's conversion factor"""
+    #     for record in self:
+    #         factor = record.chilling_center_id.litre_to_kg_factor or 1.027 if record.chilling_center_id else 1.027
+    #
+    #         record.chamber_fc_quantity_kg = (record.chamber_fc_quantity_ltr or 0.0) * factor
+    #         record.chamber_mc_quantity_kg = (record.chamber_mc_quantity_ltr or 0.0) * factor
+    #         record.chamber_rc_quantity_kg = (record.chamber_rc_quantity_ltr or 0.0) * factor
 
     @api.depends('chamber_fc_sended_lock_no', 'chamber_mc_sended_lock_no', 'chamber_rc_sended_lock_no')
     def _update_chamber_lock_no(self):
@@ -510,5 +579,15 @@ class MilkTransfer(models.Model):
                     'chamber_mc_lock_no': record.chamber_mc_sended_lock_no,
                     'chamber_rc_lock_no': record.chamber_rc_sended_lock_no,
                 })
+    # @api.depends('chamber_fc_sended_lock_no', 'chamber_mc_sended_lock_no', 'chamber_rc_sended_lock_no')
+    # def _update_chamber_lock_no(self):
+    #     for record in self:
+    #         if record.tanker_id:
+    #             # batch the changes into a single write call
+    #             record.tanker_id.write({
+    #                 'chamber_fc_lock_no': record.chamber_fc_sended_lock_no,
+    #                 'chamber_mc_lock_no': record.chamber_mc_sended_lock_no,
+    #                 'chamber_rc_lock_no': record.chamber_rc_sended_lock_no,
+    #             })
 
     remarks = fields.Text(string="Remarks")

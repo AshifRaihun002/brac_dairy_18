@@ -11,6 +11,7 @@
                     <block title="Stock Locations" name="milk_delivery_locations">
                         <group>
                             <field name="milk_transit_location_id" options="{'no_create': True}"/>
+                            <field name="litre_to_kg_factor" widget="float"/>
                         </group>
                     </block>
                 </app>

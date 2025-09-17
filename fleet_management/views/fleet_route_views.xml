@@ -98,6 +98,17 @@
         </field>
     </record>
 
+    <record id="view_res_company_form_inherit_route" model="ir.ui.view">
+        <field name="name">res.company.form.inherit.route</field>
+        <field name="model">res.company</field>
+        <field name="inherit_id" ref="base.view_company_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='currency_id']" position="after">
+                <field name="base_route_id"/>
+                <field name="route_id"/>
+            </xpath>
+        </field>
+    </record>
     <record id="fleet_route_action" model="ir.actions.act_window">
         <field name="name">Routes</field>
         <field name="res_model">fleet.route</field>

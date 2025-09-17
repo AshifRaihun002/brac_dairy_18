@@ -298,7 +298,7 @@ class ModelFarmer(models.Model):
         """View the farmer record"""
         self.ensure_one()
         return {
-            'name': f'Farmer: {self.farmer_name}',
+            'name': f'Farmer: {self.farmers_name}',
             'type': 'ir.actions.act_window',
             'res_model': 'res.partner',
             'res_id': self.farmer_id.id,

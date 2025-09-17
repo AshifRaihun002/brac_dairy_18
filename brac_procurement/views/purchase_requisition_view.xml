@@ -107,9 +107,16 @@
                                         <field force_save="1" name="remaining_qty" optional="hide" readonly="1"/>
                                         <field force_save="1" name="price_unit"
                                                readonly="state == 'done' or po_quantity > 0"/>
+                                        <field name="last_po_id" readonly="1" force_save="1"/>
+                                        <field name="last_price_unit" readonly="1" force_save="1"/>
+                                        <field name="last_po_line_id" readonly="1" force_save="1" column_invisible="1"/>
+                                        <field name="last_po_vendor" readonly="1" force_save="1" optional="hide"/>
+                                        <field name="last_po_qty" readonly="1" force_save="1" optional="hide"/>
                                         <field force_save="1" name="subtotal" readonly="1"/>
                                         <field force_save="1" name="stock_qty" optional="hide" readonly="1"/>
-                                        <field name="company_id" force_save="1" readonly="1" optional="hide"/>
+                                        <field name="responsible_person" readonly="state == 'done'"/>
+                                        <field name="company_id" force_save="1" readonly="1" optional="hide"
+                                               invisible="1"/>
                                         <field force_save="1" name="remarks" readonly="parent.is_review == True"/>
                                         <field column_invisible="True" name="state"/>
                                         <button groups="brac_procurement.group_purchase_requisition_request"
@@ -208,6 +215,8 @@
                     <field name="remaining_qty"/>
                     <field name="uom_id"/>
                     <field name="price_unit"/>
+                    <field name="last_po_id" readonly="1" force_save="1"/>
+                    <field name="last_po_line_id" readonly="1" force_save="1"/>
                     <field name="subtotal"/>
                     <field name="state" widget="statusbar"
                            statusbar_visible="draft,approval_pending,done,sent_back,cancel"/>
