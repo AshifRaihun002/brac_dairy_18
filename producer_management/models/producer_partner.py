@@ -6,6 +6,14 @@ class ResPartner(models.Model):
     _inherit = "res.partner"
     _rec_names_search = ['complete_name', 'email', 'ref', 'vat', 'company_registry', "producer_code", "mobile", "chilling_center_producer_code"]
 
+
+    def _compute_display_name(self):
+        for record in self:
+            name_parts = [record.name]
+            if record.producer_code:
+                name_parts.append(f"[{record.producer_code}]")
+            record.display_name = ' '.join(name_parts)
+
     is_farmer = fields.Boolean(string="Is Farmer", default=False)
     is_society_manager = fields.Boolean(string="Is Society Manager", default=False)
     is_model_farmer = fields.Boolean(string="Is Model Farmer", default=False)
