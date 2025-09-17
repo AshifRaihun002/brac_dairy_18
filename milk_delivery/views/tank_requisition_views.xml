@@ -62,7 +62,6 @@
                         <field name="quantity" readonly="state == 'cancel'"/>
                         <field name="uom_id" readonly="state == 'cancel'"/>
                         <field name="remarks" readonly="state == 'cancel'"/>
-                        <field name="tanker_allocated" invisible="1"/>
                         <field name="has_milk_transfers" invisible="1"/>
                     </group>
 
