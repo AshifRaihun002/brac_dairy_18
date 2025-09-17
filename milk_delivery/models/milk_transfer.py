@@ -153,16 +153,13 @@ class MilkTransfer(models.Model):
         # Calculate total quantity
         total_quantity = (self.chamber_fc_quantity_ltr or 0) + (self.chamber_mc_quantity_ltr or 0) + (
                     self.chamber_rc_quantity_ltr or 0)
+        total_quantity_in_kg = total_quantity * (self.chilling_center_id.litre_to_kg_factor or 1.027)
 
         if total_quantity <= 0:
             raise UserError("Please enter chamber quantities before creating stock transfer.")
 
         # Find milk product - raise error if not found
-        milk_product = self.env['product.product'].search([
-            '|',
-            ('default_code', '=', 'MILK'),
-            ('name', 'ilike', 'milk')
-        ], limit=1)
+        milk_product = self.env['product.product'].sudo().search([('is_milk', '=', True)], limit=1)
 
         if not milk_product:
             raise UserError(
@@ -210,7 +207,7 @@ class MilkTransfer(models.Model):
         move_vals = {
             'name': f'Milk Transfer - {self.name}',
             'product_id': milk_product.id,
-            'product_uom_qty': total_quantity,
+            'product_uom_qty': total_quantity_in_kg,
             'product_uom': milk_product.uom_id.id,
             'picking_id': picking.id,
             'location_id': source_location.id,
@@ -454,7 +451,7 @@ class MilkTransfer(models.Model):
         """Compute kg from liters using company's conversion factor"""
         for record in self:
             if record.chilling_center_qty_ltr and record.chilling_center_id:
-                factor = record.chilling_center_id.litre_to_kg_factor or 1.27
+                factor = record.chilling_center_id.litre_to_kg_factor or 1.027
                 record.chilling_center_qty_kg = record.chilling_center_qty_ltr * factor
             else:
                 record.chilling_center_qty_kg = 0.0
@@ -467,7 +464,7 @@ class MilkTransfer(models.Model):
         """Compute kg from liters using company's conversion factor"""
         for record in self:
             if record.factory_qty_ltr and record.chilling_center_id:
-                factor = record.chilling_center_id.litre_to_kg_factor or 1.27
+                factor = record.chilling_center_id.litre_to_kg_factor or 1.027
                 record.factory_qty_kg = record.factory_qty_ltr * factor
             else:
                 record.factory_qty_kg = 0.0
@@ -476,15 +473,35 @@ class MilkTransfer(models.Model):
     milk_receiving_date = fields.Date(string="Milk Receive on Date", default=fields.Date.context_today)
     morning_shift_qty_ltr = fields.Float(string="Morning Shift Qty (Ltr)")
     evening_shift_qty_ltr = fields.Float(string="Evening Shift Qty (Ltr)")
-    previous_stock_ltr = fields.Float(string="Previous Stock (Ltr)")
+    previous_stock_kg = fields.Float(string="Previous Stock (Kg)", compute='_compute_previous_stock_kg', store=True)
+    @api.depends('default_location_id', 'chilling_center_id.litre_to_kg_factor')
+    def _compute_previous_stock_kg(self):
+        """Compute previous stock (in Kg) of the milk product in the default location.
+        Also compute previous_stock_ltr by converting kg -> litres using chilling_center.litre_to_kg_factor.
+        """
+        milk_product = self.env['product.product'].sudo().search([('is_milk', '=', True)], limit=1)
+        for record in self:
+            if not milk_product or not record.default_location_id:
+                record.previous_stock_kg = 0.0
+                record.previous_stock_ltr = 0.0
+                continue
+
+            # Sum quants in the location (including children). Quants are stored in kg.
+            quants = self.env['stock.quant'].search([
+                ('product_id', '=', milk_product.id),
+                ('location_id', 'child_of', record.default_location_id.id)
+            ])
+            qty_kg = sum(quants.mapped('quantity')) or 0.0
+            record.previous_stock_kg = qty_kg
+
+            # Convert kg -> litres using company's litre_to_kg_factor (1 L -> X kg).
+            factor = record.chilling_center_id.litre_to_kg_factor or 1.027
+            record.previous_stock_ltr = qty_kg / factor if factor else 0.0
+    previous_stock_ltr = fields.Float(string="Previous Stock (Ltr)", readonly=True, compute='_compute_previous_stock_kg', store=True)
     total_available_qty_ltr = fields.Float(string="Total Available Qty (Ltr)",
                                            compute='_compute_total_available_qty_ltr')
 
-    closing_stock_ltr = fields.Float(string="Closing Stock (Ltr)", compute='_compute_closing_stock_ltr')
-
-    def _compute_closing_stock_ltr(self):
-        for record in self:
-            record.closing_stock_ltr = (record.total_available_qty_ltr or 0) - (record.chilling_center_qty_ltr or 0)
+    closing_stock_ltr = fields.Float(string="Closing Stock (Ltr)")
 
     # Tanker Loading Status
     @api.depends('chilling_center_qty_ltr')
@@ -539,7 +556,7 @@ class MilkTransfer(models.Model):
     # def _compute_chamber_quantities_kg(self):
     #     """Compute kg from liters for all chamber quantities using company's conversion factor"""
     #     for record in self:
-    #         factor = record.chilling_center_id.litre_to_kg_factor or 1.27 if record.chilling_center_id else 1.27
+    #         factor = record.chilling_center_id.litre_to_kg_factor or 1.027 if record.chilling_center_id else 1.027
     #
     #         record.chamber_fc_quantity_kg = (record.chamber_fc_quantity_ltr or 0.0) * factor
     #         record.chamber_mc_quantity_kg = (record.chamber_mc_quantity_ltr or 0.0) * factor

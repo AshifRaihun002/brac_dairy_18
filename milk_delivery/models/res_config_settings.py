@@ -10,7 +10,7 @@ class ResCompanyInherit(models.Model):
     litre_to_kg_factor = fields.Float(
         string="Litre to Kilogram (conversion factor)",
         digits=(12, 2),
-        default=1.27,
+        default=1.027,
         help="Multiply litres by this factor to get kilograms (kg = litres × factor)."
     )
 
@@ -24,14 +24,14 @@ class ResConfigSettings(models.TransientModel):
     
     litre_to_kg_factor = fields.Float(
         string="Litre to Kilogram (conversion factor)",
-        digits=(12, 2), default=1.27,
+        digits=(12, 3), default=1.027,
         help="Multiply litres by this factor to get kilograms (kg = litres × factor).",
         related='company_id.litre_to_kg_factor', readonly=False )
 
     @api.model
     def get_values(self):
         res = super().get_values()
-        factor = self.env['ir.config_parameter'].sudo().get_param('milk_delivery.litre_to_kg_factor', default=1.27)
+        factor = self.env['ir.config_parameter'].sudo().get_param('milk_delivery.litre_to_kg_factor', default=1.027)
         res.update(litre_to_kg_factor=float(factor))
         return res
 
