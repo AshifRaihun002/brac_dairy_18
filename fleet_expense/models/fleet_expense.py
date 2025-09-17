@@ -44,11 +44,13 @@ class FleetIOU(models.Model):
     iou_adjustment_amount = fields.Float(
         string='Adjusted Amount',
         compute='_compute_iou_amounts',
+        store=True,
     )
     iou_remaining_amount = fields.Float(
         string='Remaining Amount',
         compute='_compute_iou_amounts',
-        help="The amount left to be settled."
+        help="The amount left to be settled.",
+        store=True,
     )
     expense_sheet_count = fields.Integer(
         string='Expense Sheet Count',
@@ -116,16 +118,16 @@ class FleetIOU(models.Model):
     #         if record.iou_remaining_amount:
     #             name = f"{name} ({record.iou_remaining_amount:.2f})"
     #         record.display_name = name
-
+    @api.depends('adjustment_line_ids.amount','iou_adjustment_amount','iou_remaining_amount','requested_amount','returned_amount')
     def _compute_iou_amounts(self):
         for record in self:
             if record.adjustment_line_ids:
                 adjusted = sum(record.adjustment_line_ids.mapped('amount'))
                 record.iou_adjustment_amount = adjusted
-                record.iou_remaining_amount = record.disbursed_amount - adjusted - record.returned_amount
+                record.iou_remaining_amount = record.requested_amount - adjusted - record.returned_amount
             else:
                 record.iou_adjustment_amount = 0.0
-                record.iou_remaining_amount = record.disbursed_amount - record.returned_amount
+                record.iou_remaining_amount = record.requested_amount - record.returned_amount
 
     def _compute_settled_sheets(self):
         for record in self:
@@ -149,7 +151,10 @@ class HrExpenseSheet(models.Model):
     will_settle_with_iou = fields.Boolean(string='Will Settle with IOU', default=False)
 
     iou_available_amount = fields.Float(string="IOU Available Amount", compute='_compute_iou_available_amount')
-    iou_adjustment_amount = fields.Float(string="IOU Adjustment Amount")
+    def _calculate_default_iou_adjustment_amount(self):
+        for record in self:
+            record.iou_adjustment_amount = min(record.total_amount, record.iou_available_amount)
+    iou_adjustment_amount = fields.Float(string="IOU Adjustment Amount",default=_calculate_default_iou_adjustment_amount)
 
     @api.constrains('iou_adjustment_amount')
     def _check_iou_adjustment_amount(self):
@@ -169,6 +174,8 @@ class HrExpenseSheet(models.Model):
         'iou.adjustment', 'expense_sheet_id', string='IOU Adjustments'
     )
     iou_account_move_id = fields.Many2one('account.move', string='IOU Account Move')
+
+
 
     def action_view_iou_account_move(self):
         self.ensure_one()
@@ -279,6 +286,77 @@ class HrExpenseSheet(models.Model):
             self.employee_id = self.trip_id.driver_id.id
         else:
             self.employee_id = False
+
+    def action_register_payment(self):
+        res = super().action_register_payment()
+        res['context']['default_employee_id'] = self.employee_id.id if self.employee_id else False
+
+        return res
+
+
+class FleetTrip(models.Model):
+    """
+    Inherit FleetTrip to add the expense sheet creation logic.
+    """
+    _inherit = 'fleet.trip'
+
+    expense_sheet_ids = fields.One2many('hr.expense.sheet', 'trip_id', string='Expense Sheets')
+    expense_sheet_count = fields.Integer(
+        compute='_compute_expense_sheet_count',
+        string='Expense Sheet Count'
+    )
+
+    @api.depends('expense_sheet_ids')
+    def _compute_expense_sheet_count(self):
+        """
+        Calculates the number of expense sheets linked to this trip.
+        """
+        for trip in self:
+            trip.expense_sheet_count = len(trip.expense_sheet_ids)
+
+    def action_create_expense_sheet(self):
+        """
+        This method is called when the 'Create Expense Sheet' button is clicked.
+        It now checks if an expense sheet already exists before creating a new one.
+        """
+        self.ensure_one()
+
+        if self.expense_sheet_count > 0:
+            raise UserError(_("An expense sheet for this trip already exists."))
+
+        if not self.driver_id:
+            raise UserError(_("A driver must be assigned to the trip to create an expense sheet."))
+
+        # Create the draft expense sheet
+        new_expense_sheet = self.env['hr.expense.sheet'].create({
+            'name': f"Expense Sheet for Trip: {self.name}",
+            'employee_id': self.driver_id.id,
+            'trip_id': self.id,
+        })
+
+        # Return an action to open the newly created expense sheet form view
+        return {
+            'type': 'ir.actions.act_window',
+            'res_model': 'hr.expense.sheet',
+            'view_mode': 'form',
+            'res_id': new_expense_sheet.id,
+            'target': 'current',
+        }
+
+    def action_view_expense_sheets(self):
+        """
+        This method is called by the smart button.
+        It now opens the single related expense sheet directly in form view.
+        """
+        self.ensure_one()
+        return {
+            'name': _('Trip Expense Sheet'),
+            'type': 'ir.actions.act_window',
+            'res_model': 'hr.expense.sheet',
+            'view_mode': 'form',
+            'res_id': self.expense_sheet_ids[0].id,
+            'target': 'current',
+        }
 
 
 class HrExpense(models.Model):

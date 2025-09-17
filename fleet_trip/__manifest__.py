@@ -28,6 +28,7 @@ Long description of module's purpose
         'views/inherit_milk_delivery.xml',
         'views/fleet_trip_vehicle_log.xml',
         'views/inherited_hr_employee_view.xml',
+        'views/res_config_setting.xml',
 
         'wizard/extend_trip_wizard_view.xml',
         # 'wizard/trip_summary_report_wizard_views.xml',

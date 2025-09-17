@@ -18,6 +18,7 @@ class AccountPaymentRegister(models.TransientModel):
     #     readonly=False,
     #
     # )
+    employee_id = fields.Many2one('hr.employee', string="Employee")
     is_iou_settlement = fields.Boolean(
         string="Is IOU Settlement",
         default=False,
@@ -28,7 +29,7 @@ class AccountPaymentRegister(models.TransientModel):
         'account_payment_register_iou_rel',
         'wizard_id', 'iou_id',
         string="IOUs to Settle",
-        domain="[('state', '=', 'disbursed')]"
+        domain="[('state', '=', 'disbursed'),('employee_id','=',employee_id),('iou_remaining_amount','>',0)]"
     )
     # To show the available amount from the selected IOUs.
     iou_available_amount = fields.Float(
@@ -54,12 +55,12 @@ class AccountPaymentRegister(models.TransientModel):
             # Update the new field instead of the original 'amount' field.
             self.iou_settlement_amount = amount_to_settle
 
-    @api.constrains('amount', 'iou_available_amount')
-    def _validate_amount(self):
-        for record in self:
-            if record.is_iou_settlement and record.iou_available_amount < record.amount:
-                raise ValidationError(
-                    _('The amount you are trying to pay is greater than the available amount from the selected IOUs.'))
+    # @api.constrains('amount', 'iou_available_amount')
+    # def _validate_amount(self):
+    #     for record in self:
+    #         if record.is_iou_settlement and record.iou_available_amount < record.amount:
+    #             raise ValidationError(
+    #                 _('The amount you are trying to pay is greater than the available amount from the selected IOUs.'))
 
     @api.onchange('payment_type')
     def _onchange_payment_type(self):
@@ -92,7 +93,14 @@ class AccountPaymentRegister(models.TransientModel):
                 "Please configure the IOU Settlement Journal and IOU Clearing Account in the Accounting settings."
             ))
 
-        payable_account_id = expense_sheet._get_expense_account_destination()
+        # payable_account_id = expense_sheet._get_expense_account_destination()
+        validate_account_id = self.payment_method_line_id.payment_account_id
+        if not validate_account_id:
+            raise UserError(_(
+                "Please configure the Expense Journal and Outstanding Payment Account in the Journals."
+            ))
+        payable_account_id = self.journal_id.default_account_id
+
         move_vals = {
             'ref': _(f'IOU Settlement for: {expense_sheet.name}-{expense_sheet.id}'),
             'journal_id': iou_journal.id,
@@ -104,7 +112,7 @@ class AccountPaymentRegister(models.TransientModel):
                 # Debit the payable account to reduce the amount owed to the employee.
                 (0, 0, {
                     'name': _('IOU Settlement : %s') % expense_sheet.employee_id.name,
-                    'account_id': payable_account_id,
+                    'account_id': payable_account_id.id,
                     'debit': total_settle_amount,
                     'credit': 0.0,
                     'partner_id': expense_sheet.employee_id.address_id.id,
@@ -158,7 +166,7 @@ class AccountPaymentRegister(models.TransientModel):
             # if not expense_sheet or len(expense_sheet) > 1:
             #     raise UserError(_("IOU settlement must be done from a single expense sheet."))
 
-            self._create_iou_adjustments(expense_sheet, self.settled_iou_ids, payment_vals['amount'])
+            self._create_iou_adjustments(expense_sheet, self.settled_iou_ids, self.iou_settlement_amount)
             # return {'type': 'ir.actions.act_window_close'}
 
         return super(AccountPaymentRegister, self).action_create_payments()

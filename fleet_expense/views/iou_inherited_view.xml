@@ -38,7 +38,7 @@
                 <xpath expr="//notebook" position="inside">
                     <page string="Adjustments" name="adjustments">
                         <field name="adjustment_line_ids">
-                            <list editable="bottom">
+                            <list editable="bottom" create="false" delete="false">
                                 <field name="adjustment_date" readonly="1"/>
                                 <field name="expense_sheet_id" readonly="1"/>
                                 <field name="amount" sum="Total Adjusted" readonly="1"/>
