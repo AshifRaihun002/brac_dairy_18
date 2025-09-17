@@ -108,9 +108,9 @@ class FleetVehicle(models.Model):
     mc_occupied = fields.Float(string='Middle Chamber Occupied',default=0.0)
     rc_occupied = fields.Float(string='Rear Chamber Occupied',default=0.0)
 
-    fc_remaining = fields.Float(string='First Chamber Remaining')
-    mc_remaining = fields.Float(string='Middle Chamber Remaining')
-    rc_remaining = fields.Float(string='Rear Chamber Remaining')
+    fc_remaining = fields.Float(string='First Chamber Remaining',compute='_compute_fc_remaining')
+    mc_remaining = fields.Float(string='Middle Chamber Remaining',compute='_compute_mc_remaining')
+    rc_remaining = fields.Float(string='Rear Chamber Remaining',compute='_compute_rc_remaining')
 
     @api.depends('fc_capacity','fc_occupied')
     def _compute_fc_remaining(self):

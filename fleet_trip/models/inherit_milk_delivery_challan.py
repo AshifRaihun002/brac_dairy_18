@@ -15,18 +15,33 @@ class MilkDeliveryChallan(models.Model):
     trip_id = fields.Many2one('fleet.trip', string='Trip',related = 'tanker_requisition_id.trip_id',store=True)
     tanker_id = fields.Many2one('fleet.vehicle', string="Tanker",related='trip_id.vehicle_id',store=True)
     driver_id = fields.Many2one('hr.employee', string="Driver",related='tanker_id.bdfp_driver_id',store=True)
-
+    chamber_fc_received_lock_no = fields.Char(string="Chamber FC Lock No", compute='_compute_chamber_lock_no',store=True
+                                              )
+    chamber_mc_received_lock_no = fields.Char(string="Chamber MC Lock No", compute='_compute_chamber_lock_no',store=True
+                                              )
+    chamber_rc_received_lock_no = fields.Char(string="Chamber RC Lock No", compute='_compute_chamber_lock_no',store=True
+                                              )
+    @api.depends('tanker_id','tanker_id.fc_current_lock_number','tanker_id.mc_current_lock_number','tanker_id.rc_current_lock_number')
     def _compute_chamber_lock_no(self):
         for record in self:
             if record.tanker_id:
-                record.chamber_fc_received_lock_no = record.tanker_id.fc_current_lock_number
-                record.chamber_mc_received_lock_no = record.tanker_id.mc_current_lock_number
-                record.chamber_rc_received_lock_no = record.tanker_id.rc_current_lock_number
+                if not record.chamber_fc_received_lock_no:
+                    record.chamber_fc_received_lock_no = record.tanker_id.fc_current_lock_number
+                if not record.chamber_mc_received_lock_no:
+                    record.chamber_mc_received_lock_no = record.tanker_id.mc_current_lock_number
+                if not record.chamber_rc_received_lock_no:
+                    record.chamber_rc_received_lock_no = record.tanker_id.rc_current_lock_number
 
     @api.depends('chamber_fc_sended_lock_no', 'chamber_mc_sended_lock_no', 'chamber_rc_sended_lock_no')
     def _update_vehicle_chamber_lock_no(self):
         for record in self:
             if record.tanker_id:
+                ##prev loc##
+                record.tanker_if.fc_previous_lock_number = record.chamber_fc_received_lock_no
+                record.tanker_if.mc_previous_lock_number = record.chamber_mc_received_lock_no
+                record.tanker_if.rc_previous_lock_number = record.chamber_rc_received_lock_no
+
+                ##current loc##
                 record.tanker_id.fc_current_lock_number = record.chamber_fc_sended_lock_no
                 record.tanker_id.mc_current_lock_number = record.chamber_mc_sended_lock_no
                 record.tanker_id.rc_current_lock_number = record.chamber_rc_sended_lock_no

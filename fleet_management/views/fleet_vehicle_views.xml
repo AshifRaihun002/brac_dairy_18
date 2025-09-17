@@ -65,16 +65,22 @@
                         </group>
                         <group string="First Chamber Details">
                             <field name="fc_capacity" required="1"/>
+                            <field name="fc_occupied" readonly="1"/>
+                            <field name="fc_remaining" readonly="1"/>
                             <field name="fc_current_lock_number"/>
                             <field name="fc_previous_lock_number" readonly="1" force_save="1"/>
                         </group>
                         <group string="Middle Chamber Details">
                             <field name="mc_capacity" required="1"/>
+                            <field name="mc_occupied" readonly="1"/>
+                            <field name="mc_remaining" readonly="1"/>
                             <field name="mc_current_lock_number"/>
                             <field name="mc_previous_lock_number" readonly="1" force_save="1"/>
                         </group>
                         <group string="Rear Chamber Details">
                             <field name="rc_capacity" required="1"/>
+                            <field name="rc_occupied" readonly="1"/>
+                            <field name="rc_remaining" readonly="1"/>
                             <field name="rc_current_lock_number"/>
                             <field name="rc_previous_lock_number" readonly="1" force_save="1"/>
                         </group>

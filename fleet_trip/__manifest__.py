@@ -18,7 +18,7 @@ Long description of module's purpose
     'version': '18.0.0.1',
     'license': 'LGPL-3',
     # any module necessary for this one to work correctly
-    'depends': ['base', 'fleet_management', 'milk_delivery'],
+    'depends': ['base', 'fleet_management', 'milk_delivery','report_xlsx'],
 
     # always loaded
     'data': [

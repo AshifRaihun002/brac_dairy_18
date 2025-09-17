@@ -77,7 +77,7 @@ class TransportRequisition(models.Model):
                 0].default_bdfp_driver_id else False
 
         trip = self.env['fleet.trip'].create(trip_vals)
-
+        self.write({'trip_id': trip.id})
         new_trips_created.append(trip.id)
         if not new_trips_created:
             raise UserError(_("No trips were created."))

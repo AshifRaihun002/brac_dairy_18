@@ -449,12 +449,12 @@ class MilkTransfer(models.Model):
 
     # Chamber Lock Number Information
 
-    chamber_fc_received_lock_no = fields.Char(string="Chamber FC Lock No", compute='_compute_chamber_lock_no'
-                                             )
-    chamber_mc_received_lock_no = fields.Char(string="Chamber MC Lock No", compute='_compute_chamber_lock_no'
-                                              )
-    chamber_rc_received_lock_no = fields.Char(string="Chamber RC Lock No", compute='_compute_chamber_lock_no'
-                                              )
+    # chamber_fc_received_lock_no = fields.Char(string="Chamber FC Lock No", compute='_compute_chamber_lock_no'
+    #                                          )
+    # chamber_mc_received_lock_no = fields.Char(string="Chamber MC Lock No", compute='_compute_chamber_lock_no'
+    #                                           )
+    # chamber_rc_received_lock_no = fields.Char(string="Chamber RC Lock No", compute='_compute_chamber_lock_no'
+    #                                           )
 
     # def _compute_chamber_lock_no(self):
     #     for record in self:
