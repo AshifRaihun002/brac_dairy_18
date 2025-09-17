@@ -6,7 +6,7 @@ class ModelFarmer(models.Model):
     _name = "model.farmer"
     _description = "Model Farmer Application"
     _inherit = ["mail.thread", "mail.activity.mixin"]
-    _order = "name"
+    _order = "create_date desc"
     _rec_name = 'farmer_id'
 
     name = fields.Char(
@@ -21,16 +21,19 @@ class ModelFarmer(models.Model):
         "res.partner",
         string="Farmer",
         required=True,
-        domain="[('is_farmer', '=', True), ('is_model_farmer', '=', False)]",
+        domain="[('is_farmer', '=', True), ('active_status', '=', 'active'), ('is_model_farmer', '=', False)]",
         tracking=True
     )
+    farmer_code = fields.Char(string="Farmer Code", related='farmer_id.producer_code', store=True, readonly=True)
 
     company_id = fields.Many2one(
         "res.company",
         string="Chilling Center",
-        required=True,
-        default=lambda self: self.env.company
+        related='farmer_id.company_id',
     )
+    company_id_code = fields.Char(string="Chilling Center Code", related='company_id.cc_code', store=True, readonly=True)
+
+    mobile_number = fields.Char(string="Mobile Number", related='farmer_id.mobile', store=True, readonly=True)
 
     # Farm Details
     farmers_name = fields.Char(string="Farmer's Name", related="farmer_id.name", store=True)
