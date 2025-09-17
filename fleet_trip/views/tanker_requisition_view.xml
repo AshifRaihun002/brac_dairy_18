@@ -13,8 +13,8 @@
 
                     <group>
                         <!--                                todo: make it readonly after confirm-->
-                        <field name="route_id" readonly="state == 'cancel'"/>
-                        <field name="trip_id" readonly="state == 'cancel'"/>
+                        <field name="route_id" readonly="1"/>
+                        <field name="trip_id" readonly="1"/>
                         <field name="tanker_id" readonly="trip_id"/>
                         <!--                                <field name="tanker_id" readonly="1" force_save="1" />-->
                         <field name="driver_id" readonly="trip_id" />
