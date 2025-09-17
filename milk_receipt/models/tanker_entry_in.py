@@ -56,24 +56,25 @@ class TankerEntry(models.Model):
         readonly=True,
         store=True
     )
-    # trip_id = fields.Many2one(
-    #     'fleet.trip',
-    #     string='Current Trip',
-    #     readonly=True,
-    #     # store=True
-    # )
+    trip_id = fields.Many2one(
+        'fleet.trip',
+        string='Current Trip',
+        readonly=True,
+        # store=True
+    )
     # dc_no = fields.Char(
     #     string='DC No.',
     #     related='trip_id.dc_number',
     #     readonly=True,
     #     store=True
     # )
-    # chilling_centers = fields.Many2many(
-    #     string='Chilling Center(s)',
-    #     related='trip_id.chilling_center_ids',
-    #     readonly=True,
-    #     store=True
-    # )
+    chilling_centers = fields.Many2many(
+        'res.company',
+        string='Chilling Center(s)',
+        # related='trip_id.chilling_center_ids',
+        readonly=True,
+        store=True
+    )
 
     # outlet_seal_no = fields.Char(
     #     string='Outlet Seal Number',
@@ -145,74 +146,72 @@ class TankerEntry(models.Model):
             vals['seq'] = self.env['ir.sequence'].next_by_code('tanker.entry.in.sequence') or 'New'
         return super(TankerEntry, self).create(vals)
 
-    # Onchange methods
-    # @api.onchange('vehicle_id')
-    # def _onchange_vehicle_id(self):
-    #     if self.vehicle_id:
-    #         # Get the current active trip for the vehicle
-    #         current_trip = self.env['vehicle.trip'].search([
-    #             ('vehicle_id', '=', self.vehicle_id.id),
-    #             ('state', '=', 'in_progress')
-    #         ], limit=1)
-    #
-    #         if current_trip:
-    #             self.trip_id = current_trip.id
-    #
-    #             # Auto-create compartment lines based on trip data
-    #             compartment_lines = []
-    #             for comp in current_trip.compartment_ids:
-    #                 compartment_lines.append((0, 0, {
-    #                     'compartment_name': comp.name,
-    #                     'expected_seal_no': comp.seal_no,
-    #                     'route': comp.route,
-    #                     'chilling_center': comp.chilling_center_id.name,
-    #                     'delivery_challan': comp.delivery_challan
-    #                 }))
-    #             self.compartment_line_ids = compartment_lines
+    #Onchange methods
+    @api.onchange('vehicle_id')
+    def _onchange_vehicle_id(self):
+        if self.vehicle_id:
+            # Get the current active trip for the vehicle
+            current_trip = self.env['vehicle.trip'].search([
+                ('vehicle_id', '=', self.vehicle_id.id),
+                ('state', '=', 'in_progress')
+            ], limit=1)
+
+            if current_trip:
+                self.trip_id = current_trip.id
+
+                # Auto-create compartment lines based on trip data
+                compartment_lines = []
+                for comp in current_trip.compartment_ids:
+                    compartment_lines.append((0, 0, {
+                        'compartment_name': comp.name,
+                        'expected_seal_no': comp.seal_no,
+                        'route': comp.route,
+                        'chilling_center': comp.chilling_center_id.name,
+                        'delivery_challan': comp.delivery_challan
+                    }))
+                self.compartment_line_ids = compartment_lines
 
     # Action methods
     def action_submit(self):
         self.ensure_one()
-        # # Validate all mandatory fields
-        # if not self.vehicle_id:
-        #     raise UserError("Vehicle selection is mandatory.")
-        #
-        # if not self.compartment_line_ids:
-        #     raise UserError("Compartment information is required.")
-        #
-        # # Check if any seal verification failed
-        # if not self.all_seals_ok:
-        #     # Send alert to shift manager
-        #     self._send_seal_alert()
-        #     raise UserError("Seal verification failed. Alert sent to shift manager.")
-        #
-        # # Update status
-        # self.write({'state': 'awaiting_gross_weight'})
-        #
-        # return {
-        #     'type': 'ir.actions.client',
-        #     'tag': 'display_notification',
-        #     'params': {
-        #         'title': 'Success',
-        #         'message': 'Tanker entry submitted successfully. Status: Awaiting Gross Weight',
-        #         'type': 'success',
-        #         'sticky': False,
-        #     }
-        # }
+        # Validate all mandatory fields
+        if not self.vehicle_id:
+            raise UserError("Vehicle selection is mandatory.")
+
+        if not self.compartment_line_ids:
+            raise UserError("Compartment information is required.")
+
+        # Check if any seal verification failed
+        if not self.all_seals_ok:
+            # Send alert to shift manager
+            self._send_seal_alert()
+            raise UserError("Seal verification failed. Alert sent to shift manager.")
+
+        # Update status
+        self.write({'state': 'awaiting_gross_weight'})
+
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {
+                'title': 'Success',
+                'message': 'Tanker entry submitted successfully. Status: Awaiting Gross Weight',
+                'type': 'success',
+                'sticky': False,
+            }
+        }
 
     def _send_seal_alert(self):
         """Send alert to shift manager when seal verification fails"""
-        # shift_manager_group = self.env.ref('dairy_milk_receipt.group_shift_manager')
-        # managers = shift_manager_group.users
-        #
-        # for manager in managers:
-        #     self.activity_schedule(
-        #         'dairy_milk_receipt.mail_activity_seal_verification_failed',
-        #         user_id=manager.id,
-        #         note=f'Tanker {self.vehicle_id.name} failed seal verification. Please review.'
-        #     )
-        pass
+        shift_manager_group = self.env.ref('milk_receipt.group_shift_manager')
+        managers = shift_manager_group.users
 
+        for manager in managers:
+            self.activity_schedule(
+                'milk_receipt.mail_activity_seal_verification_failed',
+                user_id=manager.id,
+                note=f'Tanker {self.vehicle_id.name} failed seal verification. Please review.'
+            )
 
 class TankerEntryCompartmentLine(models.Model):
     _name = 'tanker.entry.compartment.line'
