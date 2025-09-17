@@ -108,6 +108,16 @@
                         </group>
                     </group>
 
+                    <group string="Cattle Information">
+                        <group>
+                            <field name="cross"/>
+                            <field name="local_cows"/>
+                            <field name="heifer"/>
+                            <field name="calf"/>
+                            <field name="total_cows"/>
+                        </group>
+                    </group>
+
                     <notebook>
                         <page string="Approval History">
                             <field name="registration_approval_history_line_ids" readonly="1">

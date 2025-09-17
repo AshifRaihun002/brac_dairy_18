@@ -303,7 +303,7 @@ class ProducerStatusChange(models.Model):
         """View the producer record"""
         self.ensure_one()
         return {
-            'name': f'Producer: {self.producer_name}',
+            'name': f'Producer: {self.producer_id}',
             'type': 'ir.actions.act_window',
             'res_model': 'res.partner',
             'res_id': self.producer_id.id,

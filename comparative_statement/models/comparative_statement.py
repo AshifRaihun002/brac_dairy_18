@@ -20,7 +20,7 @@ class ComparativeStatement(models.Model):
     name = fields.Char(string='Comparative Statement ID', default=lambda self: _('New'), readonly=True)
     request_by_id = fields.Many2one('res.users', string="Request By", default=lambda self: self.env.user)
     date = fields.Date(string='Create Date', default=_default_example_date, store=True)
-    quotation_ids = fields.One2many('cs.quotation.line', 'cs_id', string='Quotation Order')
+    quotation_ids = fields.One2many('cs.line', 'cs_id', string='Quotation Order')
     lowest_price_ref = fields.Char(string='Lowest Price Ref')
     rfq_id = fields.Many2one('request.for.quotation', string='Request For Quotation')
     rfq_line_id = fields.Many2one('request.for.quotation.line', string='RFQ LOT')
@@ -330,7 +330,7 @@ class ComparativeStatement(models.Model):
 
 
 class CSQuotationLine(models.Model):
-    _name = 'cs.quotation.line'
+    _name = 'cs.line'
     _description = 'CS Quotation Line'
 
     name = fields.Char(string='Quotation ID', default=lambda self: _('New'), copy=False, readonly=True, tracking=True)
@@ -389,7 +389,7 @@ class CSQuotationLine(models.Model):
             'type': 'ir.actions.act_window',
             'name': 'Quotation Order',
             'view_mode': 'form',
-            'res_model': 'cs.quotation.order',
+            'res_model': 'quotation.order',
             'res_id': self.qo_line.cs_quotation_order_ids.id,
             'context': "{'create': False}"
         }
