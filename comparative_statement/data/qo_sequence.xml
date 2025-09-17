@@ -3,7 +3,7 @@
     <data noupdate="0">
         <record id="ir_sequence_quotation_order" model="ir.sequence">
             <field name="name">Quotation Order</field>
-            <field name="code">cs.quotation.order</field>
+            <field name="code">quotation.order</field>
             <field name="prefix">QO-</field>
             <field name="padding">5</field>
             <field name="number_next">1</field>

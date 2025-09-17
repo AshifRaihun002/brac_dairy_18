@@ -4,6 +4,7 @@ from odoo.exceptions import ValidationError, UserError
 
 class ReqReviewWizard(models.TransientModel):
     _name = 'req.review.wizard'
+    _description = 'Review Wizard'
 
     note = fields.Text(string='Note')
 
@@ -61,6 +62,7 @@ class ReqReviewWizard(models.TransientModel):
 
 class FAReviewWizard(models.TransientModel):
     _name = 'fa.review.wizard'
+    _description = 'Review Wizard'
 
     note = fields.Text(string='Note')
 
@@ -106,6 +108,7 @@ class FAReviewWizard(models.TransientModel):
 
 class RFQReviewWizard(models.TransientModel):
     _name = 'rfq.review.wizard'
+    _description = 'Review Wizard'
 
     note = fields.Text(string='Note')
 

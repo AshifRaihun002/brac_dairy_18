@@ -69,7 +69,7 @@ class FrameworkAgreement(models.Model):
 
     line_ids = fields.One2many(
         comodel_name='framework.agreement.line', inverse_name='fp_id',
-        string="FP Line", copy=True, auto_join=True, tracking=True, ondelete='cascade'
+        string="FP Line", copy=True, auto_join=True, tracking=True
     )
 
     fp_template_id = fields.Many2one(
@@ -489,6 +489,7 @@ class FrameworkAgreement(models.Model):
 class FrameworkAgreementLine(models.Model):
     _name = 'framework.agreement.line'
     _description = 'Framework Agreement Line'
+    _inherit = ['mail.thread', 'mail.activity.mixin']
 
     lot_number = fields.Char(
         string='Lot Number',
@@ -597,6 +598,7 @@ class ApprovalLine(models.Model):
 class WitnessPerson(models.Model):
     _name = 'witness.person'
     _description = 'Witness Person'
+    _inherit = ['mail.thread', 'mail.activity.mixin']
 
     partner_id = fields.Many2one('hr.employee', string='Witness Person')
     designation = fields.Many2one('hr.job', string='Job Position')

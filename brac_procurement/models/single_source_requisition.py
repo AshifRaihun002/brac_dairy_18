@@ -305,7 +305,7 @@ class SingleSourceREQLine(models.Model):
     specification = fields.Text(string='Specification')
     uom_id = fields.Many2one('uom.uom', string='Unit of Measure', compute='_compute_uom_id', store=True)
     product_uom_qty = fields.Float(string='Quantity', required=True, tracking=True)
-    price_unit = fields.Float(string='Unit Price', required=True, treacking=True)
+    price_unit = fields.Float(string='Unit Price', required=True, tracking=True)
     subtotal = fields.Float(string='Subtotal', compute='_compute_subtotal', store=True)
     requisition_line_id = fields.Many2one('brac.purchase.requisition.line', string='requisition line', tracking=True)
     requisition_id = fields.Many2one('brac.purchase.requisition', string='requisition', tracking=True)

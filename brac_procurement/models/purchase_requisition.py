@@ -11,6 +11,7 @@ from odoo.exceptions import UserError
 class PurchaseRequisitionLine(models.Model):
     _name = 'brac.purchase.requisition.line'
     _description = 'Purchase Requisition Line'
+    _inherit = ['mail.thread', 'mail.activity.mixin']
 
     requisition_id = fields.Many2one(
         comodel_name='brac.purchase.requisition',
@@ -41,7 +42,7 @@ class PurchaseRequisitionLine(models.Model):
         default=1,
         required=True
     )
-    process_id = fields.Many2one('procurement.process', required=False)
+    process_id = fields.Many2one('procurement.process')
     pro_state = fields.Selection(
         related='process_id.state',
         store=True,
@@ -576,7 +577,7 @@ class PurchaseRequisition(models.Model):
         comodel_name='brac.purchase.requisition.line',
         inverse_name='requisition_id',
         string="Purchase Requisition Line",
-        copy=True, auto_join=True, ondelete='cascade'
+        copy=True, auto_join=True
     )
 
     delivery_schedule_ids = fields.One2many(

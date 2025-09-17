@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!-- Form View -->
+        <record id="res_purchase_requisition_form_view" model="ir.ui.view">
+            <field name="name">purchase.requisition.form</field>
+            <field name="model">brac.purchase.requisition</field>
+            <field name="inherit_id" ref="brac_procurement.view_purchase_requisition_form"/>
+            <field name="arch" type="xml">
+                <xpath expr="//field[@name='name']" position="after">
+                    <field name="indent_id" invisible="1"/>
+                </xpath>
+            </field>
+        </record>
+    </data>
+</odoo>
