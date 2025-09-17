@@ -66,6 +66,8 @@ class QuotationOrder(models.Model):
         string='Quotation Order Vendor'
     )
     company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company, tracking=True)
+    quotation_date = fields.Date(string="Quotation Order Date")
+
     state = fields.Selection([
         ('draft', 'Draft'),
         ('confirm', 'Confirm'),
