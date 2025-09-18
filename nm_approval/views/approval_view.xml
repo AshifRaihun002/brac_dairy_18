@@ -10,7 +10,7 @@
                         <group>
                             <field name="name"/>
                             <field name="approval_type"/>
-                            <field name="company_id"/>
+                            <field name="company_id" readonly="True"/>
                         </group>
                     </group>
                     <notebook>

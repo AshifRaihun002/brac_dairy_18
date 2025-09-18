@@ -102,6 +102,7 @@ class ProducerTransfer(models.Model):
             approval = self.env['approval.line'].search(
                 [
                     ('approval_type', '=', 'pt'),
+                    ('company_id', '=', rec.env.company.id),
                 ],
                 order="sequence asc",
                 limit=1,
@@ -155,6 +156,7 @@ class ProducerTransfer(models.Model):
 
             next_stage = rec.env['approval.line'].search([
                 ('approval_type', '=', 'pt'),
+                ('company_id', '=', rec.env.company.id),
                 ('sequence', '>', current_stage.sequence)
             ], order='sequence', limit=1)
 
@@ -189,6 +191,7 @@ class ProducerTransfer(models.Model):
             # Find previous stage
             previous_stage = rec.env['approval.line'].sudo().search([
                 ('approval_type', '=', 'pt'),
+                ('company_id', '=', rec.env.company.id),
                 ('sequence', '<', current_stage.sequence)
             ], order='sequence desc', limit=1)
 
