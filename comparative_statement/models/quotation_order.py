@@ -300,34 +300,36 @@ class QuotationOrder(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        quotation_order = super(QuotationOrder, self).create(vals_list)
+        # Process vals_list before creating records
         for vals in vals_list:
-            """ Create a sequence for the quotation model and handle late submissions """
-            # Check if this is a late submission from context
+            if vals.get('name', 'New') == 'New':
+                vals['name'] = self.env['ir.sequence'].next_by_code('quotation.order') or 'New'
+
+        # Create the records
+        quotation_orders = super(QuotationOrder, self).create(vals_list)
+
+        # Handle late submissions after creation
+        for order in quotation_orders:
             is_late_submission = self.env.context.get('default_is_late_submission', False)
             late_submission_date = self.env.context.get('default_late_submission_date', False)
 
-            if vals.get('name', _('New')) == _('New'):
-                vals['name'] = self.env['ir.sequence'].next_by_code('quotation.order')
-
-            # If it's a late submission, create the log record
-            if is_late_submission and quotation_order.rfq_id and quotation_order.vendor_id:
+            if is_late_submission and order.rfq_id and order.vendor_id:
                 # Create late submission log
                 self.env['late.quotation.submission.log'].create({
-                    'rfq_id': quotation_order.rfq_id.id,
-                    'quotation_order_id': quotation_order.id,
-                    'vendor_id': quotation_order.vendor_id.id,
-                    'submission_deadline': quotation_order.rfq_id.tender_submission_date,
+                    'rfq_id': order.rfq_id.id,
+                    'quotation_order_id': order.id,
+                    'vendor_id': order.vendor_id.id,
+                    'submission_deadline': order.rfq_id.tender_submission_date,
                     'actual_submission_date': late_submission_date or fields.Datetime.now(),
                     'submitted_by_user_id': self.env.user.id,
-                    'reason': 'Submitted after deadline'  # You can make this configurable
+                    'reason': 'Submitted after deadline'
                 })
-                quotation_order.write({
+                order.write({
                     'is_late_submission': True,
                     'late_submission_date': late_submission_date or fields.Datetime.now()
                 })
 
-        return quotation_order
+        return quotation_orders
 
     @api.constrains('vendor_id', 'rfq_id', 'qo_vender_ids')
     def _check_duplicate_vendor_product_rfq(self):
