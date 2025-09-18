@@ -7,9 +7,10 @@ class ResPartner(models.Model):
     _rec_names_search = ['complete_name', 'email', 'ref', 'vat', 'company_registry', "producer_code", "mobile", "chilling_center_producer_code"]
 
 
+    @api.depends('name', 'producer_code')
     def _compute_display_name(self):
         for record in self:
-            name_parts = [record.name]
+            name_parts = [record.name or '']
             if record.producer_code:
                 name_parts.append(f"[{record.producer_code}]")
             record.display_name = ' '.join(name_parts)
