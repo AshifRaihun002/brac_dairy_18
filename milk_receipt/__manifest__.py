@@ -20,7 +20,7 @@
         'security/dairy_milk_receipt_security.xml',
         'security/ir.model.access.csv',
         # 'data/sequence_data.xml',
-        'views/tanker_entry_views.xml',
+        'views/tanker_entry_in_views.xml',
         'views/menu_items.xml',
     ],
     'installable': True,
