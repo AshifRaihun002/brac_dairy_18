@@ -50,24 +50,26 @@
                     <group>
                         <group>
 
-                            ```xml
-                            <!-- show for activation: inactive OR unset -->
+                            <!-- show for activation: inactive AND (is_farmer OR is_society_manager) -->
                             <field name="producer_id" options="{'no_create': True}" readonly="state != 'draft'"
                                    invisible="operation_type != 'activate'"
-                                   domain="['|', ('active_status', '=', 'inactive'), ('active_status', '=', False)]"/>
+                                   domain="['&amp;', ('active_status', '=', 'inactive'), '|', ('is_farmer', '=', True), ('is_society_manager', '=', True)]"/>
 
-                            <!-- show for deactivation: active OR unset -->
+                            <!-- show for deactivation: active AND (is_farmer OR is_society_manager) -->
                             <field name="producer_id" options="{'no_create': True}" readonly="state != 'draft'"
                                    invisible="operation_type != 'deactivate'"
-                                   domain="['|', ('active_status', '=', 'active'), ('active_status', '=', False)]"/>
-
+                                   domain="['&amp;', ('active_status', '=', 'active'), '|', ('is_farmer', '=', True), ('is_society_manager', '=', True)]"/>
+                            <field name="producer_code"/>
                             <field name="producer_type" widget="badge"/>
                             <field name="company_id"/>
+                            <field name="company_code"/>
                             <field name="current_status" widget="badge" decoration-success="current_status == 'active'"
                                    decoration-danger="current_status == 'inactive'"/>
                         </group>
                         <group>
                             <field name="operation_type" invisible="True"/>
+                            <field name="address" widget="text" readonly="1" force_save="1"/>
+                            <field name="mobile"/>
                             <field name="effective_date" readonly="state != 'draft'"/>
                             <field name="is_approved" invisible="True"/>
                         </group>

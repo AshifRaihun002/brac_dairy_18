@@ -49,6 +49,9 @@
 
 
                 <header>
+                    <button name="action_submit" string="Submit" type="object" class="btn-primary"/>
+                    <button name="%(milk_receipt.action_tanker_entry_in)d" string="Back to List" type="action"
+                            class="btn-secondary"/>
                     <field name="state" widget="statusbar"
                            statusbar_visible="draft,awaiting_gross_weight,gross_weight_recorded,awaiting_qc,qc_completed,net_weight_recorded,completed,rejected"
                            clickable="true"/>
@@ -76,9 +79,10 @@
                             <!--                                <field name="dc_no" string="DC No." readonly="1"/>-->
                         </group>
                         <group>
-                            <!--                                <field name="chilling_centers" string="Chilling Center(s)" readonly="1"/>-->
+                            <field name="chilling_centers" string="Chilling Center(s)" widget="many2many_tags"
+                                   readonly="1"/>
                             <!--                                <field name="outlet_seal_no" string="Outlet Seal Number" readonly="1"/>-->
-                            <!--                                <field name="trip_id" string="Current Trip" readonly="1"/>-->
+                            <field name="trip_id" string="Current Trip" readonly="1"/>
                         </group>
                     </group>
 
