@@ -22,8 +22,10 @@
 
                     <field name="approval_stage_id"
                            widget="statusbar"
-                           domain="[('approval_type', '=', 'pt'),('company_id', '=', current_company_id)]"
+                           domain="[('approval_type', '=', 'pt')]"
                            invisible="state == 'draft'"/>
+                    <!--                           domain="[('approval_type', '=', 'pt'),('company_id', '=', current_company_id)]"-->
+
                     <field name="state" widget="statusbar"
                            statusbar_visible="draft,confirmed,approved,done,cancel"
                            statusbar_colors="{'done':'blue','cancel':'red','approved':'green'}"/>
