@@ -1,5 +1,3 @@
-from email.policy import default
-
 from odoo import models, fields, api, _
 from odoo.exceptions import UserError
 
@@ -16,7 +14,7 @@ class TripRequisitionLine(models.Model):
     trip_sequence = fields.Char(string='Trip Sequence', default=1)
     trip_id = fields.Many2one('fleet.trip', string='Trip', readonly=True)
     requisition_id = fields.Many2one('milk.tanker.requisition', string='Requisition',
-                                     domain="[('trip_id', '!=', trip_id)]")
+                                     )
     company_id = fields.Many2one('res.company', string='Center', related='requisition_id.company_id', store=True)
     route_id = fields.Many2one('fleet.route', string='Route', related='company_id.route_id', store=True)
     # area_id = fields.Many2one('res.company', string='Area', related='company_id.area_id')
@@ -142,6 +140,7 @@ class FleetTrip(models.Model):
         ('awaiting_cip', 'Awaiting for CIP'),
         ('finished', 'Finished'),
         ('cancelled', 'Cancelled'),
+        ('aborted', 'Aborted'),
     ], string='Status', default='draft', readonly=True, tracking=True)
 
     # --- Core Trip Information ---
@@ -238,6 +237,11 @@ class FleetTrip(models.Model):
         ('long_haul', 'Long Haul'),
     ], string='Distance Type', default='short_haul')
 
+    financial_status = fields.Selection([
+        ('paid', 'Paid'),
+        ('unpaid', 'Unpaid'),
+    ], string='Financial Status', default='unpaid')
+
     # --- Load Information (from requirements) ---
     item_type = fields.Selection([
         ('raw_milk', 'Raw Milk'),
@@ -248,6 +252,18 @@ class FleetTrip(models.Model):
     ], string='Item Type')
     item_quantity = fields.Float(string='Quantity', compute='_compute_item_quantity')
     item_value = fields.Float(string='Value', help="Monetary value of the items being transported.")
+
+    @api.constrains('item_type')
+    def _check_item_type(self):
+        for trip in self:
+            if trip.trip_type == 'milk_collection' and trip.item_type != 'raw_milk':
+                raise UserError("Item type must be 'Raw Milk' for milk collection trips.")
+            if trip.trip_type == 'product_delivery' and trip.item_type != 'finished_goods':
+                raise UserError("Item type must be 'Finished Goods' for product delivery trips.")
+            if trip.trip_type == 'staff_transport' and trip.item_type != 'personnel':
+                raise UserError("Item type must be 'Personnel' for staff transport trips.")
+            # if trip.trip_type == 'maintenance' and trip.item_type != 'equipment':
+            #     raise UserError("Item type must be 'Equipment' for maintenance trips.")
 
     @api.depends('requisition_ids')
     def _compute_item_quantity(self):
@@ -275,17 +291,19 @@ class FleetTrip(models.Model):
     # delivery_ids = fields.One2many('fleet.trip.deliveries', 'trip_id', string='Milk Deliveries')
     # incident_ids = fields.One2many('fleet.trip.incident', 'trip_id', string='Incidents')
 
-    def _create_trip_log(self, company_id, event_type, odometer=False):
+    distance_covered = fields.Float(string='Distance Covered', help="Distance covered during the trip.")
+
+    def _create_trip_log(self, event_type, odometer=False):
         """Helper method to create a trip log entry."""
         self.ensure_one()
         # odometer_reading = odometer or (
         #     self.starting_odometer if event_type == 'factory_out' else self.ending_odometer if event_type == 'factory_in' else 0)
+        company_id = self.env.company.id
         self.env['fleet.vehicle.log'].create({
             'trip_id': self.id,
             'event_type': event_type,
             'timestamp': fields.Datetime.now(),
-            'company_id': company_id,
-            'odometer_reading': odometer,
+            'location_id': company_id
         })
 
     # --- Action Buttons ---
@@ -413,6 +431,11 @@ class FleetTrip(models.Model):
     def action_workshop_out(self):
         self._create_trip_log('workshop_out')
 
+    def action_trip_stop(self):
+        self._create_trip_log('trip_stop')
+        self.write({'state': 'finished'})
+
+
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
@@ -441,4 +464,92 @@ class FleetTrip(models.Model):
             'context': {
                 'default_trip_id': self.id,
             }
+        }
+
+
+class HrEmployee(models.Model):
+    """
+    Inherit HrEmployee to add trip tracking and compensation calculation.
+    """
+    _inherit = 'hr.employee'
+
+    driver_trip_ids = fields.One2many('fleet.trip', 'driver_id', string='Trips as Driver')
+    helper_trip_ids = fields.One2many('fleet.trip', 'helper_id', string='Trips as Helper')
+
+    total_trip_count = fields.Integer(
+        compute='_compute_trip_details',
+        string='Total Trips'
+    )
+    total_paid_distance_completed = fields.Float(
+        compute='_compute_trip_details',
+        string='Total Paid Distance (KM)',
+        help="Total distance from completed trips that have been marked as paid."
+    )
+    total_unpaid_distance_completed = fields.Float(
+        compute='_compute_trip_details',
+        string='Total Unpaid Distance (KM)',
+        help="Total distance from completed trips that have not yet been marked as paid."
+    )
+    total_compensation_earned = fields.Float(
+        compute='_compute_trip_details',
+        string='Total Compensation Earned (from Unpaid Trips)'
+    )
+
+    def _get_all_trips(self):
+        """Helper method to get all trips for an employee, both as driver and helper."""
+        self.ensure_one()
+        return self.driver_trip_ids | self.helper_trip_ids
+
+    @api.depends('driver_trip_ids.state', 'helper_trip_ids.state',
+                 'driver_trip_ids.trip_stops.distance_covered', 'helper_trip_ids.trip_stops.distance_covered',
+                 'driver_trip_ids.financial_status', 'helper_trip_ids.financial_status')
+    def _compute_trip_details(self):
+        """
+        Calculates total trips, distances (paid and unpaid), and compensation
+        for an employee based on the financial state of the trips.
+        """
+        for employee in self:
+            all_trips = employee._get_all_trips()
+            completed_trips = all_trips.filtered(lambda t: t.state == 'finished')
+
+            # Separate completed trips into paid and unpaid categories
+            paid_trips = completed_trips.filtered(lambda t: t.financial_status == 'paid')
+            unpaid_trips = completed_trips.filtered(lambda t: t.financial_status != 'paid')
+
+            # Calculate the total distance for each category
+            paid_distance = sum(sum(t.mapped('distance_covered')) for t in paid_trips)
+            unpaid_distance = sum(sum(t.mapped('distance_covered')) for t in unpaid_trips)
+
+            # Fetch compensation rates from system parameters
+            get_param = self.env['ir.config_parameter'].sudo().get_param
+            driver_rate = float(get_param('fleet_trip.driver_per_km_compensation', 0.0))
+            helper_rate = float(get_param('fleet_trip.helper_per_km_compensation', 0.0))
+
+            # Calculate unpaid distance specifically for the employee's roles
+            driver_unpaid_distance = sum(
+                sum(t.trip_stops.mapped('distance_covered')) for t in employee.driver_trip_ids if t in unpaid_trips)
+            helper_unpaid_distance = sum(
+                sum(t.trip_stops.mapped('distance_covered')) for t in employee.helper_trip_ids if t in unpaid_trips)
+
+            # Assign computed values to the fields
+            employee.total_trip_count = len(all_trips)
+            employee.total_paid_distance_completed = paid_distance
+            employee.total_unpaid_distance_completed = unpaid_distance
+            employee.total_compensation_earned = (driver_unpaid_distance * driver_rate) + (
+                    helper_unpaid_distance * helper_rate)
+
+    def action_view_all_trips(self):
+        """
+        This method is called by the smart button to show all trips for the employee.
+        """
+        self.ensure_one()
+        all_trips = self._get_all_trips()
+
+        return {
+            'name': _('All Trips'),
+            'type': 'ir.actions.act_window',
+            'res_model': 'fleet.trip',
+            'view_mode': 'list,form',
+            'domain': [('id', 'in', all_trips.ids)],
+            'context': {'default_employee_id': self.id}
         }

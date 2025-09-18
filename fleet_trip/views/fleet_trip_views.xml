@@ -104,9 +104,11 @@
                             <field name="trip_type"/>
                             <field name="movement_type"/>
                             <field name="distance_type"/>
+                            <field name="financial_status" readonly="1"/>
                             <field name="item_type" invisible="trip_type == 'staff_transport'"/>
                             <field name="item_quantity" invisible="trip_type == 'staff_transport'"/>
                             <field name="item_value" invisible="trip_type == 'staff_transport'"/>
+                            <field name="distance_covered" readonly="state != 'in_progress'"/>
                         </group>
                     </group>
                     <notebook>
@@ -115,7 +117,7 @@
                                 <list editable="bottom">
                                     <field name="trip_sequence" widget="handle"/>
                                     <field name="trip_id" readonly="1"/>
-                                    <field name="requisition_id"/>
+                                    <field name="requisition_id" domain="[('state', '=', 'approved')]"/>
                                     <field name="company_id"/>
                                     <field name="route_id"/>
                                 </list>
