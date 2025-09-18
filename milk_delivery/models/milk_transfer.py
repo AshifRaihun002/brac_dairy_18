@@ -221,8 +221,12 @@ class MilkTransfer(models.Model):
         self.picking_id = picking.id
         self.closing_stock_ltr = self.previous_stock_ltr - total_quantity
 
-        # Confirm the picking to make it ready for transfer
+        # Confirm and validate the picking to make it ready for transfer
         picking.action_confirm()
+        picking.action_assign()
+        if picking.state == 'assigned':
+            picking.button_validate()
+            self.tanker_requisition_id.state = 'transferred'
 
         return {
             'type': 'ir.actions.act_window',
