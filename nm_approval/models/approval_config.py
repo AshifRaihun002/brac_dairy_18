@@ -14,7 +14,6 @@ class ApprovalConfig(models.Model):
         'res.company',
         string='Company',
         default=lambda self: self.env.company,
-        required=True,
     )
 
 

@@ -7,9 +7,10 @@ class ResPartner(models.Model):
     _rec_names_search = ['complete_name', 'email', 'ref', 'vat', 'company_registry', "producer_code", "mobile", "chilling_center_producer_code"]
 
 
+    @api.depends('name', 'producer_code')
     def _compute_display_name(self):
         for record in self:
-            name_parts = [record.name]
+            name_parts = [record.name or '']
             if record.producer_code:
                 name_parts.append(f"[{record.producer_code}]")
             record.display_name = ' '.join(name_parts)
@@ -83,21 +84,22 @@ class ResPartner(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
-            if not vals.get("producer_code"):
-                company = vals.get("company_id") and self.env["res.company"].sudo().browse(
-                    vals["company_id"]) or self.env.company
+            if vals.get("is_farmer") or vals.get("is_society_manager"):
+                if not vals.get("producer_code"):
+                    company = vals.get("company_id") and self.env["res.company"].sudo().browse(
+                        vals["company_id"]) or self.env.company
 
-                prefix = ''.join(word[0] for word in company.name.split() if word).upper()
+                    prefix = ''.join(word[0] for word in company.name.split() if word).upper()
 
-                role_suffix = ""
-                if vals.get("is_farmer"):
-                    role_suffix = "FM"
-                elif vals.get("is_society_manager"):
-                    role_suffix = "SM"
+                    role_suffix = ""
+                    if vals.get("is_farmer"):
+                        role_suffix = "FM"
+                    elif vals.get("is_society_manager"):
+                        role_suffix = "SM"
 
-                seq = self.env["ir.sequence"].next_by_code("producer.code") or "000001"
+                    seq = self.env["ir.sequence"].next_by_code("producer.code") or "000001"
 
-                vals["producer_code"] = f"{prefix}-{role_suffix}-{seq}"
+                    vals["producer_code"] = f"{prefix}-{role_suffix}-{seq}"
 
         return super().create(vals_list)
 

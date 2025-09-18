@@ -163,6 +163,8 @@ class PurchaseRequisitionLine(models.Model):
         string='Procurement Process Lines'
     )
     stock_qty = fields.Float(string='Stock Quantity', compute='get_sock_qty', store=True)
+    prod_current_stock = fields.Float(string="Present Stock", related="product_id.qty_available",store=True)
+
     company_id = fields.Many2one(
         'res.company',
         string="Company",
@@ -638,6 +640,8 @@ class PurchaseRequisition(models.Model):
         ], compute='compute_process_ids'
     )
     is_review = fields.Boolean(string='Is Review', default=False)
+    store_location = fields.Many2one('stock.location', string="Store",
+    domain="[('usage', '=', 'internal'), '|', ('company_id', '=', False), ('company_id', '=', company_id)]")
 
     @staticmethod
     def report_delivery_custom_date(date_time):
@@ -1032,3 +1036,9 @@ class PurchaseRequisition(models.Model):
 
             }
         }
+
+
+class CompanyExtend(models.Model):
+    _inherit = 'res.company'
+
+    factory_address = fields.Many2one('res.partner', string="Factory Address")

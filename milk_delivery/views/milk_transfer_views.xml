@@ -186,7 +186,8 @@
                             <table class="milk-transfer-table">
                                 <tr>
                                     <td>Chamber</td>
-                                    <td>Quantity(Ltr)</td>
+                                    <td>Quantity (ltr)</td>
+                                    <td>Remaining Capacity (ltr)</td>
                                     <td>Full</td>
                                     <td>Partial</td>
                                 </tr>
@@ -197,11 +198,16 @@
                                     <td>
                                         <field name="chamber_fc_quantity_ltr"/>
                                     </td>
+
                                     <td>
-                                        <field name="chamber_fc_is_fully_loaded"/>
+                                        <field name="chamber_fc_remaining_quantity_ltr" readonly="1" force_save="1"/>
+                                    </td>
+
+                                    <td>
+                                        <field name="chamber_fc_is_fully_loaded" readonly="1" force_save="1"/>
                                     </td>
                                     <td>
-                                        <field name="chamber_fc_is_partially_loaded"/>
+                                        <field name="chamber_fc_is_partially_loaded" readonly="1" force_save="1"/>
                                     </td>
                                 </tr>
                                 <tr>
@@ -209,11 +215,16 @@
                                     <td>
                                         <field name="chamber_mc_quantity_ltr"/>
                                     </td>
+
                                     <td>
-                                        <field name="chamber_mc_is_fully_loaded"/>
+                                        <field name="chamber_mc_remaining_quantity_ltr" readonly="1" force_save="1"/>
+                                    </td>
+
+                                    <td>
+                                        <field name="chamber_mc_is_fully_loaded" readonly="1" force_save="1"/>
                                     </td>
                                     <td>
-                                        <field name="chamber_mc_is_partially_loaded"/>
+                                        <field name="chamber_mc_is_partially_loaded" readonly="1" force_save="1"/>
                                     </td>
                                 </tr>
                                 <tr>
@@ -221,11 +232,16 @@
                                     <td>
                                         <field name="chamber_rc_quantity_ltr"/>
                                     </td>
+
                                     <td>
-                                        <field name="chamber_rc_is_fully_loaded"/>
+                                        <field name="chamber_rc_remaining_quantity_ltr" readonly="1" force_save="1"/>
+                                    </td>
+
+                                    <td>
+                                        <field name="chamber_rc_is_fully_loaded" readonly="1" force_save="1"/>
                                     </td>
                                     <td>
-                                        <field name="chamber_rc_is_partially_loaded"/>
+                                        <field name="chamber_rc_is_partially_loaded" readonly="1" force_save="1"/>
                                     </td>
                                 </tr>
 

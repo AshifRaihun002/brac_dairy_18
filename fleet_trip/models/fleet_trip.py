@@ -140,6 +140,7 @@ class FleetTrip(models.Model):
         ('awaiting_cip', 'Awaiting for CIP'),
         ('finished', 'Finished'),
         ('cancelled', 'Cancelled'),
+        ('aborted', 'Aborted'),
     ], string='Status', default='draft', readonly=True, tracking=True)
 
     # --- Core Trip Information ---
@@ -292,18 +293,17 @@ class FleetTrip(models.Model):
 
     distance_covered = fields.Float(string='Distance Covered', help="Distance covered during the trip.")
 
-
-    def _create_trip_log(self, company_id, event_type, odometer=False):
+    def _create_trip_log(self, event_type, odometer=False):
         """Helper method to create a trip log entry."""
         self.ensure_one()
         # odometer_reading = odometer or (
         #     self.starting_odometer if event_type == 'factory_out' else self.ending_odometer if event_type == 'factory_in' else 0)
+        company_id = self.env.company.id
         self.env['fleet.vehicle.log'].create({
             'trip_id': self.id,
             'event_type': event_type,
             'timestamp': fields.Datetime.now(),
-            'company_id': company_id,
-            'odometer_reading': odometer,
+            'location_id': company_id
         })
 
     # --- Action Buttons ---
@@ -431,6 +431,11 @@ class FleetTrip(models.Model):
     def action_workshop_out(self):
         self._create_trip_log('workshop_out')
 
+    def action_trip_stop(self):
+        self._create_trip_log('trip_stop')
+        self.write({'state': 'finished'})
+
+
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
@@ -531,7 +536,7 @@ class HrEmployee(models.Model):
             employee.total_paid_distance_completed = paid_distance
             employee.total_unpaid_distance_completed = unpaid_distance
             employee.total_compensation_earned = (driver_unpaid_distance * driver_rate) + (
-                        helper_unpaid_distance * helper_rate)
+                    helper_unpaid_distance * helper_rate)
 
     def action_view_all_trips(self):
         """
@@ -548,5 +553,3 @@ class HrEmployee(models.Model):
             'domain': [('id', 'in', all_trips.ids)],
             'context': {'default_employee_id': self.id}
         }
-
-
