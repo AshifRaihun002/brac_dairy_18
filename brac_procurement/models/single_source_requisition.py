@@ -10,7 +10,7 @@ class SingleSourceREQ(models.Model):
     _description = 'Single Source Requisition'
     _order = 'id desc'
 
-    name = fields.Char(string='Reference', required=True, copy=False, tracking=True, readonly=True, default='/')
+    name = fields.Char(string='Reference', required=False, copy=False, tracking=True, readonly=False, default='/')
     initiator = fields.Many2one(
         comodel_name='hr.employee',
         string='Initiator',
@@ -104,13 +104,20 @@ class SingleSourceREQ(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        ss_dp = super(SingleSourceREQ, self).create(vals_list)
+        # Process vals_list before creating records
         for vals in vals_list:
             if vals.get('name', '/') == '/':
                 requested_date = datetime.today().date()
-                vals['name'] = self.env['ir.sequence'].next_by_code(self._name, requested_date) or '/'
-            if ss_dp.procurement_id:
-                ss_dp.procurement_id.ssdp_id = ss_dp.id
+                vals['name'] = self.env['ir.sequence'].next_by_code('single.source.req', requested_date) or '/'
+
+        # Create the records
+        ss_dp = super(SingleSourceREQ, self).create(vals_list)
+
+        # Set procurement_id after creation
+        for record in ss_dp:
+            if record.procurement_id:
+                record.procurement_id.ssdp_id = record.id
+
         return ss_dp
 
     @api.onchange('single_source_template_id')

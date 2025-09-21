@@ -75,6 +75,38 @@ class PurchaseRequisitionLine(models.Model):
         string='Unit of Measure',
         required=True,  # Only show UoMs under the product's UoM category
     )
+    responsible_person = fields.Many2one(
+        "hr.employee",
+        string="Responsible Person"
+    )
+    last_po_id = fields.Many2one(
+        'purchase.order',
+        string="Last Purchase Order",
+        compute="_compute_last_po_data",
+        store=True,
+        readonly=True
+    )
+
+    last_po_line_id = fields.Many2one(
+        'purchase.order.line',
+        string="Last Purchase Order Line",
+        compute="_compute_last_po_data",
+        store=True,
+        readonly=False
+    )
+    last_po_vendor = fields.Many2one('res.partner', string="Last Po Vendor",related="last_po_id.partner_id", store=True)
+    last_po_qty = fields.Float(string="Last PO QTY",
+        related="last_po_line_id.product_qty",
+        store=True,
+        readonly=False)
+
+    last_price_unit = fields.Float(
+        string="Last Unit Price",
+        related="last_po_line_id.price_unit",
+        store=True,
+        readonly=False
+    )
+
     subtotal = fields.Float(
         string='Approximate Cost',
         compute='_compute_subtotal',
@@ -131,6 +163,8 @@ class PurchaseRequisitionLine(models.Model):
         string='Procurement Process Lines'
     )
     stock_qty = fields.Float(string='Stock Quantity', compute='get_sock_qty', store=True)
+    prod_current_stock = fields.Float(string="Present Stock", related="product_id.qty_available",store=True)
+
     company_id = fields.Many2one(
         'res.company',
         string="Company",
@@ -138,6 +172,48 @@ class PurchaseRequisitionLine(models.Model):
         # inverse='_inverse_company_id',
         store=True
     )
+
+    @api.depends('product_id')
+    def _compute_last_po_data(self):
+        """
+        Get the last approved PO line for the product
+        based on purchase.order.date_approve.
+        """
+        for rec in self:
+            if not rec.product_id:
+                rec.last_po_id = False
+                rec.last_po_line_id = False
+                rec.last_price_unit = 0.0
+                continue
+
+            # Search PO lines by product
+            po_lines = self.env['purchase.order.line'].search(
+                [
+                    ('product_id', '=', rec.product_id.id),
+                    ('order_id.state', 'in', ['purchase', 'done']),
+                    ('order_id.date_approve', '!=', False),
+                ],
+                limit=1,
+                order='id desc'  # fallback ordering
+            )
+
+            # Sort them in Python by order_id.date_approve
+            last_po_line = sorted(
+                po_lines,
+                key=lambda l: l.order_id.date_approve or fields.Datetime.from_string("1970-01-01"),
+                reverse=True
+            )[:1]
+
+            last_po_line = last_po_line[0] if last_po_line else False
+
+            if last_po_line:
+                rec.last_po_id = last_po_line.order_id.id
+                rec.last_po_line_id = last_po_line.id
+                rec.last_price_unit = last_po_line.price_unit
+            else:
+                rec.last_po_id = False
+                rec.last_po_line_id = False
+                rec.last_price_unit = 0.0
 
     @api.depends('requisition_id.company_id')
     def _compute_company_id(self):
@@ -476,7 +552,6 @@ class PurchaseRequisition(models.Model):
         default='central',
         required=True
     )
-    indent_id = fields.Many2one('indent.process', string='Indent Reference', tracking=True)
     department_name = fields.Many2one('hr.department', string='Department',
                                       default=lambda self: self.env.user.department_id.id, readonly=False)
     requisition_date = fields.Date(
@@ -565,6 +640,8 @@ class PurchaseRequisition(models.Model):
         ], compute='compute_process_ids'
     )
     is_review = fields.Boolean(string='Is Review', default=False)
+    store_location = fields.Many2one('stock.location', string="Store",
+    domain="[('usage', '=', 'internal'), '|', ('company_id', '=', False), ('company_id', '=', company_id)]")
 
     @staticmethod
     def report_delivery_custom_date(date_time):
@@ -686,7 +763,8 @@ class PurchaseRequisition(models.Model):
             if vals.get('name', _("New")) == _("New"):
                 requested_date = datetime.today().date()
                 company_id = vals.get('company_id') or self.env.company.id
-                vals['name'] = self.env['ir.sequence'].with_company(company_id).next_by_code(self._name, requested_date) or '/'
+                new_seq = self.env['ir.sequence'].with_company(company_id).next_by_code('brac.purchase.requisition', requested_date) or '/'
+                vals['name'] = new_seq
         return super(PurchaseRequisition, self).create(vals_list)
 
     def review_requisition(self):
@@ -958,3 +1036,9 @@ class PurchaseRequisition(models.Model):
 
             }
         }
+
+
+class CompanyExtend(models.Model):
+    _inherit = 'res.company'
+
+    factory_address = fields.Many2one('res.partner', string="Factory Address")

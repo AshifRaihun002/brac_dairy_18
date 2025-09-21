@@ -396,55 +396,61 @@ class RequestForQuotation(models.Model):
 
     def action_send_rfq_email(self):
         self.ensure_one()
-        template = self.env.ref('brac_procurement.rfq_mail_template')
-        if not template:
-            raise UserError("Email template not found!")
 
-        # Collect responsible person emails from res_person field (hr.employee)
+        # ✅ Load template
+        template = self.env.ref('brac_procurement.rfq_mail_template', raise_if_not_found=False)
+        if not template:
+            raise UserError(_("Email template not found!"))
+
+        # ✅ Responsible person email (hr.employee)
         responsible_emails = []
         if self.res_person and self.res_person.work_email:
             responsible_emails.append(self.res_person.work_email)
 
-        # Collect company emails (company + child contacts)
+        # ✅ Company emails
         company_emails = []
-        if self.company_id.email:
+        if self.company_id and self.company_id.email:
             company_emails.append(self.company_id.email)
-        if self.company_id.child_ids:
+        if self.company_id and self.company_id.child_ids:
             company_emails += [c.email for c in self.company_id.child_ids if c.email]
 
-        # Vendor emails (for BCC)
-        vendor_emails_bcc = []
-        vendor_ids = []
+        # ✅ Vendor emails
+        vendor_emails_to = []   # actual recipients (To)
+        vendor_ids = []         # partners for chatter logging
 
         for vendor_assignment in self.vendor_assignment_ids:
             if vendor_assignment.email:
-                vendor_emails_bcc.append(vendor_assignment.email)
+                vendor_emails_to.append(vendor_assignment.email)
             if vendor_assignment.vendor_id:
                 vendor_ids.append(vendor_assignment.vendor_id.id)
 
-        # Update invited status
-        self.vendor_assignment_ids.write({
-            'invited': True,
-            'invited_date': fields.Datetime.now()
-        })
+        # # ✅ Update invited status
+        # self.vendor_assignment_ids.write({
+        #     'invited': True,
+        #     'invited_date': fields.Datetime.now()
+        # })
 
+        # ✅ Build compose wizard context
         compose_ctx = {
             'default_model': 'request.for.quotation',
-            'default_res_ids': [self.id],
+            # 'default_res_ids': self.ids,
             'default_use_template': bool(template),
             'default_template_id': template.id,
-            'default_composition_mode': 'mass_mail',
+            'default_composition_mode': 'comment',
             'default_partner_ids': vendor_ids,
-            'default_email_cc': ','.join(responsible_emails),  # Responsible hr.employee + company
-            'default_email_bcc': ','.join(vendor_emails_bcc),  # Vendors
+            'default_email_to': ','.join(vendor_emails_to),         # Vendors in TO
+            'default_email_cc': ','.join(responsible_emails + company_emails),  # Responsible + Company
+            # 'default_email_bcc': ','.join(vendor_emails_bcc),     # Optional if you want hidden BCC
             'mark_rfq_as_sent': True,
             'force_email': True,
+            'default_rfq_id': self.id,
         }
 
+        # ✅ Return wizard
         return {
             'type': 'ir.actions.act_window',
-            'view_mode': 'form',
             'res_model': 'mail.compose.message',
+            'view_mode': 'form',
             'target': 'new',
             'context': compose_ctx,
         }
@@ -1021,13 +1027,24 @@ class MailComposeMessage(models.TransientModel):
     mass_mailing_name = fields.Char(string='Mass Mailing Name',
                                     help='If set, a mass mailing will be created so that you can track its results in the Email Marketing app.')
     mailing_list_ids = fields.Many2many('mailing.list', string='Mailing List')
+    rfq_id = fields.Many2one('request.for.quotation', string='Related RFQ')
 
-    def _action_send_mail(self, auto_commit=False):
-        """ Override to generate the mass mailing in case only the name was
-        given. It is used afterwards for traces generation. """
-        if self.composition_mode == 'mass_mail' and \
-                self.mass_mailing_name and not self.mass_mailing_id and \
-                self.model_is_thread:
-            mass_mailing = self.env['mailing.mailing'].create(self._prepare_mailing_values())
-            self.mass_mailing_id = mass_mailing.id
-        return super()._action_send_mail(auto_commit=auto_commit)
+    def action_send_mail(self):
+        # Check if we have an RFQ associated with this wizard
+        if self.rfq_id:
+            # Get the selected partner IDs from the compose message
+            selected_partner_ids = self.partner_ids.ids
+
+            # Update only the vendor assignments that match selected partners
+            if selected_partner_ids:
+                vendor_assignments_to_update = self.rfq_id.vendor_assignment_ids.filtered(
+                    lambda v: v.vendor_id.id in selected_partner_ids
+                )
+
+                vendor_assignments_to_update.write({
+                    'invited': True,
+                    'invited_date': fields.Datetime.now()
+                })
+
+        # Call the original method
+        return super().action_send_mail()

@@ -16,14 +16,18 @@ Long description of module's purpose
     # for the full list
     'category': 'Uncategorized',
     'version': '18.0.1.0.1',
+    'license': 'LGPL-3',
 
     # any module necessary for this one to work correctly
-    'depends': ['base','fleet_trip'],
+    'depends': ['base', 'fleet_trip'],
 
     # always loaded
     'data': [
         'security/ir.model.access.csv',
+        'data/ir_sequence.xml',
         'views/views.xml',
+        'views/inherited_views.xml',
+        'wizard/incident_resolvement_view.xml',
         'views/templates.xml',
     ],
     # only loaded in demonstration mode
@@ -31,4 +35,3 @@ Long description of module's purpose
         'demo/demo.xml',
     ],
 }
-

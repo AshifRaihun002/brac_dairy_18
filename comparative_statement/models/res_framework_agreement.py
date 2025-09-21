@@ -12,7 +12,7 @@ class FrameworkAgreementLineExt(models.Model):
     _inherit = 'framework.agreement.line'
 
     qo_id = fields.Many2one('quotation.order', string='Quotation Order')
-    qo_line_id = fields.Many2one('cs.quotation.order.vendor', string='Quotation Order Vendor')
+    qo_line_id = fields.Many2one('quotation.line', string='Quotation Order Vendor')
 
     @api.onchange('lot_id')
     def onchange_lot_id(self):

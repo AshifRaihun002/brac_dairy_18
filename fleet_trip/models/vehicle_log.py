@@ -21,7 +21,6 @@ class FleetVehicleLog(models.Model):
         ('awaiting_unloading', 'Awaiting for Unloading'),
         ('awaiting_cip', 'Awaiting for CIP'),
         ('breakdown', 'Breakdown'),
-        ('accident', 'Accident'),
         ('factory_out', 'Factory Gate Out'),
         ('factory_in', 'Factory Gate In'),
         ('fuel_in', 'Fuel Pump Entry'),
@@ -29,7 +28,12 @@ class FleetVehicleLog(models.Model):
         ('workshop_in', 'Workshop Entry'),
         ('workshop_out', 'Workshop Exit'),
         ('extension', 'Trip Extended'),
+        ('incident', 'Incident'),
+        ('accident', 'Accident'),
         ('other', 'Other'),
+        ('finished', 'Finished'),
+        ('cancelled', 'Cancelled'),
+        ('aborted', 'Aborted'),
     ], string='Event', required=True)
     company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company)
     timestamp = fields.Datetime(string='Timestamp', default=fields.Datetime.now)

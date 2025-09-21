@@ -24,6 +24,25 @@ class ProducerStatusChange(models.Model):
         domain="['|', ('is_farmer', '=', True), ('is_society_manager', '=', True)]",
         tracking=True
     )
+    producer_code = fields.Char(
+        string="Producer Code",
+        related="producer_id.producer_code",
+        store=True,
+        readonly=True
+    )
+
+    address = fields.Text(
+        string="Address" )
+
+    @api.onchange('producer_id')
+    def _onchange_farmer_id(self):
+        if self.producer_id:
+            self.address = self.producer_id.contact_address
+
+    mobile = fields.Char(
+        string="Mobile",
+        related="producer_id.mobile",
+        store=True)
 
 
     producer_type = fields.Char(
@@ -39,6 +58,13 @@ class ProducerStatusChange(models.Model):
         related="producer_id.company_id",
         store=True,
         tracking=True
+    )
+
+    company_code = fields.Char(
+        string="Chilling Center Code",
+        related="company_id.cc_code",
+        store=True,
+        readonly=True
     )
 
     operation_type = fields.Selection([
@@ -126,7 +152,7 @@ class ProducerStatusChange(models.Model):
                 elif record.producer_id.is_farmer:
                     record.producer_type = "Farmer"
                 else:
-                    record.producer_type = "Unknown"
+                    record.producer_type = ""
             else:
                 record.producer_type = False
 
@@ -303,7 +329,7 @@ class ProducerStatusChange(models.Model):
         """View the producer record"""
         self.ensure_one()
         return {
-            'name': f'Producer: {self.producer_name}',
+            'name': f'Producer: {self.producer_id}',
             'type': 'ir.actions.act_window',
             'res_model': 'res.partner',
             'res_id': self.producer_id.id,

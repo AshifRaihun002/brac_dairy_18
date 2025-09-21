@@ -26,7 +26,7 @@
                 <sheet>
                     <group>
                         <group>
-                            <field name="name" readonly="1"/>
+                            <field name="name" readonly="1" force_save="1" required="1"/>
                             <field name="initiator" readonly="state =='done'"/>
                             <field name="job_position" readonly="state =='done'"/>
                             <field force_save="1" name="department_name" readonly="1"/>

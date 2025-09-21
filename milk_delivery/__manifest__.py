@@ -15,7 +15,7 @@ Manager for approval.
     # Check https://github.com/odoo/odoo/blob/15.0/odoo/addons/base/data/ir_module_category_data.xml
     # for the full list
     'category': 'Uncategorized',
-    'version': '18.0.0.0.4',
+    'version': '18.0.0.0.8',
     'license': 'LGPL-3',
 
     # any module necessary for this one to work correctly
@@ -26,9 +26,9 @@ Manager for approval.
         'security/ir.model.access.csv',
         'data/tank_requisition_sequence.xml',
         'data/milk_transfer_sequence.xml',
-        'views/action_menu_views.xml',
         'views/tank_requisition_views.xml',
         'views/milk_transfer_views.xml',
+        'views/action_menu_views.xml',
         'views/res_config_settings.xml',
         'report/milk_transfer_report.xml',
     ],
