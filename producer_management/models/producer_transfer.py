@@ -19,8 +19,20 @@ class ProducerTransfer(models.Model):
     producer_id = fields.Many2one(
         comodel_name="res.partner",
         string="Producer (SM/Farmer)",
+        domain=[('active_status', '=', 'active')],
         required=True
     )
+
+    producer_code = fields.Char(string="Producer Code", related='producer_id.producer_code', store=True, readonly=True)
+
+    mobile = fields.Char(string="Mobile", related='producer_id.mobile', store=True, readonly=True)
+
+    address = fields.Text(string="Address")
+
+    @api.onchange('producer_id')
+    def _onchange_producer_id(self):
+        if self.producer_id:
+            self.address = self.producer_id.contact_address
 
     company_id = fields.Many2one(
         "res.company",
@@ -30,9 +42,11 @@ class ProducerTransfer(models.Model):
         readonly=True
     )
 
+    company_id_code = fields.Char(string="Chilling Center Code", related='company_id.cc_code', store=True, readonly=True)
+
     new_chilling_center_id = fields.Many2one(
         "res.company",
-        string="Transferred To Chilling Center",
+        string="Chilling Center to Transfer",
         required=True
     )
 
@@ -95,7 +109,6 @@ class ProducerTransfer(models.Model):
             )
             rec.approval_stage_id = approval
 
-
     def _log_approval_history(self, from_stage, to_stage, note=''):
         """Log approval history for producer transfer"""
         for rec in self:
@@ -143,7 +156,7 @@ class ProducerTransfer(models.Model):
 
             next_stage = rec.env['approval.line'].search([
                 ('approval_type', '=', 'pt'),
-                ('company_id', '=', rec.company_id.id),
+                ('company_id', '=', rec.env.company.id),
                 ('sequence', '>', current_stage.sequence)
             ], order='sequence', limit=1)
 
@@ -178,7 +191,7 @@ class ProducerTransfer(models.Model):
             # Find previous stage
             previous_stage = rec.env['approval.line'].sudo().search([
                 ('approval_type', '=', 'pt'),
-                ('company_id', '=', rec.company_id.id),
+                ('company_id', '=', rec.env.company.id),
                 ('sequence', '<', current_stage.sequence)
             ], order='sequence desc', limit=1)
 

@@ -79,6 +79,7 @@
                                 <field invisible="1" name="is_review"/>
                                 <field name="remarks" readonly="state in ('done', 'cancel')"/>
                                 <field name="processing_status"/>
+                                <field name="store_location" readonly="state == 'done'"/>
                             </group>
                         </group>
                         <notebook>
@@ -112,6 +113,7 @@
                                         <field name="last_po_line_id" readonly="1" force_save="1" column_invisible="1"/>
                                         <field name="last_po_vendor" readonly="1" force_save="1" optional="hide"/>
                                         <field name="last_po_qty" readonly="1" force_save="1" optional="hide"/>
+                                        <field name="prod_current_stock" readonly="1" force_save="1" optional="hide"/>
                                         <field force_save="1" name="subtotal" readonly="1"/>
                                         <field force_save="1" name="stock_qty" optional="hide" readonly="1"/>
                                         <field name="responsible_person" readonly="state == 'done'"/>
@@ -231,6 +233,20 @@
                 </list>
             </field>
         </record>
+        <record id="view_company_form_inherit" model="ir.ui.view">
+            <field name="name">res.company.form.inherit.factory.address</field>
+            <field name="model">res.company</field>
+            <field name="inherit_id" ref="base.view_company_form"/>
+            <field name="arch" type="xml">
+
+                <!-- Insert after currency_id -->
+                <xpath expr="//field[@name='currency_id']" position="after">
+                    <field name="factory_address" placeholder="Enter complete factory address"/>
+                </xpath>
+
+            </field>
+        </record>
+
         <!-- Action -->
         <record id="action_open_sale_order_wizard" model="ir.actions.act_window">
             <field name="name">Sales Order Wizard</field>

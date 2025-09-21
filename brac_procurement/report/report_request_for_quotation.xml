@@ -3,7 +3,7 @@
         <field name="name">Request For Quotation paper Format</field>
         <!--(A0 to A9, B0 to B10, Legal, Letter, Tabloid or custom), in default A4 format. -->
         <field name="format">A4</field>
-        <field name="orientation">Portrait</field>
+        <field name="orientation">Landscape</field>
         <field name="margin_top">10</field>
         <field name="margin_bottom">20</field>
         <field name="margin_left">7</field>
@@ -132,12 +132,22 @@
                                      alt="Logo"/>
                             </div>
                             <div class="col-6 text-center" style="display:flex; align-items:center;">
-                                <h4>BRAC AI ENTERPRISE</h4>
-                                <p>Request For Quotation</p>
+                                <h4>BRAC DAIRY AND FOOD PROJECT</h4>
+                                <strong>Head Office:</strong>
+                                <span t-field="o.company_id.street"/>,<span t-field="o.company_id.street2"/>,
+                                <span t-field="o.company_id.country_id.name"/>,<span t-field="o.company_id.zip"/>,
+                                <span t-field="o.company_id.phone"/><br/>
+                                <strong>Factory:</strong>
+                                <span t-field="o.company_id.factory_address.street"/>, <span t-field="o.company_id.factory_address.phone"/>
+                                <p>Request For Quotation(RFQ)</p>
                             </div>
+                            <br/>
                             <div class="col-3 text-right" style="font-size: 12px;">
                                 <span>REQ No:
                                     <span t-field="o.req_ids"/>
+                                </span><br/>
+                                <span>Last date of Quotation Submission:
+                                    <span t-field="o.tender_submission_date"/>
                                 </span>
                                 <br/>
                                 <span>Date:

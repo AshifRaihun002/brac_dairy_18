@@ -51,10 +51,13 @@
                     <group>
                         <group>
                             <field name="farmer_id" options="{'no_create': True}" readonly="state not in ['draft']"/>
+                            <field name="farmer_code"/>
                             <field name="company_id" readonly="state not in ['draft']"/>
+                            <field name="company_id_code"/>
                         </group>
                         <group string="address">
                             <field name="address" readonly="1" force_save="1"/>
+                            <field name="mobile_number"/>
                         </group>
                     </group>
 
@@ -198,6 +201,7 @@
                   decoration-danger="state in ['cancel', 'rejected']" decoration-warning="state == 'confirmed'"
                   decoration-info="state == 'submit_for_approval'">
                 <field name="name"/>
+                <field name="farmer_id"/>
                 <field name="company_id"/>
                 <field name="approval_stage_id"/>
                 <field name="state" widget="badge" decoration-success="state == 'approved'"

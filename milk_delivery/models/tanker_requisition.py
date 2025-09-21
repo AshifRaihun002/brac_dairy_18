@@ -63,6 +63,7 @@ class MilkTankerRequisition(models.Model):
             ('draft', 'Draft'),
             ('confirmed', 'Confirmed'),
             ('approved', 'Approved'),
+            ('transferred', 'Transferred'),
             ('cancel', 'Cancelled'),
         ],
         string="Status",
@@ -240,11 +241,11 @@ class MilkTankerRequisition(models.Model):
             if rec.state != 'approved':
                 raise UserError(_("Only approved requisitions can create milk transfers."))
 
-            if not rec.tanker_id:
-                raise UserError(_("Please assign a tanker before creating milk transfer."))
-
-            if not rec.driver_id:
-                raise UserError(_("Please assign a driver before creating milk transfer."))
+            # if not rec.tanker_id:
+            #     raise UserError(_("Please assign a tanker before creating milk transfer."))
+            #
+            # if not rec.driver_id:
+            #     raise UserError(_("Please assign a driver before creating milk transfer."))
 
             # Create milk transfer record
             transfer_vals = {
