@@ -9,10 +9,12 @@ class ApprovalConfig(models.Model):
     )
     approval_subtype = fields.Selection(
         [
-            ('central', 'Via Supply Chain'),
-            ('local', 'BS Own Purchase')
+            ('local', 'Local Purchase'),
+            ('central', 'HO'),
+            ('factory', 'Factory'),
          ], string='Approval Subtype'
     )
+    approval_dept = fields.Many2one('hr.department', string='Procurement Department', domain="[('is_procurement', '=', True)]")
 
 
 class ApprovalLine(models.Model):

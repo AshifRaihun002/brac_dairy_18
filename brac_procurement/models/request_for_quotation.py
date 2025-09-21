@@ -3,6 +3,7 @@ from urllib import parse
 from datetime import datetime, timedelta
 from markupsafe import Markup
 
+from odoo.api import readonly
 from odoo.http import request
 from odoo import api, fields, models, _
 from odoo.exceptions import ValidationError, UserError
@@ -298,6 +299,23 @@ class RequestForQuotation(models.Model):
         string='Late Submissions',
         compute='_compute_late_submission_count'
     )
+
+    vendor_assignment_id = fields.Many2one(
+        'res.partner', string="Selected Assigned Vendor", domain="[('id', 'in', assigned_vendor_ids), ('is_vendor', '=', True)]",
+    )
+    assigned_vendor_ids = fields.Many2many(
+        'res.partner',
+        string="Assigned Vendor IDs",
+        compute='_compute_assigned_vendor_ids',
+        store=True
+    )
+
+    @api.depends('vendor_assignment_ids.vendor_id')
+    def _compute_assigned_vendor_ids(self):
+        for record in self:
+            # Get all vendor IDs from the assignment table
+            vendor_ids = record.vendor_assignment_ids.mapped('vendor_id').ids
+            record.assigned_vendor_ids = [(6, 0, vendor_ids)]
 
     def _compute_late_submission_count(self):
         for record in self:

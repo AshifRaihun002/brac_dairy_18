@@ -172,6 +172,21 @@ class PurchaseRequisitionLine(models.Model):
         # inverse='_inverse_company_id',
         store=True
     )
+    concern_dept = fields.Many2one(
+        related='requisition_id.concern_dept',
+        store=True,
+        readonly=False
+    )
+    requesting_dept = fields.Many2one(
+        related='requisition_id.requesting_dept',
+        store=True,
+        readonly=False
+    )
+    purchase_type = fields.Selection(
+        related='requisition_id.purchase_type',
+        store=True,
+        readonly=False
+    )
 
     @api.depends('product_id')
     def _compute_last_po_data(self):
@@ -545,15 +560,16 @@ class PurchaseRequisition(models.Model):
                                 readonly=True)
     purchase_type = fields.Selection(
         [
-            ('local', 'BS Own Purchase'),
-            ('central', 'Via Supply Chain')
+            ('local', 'Local Purchase'),
+            ('central', 'HO'),
+            ('factory', 'Factory'),
         ],
         string='Purchase Type',
         default='central',
         required=True
     )
-    department_name = fields.Many2one('hr.department', string='Department',
-                                      default=lambda self: self.env.user.department_id.id, readonly=False)
+    concern_dept = fields.Many2one('hr.department', string='Concern Department', readonly=False, domain="[('is_procurement', '=', True)]")
+
     requisition_date = fields.Date(
         string='Requisition Date ',
         required=True, help='requisition Date.',
@@ -581,6 +597,9 @@ class PurchaseRequisition(models.Model):
         copy=True, auto_join=True
     )
 
+    requesting_dept = fields.Many2one('hr.department',string="Requesting Department")
+
+
     delivery_schedule_ids = fields.One2many(
         comodel_name='purchase.requisition.delivery.schedule',
         inverse_name='requisition_id',
@@ -605,7 +624,7 @@ class PurchaseRequisition(models.Model):
 
     approval_config_id = fields.Many2one(
         'approval.config', string='Approval TOA',
-        domain="[('approval_type', '=', 'requisition'), ('approval_subtype', '=', purchase_type)]"
+        domain="[('approval_type', '=', 'requisition'), ('approval_subtype', '=', purchase_type), ('company_id', '=', company_id), ('approval_dept', '=', concern_dept)]"
     )
 
     stage_id = fields.Many2one(
@@ -619,10 +638,6 @@ class PurchaseRequisition(models.Model):
     is_user_approver = fields.Boolean(
         string='Is User Approver',
         compute='_compute_is_user_approver'
-    )
-    responsible_person = fields.Many2one(
-        "hr.employee",
-        string="Responsible Person"
     )
     company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company, tracking=True)
 
@@ -642,6 +657,22 @@ class PurchaseRequisition(models.Model):
     is_review = fields.Boolean(string='Is Review', default=False)
     store_location = fields.Many2one('stock.location', string="Store",
     domain="[('usage', '=', 'internal'), '|', ('company_id', '=', False), ('company_id', '=', company_id)]")
+    required_date = fields.Date(string="Required Date")
+
+    lead_time = fields.Integer(
+        string="Lead Time (Days)",
+        compute="_compute_lead_time",
+        store=True,
+    )
+
+    @api.depends("requisition_date", "required_date")
+    def _compute_lead_time(self):
+        for rec in self:
+            if rec.requisition_date and rec.required_date:
+                delta = rec.required_date - rec.requisition_date
+                rec.lead_time = delta.days
+            else:
+                rec.lead_time = 0
 
     @staticmethod
     def report_delivery_custom_date(date_time):
@@ -671,6 +702,17 @@ class PurchaseRequisition(models.Model):
         record_url = f"{base_url}web?#" + query_string
 
         return record_url
+
+    @api.onchange('purchase_type', 'concern_dept', 'company_id')
+    def _onchange_approval_config_id(self):
+        for rec in self:
+            domain = [
+                ('approval_type', '=', 'requisition'),
+                ('company_id', '=', rec.company_id.id),
+                ('approval_subtype', '=', rec.purchase_type),
+                ('approval_dept', '=', rec.concern_dept.id),
+            ]
+            return {'domain': {'approval_config_id': domain}}
 
     def unlink(self):
         for record in self:
@@ -717,8 +759,10 @@ class PurchaseRequisition(models.Model):
     @api.onchange('approval_config_id')
     def onchange_approval_config_id(self):
         for rec in self:
+
             if rec.approval_config_id:
                 rec.stage_id = self.env["approval.line"].search([('config_id', '=', rec.approval_config_id.id)], limit=1).id
+            # rec.concern_dept = rec.approval_config_id.approval_dept.id
 
     def compute_rfq_ids(self):
         for rec in self:
@@ -1042,3 +1086,11 @@ class CompanyExtend(models.Model):
     _inherit = 'res.company'
 
     factory_address = fields.Many2one('res.partner', string="Factory Address")
+
+class Department(models.Model):
+    _inherit = "hr.department"   # Inherit the existing model
+
+    is_procurement = fields.Boolean(
+        string="Is Procurement Department",
+        help="Check this if the department is related to procurement."
+    )
