@@ -63,7 +63,7 @@ class RFQOrders(models.Model):
             existing_cs = self.env['comparative.statement'].sudo().search(
                 [('rfq_id', '=', rfq.id)], limit=1, order="id desc"
             )
-            if existing_cs.state == 'done':
+            if existing_cs and existing_cs.state == 'done':
                 # check if the Comparative Statement has already been approved
                 raise UserError(_("This Comparative Statement has already been approved."))
 
@@ -93,7 +93,7 @@ class RFQOrders(models.Model):
                 cs.update_position()
 
             for qo in rfq.quotation_order_ids:
-                qo.cs_id = cs.id
+                qo.write({'cs_id': cs.id})
 
     def action_get_quotation_lines(self):
         self.ensure_one()
