@@ -131,6 +131,7 @@ class ProcurementProcessLine(models.Model):
                     "Configured percentage: %(percentage)s%%"
                 ) % {
                                           'product_name': rec.product_id.display_name,
+                                          'product_name': rec.product_id.display_name,
                                           'last_qty': rec.last_po_qty,
                                           'entered_qty': rec.product_uom_qty,
                                           'min_qty': min_allowed_qty,
@@ -278,14 +279,7 @@ class ProcurementProcess(models.Model):
     _description = 'Procurement Process'
     _order = 'id desc'
 
-    name = fields.Char(
-        string='Reference',
-        required=True,
-        copy=False,
-        tracking=True,
-        readonly=True,
-        default='/'
-    )
+    name = fields.Char(string='Reference', required=False, copy=False, tracking=True, readonly=False, default='/')
     requisition_ids = fields.Many2many(
         comodel_name='brac.purchase.requisition',
         string='Purchase Requisition',
@@ -624,11 +618,19 @@ class ProcurementProcess(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
+        seq_code = 'procurement.process'
+        seq_date = fields.Date.context_today(self)  # date to use for year/month placeholders
         for vals in vals_list:
-            if vals.get('name', '/') == '/':
-                requested_date = datetime.today().date()
-                vals['name'] = self.env['ir.sequence'].next_by_code(self._name, requested_date) or '/'
-        return super(ProcurementProcess, self).create(vals_list)
+            if vals.get('name', '/') in ('/', False):
+                seq = self.env['ir.sequence'].sudo().search([('code', '=', seq_code)], limit=1)
+                if seq:
+                    # Use context key that works across Odoo versions for date substitution:
+                    vals['name'] = self.env['ir.sequence'].with_context(ir_sequence_date=seq_date).next_by_code(
+                        seq_code) or '/'
+                else:
+                    vals['name'] = '/'
+        records = super(ProcurementProcess, self).create(vals_list)
+        return records
 
     def add_product_line(self):
         self.line_ids.create({

@@ -86,7 +86,7 @@
                             </button>
                         </div>
                         <group>
-                            <field name="name"/>
+                            <field name="name" readonly="1" force_save="1"/>
                             <field name="initiator"/>
                             <field force_save="1" name="requisition_ids" readonly="1" widget="many2many_tags"/>
                             <field force_save="1" invisible="1" name="ssdp_id" readonly="1"/>

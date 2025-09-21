@@ -288,13 +288,15 @@ class QuotationOrder(models.Model):
 
         # Handle late submissions after creation
         for order in quotation_orders:
-            is_late_submission = self.env.context.get('default_is_late_submission', False)
-            late_submission_date = self.env.context.get('default_late_submission_date', False)
+            is_late_submission = False
+            late_submission_date = False
+
+            # ✅ Purely check based on quotation_date vs create_date
             if order.quotation_date and order.create_date:
                 create_date = fields.Datetime.to_datetime(order.create_date).date()
                 quotation_date = order.quotation_date
 
-                if create_date > quotation_date:  # Submitted after quotation date
+                if create_date > quotation_date:
                     is_late_submission = True
                     late_submission_date = order.create_date
 
@@ -304,14 +306,14 @@ class QuotationOrder(models.Model):
                     'rfq_id': order.rfq_id.id,
                     'quotation_order_id': order.id,
                     'vendor_id': order.vendor_id.id,
-                    'submission_deadline': order.rfq_id.tender_submission_date,
-                    'actual_submission_date': late_submission_date or fields.Datetime.now(),
+                    'submission_deadline': order.quotation_date,
+                    'actual_submission_date': late_submission_date,
                     'submitted_by_user_id': self.env.user.id,
-                    'reason': 'Submitted after deadline'
+                    'reason': 'Submitted after quotation date'
                 })
                 order.write({
                     'is_late_submission': True,
-                    'late_submission_date': late_submission_date or fields.Datetime.now()
+                    'late_submission_date': late_submission_date
                 })
 
         return quotation_orders
