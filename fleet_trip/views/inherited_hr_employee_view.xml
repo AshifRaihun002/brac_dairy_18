@@ -3,12 +3,30 @@
     <record id="view_hr_employee_form_inherit_is_driver" model="ir.ui.view">
         <field name="name">hr.employee.form.inherit.is_driver</field>
         <field name="model">hr.employee</field>
-        <field name="inherit_id" ref="hr.view_employee_form" />
+        <field name="inherit_id" ref="hr.view_employee_form"/>
         <field name="arch" type="xml">
-            <!-- Add the is_driver field after the work_email field -->
-            <field name="work_email" position="after">
-                <field name="is_driver"/>
-            </field>
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_all_trips"
+                        type="object"
+                        class="oe_stat_button"
+                        icon="fa-road">
+                    <field name="total_trip_count" widget="statinfo" string="Total Trips"/>
+                </button>
+            </xpath>
+
+            <xpath expr="//notebook" position="inside">
+                <page string="Fleet Compensation" name="fleet_compensation">
+                    <group>
+                        <group string="Distance Details">
+                            <field name="total_paid_distance_completed"/>
+                            <field name="total_unpaid_distance_completed"/>
+                        </group>
+                        <group string="Compensation Details">
+                            <field name="total_compensation_earned"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
         </field>
     </record>
 </odoo>

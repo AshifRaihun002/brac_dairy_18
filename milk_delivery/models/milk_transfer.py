@@ -447,7 +447,7 @@ class MilkTransfer(models.Model):
 
     transfer_date = fields.Date(string="Date", required=True, default=fields.Date.context_today)
 
-    chilling_center_qty_ltr = fields.Float(string="Chilling Center Qty (Ltr)")
+    chilling_center_qty_ltr = fields.Float(string="Chilling Center Qty (ltr)")
     chilling_center_qty_kg = fields.Float(string="Chilling Center Qty (Kg)", compute='_compute_chilling_center_qty_kg',
                                           store=True)
 
@@ -461,7 +461,7 @@ class MilkTransfer(models.Model):
             else:
                 record.chilling_center_qty_kg = 0.0
 
-    factory_qty_ltr = fields.Float(string="Factory Qty (Ltr)")
+    factory_qty_ltr = fields.Float(string="Factory Qty (ltr)")
     factory_qty_kg = fields.Float(string="Factory Qty (Kg)", compute='_compute_factory_qty_kg', store=True)
 
     @api.depends('factory_qty_ltr', 'chilling_center_id.litre_to_kg_factor')
@@ -476,8 +476,8 @@ class MilkTransfer(models.Model):
 
     # Milk Receiving Information
     milk_receiving_date = fields.Date(string="Milk Receive on Date", default=fields.Date.context_today)
-    morning_shift_qty_ltr = fields.Float(string="Morning Shift Qty (Ltr)")
-    evening_shift_qty_ltr = fields.Float(string="Evening Shift Qty (Ltr)")
+    morning_shift_qty_ltr = fields.Float(string="Morning Shift Qty (ltr)")
+    evening_shift_qty_ltr = fields.Float(string="Evening Shift Qty (ltr)")
     previous_stock_kg = fields.Float(string="Previous Stock (Kg)", compute='_compute_previous_stock_kg', store=True)
     @api.depends('default_location_id', 'chilling_center_id.litre_to_kg_factor')
     def _compute_previous_stock_kg(self):
@@ -502,11 +502,11 @@ class MilkTransfer(models.Model):
             # Convert kg -> litres using company's litre_to_kg_factor (1 L -> X kg).
             factor = record.chilling_center_id.litre_to_kg_factor or 1.027
             record.previous_stock_ltr = qty_kg / factor if factor else 0.0
-    previous_stock_ltr = fields.Float(string="Previous Stock (Ltr)", readonly=True, compute='_compute_previous_stock_kg', store=True)
-    total_available_qty_ltr = fields.Float(string="Total Available Qty (Ltr)",
+    previous_stock_ltr = fields.Float(string="Previous Stock (ltr)", readonly=True, compute='_compute_previous_stock_kg', store=True)
+    total_available_qty_ltr = fields.Float(string="Total Available Qty (ltr)",
                                            compute='_compute_total_available_qty_ltr')
 
-    closing_stock_ltr = fields.Float(string="Closing Stock (Ltr)")
+    closing_stock_ltr = fields.Float(string="Closing Stock (ltr)")
 
     # Tanker Loading Status
     @api.depends('chilling_center_qty_ltr')
@@ -515,15 +515,18 @@ class MilkTransfer(models.Model):
             record.total_available_qty_ltr = record.chilling_center_qty_ltr
 
     # Tanker Loading Status
-    chamber_fc_quantity_ltr = fields.Float(string="Chamber FC Quantity (Ltr)")
+    chamber_fc_quantity_ltr = fields.Float(string="Chamber FC Quantity (ltr)")
+    chamber_fc_remaining_quantity_ltr = fields.Float(string="Chamber FC Remaining Quantity (ltr)")
     chamber_fc_is_partially_loaded = fields.Boolean(string="Chamber FC Partially Loaded")
     chamber_fc_is_fully_loaded = fields.Boolean(string="Chamber FC Fully Loaded")
 
-    chamber_mc_quantity_ltr = fields.Float(string="Chamber MC Quantity (Ltr)")
+    chamber_mc_quantity_ltr = fields.Float(string="Chamber MC Quantity (ltr)")
+    chamber_mc_remaining_quantity_ltr = fields.Float(string="Chamber MC Remaining Quantity (ltr)")
     chamber_mc_is_partially_loaded = fields.Boolean(string="Chamber MC Partially Loaded")
     chamber_mc_is_fully_loaded = fields.Boolean(string="Chamber MC Fully Loaded")
 
-    chamber_rc_quantity_ltr = fields.Float(string="Chamber RC Quantity (Ltr)")
+    chamber_rc_quantity_ltr = fields.Float(string="Chamber RC Quantity (ltr)")
+    chamber_rc_remaining_quantity_ltr = fields.Float(string="Chamber RC Remaining Quantity (ltr)")
     chamber_rc_is_partially_loaded = fields.Boolean(string="Chamber RC Partially Loaded")
     chamber_rc_is_fully_loaded = fields.Boolean(string="Chamber RC Fully Loaded")
 

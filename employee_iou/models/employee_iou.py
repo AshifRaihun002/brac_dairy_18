@@ -39,7 +39,7 @@ class IouRequest(models.Model):
         ('driver', 'Driver'),
         ('employee', 'Employee'),
         ('staff', 'Staff'),
-    ], string='IOU For', default='driver', tracking=True)
+    ], string='IOU For', default='employee', tracking=True)
     employee_id = fields.Many2one('hr.employee', string='Employee',
                                   default=lambda self: self.env['hr.employee'].search(
                                       [('user_id', '=', self.env.user.id)], limit=1), tracking=True)
@@ -67,7 +67,6 @@ class IouRequest(models.Model):
     #             'disbursed': [('readonly', True)], 'settled': [('readonly', True)], 'cancelled': [('readonly', True)]}
     # )
     approved_by_id = fields.Many2one('res.users', string='Approved By', copy=False)
-    disbursed_amount = fields.Float(string='Disbursed Amount', copy=False)
     disbursement_date = fields.Date(string='Disbursement Date', copy=False)
     related_journal_entry_id = fields.Many2one('account.move', string='Related Journal Entry',
                                                copy=False)
@@ -120,8 +119,8 @@ class IouRequest(models.Model):
 
     def action_disburse(self):
         self.ensure_one()
-        if self.disbursed_amount > self.requested_amount or self.disbursed_amount<=0:
-            raise UserError(_('Disbursed Amount must be less than Requested Amount.'))
+        # if self.disbursed_amount > self.requested_amount or self.disbursed_amount<=0:
+        #     raise UserError(_('Disbursed Amount must be less than Requested Amount.'))
         if not self.iou_account_id or not self.payment_journal_id:
             raise UserError(_('Please select the IOU Advance Account and Payment Journal.'))
         journal_entry = self._create_journal_entry()
@@ -139,10 +138,10 @@ class IouRequest(models.Model):
             'date': fields.Date.context_today(self),
             'line_ids': [
                 (0, 0, {'name': f'IOU Advance for {self.employee_id.name}', 'account_id': self.iou_account_id.id,
-                        'debit': self.disbursed_amount, 'credit': 0.0}),
+                        'debit': self.requested_amount, 'credit': 0.0}),
                 (0, 0, {'name': f'IOU Advance for {self.employee_id.name}',
                         'account_id': self.payment_journal_id.default_account_id.id, 'debit': 0.0,
-                        'credit': self.disbursed_amount}),
+                        'credit': self.requested_amount}),
             ],
         }
         move = self.env['account.move'].sudo().create(move_vals)

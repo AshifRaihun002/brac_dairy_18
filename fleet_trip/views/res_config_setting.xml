@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="res_config_settings_view_fleet" model="ir.ui.view">
+        <field name="name">FLeet Trip Config Settings</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app data-string="Fleet Trip" string="Fleet Trip"
+                     name="fleet_trip_settings" logo="/fleet_trip/static/description/icon.png">
+                    <block title="Per KM Allowance" name="fleet_driver_allowance">
+                        <group>
+                            <field name="driver_per_km_compensation" widget="float"/>
+                            <field name="helper_per_km_compensation" widget="float"/>
+                        </group>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+</odoo>
+

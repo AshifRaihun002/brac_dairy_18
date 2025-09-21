@@ -51,9 +51,17 @@ class MilkTankerRequisition(models.Model):
         string="Quantity / Volume",
         required=True
     )
+
+    @api.constrains('quantity')
+    def _check_quantity_positive(self):
+        for rec in self:
+            if rec.quantity <= 0:
+                raise UserError(_("Please enter milk quantity."))
+
+    
     uom_id = fields.Many2one(
-        'uom.uom',
-        string="Unit of Measure",
+        'uom.uom', default=lambda self: self.env.ref('uom.product_uom_litre', raise_if_not_found=False),
+        string="Unit of Measure", readonly=True,
         required=True
     )
     remarks = fields.Text(string="Remarks")
@@ -267,10 +275,10 @@ class MilkTankerRequisition(models.Model):
                 'target': 'current',
             }
 
-    @api.onchange('product_id')
-    def _onchange_product_id(self):
-        if self.product_id:
-            self.uom_id = self.product_id.uom_id.id
+    # @api.onchange('product_id')
+    # def _onchange_product_id(self):
+    #     if self.product_id:
+    #         self.uom_id = self.product_id.uom_id.id
 
     def action_view_milk_transfer(self):
         """View the milk transfers created from this requisition"""

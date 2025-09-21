@@ -37,9 +37,9 @@ class MilkDeliveryChallan(models.Model):
         for record in self:
             if record.tanker_id:
                 ##prev loc##
-                record.tanker_if.fc_previous_lock_number = record.chamber_fc_received_lock_no
-                record.tanker_if.mc_previous_lock_number = record.chamber_mc_received_lock_no
-                record.tanker_if.rc_previous_lock_number = record.chamber_rc_received_lock_no
+                record.tanker_id.fc_previous_lock_number = record.chamber_fc_received_lock_no
+                record.tanker_id.mc_previous_lock_number = record.chamber_mc_received_lock_no
+                record.tanker_id.rc_previous_lock_number = record.chamber_rc_received_lock_no
 
                 ##current loc##
                 record.tanker_id.fc_current_lock_number = record.chamber_fc_sended_lock_no

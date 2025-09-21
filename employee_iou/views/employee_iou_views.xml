@@ -26,7 +26,6 @@
                     </div>
                     <group>
                         <group>
-                            <field name="iou_type"/>
                             <field name="employee_id"/>
                             <field name="department_id"/>
                             <field name="request_date"/>
@@ -38,8 +37,7 @@
                             <field name="iou_account_id" readonly="state != 'approved'"/>
                             <field name="payment_journal_id"
                                    readonly="state != 'approved'"/>
-                            <field name="requested_amount"/>
-                            <field name="disbursed_amount" required="state != 'approved'"/>
+                            <field name="requested_amount" readonly="state != 'draft'"/>
                             <field name="disbursement_date" required="state != 'approved'"/>
                             <field name="related_journal_entry_id" readonly="1"/>
 
@@ -67,7 +65,6 @@
                 <field name="employee_id"/>
                 <field name="request_date"/>
                 <field name="requested_amount" sum="Total Amount"/>
-                <field name="disbursed_amount" sum="Total Disbursed Amount"/>
                 <field name="state" widget="badge"/>
             </list>
         </field>
