@@ -57,16 +57,12 @@ class QuotationOrder(models.Model):
     )
     payment_terms = fields.Char(string='Payment Terms')
     position = fields.Char(string='Position', tracking=True)
-    cs_lines = fields.Many2one(
-        'comparative.statement', string='CS'
-    )
+    cs_id = fields.Many2one('comparative.statement', string='CS', copy=False)
     qo_vender_ids = fields.One2many(
-        'quotation.line',
-        'cs_quotation_order_ids',
-        string='Quotation Order Vendor'
+        'quotation.line', 'cs_quotation_order_ids', string='Quotation Order Vendor', copy=True
     )
     company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company, tracking=True)
-    quotation_date = fields.Date(string="Quotation Order Date")
+    quotation_date = fields.Date(string="Quotation Date")
 
     state = fields.Selection([
         ('draft', 'Draft'),
@@ -75,34 +71,18 @@ class QuotationOrder(models.Model):
         ('done', "Approved"),
         ('cancel', 'Rejected'),
     ], default='draft', string='State', tracking=True)
-    price_history_ids = fields.One2many(
-        'price.history', 'qo_id',
-        string='Price History'
+    price_history_ids = fields.One2many('price.history', 'qo_id', string='Price History'
     )
-    evaluation_criteria_ids = fields.One2many(
-        'quotation.evaluation.criteria',
-        'quotation_id'
-    )
-    tender_submission_criteria_ids = fields.One2many(
-        'quotation.tender.submission.criteria',
-        'quotation_id'
-    )
-    po_count = fields.Integer(
-        string='Purchase Order count',
-        default=0,
-        compute='compute_po_count'
-    )
+    evaluation_criteria_ids = fields.One2many('quotation.evaluation.criteria', 'quotation_id')
+    tender_submission_criteria_ids = fields.One2many('quotation.tender.submission.criteria', 'quotation_id')
+    po_count = fields.Integer(string='Purchase Order count', default=0, compute='compute_po_count')
     is_create_po = fields.Boolean(string="Create Purchase Order", compute='compute_po_count')
     need_update = fields.Boolean(string='CS Need update', default=True)
-
     purchase_process = fields.Selection(
         [
             ('local_purchase', 'Local'),
             ('foreign_purchase', 'Foreign')
-        ],
-        string='Currency Type',
-        default='local_purchase',
-        required=True
+        ], string='Currency Type', default='local_purchase', required=True
     )
     # is_foreign = fields.Boolean(string='Foreign Purchase/Vendor', default=False, tracking=True)
     local_currency = fields.Float(string="Conversion Rate", default=0.0, tracking=True)
@@ -111,17 +91,8 @@ class QuotationOrder(models.Model):
         default=lambda self: self.env.company.currency_id, tracking=True
     )
     foreign_currency_id = fields.Many2one('res.currency', string='Foreign Currency', tracking=True)
-    noal_count = fields.Integer(
-        string='NOAL Count',
-        default=0,
-        compute='compute_noal_count'
-    )
-
-    all_line_done = fields.Boolean(
-        string="All Lines Done",
-        compute="_compute_all_line_done",
-        store=True
-    )
+    noal_count = fields.Integer(string='NOAL Count', default=0, compute='compute_noal_count')
+    all_line_done = fields.Boolean(string="All Lines Done", compute="_compute_all_line_done", store=True)
     is_late_submission = fields.Boolean(string='Late Submission', default=False)
     late_submission_date = fields.Datetime(string='Late Submission Date')
     late_submission_reason = fields.Text(string='Reason for Late Submission')
@@ -135,6 +106,23 @@ class QuotationOrder(models.Model):
     available_vendor_ids = fields.Many2many(
         'res.partner', string='Available Vendors', compute='_compute_available_vendors'
     )
+    price_total_without_additional_cost = fields.Float(
+        string='Subtotal', compute='_compute_price', store=True
+    )
+    additional_cost = fields.Float(string='Additional Cost', compute='_compute_price', store=True)
+    price_total = fields.Float(string='Total Price', compute='_compute_price', store=True)
+
+    @api.depends('qo_vender_ids','qo_vender_ids.product_qty',
+                 'qo_vender_ids.price_unit', 'qo_vender_ids.price_subtotal',
+                 'qo_vender_ids.is_addition_cost')
+    def _compute_price(self):
+        for rec in self:
+
+            price_total_without_additional_cost = sum(rec.qo_vender_ids.filtered(lambda x: not x.is_addition_cost).mapped('price_subtotal'))
+            rec.price_total_without_additional_cost = price_total_without_additional_cost
+            additional_cost = sum(rec.qo_vender_ids.filtered(lambda x: x.is_addition_cost).mapped('price_subtotal'))
+            rec.additional_cost = additional_cost
+            rec.price_total = price_total_without_additional_cost + additional_cost
 
     def action_additional_cost(self):
         self.ensure_one()
@@ -392,6 +380,10 @@ class QuotationOrder(models.Model):
     def action_approved(self):
         for record in self:
             for qo_line in record.qo_vender_ids:
+                if qo_line.is_addition_cost:
+                    # ignore addition cost lines
+                    continue
+
                 # check if that line has price history
                 price_history_id = self.env['price.history'].search([('qo_line_id', '=', qo_line.id)])
                 if not price_history_id:
@@ -412,16 +404,18 @@ class QuotationOrder(models.Model):
         negotiable_lines_status = {}
 
         for qo_line in self.qo_vender_ids:
-            cs = self.env['comparative.statement'].search(
+            css = self.env['comparative.statement'].search(
                 [('rfq_line_id', '=', qo_line.lot_id.id), ('state', '!=', 'cancel')]
             )
-            if cs and cs.state == 'done':
+            if any(cs.state == 'done' for cs in css) and not qo_line.is_addition_cost:
                 # Collect non-negotiable product names for validation
                 non_negotiable_products.append(qo_line.product_id.name)
+            elif qo_line.is_addition_cost:
+                continue
             else:
                 # Add negotiable lines to context
                 negotiable_lines.append(qo_line.id)
-                negotiable_lines_status[qo_line.id] = cs.state if cs else 'not_available'
+                negotiable_lines_status[qo_line.id] = css[:1].state if css else 'not_available'
 
         # If no negotiable lines are found, raise a validation error
         if not negotiable_lines:
@@ -662,6 +656,9 @@ class QuotationOrder(models.Model):
                     existing.sudo().write(vals)
                 else:
                     self.env['cs.line'].sudo().create(vals)
+
+                record.cs_id = cs.id
+
             cs.update_position()
             record.need_update = False
 
@@ -691,7 +688,11 @@ class QOLine(models.Model):
     qo_partner_id = fields.Many2one('res.partner', related='cs_quotation_order_ids.vendor_id', string="QO Vendor")
     rfq_id = fields.Many2one('request.for.quotation', related='cs_quotation_order_ids.rfq_id')
     requisition_line_id = fields.Many2one('brac.purchase.requisition.line')
-    status = fields.Selection([('responsive', 'Responsive'), ('non_responsive', "Non-Responsive")], compute='_compute_status', string='Status')
+    status = fields.Selection(
+        [
+            ('responsive', 'Responsive'), ('non_responsive', "Non-Responsive")
+        ], compute='_compute_status', string='Status', store=True
+    )
     cs_status = fields.Selection(
         [
             ('draft', "Draft"), ('approval_pending', "Approval Pending"), ('done', "Approved"), ('cancel', "Rejected"),
@@ -765,10 +766,8 @@ class QOLine(models.Model):
     def _compute_status(self):
         for rec in self:
             cs_line = self.env['cs.line'].search([('qo_line', '=', rec.id), ('cs_id.state', '!=', 'cancel')])
-            if cs_line:
-                rec.status = cs_line.vendor_status
-            else:
-                rec.status = None
+            for line in cs_line:
+                rec.status = line.vendor_status
 
     def _compute_display_name(self):
         for rec in self:

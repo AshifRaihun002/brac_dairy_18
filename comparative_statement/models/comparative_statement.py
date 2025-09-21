@@ -25,9 +25,7 @@ class ComparativeStatement(models.Model):
     rfq_id = fields.Many2one('request.for.quotation', string='Request For Quotation')
     rfq_line_id = fields.Many2one('request.for.quotation.line', string='RFQ LOT')
     company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company, tracking=True)
-    requisition_unit_price = fields.Float(
-        string='Requisition Unit Price', compute='_compute_requisition_unit_price', store=True,
-    )
+    requisition_unit_price = fields.Float(string='Requisition Unit Price', compute='_compute_requisition_unit_price', store=True,)
     state = fields.Selection(
         [
             ('draft', "Draft"),
@@ -54,6 +52,8 @@ class ComparativeStatement(models.Model):
         'product.awarded.history', 'cs_id', string='Awarded History', domain="[('cs_id', '=', id)]"
     )
     recommendation_box = fields.Text(string='Recommendation Box')
+    quotation_order_ids = fields.One2many('quotation.order', 'cs_id', string='Quotation Order',
+                                          domain="[('state', '=', 'done')]")
 
     def action_compare_quotation_lines(self):
         quotation_orders = self.mapped("quotation_ids").filtered(lambda q: q.vendor_status == 'responsive').mapped("qo_line")
@@ -73,7 +73,7 @@ class ComparativeStatement(models.Model):
             "view_mode": "list",
             "res_model": "quotation.line",
             "views": [(view_id, "list")],
-            "domain": [("id", "in", quotation_orders.ids)],
+            "domain": [("cs_quotation_order_ids", "in", quotation_orders.ids)],
             "context": ctx,
         }
 
@@ -332,6 +332,70 @@ class ComparativeStatement(models.Model):
             },
         }
 
+    def final_approved(self):
+        for rec in self:
+            final_approved = self.cs_approval_history_ids.search(
+                [
+                    ("action_type", "=", "authorized"),
+                    ('res_model', '=', self._name),
+                    ('company_id', '=', self.company_id.id)
+                ], order="id desc", limit=1)
+            return final_approved.user_id.name
+
+    def action_prepare_comparative_report_data(self):
+        self.ensure_one()
+
+        product_wise_data = {}
+        vendor_totals = {}
+        addition_cost = {}
+
+        for cs_line in self.quotation_ids: # cs_line is quotation order
+            quotation_order = cs_line.qo_id # quotation order
+
+            for line in cs_line.qo_line: #quotation line
+                product_name = line.product_id.name
+
+                if product_name not in product_wise_data:
+                    product_wise_data[product_name] = {
+                        "product": product_name,
+                        "product_qty": line.product_qty,
+                        "vendors": [],
+                        "remarks": line.remark,
+                    }
+                vendor_name = quotation_order.vendor_id.name
+
+                product_wise_data[product_name]["vendors"].append(
+                    {
+                        "vendor": vendor_name,
+                        "quoted_price": line.lot_id.price_unit,
+                        "unit_price": line.price_unit,
+                        "price_subtotal": line.price_subtotal,
+                    }
+                )
+
+                if vendor_name not in vendor_totals:
+                    vendor_totals[vendor_name] = 0
+                vendor_totals[vendor_name] += cs_line.price_subtotal
+
+                addition_cost[product_name].append({
+                    "vendor": vendor_name,
+                    "quoted_price": line.lot_id.price_unit,
+                    "unit_price": line.price_unit,
+                    "price_subtotal": line.price_subtotal,
+                }) if line.is_addition_cost else None
+
+        report_data = list(product_wise_data.values())
+
+        for cs_product in self.awarded_history_ids:
+            product_wise_data[cs_product.product_id.name]["approve"] = cs_product.product_id.name
+
+        return {
+            "report_data": report_data,
+            "vendor_totals": vendor_totals,
+            # "vendor_terms": vendor_terms,
+            "addition_cost": addition_cost,
+        }
+
 
 class CSQuotationLine(models.Model):
     _name = 'cs.line'
@@ -355,22 +419,23 @@ class CSQuotationLine(models.Model):
 
     price_subtotal = fields.Float(string='Subtotal')
     foreign_price_subtotal = fields.Float(string='Subtotal(Foreign)')
-    rfq_id = fields.Many2one('request.for.quotation', string='Request For Quotation')
-    rfq_line_id = fields.Many2one('request.for.quotation.line', string='RFQ LOT')
+    rfq_id = fields.Many2one('request.for.quotation', string='RFQ')
+    rfq_line_id = fields.Many2one('request.for.quotation.line', string='RFQ Line')
     cs_id = fields.Many2one('comparative.statement', string='CS')
     product_qty = fields.Float(string='quantity')
-    qo_line = fields.Many2one(comodel_name='quotation.line', string="RFQ Line", copy=True)
+    approve_qty = fields.Float(related='qo_line.approve_qty', string='Approved quantity', store=True)
+    qo_line = fields.Many2one(comodel_name='quotation.line', string="QO Line", copy=True)
+    qo_id = fields.Many2one(related='qo_line.cs_quotation_order_ids', string="RFQ Line", copy=True, store=True)
+    product_id = fields.Many2one(related='qo_line.product_id', string='Product', store=True)
     vendor_status = fields.Selection(
         selection=[('responsive', 'Responsive'), ('non_responsive', "Non-Responsive")],
         default='responsive', string='Vendor Status'
     )
-    award_status = fields.Selection(
-        selection=[('is_awarded', 'Awarded'), ('not_awarded', "Nullified")], default='not_awarded', string='Award Status'
-    )
+    award_status = fields.Selection(related='qo_line.cs_status', default='not_awarded', string='Award Status', store=True)
     line_state = fields.Selection(
         selection=[('in_ptn', 'PTN'), ('not_ptn', "Not In PTN")], default='not_ptn', string='PTN Status'
     )
-    remark = fields.Text(string="Remark")
+    remark = fields.Text(related='qo_line.remark', string="Remark", store=True)
 
     @api.depends('vendor_status')
     def update_positions(self):
