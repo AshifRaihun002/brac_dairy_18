@@ -132,6 +132,8 @@
                                     <field name="alcohol" optional="hide"/>
                                     <field name="cob" optional="hide"/>
                                     <field name="ph" optional="hide"/>
+                                    <field name="bonus_per_ltr" optional="hide" readonly="1" force_save="1"/>
+                                    <field name="bonus_amount" optional="hide"/>
                                     <field name="bill_move_id" optional="hide" readonly="1" force_save="1"/>
                                     <field name="bonus_move_id" optional="hide" readonly="1" force_save="1"/>
                                 </list>
