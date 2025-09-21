@@ -229,9 +229,9 @@ class FleetTrip(models.Model):
         ('other', 'Other'),
     ], string='Trip Type', default='milk_collection', required=True)
     movement_type = fields.Selection([
-        ('outstation', 'Outstation'),
-        ('local', 'Local'),
-    ], string='Movement Type', default='local', required=True)
+        ('inward', 'Inward'),
+        ('outward', 'Outward'),
+    ], string='Movement Type', default='inward', required=True)
     distance_type = fields.Selection([
         ('short_haul', 'Short Haul'),
         ('long_haul', 'Long Haul'),

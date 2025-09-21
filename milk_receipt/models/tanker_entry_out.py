@@ -1,0 +1,205 @@
+from odoo import fields, models, api
+from odoo.exceptions import UserError, ValidationError
+from datetime import datetime
+
+
+class InheritFleetTrip(models.Model):
+    _inherit = 'fleet.trip'
+
+    gate_out_id = fields.Many2one('tanker.entry.out', string='Gate Out')
+
+
+class TankerEntryOut(models.Model):
+    _name = 'tanker.entry.out'
+    _inherit = ["mail.thread", "mail.activity.mixin"]
+    _description = 'Tanker Gate Out'
+    _rec_name = 'vehicle_id'
+    _order = 'id desc'
+
+    # Main reference to the trip
+    trip_id = fields.Many2one(
+        'fleet.trip',
+        string='Trip Reference',
+        required=True,
+        domain="[('state', '=', 'awaiting_gate_out')]",
+        tracking=True
+    )
+    movement_type = fields.Selection([
+        ('inward', 'Inward'),
+        ('outward', 'Outward')
+    ], string='Movement Type', related='trip_id.movement_type', store=True)
+
+    # Related fields from trip
+    vehicle_id = fields.Many2one(
+        'fleet.vehicle',
+        string='Vehicle No',
+        related='trip_id.vehicle_id',
+        readonly=True,
+        store=True
+    )
+
+    driver_id = fields.Many2one(
+        'res.partner',
+        string='Driver',
+        related='trip_id.driver_id',
+        readonly=True,
+        store=True
+    )
+    helper_id = fields.Many2one(
+        'hr.employee',
+        string='Helper',
+        related='trip_id.helper_id',
+        store=True
+    )
+
+    driver_name = fields.Char(
+        string='Driver Name',
+        related='driver_id.name',
+        readonly=True,
+        store=True
+    )
+
+    chilling_center_ids = fields.Many2many(
+        'res.company',
+        string='Chilling Center(s)',
+        related='trip_id.chilling_center_ids',
+        readonly=True
+    )
+
+    log_id = fields.Many2one('fleet.vehicle.log', string='Log')
+
+    # Reference to tanker entry for time tracking
+    # tanker_entry_id = fields.Many2one(
+    #     'tanker.entry.in',
+    #     string='Tanker Entry Reference',
+    #     compute='_compute_tanker_entry_id',
+    #     store=True,
+    #     readonly=True
+    # )
+
+    # Time Information
+    # entry_datetime = fields.Datetime(
+    #     string='Entry Time',
+    #     # related='tanker_entry_id.entry_datetime',
+    #     readonly=True,
+    #     store=True
+    # )
+    #
+    # exit_datetime = fields.Datetime(
+    #     string='Exit Time',
+    #     readonly=True,
+    #     tracking=True
+    # )
+    #
+    # time_on_site = fields.Char(
+    #     string='Time on Site (HH:MM)',
+    #     compute='_compute_time_on_site',
+    #     store=True,
+    #     readonly=True
+    # )
+    # Status
+
+    gate_out_datetime = fields.Datetime(
+        string='Gate Out Time',
+        default=fields.Datetime.now,
+    )
+    state = fields.Selection([
+        ('draft', 'Draft'),
+        ('done', 'Done')
+    ], string='Status', default='draft', tracking=True)
+
+    # Computed methods
+    # @api.depends('trip_id')
+    # def _compute_tanker_entry_id(self):
+    #     for record in self:
+    #         if record.trip_id:
+    #             # Find the tanker entry for this trip
+    #             tanker_entry = self.env['tanker.entry.in'].search([
+    #                 ('trip_id', '=', record.trip_id.id),
+    #                 ('state', 'in', ['completed', 'awaiting_gate_out'])
+    #             ], limit=1, order='id desc')
+    #             record.tanker_entry_id = tanker_entry.id if tanker_entry else False
+    #         else:
+    #             record.tanker_entry_id = False
+
+    # @api.depends('entry_datetime', 'exit_datetime')
+    # def _compute_time_on_site(self):
+    #     for record in self:
+    #         if record.entry_datetime and record.exit_datetime:
+    #             diff = record.exit_datetime - record.entry_datetime
+    #             hours, remainder = divmod(diff.total_seconds(), 3600)
+    #             minutes = remainder // 60
+    #             record.time_on_site = f"{int(hours):02d}:{int(minutes):02d}"
+    #         else:
+    #             record.time_on_site = "00:00"
+
+    # Override write method to prevent edits on done records
+    # def write(self, vals):
+    #     for record in self:
+    #         if record.state == 'done':
+    #             raise UserError("Cannot modify a completed Tanker Out record.")
+    #     return super(TankerEntryOut, self).write(vals)
+
+    # Onchange method to auto-populate data when trip is selected
+    # @api.onchange('trip_id')
+    # def _onchange_trip_id(self):
+    #     if self.trip_id:
+    #         # Auto-populate related data
+    #         # self._compute_tanker_entry_id()
+    #         pass
+    # Action methods
+
+    def action_confirm_exit(self):
+        self.ensure_one()
+        log_sudo = self.env['fleet.vehicle.log'].sudo()
+        in_log = log_sudo._create_trip_log(trip_id=self.trip_id.id, company_id=self.env.company.id,
+                                           event_type='gate_in', time_stamp=self.gate_out_datetime,
+                                           remarks=f'Automated Gate In at {self.env.company.name}')
+        self.log_id = in_log.id
+        self.trip_id.write({'state': 'in_progress', 'trip_start_time': self.gate_out_datetime, 'gate_out_id': self.id})
+        self.write({'state': 'done'})
+
+        # Validate record is in draft state
+        # if self.state != 'draft':
+        #     raise UserError("Only draft records can be confirmed for exit.")
+        #
+        # # Validate we have a tanker entry reference
+        # if not self.tanker_entry_id:
+        #     raise UserError("No tanker entry found for this trip. Please complete the tanker entry process first.")
+        #
+        # # Set exit time to current time
+        # self.write({
+        #     'exit_datetime': fields.Datetime.now(),
+        #     'state': 'done'
+        # })
+        #
+        # # Update related tanker entry status
+        # if self.tanker_entry_id:
+        #     self.tanker_entry_id.write({'state': 'completed'})
+        #
+        # # Update fleet trip status
+        # if self.trip_id:
+        #     self.trip_id.write({'state': 'finished'})
+        #
+        # return {
+        #     'type': 'ir.actions.client',
+        #     'tag': 'display_notification',
+        #     'params': {
+        #         'title': 'Success',
+        #         'message': 'Tanker exit confirmed successfully. Record is now closed.',
+        #         'type': 'success',
+        #         'sticky': False,
+        #     }
+        # }
+        # pass
+
+    # # Constraint to ensure one gate out per trip
+    # @api.constrains('trip_id')
+    # def _check_unique_trip(self):
+    #     for record in self:
+    #         if self.search_count([
+    #             ('trip_id', '=', record.trip_id.id),
+    #             ('id', '!=', record.id),
+    #             ('state', '=', 'done')
+    #         ]) > 0:
+    #             raise ValidationError("A gate out record already exists for this trip.")
