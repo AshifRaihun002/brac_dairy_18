@@ -76,6 +76,7 @@
                             <field name="remarks" readonly="state in ('done', 'cancel', 'closed')"/>
                             <field name="subject" readonly="state in ('done', 'cancel', 'closed')"/>
                             <field name="body" readonly="state in ('done', 'cancel', 'closed')"/>
+                            <field name="vendor_assignment_id"/>
                             <field name="copy_from_requisition" readonly="state in ('done', 'cancel', 'closed')"/>
                         </group>
                         <notebook>
