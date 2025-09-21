@@ -102,23 +102,32 @@
                 <field name="date_from"/>
                 <field name="date_to"/>
                 <field name="number_of_days"/>
+                <field name="name"/>
+                <field name="reason"/>
                 <templates>
                     <t t-name="card">
                         <div class="oe_kanban_global_click">
                             <div class="oe_kanban_content">
-                                <div class="o_kanban_record_top">
+                                <div class="o_kanban_record_top mb8">
                                     <div class="o_kanban_record_headings">
-
+                                        <strong class="o_kanban_record_title">
+                                            <i class="fa fa-calendar-o text-primary mr4" title="Holiday"/>
+                                            <field name="name"/>
+                                        </strong>
                                     </div>
-
                                 </div>
                                 <div class="o_kanban_record_body">
-                                    <div>
-                                        <i class="fa fa-calendar" title="Holiday Period"/>
-                                        <field name="date_from"/> - <field name="date_to"/>
+                                    <div class="mb4">
+                                        <i class="fa fa-clock-o text-muted mr4" title="Duration"/>
+                                        <strong><field name="date_from"/> - <field name="date_to"/></strong>
                                     </div>
-                                    <div>
-                                        <field name="number_of_days"/> days
+                                    <div class="mb4">
+                                        <i class="fa fa-hashtag text-info mr4" title="Days"/>
+                                        <span class="badge badge-info"><field name="number_of_days"/> days</span>
+                                    </div>
+                                    <div t-if="record.reason.raw_value" class="text-muted">
+                                        <i class="fa fa-comment-o mr4" title="Reason"/>
+                                        <field name="reason"/>
                                     </div>
                                 </div>
                             </div>

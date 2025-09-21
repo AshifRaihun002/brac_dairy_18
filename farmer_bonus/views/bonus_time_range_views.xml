@@ -132,29 +132,47 @@
         <field name="arch" type="xml">
             <kanban class="o_kanban_small_column">
                 <field name="name"/>
+                <field name="purpose"/>
                 <field name="date_start"/>
                 <field name="date_end"/>
                 <field name="duration_days"/>
+                <field name="duration_months"/>
+                <field name="display_name"/>
+                <field name="company_id"/>
                 <templates>
                     <t t-name="card">
                         <div class="oe_kanban_global_click">
                             <div class="oe_kanban_content">
-                                <div class="o_kanban_record_top">
+                                <div class="o_kanban_record_top mb8">
                                     <div class="o_kanban_record_headings">
                                         <strong class="o_kanban_record_title">
+                                            <i class="fa fa-calendar-check-o text-success mr4" title="Bonus Period"/>
                                             <field name="name"/>
                                         </strong>
                                     </div>
-                                    <div class="o_kanban_record_subtitle">
-                                        <field name="display_name"/>
+                                    <div class="o_kanban_record_subtitle text-muted">
+                                        <i class="fa fa-tag text-warning mr4" title="Purpose"/>
+                                        <field name="purpose"/>
                                     </div>
                                 </div>
                                 <div class="o_kanban_record_body">
-                                    <div>
-                                        <field name="date_start"/> - <field name="date_end"/>
+                                    <div class="mb4">
+                                        <i class="fa fa-clock-o text-primary mr4" title="Period"/>
+                                        <strong><field name="date_start"/> - <field name="date_end"/></strong>
                                     </div>
-                                    <div>
-                                        <field name="duration_days"/> days
+                                    <div class="row mb4">
+                                        <div class="col-6">
+                                            <i class="fa fa-calendar text-info mr4" title="Duration in Days"/>
+                                            <span class="badge badge-primary"><field name="duration_days"/> days</span>
+                                        </div>
+                                        <div class="col-6">
+                                            <i class="fa fa-calendar-plus-o text-success mr4" title="Duration in Months"/>
+                                            <span class="badge badge-success"><field name="duration_months"/> months</span>
+                                        </div>
+                                    </div>
+                                    <div t-if="record.company_id.raw_value" class="text-muted small">
+                                        <i class="fa fa-building-o mr4" title="Company"/>
+                                        <field name="company_id"/>
                                     </div>
                                 </div>
                             </div>
