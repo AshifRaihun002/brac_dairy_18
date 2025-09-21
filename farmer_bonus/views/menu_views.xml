@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Main Menu -->
+    <menuitem id="menu_farmer_bonus_main"
+              name="Farmer Bonus"
+              sequence="15"
+              web_icon="farmer_bonus,static/description/icon.png"/>
+
+    <!-- Bonus Management Submenu -->
+    <menuitem id="menu_bonus_management"
+              name="Bonus Management"
+              parent="menu_farmer_bonus_main"
+              sequence="10"/>
+
+    <!-- Bonus Time Ranges Menu -->
+    <menuitem id="menu_bonus_time_ranges"
+              name="Bonus Time Ranges"
+              parent="menu_bonus_management"
+              action="action_bonus_time_range"
+              sequence="10"/>
+
+
+
+    <!-- Holiday Management Submenu -->
+    <menuitem id="menu_holiday_management"
+              name="Holiday Management"
+              parent="menu_farmer_bonus_main"
+              sequence="20"/>
+
+    <!-- Farmer Holidays Menu -->
+    <menuitem id="menu_farmer_holidays"
+              name="All Holidays"
+              parent="menu_holiday_management"
+              action="action_farmer_holiday"
+              sequence="10"/>
+
+
+
+    <!-- Configuration Submenu -->
+    <menuitem id="menu_farmer_bonus_config"
+              name="Configuration"
+              parent="menu_farmer_bonus_main"
+              sequence="90"/>
+
+
+
+</odoo>

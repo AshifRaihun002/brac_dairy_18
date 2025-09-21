@@ -469,6 +469,8 @@ class MilkCollectionLine(models.Model):
     product_id = fields.Many2one('product.product', string="Product", required=True, default=_get_default_product)
     uom_id = fields.Many2one('uom.uom', string="UoM", related='product_id.uom_id', store=True)
     quantity = fields.Float(string="Milk Quantity", required=True)
+    bonus_per_ltr = fields.Float(string="Bonus Per Ltr", default=0.0, compute='_compute_bonus_per_ltr', store=True)
+    bonus_amount = fields.Float(string="Bonus Amount", default=0.0, compute='_compute_bonus_amount', store=True)
     fat = fields.Float(string="Fat", required=True)
     clr = fields.Float(string="CLR", required=True)
     snf = fields.Float(string="SNF", compute='_compute_snf', store=True)
@@ -490,6 +492,19 @@ class MilkCollectionLine(models.Model):
     alcohol = fields.Boolean(string="Alcohol", default=True)
     cob = fields.Boolean(string="Cob", default=True)
     ph = fields.Boolean(string="PH", default=True)
+
+    @api.depends('milk_collection_id.chilling_center_id.bonus_amount')
+    def _compute_bonus_per_ltr(self):
+        for line in self:
+            line.bonus_per_ltr = line.milk_collection_id.chilling_center_id.bonus_amount or 0.0
+
+    @api.depends('quantity', 'bonus_per_ltr')
+    def _compute_bonus_amount(self):
+        for line in self:
+            if line.quantity and line.bonus_per_ltr:
+                line.bonus_amount = line.quantity * line.bonus_per_ltr
+            else:
+                line.bonus_amount = 0.0
 
     @api.model_create_multi
     def create(self, vals_list):
