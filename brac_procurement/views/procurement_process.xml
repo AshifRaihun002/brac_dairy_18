@@ -123,6 +123,7 @@
                             <field name="company_id" readonly="1" force_save="1"/>
                             <field name="fa_order_id" invisible="procurement_method != 'framework_purchase'"/>
                             <field name="single_so_order_id" invisible="procurement_method != 'dp-ss'"/>
+                            <field name="doc_file" filename="doc_filename" invisible="procurement_method != 'dp-ss'"/>
                             <field name="repeat_purchase_percentage" readonly="1" force_save="1"
                                    invisible="is_report_purchase == False"/>
                         </group>
