@@ -36,6 +36,14 @@ class BonusTimeRange(models.Model):
     company_id = fields.Many2one('res.company', string='Chilling Center',
                                 default=lambda self: self.env.company, tracking=True)
     
+    purpose = fields.Selection(
+        [('bonus', 'Bonus Payout')],
+        string='Purpose',
+        required=True,
+        default='bonus',
+        tracking=True,
+    )
+    
     # Active flag
     active = fields.Boolean(string='Active', default=True)
     

@@ -20,6 +20,7 @@
                     
                     <group>
                         <group string="Period Information">
+                            <field name="purpose"/>
                             <field name="date_start"/>
                             <field name="date_end"/>
                             <field name="duration_days" readonly="1"/>
@@ -52,7 +53,9 @@
         <field name="model">bonus.time.range</field>
         <field name="arch" type="xml">
             <list string="Bonus Time Ranges">
+                
                 <field name="name"/>
+                <field name="purpose"/>
                 <field name="date_start"/>
                 <field name="date_end"/>
                 <field name="duration_days"/>

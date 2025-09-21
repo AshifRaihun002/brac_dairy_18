@@ -25,6 +25,7 @@
                             <field name="date_from"/>
                             <field name="date_to"/>
                             <field name="number_of_days"/>
+                            <field name="active" invisible="1"/>
                         </group>
                     </group>
                     
