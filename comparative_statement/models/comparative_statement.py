@@ -56,8 +56,9 @@ class ComparativeStatement(models.Model):
                                           domain="[('state', '=', 'done')]")
 
     def action_compare_quotation_lines(self):
-        quotation_orders = self.mapped("quotation_ids").filtered(lambda q: q.vendor_status == 'responsive').mapped("qo_line")
-        if not quotation_orders:
+        quotation_orders = self.mapped("quotation_ids").filtered(lambda q: q.vendor_status == 'responsive').mapped("qo_id")
+        qo_line_ids = quotation_orders.mapped('qo_vender_ids')
+        if not qo_line_ids:
             raise UserError(_("No quotation orders are linked to this Comparative Statement."))
 
         ctx = dict(
@@ -73,7 +74,7 @@ class ComparativeStatement(models.Model):
             "view_mode": "list",
             "res_model": "quotation.line",
             "views": [(view_id, "list")],
-            "domain": [("cs_quotation_order_ids", "in", quotation_orders.ids)],
+            "domain": [("id", "in", qo_line_ids.ids)],
             "context": ctx,
         }
 
