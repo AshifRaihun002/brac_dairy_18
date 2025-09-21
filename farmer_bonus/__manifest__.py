@@ -1,0 +1,35 @@
+# -*- coding: utf-8 -*-
+{
+    'name': 'Farmer Bonus',
+    'version': '18.0.0.0.1',
+    'summary': 'Manage and automate farmer bonus allocation and reporting for dairy collection centers',
+    'description': '''
+        Farmer Bonus module helps dairy cooperatives and collection centers manage bonus schemes for milk producers.
+        Key features:
+        - Define bonus rules and rates based on quantity, quality, or custom criteria.
+        - Record and allocate bonuses per farmer, linked to milk collection or invoices.
+        - Automatic computation of bonuses from collection lines with manual adjustment support.
+        - Periodic summary reports and printable statements for farmers.
+=        - Access control and security for bonus management roles.
+
+        Typical users: farm managers, accountants, and operations staff managing producer incentives.
+    ''',
+    'category': 'Uncategorized',
+    'author': 'Mir Info system',
+    'company': 'Mir Info system',
+    'maintainer': 'Mir Info system',
+    'website': 'https://mirinfosys.com',
+    'depends': ['base', 'mail'],
+    'data': [
+        'security/ir.model.access.csv',
+        'views/farmer_bonus_views.xml',
+        'views/farmer_holiday_views.xml',
+        'views/bonus_time_range_views.xml',
+        'views/menu_views.xml',
+        'views/bonus_res_config_settings_view.xml',
+    ],
+    'license': 'LGPL-3',
+    'installable': True,
+    'application': True,
+    'auto_install': False,
+}
