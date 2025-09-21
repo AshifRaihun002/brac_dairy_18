@@ -63,7 +63,6 @@ class RFQOrders(models.Model):
             existing_cs = self.env['comparative.statement'].sudo().search(
                 [('rfq_id', '=', rfq.id)], limit=1, order="id desc"
             )
-
             if existing_cs.state == 'done':
                 # check if the Comparative Statement has already been approved
                 raise UserError(_("This Comparative Statement has already been approved."))
