@@ -103,7 +103,7 @@
                 <field name="date_to"/>
                 <field name="number_of_days"/>
                 <templates>
-                    <t t-name="kanban-box">
+                    <t t-name="card">
                         <div class="oe_kanban_global_click">
                             <div class="oe_kanban_content">
                                 <div class="o_kanban_record_top">
@@ -114,7 +114,7 @@
                                 </div>
                                 <div class="o_kanban_record_body">
                                     <div>
-                                        <i class="fa fa-calendar"/> 
+                                        <i class="fa fa-calendar" title="Holiday Period"/>
                                         <field name="date_from"/> - <field name="date_to"/>
                                     </div>
                                     <div>
