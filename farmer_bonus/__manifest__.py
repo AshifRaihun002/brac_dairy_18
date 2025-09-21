@@ -23,9 +23,12 @@
     'data': [
         'security/ir.model.access.csv',
         'views/farmer_bonus_views.xml',
+        'views/farmer_holiday_views.xml',
+        'views/bonus_time_range_views.xml',
+        'views/menu_views.xml',
     ],
     'license': 'LGPL-3',
     'installable': True,
-    'application': False,
+    'application': True,
     'auto_install': False,
 }

@@ -82,11 +82,11 @@
     </record>
 
     <!-- Menus -->
-    <menuitem name="Farmer Bonus"
-              id="farmer_bonus_menu_root"/>
+<!--    <menuitem name="Farmer Bonus"-->
+<!--              id="farmer_bonus_menu_root"/>-->
 
-    <menuitem name="Samples"
-              id="farmer_bonus_menu"
-              parent="farmer_bonus_menu_root"
-              action="farmer_bonus_action"/>
+<!--    <menuitem name="Samples"-->
+<!--              id="farmer_bonus_menu"-->
+<!--              parent="farmer_bonus_menu_root"-->
+<!--              action="farmer_bonus_action"/>-->
 </odoo>
