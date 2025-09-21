@@ -290,6 +290,13 @@ class QuotationOrder(models.Model):
         for order in quotation_orders:
             is_late_submission = self.env.context.get('default_is_late_submission', False)
             late_submission_date = self.env.context.get('default_late_submission_date', False)
+            if order.quotation_date and order.create_date:
+                create_date = fields.Datetime.to_datetime(order.create_date).date()
+                quotation_date = order.quotation_date
+
+                if create_date > quotation_date:  # Submitted after quotation date
+                    is_late_submission = True
+                    late_submission_date = order.create_date
 
             if is_late_submission and order.rfq_id and order.vendor_id:
                 # Create late submission log
