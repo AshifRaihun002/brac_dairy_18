@@ -5,20 +5,15 @@ from odoo.exceptions import ValidationError, UserError
 class RFQOrders(models.Model):
     _inherit = 'request.for.quotation'
 
-    quotation_line_count = fields.Integer(
-        string="Quotation Order", compute='compute_quotation_line_ids', default=0
-    )
-    cs_line_count = fields.Integer(
-        string="Comparative Statement", compute='compute_cs_line_ids', default=0
-    )
+    quotation_line_count = fields.Integer(string="Quotation Order", compute='compute_quotation_line_ids', default=0)
+    cs_line_count = fields.Integer(string="Comparative Statement", compute='compute_cs_line_ids', default=0)
+    cs_ids = fields.One2many('comparative.statement', 'rfq_id', string='CS', copy=False)
     quotation_order_ids = fields.One2many(
         comodel_name='quotation.order', inverse_name='rfq_id',
         string="Quotation Order", copy=False, auto_join=True, tracking=True
     )
     late_submission_log_ids = fields.One2many(
-        'late.quotation.submission.log',
-        'rfq_id',
-        string='Late Submission Logs'
+        'late.quotation.submission.log', 'rfq_id', string='Late Submission Logs'
     )
 
     def close_quotation(self):
@@ -96,48 +91,10 @@ class RFQOrders(models.Model):
                     'rfq_id': rfq.id,
                     'quotation_ids': cs_product_lines,
                 })
-            for qo in rfq.quotation_order_ids:
-                    qo.cs_id = cs.id
+                cs.update_position()
 
-    # def generate_cs(self):
-    #     for record in self:
-    #         cs_lines = []
-    #         for rfq_line in record.line_ids:
-    #
-    #             quotation_order_lines = self.env['quotation.line'].search(
-    #                 ['|', ('lot_id', '=', rfq_line.id), ('rfq_id', '=', record.id)]
-    #             )
-    #
-    #             cs_lines.extend(
-    #                 (0, 0, {
-    #                     'vendor_id': qol.cs_quotation_order_ids.vendor_id.id,
-    #                     'partner_ref': qol.cs_quotation_order_ids.partner_ref,
-    #                     'rfq_id': record.id,
-    #                     'rfq_line_id': rfq_line.id,
-    #                     'expected_delivery_date': qol.cs_quotation_order_ids.expected_delivery_date,
-    #                     'payment_terms': qol.cs_quotation_order_ids.payment_terms,
-    #                     'vat_and_ait': qol.vat_and_ait,
-    #                     'vendor_specification': qol.vendor_specification,
-    #                     'price_unit': qol.price_unit,
-    #                     'local_price_unit_currency_id': qol.local_price_unit_currency_id.id,
-    #                     'foreign_price_unit': qol.foreign_price_unit,
-    #                     'foreign_price_unit_currency_id': qol.foreign_price_unit_currency_id.id,
-    #                     'price_subtotal': qol.price_subtotal,
-    #                     'foreign_price_subtotal': qol.foreign_price_subtotal,
-    #                     'product_qty': rfq_line.product_uom_qty,
-    #                     'qo_line': qol.id,
-    #                     'remark': qol.remark,
-    #                 }) for qol in quotation_order_lines if qol.cs_quotation_order_ids.state == 'done'
-    #             )
-    #         cs_vals = {
-    #             'request_by_id': self.env.user.id,
-    #             'rfq_id': record.id,
-    #             'quotation_ids': cs_lines,
-    #         }
-    #         cs = self.env['comparative.statement'].sudo().create(cs_vals)
-    #         for qo in record.quotation_order_ids:
-    #             qo.cs_id = cs.id
-    #         cs.update_position()
+            for qo in rfq.quotation_order_ids:
+                qo.cs_id = cs.id
 
     def action_get_quotation_lines(self):
         self.ensure_one()

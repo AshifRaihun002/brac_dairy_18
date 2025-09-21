@@ -47,14 +47,9 @@ class QuotationOrder(models.Model):
 
     name = fields.Char(string='Reference', copy=False, tracking=True, default='New')
     partner_ref = fields.Char(string='Vendor Reference')
-    rfq_id = fields.Many2one(
-        'request.for.quotation',
-        string='Request For Quotation'
-    )
+    rfq_id = fields.Many2one('request.for.quotation', string='Request For Quotation')
     procurement_method = fields.Selection(related='rfq_id.procurement_method', store=True)
-    expected_delivery_date = fields.Date(
-        string='Expected Delivery Date', tracking=True
-    )
+    expected_delivery_date = fields.Date(string='Expected Delivery Date', tracking=True)
     payment_terms = fields.Char(string='Payment Terms')
     position = fields.Char(string='Position', tracking=True)
     cs_id = fields.Many2one('comparative.statement', string='CS', copy=False)
@@ -63,7 +58,6 @@ class QuotationOrder(models.Model):
     )
     company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company, tracking=True)
     quotation_date = fields.Date(string="Quotation Date")
-
     state = fields.Selection([
         ('draft', 'Draft'),
         ('confirm', 'Confirm'),
@@ -71,8 +65,7 @@ class QuotationOrder(models.Model):
         ('done', "Approved"),
         ('cancel', 'Rejected'),
     ], default='draft', string='State', tracking=True)
-    price_history_ids = fields.One2many('price.history', 'qo_id', string='Price History'
-    )
+    price_history_ids = fields.One2many('price.history', 'qo_id', string='Price History')
     evaluation_criteria_ids = fields.One2many('quotation.evaluation.criteria', 'quotation_id')
     tender_submission_criteria_ids = fields.One2many('quotation.tender.submission.criteria', 'quotation_id')
     po_count = fields.Integer(string='Purchase Order count', default=0, compute='compute_po_count')
@@ -87,8 +80,7 @@ class QuotationOrder(models.Model):
     # is_foreign = fields.Boolean(string='Foreign Purchase/Vendor', default=False, tracking=True)
     local_currency = fields.Float(string="Conversion Rate", default=0.0, tracking=True)
     local_currency_id = fields.Many2one(
-        'res.currency', string='Local Currency',
-        default=lambda self: self.env.company.currency_id, tracking=True
+        'res.currency', string='Local Currency', default=lambda self: self.env.company.currency_id, tracking=True
     )
     foreign_currency_id = fields.Many2one('res.currency', string='Foreign Currency', tracking=True)
     noal_count = fields.Integer(string='NOAL Count', default=0, compute='compute_noal_count')
@@ -106,9 +98,7 @@ class QuotationOrder(models.Model):
     available_vendor_ids = fields.Many2many(
         'res.partner', string='Available Vendors', compute='_compute_available_vendors'
     )
-    price_total_without_additional_cost = fields.Float(
-        string='Subtotal', compute='_compute_price', store=True
-    )
+    price_total_without_additional_cost = fields.Float(string='Subtotal', compute='_compute_price', store=True)
     additional_cost = fields.Float(string='Additional Cost', compute='_compute_price', store=True)
     price_total = fields.Float(string='Total Price', compute='_compute_price', store=True)
 
@@ -620,48 +610,44 @@ class QuotationOrder(models.Model):
         """
         for record in self:
             rfq = record.rfq_id
-            cs = self.env['comparative.statement'].sudo().search([('rfq_id', '=', rfq.id)], limit=1)
-
+            cs = rfq.cs_ids.search([], limit=1)
             # if no CS yet, create it
             if not cs:
                 cs = self.env['comparative.statement'].sudo().create({
                     'rfq_id': rfq.id, 'request_by_id': self.env.user.id,
                 })
-            for rfq_line in record.qo_vender_ids:
-                existing = self.env['cs.line'].sudo().search([
-                    ('cs_id', '=', cs.id),
-                    ('rfq_line_id', '=', rfq_line.id),
-                    ('vendor_id', '=', record.vendor_id.id)
-                ], limit=1)
-                vals = {
-                    'cs_id': cs.id,
-                    'vendor_id': record.vendor_id.id,
-                    'partner_ref': record.partner_ref,
-                    'rfq_id': rfq.id,
-                    'rfq_line_id': rfq_line.lot_id.id,
-                    'expected_delivery_date': record.expected_delivery_date,
-                    'payment_terms': record.payment_terms,
-                    'vat_and_ait': rfq_line.vat_and_ait,
-                    'vendor_specification': rfq_line.vendor_specification,
-                    'price_unit': rfq_line.price_unit,
-                    'local_price_unit_currency_id': rfq_line.local_price_unit_currency_id.id,
-                    'foreign_price_unit': rfq_line.foreign_price_unit,
-                    'foreign_price_unit_currency_id': rfq_line.foreign_price_unit_currency_id.id,
-                    'price_subtotal': rfq_line.price_subtotal,
-                    'foreign_price_subtotal': rfq_line.foreign_price_subtotal,
-                    'product_qty': rfq_line.product_qty,
-                    'qo_line': rfq_line.id,
-                    'remark': rfq_line.remark,
-                }
+            cs_lines = []
+            # prepare cs lines
+            cs_lines.extend((0, 0, {
+                'vendor_id': qo_line.qo_partner_id.id,
+                'partner_ref': record.partner_ref,
+                'rfq_id': rfq.id,
+                'rfq_line_id': qo_line.lot_id.id,
+                'expected_delivery_date': record.expected_delivery_date,
+                'payment_terms': record.payment_terms,
+                'vat_and_ait': qo_line.vat_and_ait,
+                'vendor_specification': qo_line.vendor_specification,
+                'price_unit': qo_line.price_unit,
+                'local_price_unit_currency_id': qo_line.local_price_unit_currency_id.id,
+                'foreign_price_unit': qo_line.foreign_price_unit,
+                'foreign_price_unit_currency_id': qo_line.foreign_price_unit_currency_id.id,
+                'price_subtotal': qo_line.price_subtotal,
+                'foreign_price_subtotal': qo_line.foreign_price_subtotal,
+                'product_qty': qo_line.product_qty,
+                'qo_line': qo_line.id,
+                'remark': qo_line.remark,
+            }) for qo_line in record.qo_vender_ids)
 
-                if existing:
-                    existing.sudo().write(vals)
-                else:
-                    self.env['cs.line'].sudo().create(vals)
-
-                record.cs_id = cs.id
-
+            if cs:
+                # update cs lines
+                cs.sudo().write({'quotation_ids': cs_lines})
+            else:
+                # create cs lines
+                cs = self.env['comparative.statement'].sudo().create({
+                    'rfq_id': rfq.id, 'quotation_ids': cs_lines,
+                })
             cs.update_position()
+            record.cs_id = cs.id
             record.need_update = False
 
 
