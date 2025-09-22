@@ -584,14 +584,13 @@ class QuotationOrder(models.Model):
                 'default_local_currency': self.local_currency,
                 'default_currency_id': self.foreign_currency_id.id if self.purchase_process == 'foreign_purchase' else self.env.user.company_id.currency_id.id,
                 'default_quotation_order_id': self.id,
-                'default_purchase_type': self.qo_vender_ids.requisition_line_id.mapped(
-                    'requisition_id')[0].purchase_type,
+                'default_purchase_type': self.qo_vender_ids.requisition_line_id.mapped('requisition_id')[0].purchase_type,
                 'default_order_line': [(0, 0, {
                     'lot_id': line.lot_id.id,
                     'requisition_line_id': line.requisition_line_id.id,
                     'product_id': line.product_id.id,
                     # 'specification': line.specification,
-                    'product_qty': line.product_qty,
+                    'product_qty': line.approve_qty,
                     'product_uom': line.unit_of_measure.id,
                     'price_unit': line.price_unit if self.purchase_process == 'local_purchase' else line.foreign_price_unit,
                     # 'foreign_currency': line.foreign_price_unit if self.purchase_process == 'local_purchase' else line.price_unit,

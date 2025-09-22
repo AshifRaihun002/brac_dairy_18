@@ -2,10 +2,10 @@
 <odoo>
     <template id="common_external_layout_standard">
         <div t-attf-class="header o_company_#{company.id}_layout">
-            <link rel="stylesheet" href="/brac_procurement/static/src/css/report_purchase_requisition.css"/>
+            <link rel="stylesheet" href="/brac_dairy_report_header/static/src/css/report_purchase_requisition.css"/>
             <div class="row">
                 <div class="col-2">
-                    <img width="120px" height="60px" t-attf-src="/brac_procurement/static/src/logo.png"
+                    <img width="120px" height="60px" t-attf-src="/brac_dairy_report_header/static/src/logo.png"
                          alt="Logo"/>
                 </div>
                 <div class="col-7 text-center">

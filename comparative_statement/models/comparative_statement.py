@@ -350,7 +350,6 @@ class ComparativeStatement(models.Model):
         product_wise_data = {}
         vendor_totals = {}
         addition_cost = {}
-        lowest_quotated_supplier = {}
 
         for qo_id in self.quotation_order_ids: # qo order ids
             for qo_line in qo_id.qo_vender_ids: #quotation line
@@ -363,37 +362,66 @@ class ComparativeStatement(models.Model):
                         "product_qty": qo_line.product_qty,
                         "vendors": [],
                         "remarks": qo_line.remark,
+                        "recomment_vendors": [],
                     }
+
+                # append vendor line
+                price_subtotal = (
+                    qo_line.approve_qty * qo_line.price_unit
+                    if qo_line.approve_qty
+                    else qo_line.product_qty * qo_line.price_unit
+                )
+                quoted_price = qo_line.lot_id.price_unit if qo_line.lot_id else 0
                 product_wise_data[product_name]["vendors"].append(
                     {
                         "vendor": vendor_name,
-                        "quoted_price": qo_line.lot_id.price_unit if qo_line.lot_id else 0,
+                        "quoted_price": quoted_price,
                         "negotiated_price": qo_line.price_unit,
-                        "price_subtotal": qo_line.approve_qty * qo_line.price_unit if qo_line.approve_qty else qo_line.product_qty * qo_line.price_unit,
+                        "price_subtotal": price_subtotal
                     }
                 )
 
+                if qo_line.is_award:
+                    if vendor_name not in product_wise_data[product_name]["recomment_vendors"]:
+                        product_wise_data[product_name]["recomment_vendors"].append(vendor_name)
+
                 if vendor_name not in vendor_totals:
                     vendor_totals[vendor_name] = 0
-                vendor_totals[vendor_name] += qo_line.approve_qty * qo_line.price_unit
+                vendor_totals[vendor_name] += price_subtotal
 
-                addition_cost[product_name].append({
-                    "vendor": vendor_name,
-                    "quoted_price": qo_line.lot_id.price_unit if qo_line.lot_id else 0,
-                    "negotiated_price": qo_line.price_unit,
-                    "price_subtotal": qo_line.approve_qty * qo_line.price_unit if qo_line.approve_qty else qo_line.product_qty * qo_line.price_unit,
-                }) if qo_line.is_addition_cost else None
+                if qo_line.is_addition_cost:
+                    # initialise list first if not present
+                    addition_cost.setdefault(product_name, []).append({
+                        "vendor": vendor_name,
+                        "quoted_price": quoted_price,
+                        "negotiated_price": qo_line.price_unit,
+                        "price_subtotal": price_subtotal,
+                        "remarks": qo_line.remark,
+                    })
+
+        for cs_product in self.awarded_history_ids:
+            product_wise_data[cs_product.product_id.name]["approve"] = cs_product.product_id.name
+
+        # now compute and add lowest_quotated_supplier for each product
+        for product_name, pdata in product_wise_data.items():
+            vendors = pdata["vendors"]
+            lowest_vendor = min(
+                vendors,
+                key=lambda v: v["negotiated_price"]  # or v["price_subtotal"]
+            )
+            pdata["lowest_quotated_supplier"] = {
+                "vendor": lowest_vendor["vendor"],
+                "quoted_price": lowest_vendor["quoted_price"],
+                "negotiated_price": lowest_vendor["negotiated_price"],
+                "price_subtotal": lowest_vendor["price_subtotal"],
+            }
 
         report_data = list(product_wise_data.values())
-
-        # for cs_product in self.awarded_history_ids:
-        #     product_wise_data[cs_product.product_id.name]["approve"] = cs_product.product_id.name
 
         return {
             "report_data": report_data,
             "vendor_totals": vendor_totals,
-            # "vendor_terms": vendor_terms,
-            # "addition_cost": addition_cost,
+            "addition_cost": addition_cost,
         }
 
 
