@@ -3,6 +3,6 @@ access_fleet_trip_operating_unit,fleet_trip.operating_unit,model_operating_unit,
 access_fleet_trip_fleet_trip,fleet_trip.fleet_vehicle_group,model_fleet_vehicle_group,base.group_user,1,1,1,1
 access_fleet_trip_route,fleet_trip.fleet_route,model_fleet_route,base.group_user,1,1,1,1
 access_fleet_trip_route_stop,fleet_trip.fleet_route_stop,model_fleet_route_stop,base.group_user,1,1,1,1
-access_fleet_vehicle_chamber,fleet_management.fleet_vehicle_chamber,model_vehicle_chamber,base.group_user,1,1,1,1
 
 fleet_management.access_fleet_trip_incident,access_fleet_trip_incident,fleet_management.model_fleet_trip_incident,base.group_user,1,0,0,0
+fleet_management.access_fleet_driver_detailed_report_wizard,access_fleet_driver_detailed_report_wizard,fleet_management.model_fleet_driver_detailed_report_wizard,base.group_user,1,1,1,1

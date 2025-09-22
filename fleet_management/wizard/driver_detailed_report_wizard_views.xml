@@ -1,0 +1,49 @@
+<odoo>
+    <record id="view_fleet_driver_detailed_report_wizard" model="ir.ui.view">
+        <field name="name">fleet.driver.detailed.report.wizard.form</field>
+        <field name="model">fleet.driver.detailed.report.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Fleet Driver Detailed Report">
+                <group>
+                    <field name="date_from"/>
+                    <field name="date_to"/>
+                    <!--                    <field name="vehicle_id"/>-->
+                    <field name="driver_id"/>
+<!--                    <field name="company_id"/>-->
+                </group>
+                <footer>
+                    <button name="action_print_driver_xlsx" string="Print Driver Detailed Report" type="object"
+                            class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_fleet_driver_detailed_report_wizard" model="ir.actions.act_window">
+        <field name="name">Fleet Driver Detailed Report</field>
+        <field name="res_model">fleet.driver.detailed.report.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="view_id" ref="view_fleet_driver_detailed_report_wizard"/>
+    </record>
+
+
+    <!-- Menu item under Fleet → Reporting -->
+    <menuitem id="menu_driver_detailed_report"
+              name="Driver Detailed Report"
+              parent="fleet.menu_fleet_reporting"
+              action="action_fleet_driver_detailed_report_wizard"
+              sequence="20"/>
+
+    <record id="action_fleet_driver_detailed_report_xlsx" model="ir.actions.report">
+        <field name="name">Driver Detailed Report</field>
+        <field name="model">fleet.driver.detailed.report.wizard</field>
+        <field name="report_type">xlsx</field>
+        <field name="report_name">fleet_management.fleet_driver_detailed_report_xlsx</field>
+        <field name="report_file">fleet_management.fleet_driver_detailed_report_xlsx</field>
+        <!--        <field name="binding_model_id" ref="hr.model_hr_employee"/>-->
+        <!--        <field name="binding_type">report</field>-->
+        <!--        <field name="print_report_name">'Driver_Detailed_Report_' + (object.driver_id.name or 'All') + '.xlsx'</field>-->
+    </record>
+</odoo>

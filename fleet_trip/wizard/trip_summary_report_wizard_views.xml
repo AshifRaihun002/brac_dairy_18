@@ -13,7 +13,7 @@
                         <field name="driver_ids" widget="many2many_tags"/>
                     </group>
                     <footer>
-                        <!--                        <button string="Generate XLSX" type="object" name="action_print_xlsx" class="btn-primary"/>-->
+                        <button string="Print Trip Summary Excel-Report" type="object" name="action_print_xlsx" class="btn-primary"/>
                         <button string="Cancel" class="btn-secondary" special="cancel"/>
                     </footer>
                 </sheet>

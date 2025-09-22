@@ -101,6 +101,7 @@
                             <field name="ending_odometer" readonly="state != 'in_progress'"/>
                         </group>
                         <group id="group_right">
+                            <field name="company_id" invisible="1"/>
                             <field name="trip_type"/>
                             <field name="movement_type"/>
                             <field name="distance_type"/>
