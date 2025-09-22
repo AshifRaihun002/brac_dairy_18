@@ -75,10 +75,10 @@
 <!--                parent="menu_farmer_bonus_root"-->
 <!--                sequence="100"/>-->
 
-    <menuitem id="menu_farmer_bonus_config_settings"
-              name="Settings"
-              parent="menu_farmer_bonus_config"
-              action="farmer_bonus_config_settings_action"
-              groups="base.group_system"
-              sequence="100"/>
+<!--    <menuitem id="menu_farmer_bonus_config_settings"-->
+<!--              name="Settings"-->
+<!--              parent="menu_farmer_bonus_config"-->
+<!--              action="farmer_bonus_config_settings_action"-->
+<!--              groups="base.group_system"-->
+<!--              sequence="100"/>-->
 </odoo>
