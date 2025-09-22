@@ -140,11 +140,12 @@ class TankerEntry(models.Model):
                 record.all_seals_ok = False
 
     # Override create method to generate sequence
-    @api.model
-    def create(self, vals):
-        if vals.get('seq', 'New') == 'New':
-            vals['seq'] = self.env['ir.sequence'].next_by_code('tanker.entry.in.sequence') or 'New'
-        return super(TankerEntry, self).create(vals)
+    @api.model_create_multi
+    def create(self, val_lists):
+        for vals in val_lists:
+            if vals.get('seq', 'New') == 'New':
+                vals['seq'] = self.env['ir.sequence'].next_by_code('tanker.entry.in.sequence') or 'New'
+            return super(TankerEntry, self).create(vals)
 
     #Onchange methods
     @api.onchange('vehicle_id')
