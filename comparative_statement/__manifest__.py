@@ -17,7 +17,7 @@
     'version': '18.0.1.0.7',
 
     # any module necessary for this one to work correctly
-    'depends': ['product', 'brac_procurement'],
+    'depends': ['product', 'brac_procurement', 'brac_dairy_report_header'],
 
     # always loaded
     'data': [

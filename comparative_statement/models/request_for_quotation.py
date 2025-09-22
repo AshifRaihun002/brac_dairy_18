@@ -51,7 +51,7 @@ class RFQOrders(models.Model):
                 'price_subtotal': qol.price_subtotal,
                 'foreign_price_subtotal': qol.foreign_price_subtotal,
                 'product_qty': qol.product_qty,
-                'qo_line': quotation.id,
+                'qo_line': qol.id,
                 'remark': qol.remark,
             }) for qol in quotation.qo_vender_ids if qol.is_addition_cost == False)
 
