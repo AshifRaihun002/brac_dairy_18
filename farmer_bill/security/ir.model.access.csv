@@ -1,0 +1,3 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+farmer_bill.access_farmer_bill,access_farmer_bill,farmer_bill.model_farmer_bill,base.group_user,1,1,1,1
+farmer_bill.access_farmer_bill_line,access_farmer_bill_line,farmer_bill.model_farmer_bill_line,base.group_user,1,1,1,1
