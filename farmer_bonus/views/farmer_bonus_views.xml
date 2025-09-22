@@ -21,6 +21,13 @@
                                 invisible="not farmer_id or not start_date or not end_date">
                             <field name="milk_collection_count" widget="statinfo" string="Milk Collections"/>
                         </button>
+                        <button name="action_view_holidays"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-calendar"
+                                invisible="not farmer_id or not start_date or not end_date or not chilling_center_id">
+                            <field name="holiday_count" widget="statinfo" string="Holidays"/>
+                        </button>
                     </div>
                     <div class="oe_title">
                         <label for="name"/>
