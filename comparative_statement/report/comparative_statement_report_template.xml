@@ -100,32 +100,50 @@
                                             <t t-esc="', '.join(product['recomment_vendors'])"/>
                                         </td>
                                     </tr>
+                                </t>
+
+                                <t t-foreach="report_data['addition_cost']" t-as="product">
                                     <tr>
-                                        <t t-foreach="report_data.get('addition_cost', {}).get(product['product'], [])"
-                                           t-as="ac_vendor">
-                                            <td class="text-center">
-                                                <t t-esc="sl_no"/>
-                                                <t t-set="sl_no" t-value="sl_no + 1"/>
-                                            </td>
-                                            <td class="text-center">
-                                                <t t-esc="product['product']"/>
-                                            </td>
-                                            <td class="text-center">
-                                                <t t-esc="product['product_qty']"/>
-                                            </td>
-                                            <td>
-                                                <t t-esc="ac_vendor['quoted_price']"/>
-                                            </td>
-                                            <td>
-                                                <t t-esc="ac_vendor['negotiated_price']"/>
-                                            </td>
-                                            <td>
-                                                <t t-esc="ac_vendor['remarks']"/>
-                                            </td>
-                                            <td>
-                                                <t t-esc="ac_vendor['price_subtotal']"/>
-                                            </td>
+                                        <td class="text-center">
+                                            <t t-esc="sl_no"/>
+                                            <t t-set="sl_no" t-value="sl_no + 1"/>
+                                        </td>
+                                        <td class="text-center">
+                                            <t t-esc="product['product']"/>
+                                        </td>
+                                        <td class="text-center">
+                                            <t t-esc="product['product_qty']"/>
+                                        </td>
+                                        <t t-foreach="visible" t-as="vendor">
+                                            <t t-if="'vendors' in product and any(vendor_data['vendor'] == vendor for vendor_data in product['vendors'])">
+                                                <t t-set="vendor_data"
+                                                   t-value="[v for v in product['vendors'] if v['vendor'] == vendor][0]"/>
+                                                <td class="text-end">
+                                                    <t t-esc="vendor_data['quoted_price']"/>
+                                                </td>
+                                                <td class="text-end">
+                                                    <t t-esc="vendor_data['negotiated_price']"/>
+                                                </td>
+                                                <td class="text-end">
+                                                    <t t-esc="product['remarks']"/>
+                                                </td>
+                                                <td class="text-end">
+                                                    <t t-esc="vendor_data['price_subtotal']"/>
+                                                </td>
+                                            </t>
+                                            <t t-else="">
+                                                <td/>
+                                                <td/>
+                                                <td/>
+                                                <td/>
+                                            </t>
                                         </t>
+                                        <td class="text-center">
+<!--                                            <t t-esc="product['lowest_quotated_supplier'].get('vendor')"/>-->
+                                        </td>
+                                        <td class="text-center">
+                                            <t t-esc="', '.join(product['recomment_vendors'])"/>
+                                        </td>
                                     </tr>
                                 </t>
 

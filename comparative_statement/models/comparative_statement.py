@@ -344,9 +344,33 @@ class ComparativeStatement(models.Model):
                 ], order="id desc", limit=1)
             return final_approved.user_id.name
 
-    def action_prepare_comparative_report_data(self):
+    def additional_product_report_data(
+            self, qo_line, product_name, vendor_name, quoted_price, price_subtotal, addition_cost
+    ):
+        """Handle additional cost lines."""
         self.ensure_one()
 
+        product_info = addition_cost.setdefault(product_name, {
+            "product": product_name,
+            "product_qty": qo_line.product_qty,
+            "vendors": [],
+            "remarks": qo_line.remark,
+            "recomment_vendors": [],
+        })
+
+        # add vendor info
+        product_info["vendors"].append({
+            "vendor": vendor_name,
+            "quoted_price": "-",  # always dash for additional cost
+            "negotiated_price": qo_line.price_unit,
+            "price_subtotal": price_subtotal,
+        })
+
+        if vendor_name not in product_info["recomment_vendors"]:
+            product_info["recomment_vendors"].append(vendor_name)
+
+    def action_prepare_comparative_report_data(self):
+        self.ensure_one()
         product_wise_data = {}
         vendor_totals = {}
         addition_cost = {}
@@ -355,16 +379,6 @@ class ComparativeStatement(models.Model):
             for qo_line in qo_id.qo_vender_ids: #quotation line
                 product_name = qo_line.product_id.name
                 vendor_name = qo_id.vendor_id.name
-
-                if product_name not in product_wise_data:
-                    product_wise_data[product_name] = {
-                        "product": product_name,
-                        "product_qty": qo_line.product_qty,
-                        "vendors": [],
-                        "remarks": qo_line.remark,
-                        "recomment_vendors": [],
-                    }
-
                 # append vendor line
                 price_subtotal = (
                     qo_line.approve_qty * qo_line.price_unit
@@ -372,32 +386,30 @@ class ComparativeStatement(models.Model):
                     else qo_line.product_qty * qo_line.price_unit
                 )
                 quoted_price = qo_line.lot_id.price_unit if qo_line.lot_id else 0
-                product_wise_data[product_name]["vendors"].append(
-                    {
-                        "vendor": vendor_name,
-                        "quoted_price": quoted_price,
-                        "negotiated_price": qo_line.price_unit,
-                        "price_subtotal": price_subtotal
-                    }
-                )
-
-                if qo_line.is_award:
-                    if vendor_name not in product_wise_data[product_name]["recomment_vendors"]:
-                        product_wise_data[product_name]["recomment_vendors"].append(vendor_name)
-
-                if vendor_name not in vendor_totals:
-                    vendor_totals[vendor_name] = 0
-                vendor_totals[vendor_name] += price_subtotal
 
                 if qo_line.is_addition_cost:
-                    # initialise list first if not present
-                    addition_cost.setdefault(product_name, []).append({
-                        "vendor": vendor_name,
-                        "quoted_price": quoted_price,
-                        "negotiated_price": qo_line.price_unit,
-                        "price_subtotal": price_subtotal,
-                        "remarks": qo_line.remark,
-                    })
+                    self.additional_product_report_data(qo_line, product_name, vendor_name, quoted_price, price_subtotal, addition_cost)
+                    continue
+
+                product_info = product_wise_data.setdefault(product_name, {
+                    "product": product_name,
+                    "product_qty": qo_line.product_qty,
+                    "vendors": [],
+                    "remarks": qo_line.remark,
+                    "recomment_vendors": [],
+                })
+
+                product_info["vendors"].append({
+                    "vendor": vendor_name,
+                    "quoted_price": quoted_price,
+                    "negotiated_price": qo_line.price_unit,
+                    "price_subtotal": price_subtotal
+                })
+
+                if qo_line.is_award and vendor_name not in product_info["recomment_vendors"]:
+                    product_info["recomment_vendors"].append(vendor_name)
+
+                vendor_totals[vendor_name] = vendor_totals.get(vendor_name, 0) + price_subtotal
 
         for cs_product in self.awarded_history_ids:
             product_wise_data[cs_product.product_id.name]["approve"] = cs_product.product_id.name
@@ -415,13 +427,10 @@ class ComparativeStatement(models.Model):
                 "negotiated_price": lowest_vendor["negotiated_price"],
                 "price_subtotal": lowest_vendor["price_subtotal"],
             }
-
-        report_data = list(product_wise_data.values())
-
         return {
-            "report_data": report_data,
+            "report_data": list(product_wise_data.values()),
             "vendor_totals": vendor_totals,
-            "addition_cost": addition_cost,
+            "addition_cost": list(addition_cost.values()),
         }
 
 
