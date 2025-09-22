@@ -21,7 +21,8 @@ class FarmerBonus(models.Model):
     chilling_center_id = fields.Many2one('res.company', string='Chilling Center', required=True,
                                     default=lambda self: self.env.company)
 
-
+    # Smart button field
+    milk_collection_count = fields.Integer(string='Milk Collections', compute='_compute_milk_collection_count')
 
     active = fields.Boolean(string='Active', default=True)
     state = fields.Selection([
@@ -66,3 +67,44 @@ class FarmerBonus(models.Model):
 
     def action_draft(self):
         """Reset the farmer bonus to draft"""
+        for record in self:
+            record.write({'state': 'draft'})
+            record.message_post(body="Farmer bonus reset to draft.")
+
+    @api.depends('farmer_id', 'start_date', 'end_date')
+    def _compute_milk_collection_count(self):
+        """Compute the count of milk collection lines for the farmer in the date range"""
+        for record in self:
+            if record.farmer_id and record.start_date and record.end_date:
+                count = self.env['milk.collection.line'].search_count([
+                    ('partner_id', '=', record.farmer_id.id),
+                    ('collection_date', '>=', record.start_date),
+                    ('collection_date', '<=', record.end_date)
+                ])
+                record.milk_collection_count = count
+            else:
+                record.milk_collection_count = 0
+
+    def action_view_milk_collections(self):
+        """Action to view milk collection lines for this farmer in the bonus date range"""
+        self.ensure_one()
+
+        domain = [
+            ('partner_id', '=', self.farmer_id.id),
+            ('collection_date', '>=', self.start_date),
+            ('collection_date', '<=', self.end_date),
+            ('state', '=', 'complete')
+        ]
+
+        return {
+            'name': f'Milk Collections - {self.farmer_id.name}',
+            'type': 'ir.actions.act_window',
+            'res_model': 'milk.collection.line',
+            'view_mode': 'list,form',
+            'domain': domain,
+            'context': {
+                'default_partner_id': self.farmer_id.id,
+                'search_default_group_by_date': 1,
+            },
+            'target': 'current',
+        }
