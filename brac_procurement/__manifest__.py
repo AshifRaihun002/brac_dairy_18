@@ -13,7 +13,7 @@
     'license': 'LGPL-3',
 
     'depends': [
-        'base', 'mail', 'account', 'account_accountant', 'stock', 'uom', 'hr', 'purchase_stock',
+        'base', 'mail', 'account', 'account_accountant', 'stock', 'uom', 'hr', 'purchase_stock', 'brac_dairy_report_header',
         'purchase', 'account_budget', 'amount_to_word_bd', 'nm_approval', 'report_xlsx','mass_mailing'
     ],
 

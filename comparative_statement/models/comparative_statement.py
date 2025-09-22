@@ -32,7 +32,7 @@ class ComparativeStatement(models.Model):
             ('approval_pending', "Approval Pending"),
             ('done', "Approved"),
             ('cancel', "Cancel"),
-        ], default='draft', string="State", tracking=True, required=True, readonly=True
+        ], default='draft', string="State", tracking=True, readonly=True
     )
     cs_approval_history_ids = fields.One2many(
         'approval.history', 'res_id', string="Approval History",
@@ -350,52 +350,50 @@ class ComparativeStatement(models.Model):
         product_wise_data = {}
         vendor_totals = {}
         addition_cost = {}
+        lowest_quotated_supplier = {}
 
-        for cs_line in self.quotation_ids: # cs_line is quotation order
-            quotation_order = cs_line.qo_id # quotation order
-
-            for line in cs_line.qo_line: #quotation line
-                product_name = line.product_id.name
+        for qo_id in self.quotation_order_ids: # qo order ids
+            for qo_line in qo_id.qo_vender_ids: #quotation line
+                product_name = qo_line.product_id.name
+                vendor_name = qo_id.vendor_id.name
 
                 if product_name not in product_wise_data:
                     product_wise_data[product_name] = {
                         "product": product_name,
-                        "product_qty": line.product_qty,
+                        "product_qty": qo_line.product_qty,
                         "vendors": [],
-                        "remarks": line.remark,
+                        "remarks": qo_line.remark,
                     }
-                vendor_name = quotation_order.vendor_id.name
-
                 product_wise_data[product_name]["vendors"].append(
                     {
                         "vendor": vendor_name,
-                        "quoted_price": line.lot_id.price_unit,
-                        "unit_price": line.price_unit,
-                        "price_subtotal": line.price_subtotal,
+                        "quoted_price": qo_line.lot_id.price_unit if qo_line.lot_id else 0,
+                        "negotiated_price": qo_line.price_unit,
+                        "price_subtotal": qo_line.approve_qty * qo_line.price_unit if qo_line.approve_qty else qo_line.product_qty * qo_line.price_unit,
                     }
                 )
 
                 if vendor_name not in vendor_totals:
                     vendor_totals[vendor_name] = 0
-                vendor_totals[vendor_name] += cs_line.price_subtotal
+                vendor_totals[vendor_name] += qo_line.approve_qty * qo_line.price_unit
 
                 addition_cost[product_name].append({
                     "vendor": vendor_name,
-                    "quoted_price": line.lot_id.price_unit,
-                    "unit_price": line.price_unit,
-                    "price_subtotal": line.price_subtotal,
-                }) if line.is_addition_cost else None
+                    "quoted_price": qo_line.lot_id.price_unit if qo_line.lot_id else 0,
+                    "negotiated_price": qo_line.price_unit,
+                    "price_subtotal": qo_line.approve_qty * qo_line.price_unit if qo_line.approve_qty else qo_line.product_qty * qo_line.price_unit,
+                }) if qo_line.is_addition_cost else None
 
         report_data = list(product_wise_data.values())
 
-        for cs_product in self.awarded_history_ids:
-            product_wise_data[cs_product.product_id.name]["approve"] = cs_product.product_id.name
+        # for cs_product in self.awarded_history_ids:
+        #     product_wise_data[cs_product.product_id.name]["approve"] = cs_product.product_id.name
 
         return {
             "report_data": report_data,
             "vendor_totals": vendor_totals,
             # "vendor_terms": vendor_terms,
-            "addition_cost": addition_cost,
+            # "addition_cost": addition_cost,
         }
 
 
@@ -413,10 +411,10 @@ class CSQuotationLine(models.Model):
     )
     position = fields.Char(string='Position', tracking=True, compute='update_positions', store=True)
     vendor_specification = fields.Text(string='Vendor Specification')
-    price_unit = fields.Float(string='Unit Price', required=True)
+    price_unit = fields.Float(string='Unit Price')
 
     local_price_unit_currency_id = fields.Many2one('res.currency', string='Local Currency', tracking=True)
-    foreign_price_unit = fields.Float(string='Unit Price(Foreign)', required=True, tracking=True)
+    foreign_price_unit = fields.Float(string='Unit Price(Foreign)', tracking=True)
     foreign_price_unit_currency_id = fields.Many2one('res.currency', string='Foreign Currency', tracking=True)
 
     price_subtotal = fields.Float(string='Subtotal')
