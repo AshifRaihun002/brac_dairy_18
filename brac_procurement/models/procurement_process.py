@@ -431,6 +431,14 @@ class ProcurementProcess(models.Model):
         compute='_compute_can_create_fa_po',
         store=True
     )
+    name = fields.Char(string="Name")
+    doc_file = fields.Binary(string="Document File")
+    doc_filename = fields.Char(string="File Name")
+    attachment_ids = fields.Many2many(
+        'ir.attachment', 'procurement_process_ir_attachments_rel',
+        'procurement_process_id', 'attachment_id',
+        string="Attachments"
+    )
 
     @api.depends('procurement_method', 'state', 'purchase_order_ids', 'purchase_order_ids.state')
     def _compute_can_create_fa_po(self):

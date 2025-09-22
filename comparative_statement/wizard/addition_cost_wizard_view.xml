@@ -12,7 +12,7 @@
                                 <field name="qo_id" readonly="1" force_save="1"/>
                                 <field name="product_id"/>
                                 <field name="product_qty" readonly="1" force_save="1"/>
-                                <field name="unit_price"/>
+                                <field name="unit_price" required="1"/>
                             </group>
                         </group>
                     </sheet>

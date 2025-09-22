@@ -30,6 +30,7 @@
                             <field name="submitted_by_user_id" string="Submitted By"/>
                             <field name="submission_date" string="Log Date"/>
                             <field name="reason" string="Reason"/>
+                            <field name="cs_ids" invisible="1"/>
                         </list>
                     </field>
                 </page>
