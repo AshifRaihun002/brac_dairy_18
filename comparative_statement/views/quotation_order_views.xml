@@ -54,7 +54,7 @@
                     </div>
                     <group>
                         <group>
-                            <field name="name"  readonly="1" force_save="1" required="1"/>
+                            <field name="name" readonly="1" force_save="1" required="1"/>
                             <field force_save="1" name="rfq_id" readonly="1"/>
                             <field name="vendor_id" domain="[('id', 'in', available_vendor_ids)]"
                                    readonly="state in ('done', 'cancel')" widget="many2one_avatar_user"/>
@@ -100,7 +100,7 @@
                                     <field name="specification" readonly="1" force_save="1"/>
                                     <field name="vendor_specification" optional="hide"/>
                                     <field name="product_qty" readonly="1" force_save="1"/>
-                                    <field name="approve_qty" readonly="1" required="1" force_save="1"/>
+                                    <field name="approve_qty" readonly="1" force_save="1"/>
                                     <field name="unit_of_measure" readonly="1" required="1" force_save="1"/>
                                     <field name="price_unit" force_save="1"
                                            readonly="parent.state in ('done', 'cancel') or parent.purchase_process != 'local_purchase'"/>

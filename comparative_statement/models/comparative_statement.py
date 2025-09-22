@@ -56,8 +56,10 @@ class ComparativeStatement(models.Model):
                                           domain="[('state', '=', 'done')]")
 
     def action_compare_quotation_lines(self):
-        quotation_orders = self.mapped("quotation_ids").filtered(lambda q: q.vendor_status == 'responsive').mapped("qo_line")
-        if not quotation_orders:
+        qo_line_ids = []
+        for quotation_order in self.quotation_order_ids:
+            qo_line_ids.extend(quotation_order.qo_vender_ids.ids)  # use .ids
+        if not qo_line_ids:
             raise UserError(_("No quotation orders are linked to this Comparative Statement."))
 
         ctx = dict(
@@ -73,7 +75,7 @@ class ComparativeStatement(models.Model):
             "view_mode": "list",
             "res_model": "quotation.line",
             "views": [(view_id, "list")],
-            "domain": [("cs_quotation_order_ids", "in", quotation_orders.ids)],
+            "domain": [("id", "in", qo_line_ids)],
             "context": ctx,
         }
 
@@ -423,7 +425,7 @@ class CSQuotationLine(models.Model):
     rfq_line_id = fields.Many2one('request.for.quotation.line', string='RFQ Line')
     cs_id = fields.Many2one('comparative.statement', string='CS')
     product_qty = fields.Float(string='quantity')
-    approve_qty = fields.Float(related='qo_line.approve_qty', string='Approved quantity', store=True)
+    approve_qty = fields.Float(related='qo_line.approve_qty', string='Approved quantity', store=False)
     qo_line = fields.Many2one(comodel_name='quotation.line', string="QO Line", copy=True)
     qo_id = fields.Many2one(related='qo_line.cs_quotation_order_ids', string="RFQ Line", copy=True, store=True)
     product_id = fields.Many2one(related='qo_line.product_id', string='Product', store=True)
