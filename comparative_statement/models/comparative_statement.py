@@ -431,6 +431,7 @@ class ComparativeStatement(models.Model):
             "report_data": list(product_wise_data.values()),
             "vendor_totals": vendor_totals,
             "addition_cost": list(addition_cost.values()),
+            "recommendation_box": self.recommendation_box,
         }
 
 

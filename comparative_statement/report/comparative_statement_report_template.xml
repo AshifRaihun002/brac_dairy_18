@@ -10,14 +10,16 @@
                                 <h2>Comparative Statement</h2>
                             </div>
                         </div>
-                        <div class="row d-flex justify-content-between">
-                            <div class="col-8">
-                                <!--                                    <p>Section/Department: <t t-esc="o.get_user_department()"/></p>-->
-                                <!--                                    <p>Enquiry Letter No: <t t-esc="len(o.cs_line_ids)"/></p>-->
-                                <p>Date of opening of Quotations:
-                                    <t t-esc="o.create_date.strftime('%d-%m-%Y')"/>
+                        <div class="row d-flex justify-content-between pb-4">
+                            <div class="col-4">
+                                <p>User Department:
+                                    <t t-esc="o.rfq_id.department_name.name"/>
                                 </p>
-                                <!--                                    <p>Comparative Statement Prepared by: <t t-esc="o.user_id.name"/></p>-->
+                            </div>
+                            <div class="col-4 text-end">
+                                <p>RFQ NO.:
+                                    <t t-esc="o.rfq_id.name"/>
+                                </p>
                             </div>
                             <div class="col-4 text-end">
                                 <span>Date:</span>
@@ -139,7 +141,7 @@
                                             </t>
                                         </t>
                                         <td class="text-center">
-<!--                                            <t t-esc="product['lowest_quotated_supplier'].get('vendor')"/>-->
+                                            <!--                                            <t t-esc="product['lowest_quotated_supplier'].get('vendor')"/>-->
                                         </td>
                                         <td class="text-center">
                                             <t t-esc="', '.join(product['recomment_vendors'])"/>
@@ -160,10 +162,17 @@
                             </tbody>
                         </table>
 
+                        <div>
+                            <p>Recommendation:
+                                <br/>
+                                <t t-esc="o.recommendation_box"/>
+                            </p>
+                        </div>
+
                         <div class="row pt-5 d-flex justify-content-between">
                             <div class="col-4">
                                 <div>
-                                    <!--                                        <t t-esc="o.user_id.name"/>-->
+                                    <t t-esc="o.request_by_id.name"/>
                                     <div style="border-bottom: 2px solid black; width:200px;"></div>
                                     Submitted by
                                 </div>
