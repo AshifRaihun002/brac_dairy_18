@@ -33,7 +33,7 @@
                                 class="oe_stat_button"
                                 icon="fa-exclamation-triangle"
                                 invisible="not farmer_id or not start_date or not end_date">
-                            <field name="unpaid_dues_count" widget="statinfo" string="Unpaid Dues"/>
+                            <field name="unpaid_dues_amount" widget="statinfo" string="Unpaid Dues"/>
                         </button>
                     </div>
                     <div class="oe_title">
@@ -68,6 +68,7 @@
                                     <field name="total_holidays" readonly="1"/>
                                     <field name="bonus_per_liter" readonly="1"/>
                                     <field name="total_bonus" readonly="1"/>
+                                    <field name="unpaid_dues_amount" readonly="1"/>
                                 </group>
                             </group>
                         </page>

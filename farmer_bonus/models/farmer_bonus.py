@@ -24,7 +24,7 @@ class FarmerBonus(models.Model):
     # Smart button field
     milk_collection_count = fields.Integer(string='Milk Collections', compute='_compute_milk_collection_count')
     holiday_count = fields.Integer(string='Holidays', compute='_compute_holiday_count')
-    unpaid_dues_count = fields.Integer(string='Unpaid Dues', compute='_compute_unpaid_dues_count')
+    unpaid_dues_amount = fields.Float(string='Unpaid Dues Amount', compute='_compute_unpaid_dues_amount')
 
     active = fields.Boolean(string='Active', default=True)
     state = fields.Selection([
@@ -216,20 +216,20 @@ class FarmerBonus(models.Model):
                 record.holiday_count = 0
 
     @api.depends('farmer_id', 'start_date', 'end_date')
-    def _compute_unpaid_dues_count(self):
-        """Compute the count of unpaid dues for the farmer in the date range"""
+    def _compute_unpaid_dues_amount(self):
+        """Compute the sum of unpaid due amounts for the farmer in the date range"""
         for record in self:
             if record.farmer_id and record.start_date and record.end_date:
-                count = self.env['farmer.due'].search_count([
+                dues = self.env['farmer.due'].search([
                     ('farmer_id', '=', record.farmer_id.id),
                     ('due_date', '>=', record.start_date),
                     ('due_date', '<=', record.end_date),
                     ('state', 'not in', ['paid', 'cancelled']),
                     ('active', '=', True)
                 ])
-                record.unpaid_dues_count = count
+                record.unpaid_dues_amount = sum(due.due_amount for due in dues)
             else:
-                record.unpaid_dues_count = 0
+                record.unpaid_dues_amount = 0.0
 
     def action_view_milk_collections(self):
         """Action to view milk collection lines for this farmer in the bonus date range"""
