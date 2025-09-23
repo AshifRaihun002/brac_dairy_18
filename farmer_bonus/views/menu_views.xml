@@ -46,4 +46,11 @@
               action="farmer_bonus_config_settings_action"
               sequence="100"/>
 
+        <!-- Farmer Due Sub Menu -->
+    <menuitem id="farmer_due_menu"
+              name="Farmer Dues"
+              parent="farmer_bonus_main_menu"
+              action="farmer_due_action"
+              sequence="30"/>
+
 </odoo>

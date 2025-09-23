@@ -25,6 +25,7 @@
         'security/ir.model.access.csv',
         'views/farmer_bonus_views.xml',
         'views/farmer_holiday_views.xml',
+        'views/farmer_due_views.xml',
         'views/bonus_time_range_views.xml',
         'views/menu_views.xml',
         'views/bonus_res_config_settings_view.xml',
