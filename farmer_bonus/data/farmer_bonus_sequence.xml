@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- Farmer Bonus Sequence -->
+        <record id="seq_farmer_bonus" model="ir.sequence">
+            <field name="name">Farmer Bonus</field>
+            <field name="code">farmer.bonus</field>
+            <field name="prefix"></field>
+            <field name="padding">5</field>
+            <field name="number_next">1</field>
+            <field name="number_increment">1</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
+
+        <!-- Farmer Due Sequence -->
+        <record id="seq_farmer_due" model="ir.sequence">
+            <field name="name">Farmer Due Sequence</field>
+            <field name="code">farmer.due</field>
+            <field name="prefix">FD/</field>
+            <field name="padding">5</field>
+            <field name="number_next">1</field>
+            <field name="number_increment">1</field>
+        </record>
+
+    </data>
+</odoo>

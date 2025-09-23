@@ -1,47 +1,56 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <!-- Main Menu -->
-    <menuitem id="menu_farmer_bonus_main"
+    <menuitem id="farmer_bonus_main_menu"
               name="Farmer Bonus"
-              sequence="15"
+              sequence="10"
               web_icon="farmer_bonus,static/description/icon.png"/>
 
     <!-- Bonus Management Submenu -->
-    <menuitem id="menu_bonus_management"
+    <menuitem id="farmer_bonus_management_menu"
               name="Bonus Management"
-              parent="menu_farmer_bonus_main"
+              parent="farmer_bonus_main_menu"
               sequence="10"/>
 
-    <!-- Bonus Time Ranges Menu -->
-    <menuitem id="menu_bonus_time_ranges"
-              name="Bonus Time Ranges"
-              parent="menu_bonus_management"
-              action="action_bonus_time_range"
+    <!-- Farmer Bonus Menu Item -->
+    <menuitem id="farmer_bonus_menu"
+              name="Farmer Bonuses"
+              parent="farmer_bonus_management_menu"
+              action="farmer_bonus_action"
               sequence="10"/>
-
-
-
-    <!-- Holiday Management Submenu -->
-    <menuitem id="menu_holiday_management"
-              name="Holiday Management"
-              parent="menu_farmer_bonus_main"
-              sequence="20"/>
-
-    <!-- Farmer Holidays Menu -->
-    <menuitem id="menu_farmer_holidays"
-              name="All Holidays"
-              parent="menu_holiday_management"
-              action="action_farmer_holiday"
-              sequence="10"/>
-
-
 
     <!-- Configuration Submenu -->
-    <menuitem id="menu_farmer_bonus_config"
+    <menuitem id="farmer_bonus_config_menu"
               name="Configuration"
-              parent="menu_farmer_bonus_main"
-              sequence="90"/>
+              parent="farmer_bonus_main_menu"
+              sequence="200"/>
 
+    <!-- Bonus Time Range Menu Item -->
+    <menuitem id="bonus_time_range_menu"
+              name="Bonus Time Ranges"
+              parent="farmer_bonus_management_menu"
+              action="action_bonus_time_range"
+              sequence="20"/>
 
+    <!-- Farmer Holiday Menu Item -->
+    <menuitem id="farmer_holiday_menu"
+              name="Farmer Holidays"
+              parent="farmer_bonus_management_menu"
+              action="action_farmer_holiday"
+              sequence="30"/>
+
+    <!-- Settings Menu Item -->
+    <menuitem id="farmer_bonus_settings_menu"
+              name="Settings"
+              parent="farmer_bonus_config_menu"
+              action="farmer_bonus_config_settings_action"
+              sequence="100"/>
+
+        <!-- Farmer Due Sub Menu -->
+    <menuitem id="farmer_due_menu"
+              name="Farmer Dues"
+              parent="farmer_bonus_main_menu"
+              action="farmer_due_action"
+              sequence="30"/>
 
 </odoo>

@@ -187,14 +187,16 @@
                 <field name="milk_collection_id"/>
                 <field name="chilling_center_id"/>
                 <field name="producer_code"/>
-                <field name="total_can"/>
-                <field name="quantity"/>
+                <field name="collection_date"/>
+                <field name="total_can" sum="Total Can"/>
+                <field name="quantity" sum="Total Quantity"/>
                 <field name="uom_id"/>
                 <field name="fat"/>
                 <field name="clr"/>
                 <field name="snf"/>
                 <field name="rate_per_ltr"/>
                 <field name="amount" sum="Total Amount"/>
+                <field name="bonus_amount" sum="Total Bonus Amount"/>
                 <field name="state" widget="badge" decoration-success="state == 'complete'"
                        decoration-info="state == 'confirm'"
                        decoration-danger="state == 'cancel'"/>

@@ -26,7 +26,6 @@ class FarmerHoliday(models.Model):
         dt_utc = dt_local.astimezone(pytz.UTC).replace(tzinfo=None)
         return fields.Datetime.to_string(dt_utc)
 
-
     date_from = fields.Datetime(
         string='Start Date', required=True, tracking=True,
     )
@@ -34,17 +33,13 @@ class FarmerHoliday(models.Model):
         string='End Date', required=True, tracking=True,
     )
 
-    
     # Duration Calculation
     number_of_days = fields.Float(string='Number of Days', compute='_compute_number_of_days',
                                  store=True, readonly=True)
 
-    
-
     # Additional Information
     reason = fields.Text(string='Reason for Holiday')
     notes = fields.Text(string='Internal Notes')
-    
 
     # Company and active
     company_id = fields.Many2one('res.company', string='Company',
@@ -65,7 +60,6 @@ class FarmerHoliday(models.Model):
             else:
                 holiday.number_of_days = 0
 
-
     @api.constrains('date_from', 'date_to')
     def _check_date_consistency(self):
         """Validate date consistency"""
@@ -73,7 +67,6 @@ class FarmerHoliday(models.Model):
             if holiday.date_from and holiday.date_to:
                 if holiday.date_to < holiday.date_from:
                     raise ValidationError(_("End date cannot be earlier than start date."))
-
 
 
     # def name_get(self):

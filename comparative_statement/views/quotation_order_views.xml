@@ -67,7 +67,7 @@
                             <field invisible="1" name="position"/>
                             <field invisible="1" name="po_count"/>
                             <field invisible="1" name="is_create_po"/>
-                            <field name="cs_id"/>
+                            <field name="cs_id" readonly="1" force_save="1"/>
                         </group>
                         <group>
                             <field force_save="1" name="purchase_process" readonly="state in ('done', 'cancel')"/>

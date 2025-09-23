@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="view_farmer_bill_tree" model="ir.ui.view">
+        <field name="name">farmer.bill.list</field>
+        <field name="model">farmer.bill</field>
+        <field name="arch" type="xml">
+            <list string="Farmer Bills" duplicate="false">
+                <field name="name"/>
+                <field name="time_range_id"/>
+                <field name="date_start"/>
+                <field name="date_end"/>
+                <field name="chilling_center_ids" widget="many2many_tags"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_farmer_bill_search" model="ir.ui.view">
+        <field name="name">farmer.bill.search</field>
+        <field name="model">farmer.bill</field>
+        <field name="arch" type="xml">
+            <search string="Search Farmer Bills">
+                <field name="name"/>
+                <field name="time_range_id"/>
+                <field name="chilling_center_ids"/>
+
+                <filter string="This Month"
+                        name="this_month"
+                        domain="[]"
+                        context="{'search_default_date_start_month': 1}"/>
+                <filter string="Last Month"
+                        name="last_month"
+                        domain="[]"
+                        context="{'search_default_date_start_last_month': 1}"/>
+
+                <group string="Group By">
+                    <filter string="Time Range" name="grp_time_range" context="{'group_by': 'time_range_id'}"/>
+                    <filter string="Start Date" name="grp_date_start" context="{'group_by': 'date_start'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_farmer_bill_form" model="ir.ui.view">
+        <field name="name">farmer.bill.form</field>
+        <field name="model">farmer.bill</field>
+        <field name="arch" type="xml">
+            <form string="Farmer Bill">
+                <header>
+                    <button name="action_generate_bill_lines" type="object" string="Generate Farmer Bills"
+                            invisible="state != 'draft' or is_lines_generated"
+                            confirm="Are you sure to generate farmer bills?" class="btn-info"
+                            icon="fa-arrow-circle-down"/>
+
+                    <button name="button_check_pi" type="object" string="Check PI"
+                            invisible="state != 'draft' or not is_lines_generated"
+                            confirm="Are you sure to check PI?" class="btn-info" icon="fa-dot-circle-o"/>
+
+                    <button name="action_recheck_failed_pi" type="object" string="Recheck Failed PI"
+                            invisible="state != 'pi_checked' or not has_failed_pi"
+                            confirm="Are you sure to recheck failed PI?" class="btn-info" icon="fa-refresh"/>
+
+                    <button name="button_check_qty" type="object" class="btn-outline-info"
+                            invisible="state != 'pi_checked' and not has_failed_pi" string="Check Quantity"
+                            icon="fa-dot-circle-o" confirm="Are you sure to check quantity?"/>
+
+                    <button name="action_recheck_failed_qty" type="object" string="Recheck Failed Quantity"
+                            invisible="state != 'qty_checked' or not has_failed_qty"
+                            confirm="Are you sure to recheck failed quantity?" class="btn-info" icon="fa-refresh"/>
+
+                    <button name="button_check_quality" type="object" class="btn-outline-info"
+                            invisible="state != 'qty_checked' and not has_failed_qty" string="Check Quality"
+                            icon="fa-dot-circle-o" confirm="Are you sure to check quality?"/>
+
+                    <button name="action_recheck_failed_quality" type="object" string="Recheck Failed Quality"
+                            invisible="state != 'quality_checked' or not has_failed_quality"
+                            confirm="Are you sure to recheck failed quality?" class="btn-info" icon="fa-refresh"/>
+
+                    <button name="action_check_chilling_centers" type="object" string="Check Chilling Centers Entry"
+                            invisible="state != 'quality_checked' and not has_failed_quality"
+                            confirm="Are you sure to check chilling centers entry?" class="btn-info" icon="fa-check"/>
+
+                    <field name="is_lines_generated" invisible="1"/>
+                    <field name="has_failed_pi" invisible="1"/>
+                    <field name="has_failed_qty" invisible="1"/>
+                    <field name="has_failed_quality" invisible="1"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,pi_checked,approved"/>
+                </header>
+
+
+                <sheet>
+                    <div class="oe_button_box" name="button_box"/>
+
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group string="Time Range">
+                            <field name="date"/>
+                            <field name="time_range_id" options="{'no_create': True, 'no_create_edit': True}"/>
+                            <field name="date_start" readonly="1"/>
+                            <field name="date_end" readonly="1"/>
+                        </group>
+                        <group string="Chilling Centers">
+                            <field name="region_id" options="{'no_create': True, 'no_create_edit': True}"/>
+                            <field name="area_id" options="{'no_create': True, 'no_create_edit': True}"
+                                   domain="[('region_id', '=', region_id)]"/>
+                            <field name="chilling_center_ids"
+                                   domain="[('area_id', '=', area_id), ('is_chilling_center', '=', True)]"
+                                   widget="many2many_tags"
+                                   options="{'no_create': True, 'no_create_edit': True}"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page string="Farmer Bills">
+                            <field name="farmer_bill_line_ids">
+                                <list editable="bottom" delete="false" create="false">
+                                    <field name="producer_id"/>
+                                    <field name="producer_code"/>
+                                    <field name="chilling_center_id"/>
+                                    <field name="cc_code"/>
+                                    <field name="total_milk_qty" sum="Total Milk Quantity"/>
+                                    <field name="total_amount" sum="Total Amount"/>
+                                    <field name="total_bonus" sum="Total Bonus"/>
+                                    <field name="pi_checked" readonly="1"/>
+                                    <button name="button_approve_pi" string="Approve PI" invisible="pi_checked"
+                                            class="btn-success" type="object" icon="fa-check"/>
+                                    <field name="qty_checked" readonly="1"/>
+                                    <button name="button_approve_qty" string="Approve Qty" invisible="qty_checked"
+                                            class="btn-success" type="object" icon="fa-check"/>
+                                    <field name="quality_checked" readonly="1"/>
+                                    <button name="button_approve_quality" string="Approve Quality" invisible="quality_checked"
+                                            class="btn-success" type="object" icon="fa-check"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_farmer_bill" model="ir.actions.act_window">
+        <field name="name">Farmer Bills</field>
+        <field name="res_model">farmer.bill</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_farmer_bill_search"/>
+        <field name="context">{}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first Farmer Bill
+            </p>
+        </field>
+    </record>
+
+    <menuitem id="menu_farmer_billing_root"
+              name="Farmer Billing"
+              sequence="50"/>
+
+    <menuitem id="menu_farmer_bill"
+              name="Farmer Bills"
+              parent="menu_farmer_billing_root"
+              action="action_farmer_bill"
+              sequence="10"/>
+
+    <record id="action_bonus_time_range_farmer" model="ir.actions.act_window">
+        <field name="name">Time Ranges (Farmer Bill)</field>
+        <field name="res_model">bonus.time.range</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('purpose','=','farmer_bill')]</field>
+        <field name="context">{'default_purpose':'farmer_bill'}</field>
+    </record>
+
+    <menuitem id="menu_bonus_time_range_farmer"
+              name="Time Range"
+              parent="menu_farmer_billing_root"
+              action="action_bonus_time_range_farmer"
+              sequence="20"/>
+
+</odoo>

@@ -1,36 +1,161 @@
 # -*- coding: utf-8 -*-
 
-from odoo import _,api, fields, models
+from odoo import api, fields, models
+from datetime import datetime
+
 
 class FarmerBonus(models.Model):
     _name = 'farmer.bonus'
-    _description = 'Sample Model'
+    _description = 'Farmer Bonus'
     _inherit = ['mail.thread', 'mail.activity.mixin']
-    
-    name = fields.Char(string='Name', required=True)
+
+    name = fields.Char(string='Name', required=True, default='New', readonly=True)
+    sequence = fields.Char(string='Sequence', required=True, default='New', readonly=True, copy=False)
+    farmer_id = fields.Many2one('res.partner', string='Farmer', required=True,
+                                domain=[('is_farmer', '=', True), ('active_status', '=', 'active')])
     description = fields.Text(string='Description')
-    date = fields.Date(string='Date')
+    start_date = fields.Date(string='Start Date', required=True)
+    end_date = fields.Date(string='End Date', required=True)
+    bonus_amount = fields.Float(string='Bonus Amount', required=True)
+    payment_date = fields.Date(string='Payment Date')
+    chilling_center_id = fields.Many2one('res.company', string='Chilling Center', required=True,
+                                    default=lambda self: self.env.company)
+
+    # Smart button field
+    milk_collection_count = fields.Integer(string='Milk Collections', compute='_compute_milk_collection_count')
+    holiday_count = fields.Integer(string='Holidays', compute='_compute_holiday_count')
+
     active = fields.Boolean(string='Active', default=True)
     state = fields.Selection([
         ('draft', 'Draft'),
         ('confirmed', 'Confirmed'),
         ('done', 'Done')
     ], string='State', default='draft', tracking=True)
-    
-    def button_action(self):
-        pass
-    
+
     @api.model_create_multi
-    def create(self, vals):
-        """Create records using provided values."""
-        res = super().create(vals)
-        return res
-    
-    def write(self, vals):
-        """Write records using provided values."""
-        res = super().write(vals)
-        return res
-    
-    def unlink(self):
-        """Delete records"""
-        return super().unlink()
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get('sequence', 'New') == 'New':
+                # Get the bonus month from start_date or current date
+                bonus_date = vals.get('start_date')
+                if bonus_date:
+                    if isinstance(bonus_date, str):
+                        bonus_date = datetime.strptime(bonus_date, '%Y-%m-%d').date()
+                    month_year = bonus_date.strftime('%m%Y')
+                else:
+                    month_year = datetime.now().strftime('%m%Y')
+
+                # Generate sequence with month/year
+                sequence = self.env['ir.sequence'].next_by_code('farmer.bonus') or '00001'
+                vals['sequence'] = f"FB/{month_year}/{sequence}"
+
+            if vals.get('name', 'New') == 'New':
+                vals['name'] = vals['sequence']
+
+        return super(FarmerBonus, self).create(vals_list)
+
+    def action_confirm(self):
+        """Confirm the farmer bonus"""
+        for record in self:
+            record.write({'state': 'confirmed'})
+            record.message_post(body="Farmer bonus confirmed.")
+
+    def action_done(self):
+        """Mark the farmer bonus as done"""
+        for record in self:
+            record.write({'state': 'done'})
+            record.message_post(body="Farmer bonus marked as done.")
+
+    def action_draft(self):
+        """Reset the farmer bonus to draft"""
+        for record in self:
+            record.write({'state': 'draft'})
+            record.message_post(body="Farmer bonus reset to draft.")
+
+    @api.depends('farmer_id', 'start_date', 'end_date')
+    def _compute_milk_collection_count(self):
+        """Compute the count of milk collection lines for the farmer in the date range"""
+        for record in self:
+            if record.farmer_id and record.start_date and record.end_date:
+                count = self.env['milk.collection.line'].search_count([
+                    ('partner_id', '=', record.farmer_id.id),
+                    ('collection_date', '>=', record.start_date),
+                    ('collection_date', '<=', record.end_date)
+                ])
+                record.milk_collection_count = count
+            else:
+                record.milk_collection_count = 0
+
+    @api.depends('farmer_id', 'start_date', 'end_date', 'chilling_center_id')
+    def _compute_holiday_count(self):
+        """Compute the count of holidays for the farmer in the date range and company"""
+        for record in self:
+            if record.farmer_id and record.start_date and record.end_date and record.chilling_center_id:
+                # Convert dates to datetime for comparison with farmer holiday datetime fields
+                start_datetime = fields.Datetime.from_string(f"{record.start_date} 00:00:00")
+                end_datetime = fields.Datetime.from_string(f"{record.end_date} 23:59:59")
+
+                count = self.env['farmer.holiday'].search_count([
+                    ('|'), ('company_id', '=', record.chilling_center_id.id),
+                    ('company_id', '=', False),
+                    ('date_from', '<=', end_datetime),
+                    ('date_to', '>=', start_datetime),
+                    ('active', '=', True)
+                ])
+                record.holiday_count = count
+            else:
+                record.holiday_count = 0
+
+    def action_view_milk_collections(self):
+        """Action to view milk collection lines for this farmer in the bonus date range"""
+        self.ensure_one()
+
+        domain = [
+            ('partner_id', '=', self.farmer_id.id),
+            ('collection_date', '>=', self.start_date),
+            ('collection_date', '<=', self.end_date),
+            ('state', '=', 'complete')
+        ]
+
+        return {
+            'name': f'Milk Collections - {self.farmer_id.name}',
+            'type': 'ir.actions.act_window',
+            'res_model': 'milk.collection.line',
+            'view_mode': 'list',
+            'domain': domain,
+            'context': {
+                'default_partner_id': self.farmer_id.id,
+                'search_default_group_by_date': 1,
+                'create': False,
+            },
+            'target': 'current',
+        }
+
+    def action_view_holidays(self):
+        """Action to view farmer holidays in the bonus date range and matching company"""
+        self.ensure_one()
+
+        # Convert dates to datetime for comparison with farmer holiday datetime fields
+        start_datetime = fields.Datetime.from_string(f"{self.start_date} 00:00:00")
+        end_datetime = fields.Datetime.from_string(f"{self.end_date} 23:59:59")
+
+        domain = [
+            ('|'), ('company_id', '=', self.chilling_center_id.id), ('company_id', '=', False),
+            ('date_from', '<=', end_datetime),
+            ('date_to', '>=', start_datetime),
+            ('active', '=', True)
+        ]
+
+        return {
+            'name': f'Holidays - {self.farmer_id.name}',
+            'type': 'ir.actions.act_window',
+            'res_model': 'farmer.holiday',
+            'view_mode': 'list,form',
+            'domain': domain,
+            'context': {
+                'default_farmer_id': self.farmer_id.id,
+                'default_company_id': self.chilling_center_id.id,
+                'create': False,
+            },
+            'target': 'current',
+        }
