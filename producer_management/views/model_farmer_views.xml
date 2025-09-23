@@ -67,7 +67,7 @@
                     <!-- Farm Details -->
                     <group string="Farm Details">
                         <group>
-                            <field name="code_no" readonly="state != 'draft'"/>
+                            <field name="code_no" readonly="state != 'draft'" invisible="1"/>
 
                             <field name="total_cattle" readonly="state != 'draft'"/>
                             <field name="milking_cow" readonly="state != 'draft'"/>
