@@ -29,7 +29,6 @@ Long description of module's purpose
         'views/inherited_hr_employee_view.xml',
         'views/res_config_setting.xml',
         'views/tanker_requisition_view.xml',
-
         'wizard/extend_trip_wizard_view.xml',
         'wizard/trip_summary_report_wizard_views.xml',
         'wizard/extend_trip_wizard_view.xml',

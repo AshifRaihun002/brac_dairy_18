@@ -27,11 +27,11 @@ class FleetTripAllowanceXlsx(models.AbstractModel):
 
         # Header / Title
         title = f"{wizard.company_id.name} - Trip Allowance Summary ({wizard.date_from} to {wizard.date_to})"
-        sheet.merge_range(0, 0, 0, 4, title, title_fmt)
+        sheet.merge_range(0, 0, 0, 5, title, title_fmt)
 
         # Table header
         row = 2
-        headers = ['Driver PIN', 'Driver Name', 'Trip Count', 'Trip Allowance (TK)', 'Company']
+        headers = ['Driver PIN', 'Driver Name', 'Trip Count', 'Distance', 'Trip Allowance (TK)', 'Company']
         for col, h in enumerate(headers):
             sheet.write(row, col, h, header_fmt)
         row += 1
@@ -40,18 +40,19 @@ class FleetTripAllowanceXlsx(models.AbstractModel):
         total_trip = 0
         total_allowance = 0.0
 
-        # for record in report_data:
-        #     sheet.write(row, 0, str(record.get('employee_id') or ''), cell_fmt)
-        #     sheet.write(row, 1, record.get('driver_name') or '', cell_fmt)
-        #     sheet.write_number(row, 2, record.get('trip_count') or 0, int_fmt)
-        #     sheet.write_number(row, 3, record.get('total_allowance') or 0.0, num_fmt)
-        #     sheet.write(row, 4, record.get('company') or '', cell_fmt)
+        for record in report_data:
+            sheet.write(row, 0, str(record.get('pin') or ''), cell_fmt)
+            sheet.write(row, 1, record.get('driver_name') or '', cell_fmt)
+            sheet.write_number(row, 2, record.get('trip_count') or 0, int_fmt)
+            sheet.write_number(row, 3, record.get('distance_covered') or 0, int_fmt)
+            sheet.write_number(row, 4, record.get('total_allowance') or 0.0, num_fmt)
+            sheet.write(row, 5, record.get('company') or '', cell_fmt)
         #
-        #     total_trip += record.get('trip_count') or 0
-        #     total_allowance += record.get('total_allowance') or 0.0
-        #     row += 1
+            total_trip += record.get('trip_count') or 0
+            total_allowance += record.get('total_allowance') or 0.0
+            row += 1
         #
         # # Grand Total row
-        # sheet.write(row, 1, 'Grand Total', bold)
-        # sheet.write_number(row, 2, total_trip, int_fmt)
-        # sheet.write_number(row, 3, total_allowance, num_fmt)
+        sheet.write(row, 1, 'Grand Total', bold)
+        sheet.write_number(row, 2, total_trip, int_fmt)
+        sheet.write_number(row, 4, total_allowance, num_fmt)

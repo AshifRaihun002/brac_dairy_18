@@ -1,6 +1,4 @@
 # -*- coding: utf-8 -*-
-from odoo import api, fields, models
-from datetime import datetime
 from odoo import api, fields, models, _
 from datetime import datetime
 
@@ -37,18 +35,20 @@ class FleetTripAllowanceWizard(models.TransientModel):
                 ('driver_id', '=', driver.id),
                 ('starting_date', '>=', date_start),
                 ('ending_date', '<=', date_end),
-                ('state', '=', 'done'),
                 ('company_id', '=', self.company_id.id),
             ])
+            # ('state', '=', 'done'),
 
-            # total_allowance = sum(trips.mapped('trip_allowance'))
-
+            total_allowance = sum(trips.mapped('driver_id.total_compensation_earned'))
             report_data.append({
+                'pin': driver.pin,
                 'driver_id': driver.id,
                 'driver_name': driver.name,
                 # 'employee_id': driver.employee_id,
                 'trip_count': len(trips),
-                # 'total_allowance': total_allowance,
+                'distance_covered': sum((driver.driver_trip_ids | driver.helper_trip_ids).mapped('distance_covered')),
+                'total_allowance': total_allowance or 0,
+                # 'total_allowance': driver.total_compensation_earned or 0,
                 'company': driver.company_id.name,
             })
 
