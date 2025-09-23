@@ -88,7 +88,7 @@
         <field name="name">farmer.due.view.kanban</field>
         <field name="model">farmer.due</field>
         <field name="arch" type="xml">
-            <kanban default_group_by="state" class="o_kanban_small_column">
+            <kanban default_group_by="state" class="o_kanban_small_column" records_draggable="false">
                 <field name="name"/>
                 <field name="farmer_id"/>
                 <field name="farmer_code"/>
@@ -97,7 +97,7 @@
                 <field name="state"/>
                 <field name="chilling_center_id"/>
                 <templates>
-                    <t t-name="kanban-box">
+                    <t t-name="card">
                         <div class="oe_kanban_global_click">
                             <div class="o_kanban_record_top">
                                 <div class="o_kanban_record_headings">
@@ -105,25 +105,21 @@
                                         <field name="name"/>
                                     </strong>
                                 </div>
-                                <span class="float-right badge badge-pill">
-                                    <field name="state"/>
-                                </span>
+                                
                             </div>
                             <div class="o_kanban_record_body">
                                 <div>
-                                    <i class="fa fa-user"/> <field name="farmer_id"/>
+                                    <i class="fa fa-user" title="Farmer"/> <field name="farmer_id"/>
+                                </div>
+                    
+                                <div>
+                                    <i class="fa fa-money" title="Due Amount"/> <field name="due_amount"/> BDT
                                 </div>
                                 <div>
-                                    <i class="fa fa-code"/> <field name="farmer_code"/>
+                                    <i class="fa fa-calendar" title="Due Date"/> <field name="due_date"/>
                                 </div>
                                 <div>
-                                    <i class="fa fa-money"/> <field name="due_amount"/> BDT
-                                </div>
-                                <div>
-                                    <i class="fa fa-calendar"/> <field name="due_date"/>
-                                </div>
-                                <div>
-                                    <i class="fa fa-building"/> <field name="chilling_center_id"/>
+                                    <i class="fa fa-building" title="Chilling Center"/> <field name="chilling_center_id"/>
                                 </div>
                             </div>
                         </div>
