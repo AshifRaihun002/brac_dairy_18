@@ -9,7 +9,7 @@
     'author': "MISL",
 
     'category': 'Uncategorized',
-    'version': '18.0.0.1',
+    'version': '18.0.0.2',
     'license': 'LGPL-3',
 
     'depends': ['base', 'mail', 'milk_collection', 'organizational_structure', 'loan_management', 'producer_management', 'farmer_bonus'],
@@ -18,6 +18,7 @@
         'security/ir.model.access.csv',
         'data/sequence.xml',
         'views/farmer_bill_view.xml',
-        'views/res_config_settings.xml'
+        'views/res_config_settings.xml',
+        'views/additional_addition_deduction.xml'
     ],
 }
