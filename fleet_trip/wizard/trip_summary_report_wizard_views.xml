@@ -30,13 +30,6 @@
         <!--        <field name="groups_id" eval="[(4, ref('your_module.group_fleet_trip_allowance'))]"/>-->
     </record>
 
-    <!--    <record id="menu_action_fleet_trip_allowance" model="ir.ui.menu">-->
-    <!--        <field name="name">Trip Allowance Report</field>-->
-    <!--        <field name="parent_id" ref="fleet.menu_fleet_reporting" position="inside"/>-->
-    <!--        <field name="action" ref="action_fleet_trip_allowance_wizard"/>-->
-    <!--    </record>-->
-
-
     <menuitem id="menu_action_fleet_trip_allowance"
               name="Trip Allowance Report"
               parent="fleet.menu_fleet_reporting"

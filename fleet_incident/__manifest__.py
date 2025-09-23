@@ -15,11 +15,11 @@ Long description of module's purpose
     # Check https://github.com/odoo/odoo/blob/15.0/odoo/addons/base/data/ir_module_category_data.xml
     # for the full list
     'category': 'Uncategorized',
-    'version': '18.0.1.0.1',
+    'version': '18.0.1.0.2',
     'license': 'LGPL-3',
 
     # any module necessary for this one to work correctly
-    'depends': ['base', 'fleet_trip'],
+    'depends': ['base', 'fleet_trip', 'report_xlsx'],
 
     # always loaded
     'data': [
@@ -28,6 +28,7 @@ Long description of module's purpose
         'views/views.xml',
         'views/inherited_views.xml',
         'wizard/incident_resolvement_view.xml',
+        'wizard/fleet_vehicle_report_wizard.xml',
         'views/templates.xml',
     ],
     # only loaded in demonstration mode
