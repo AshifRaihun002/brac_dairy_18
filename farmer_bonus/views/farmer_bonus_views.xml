@@ -50,8 +50,30 @@
                         </group>
                     </group>
                     <notebook>
+                        <page string="Calculations">
+                            <group>
+                                <group string="Milk Collection Stats">
+                                    <field name="total_milk_collected" readonly="1"/>
+                                    <field name="total_milk_collected_days" readonly="1"/>
+                                    <field name="previous_month_milk_collected" readonly="1"/>
+                                </group>
+                                <group string="Bonus Calculations">
+                                    <field name="total_holidays" readonly="1"/>
+                                    <field name="bonus_per_liter" readonly="1"/>
+                                    <field name="total_bonus" readonly="1"/>
+                                </group>
+                            </group>
+                        </page>
                         <page string="Description">
                             <field name="description" placeholder="Enter bonus description..."/>
+                        </page>
+                        <page string="Farmer Details">
+                            <group>
+                                <field name="farmer_code" readonly="1"/>
+                                <field name="farmer_mobile" readonly="1"/>
+                                <field name="farmer_address" readonly="1"/>
+                                <field name="farmer_chilling_center_id" readonly="1"/>
+                            </group>
                         </page>
                     </notebook>
                 </sheet>

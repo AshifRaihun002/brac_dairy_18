@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 
 from odoo import api, fields, models
-from datetime import datetime
+from datetime import datetime, timedelta
 
 
 class FarmerBonus(models.Model):
@@ -31,6 +31,112 @@ class FarmerBonus(models.Model):
         ('confirmed', 'Confirmed'),
         ('done', 'Done')
     ], string='State', default='draft', tracking=True)
+
+    # bonus calculations
+    total_milk_collected = fields.Float(string='Total Milk Collected', compute='_compute_total_milk_collected')
+    total_milk_collected_days = fields.Integer(string='Total Milk Collected Days', compute='_compute_total_milk_collected_days')
+    total_holidays = fields.Integer(string='Total Holidays', compute='_compute_total_holidays')
+    bonus_per_liter = fields.Float(string='Bonus per Liter', compute='_compute_bonus_per_liter')
+    total_bonus = fields.Float(string='Total Bonus', compute='_compute_total_bonus')
+    previous_month_milk_collected = fields.Float(string='Previous Month Milk Collected', compute='_compute_previous_month_milk_collected')
+
+    # farmer related fields
+    farmer_code = fields.Char(string='Farmer Code', related='farmer_id.producer_code', readonly=True)
+    farmer_address = fields.Text(
+        string="Address")
+
+    @api.onchange('farmer_id')
+    def _onchange_farmer_id(self):
+        if self.farmer_id:
+            self.farmer_address = self.farmer_id.contact_address
+    farmer_mobile = fields.Char(string='Farmer Mobile', related='farmer_id.mobile', readonly=True)
+    farmer_chilling_center_id = fields.Many2one('res.company', string='Farmer Chilling Center', related='farmer_id.company_id', readonly=True)
+
+
+    @api.depends('farmer_id', 'start_date', 'end_date')
+    def _compute_total_milk_collected(self):
+        for record in self:
+            if record.farmer_id and record.start_date and record.end_date:
+                total = self.env['milk.collection.line'].search([
+                    ('partner_id', '=', record.farmer_id.id),
+                    ('collection_date', '>=', record.start_date),
+                    ('collection_date', '<=', record.end_date),
+                    ('state', '=', 'complete')
+                ])
+                record.total_milk_collected = sum(line.quantity for line in total)
+            else:
+                record.total_milk_collected = 0.0
+
+    @api.depends('farmer_id', 'start_date', 'end_date')
+    def _compute_total_milk_collected_days(self):
+        for record in self:
+            if record.farmer_id and record.start_date and record.end_date:
+                collections = self.env['milk.collection.line'].search([
+                    ('partner_id', '=', record.farmer_id.id),
+                    ('collection_date', '>=', record.start_date),
+                    ('collection_date', '<=', record.end_date),
+                    ('state', '=', 'complete')
+                ])
+                # Count unique collection dates
+                unique_dates = set(collections.mapped('collection_date'))
+                record.total_milk_collected_days = len(unique_dates)
+            else:
+                record.total_milk_collected_days = 0
+
+    @api.depends('farmer_id', 'start_date', 'end_date', 'chilling_center_id')
+    def _compute_total_holidays(self):
+        for record in self:
+            if record.start_date and record.end_date and record.chilling_center_id:
+                start_datetime = fields.Datetime.from_string(f"{record.start_date} 00:00:00")
+                end_datetime = fields.Datetime.from_string(f"{record.end_date} 23:59:59")
+
+                holidays = self.env['farmer.holiday'].search([
+                    '|', ('company_id', '=', record.chilling_center_id.id),
+                    ('company_id', '=', False),
+                    ('date_from', '<=', end_datetime),
+                    ('date_to', '>=', start_datetime),
+                    ('active', '=', True)
+                ])
+                total_days = 0
+                for holiday in holidays:
+                    holiday_start = max(holiday.date_from, start_datetime)
+                    holiday_end = min(holiday.date_to, end_datetime)
+                    total_days += (holiday_end - holiday_start).days + 1
+                record.total_holidays = total_days
+            else:
+                record.total_holidays = 0
+
+    @api.depends('bonus_amount', 'total_milk_collected')
+    def _compute_bonus_per_liter(self):
+        for record in self:
+            if record.total_milk_collected > 0:
+                record.bonus_per_liter = record.bonus_amount / record.total_milk_collected
+            else:
+                record.bonus_per_liter = 0.0
+
+    @api.depends('bonus_per_liter', 'total_milk_collected')
+    def _compute_total_bonus(self):
+        for record in self:
+            record.total_bonus = record.bonus_per_liter * record.total_milk_collected
+
+    @api.depends('farmer_id', 'start_date')
+    def _compute_previous_month_milk_collected(self):
+        for record in self:
+            if record.farmer_id and record.start_date:
+                start_date = fields.Date.from_string(record.start_date)
+                first_day_previous_month = (start_date.replace(day=1) - timedelta(days=1)).replace(day=1)
+                last_day_previous_month = start_date.replace(day=1) - timedelta(days=1)
+
+                previous_month_collections = self.env['milk.collection.line'].search([
+                    ('partner_id', '=', record.farmer_id.id),
+                    ('collection_date', '>=', first_day_previous_month),
+                    ('collection_date', '<=', last_day_previous_month),
+                    ('state', '=', 'complete')
+                ])
+                record.previous_month_milk_collected = sum(line.quantity for line in previous_month_collections)
+            else:
+                record.previous_month_milk_collected = 0.0
+
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -83,8 +189,10 @@ class FarmerBonus(models.Model):
                     ('collection_date', '<=', record.end_date)
                 ])
                 record.milk_collection_count = count
+                record.total_milk_collected_days = count
             else:
                 record.milk_collection_count = 0
+                record.total_milk_collected_days = 0
 
     @api.depends('farmer_id', 'start_date', 'end_date', 'chilling_center_id')
     def _compute_holiday_count(self):

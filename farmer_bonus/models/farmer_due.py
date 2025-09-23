@@ -56,7 +56,6 @@ class FarmerDue(models.Model):
     active = fields.Boolean(string='Active', default=True)
 
     # Computed fields for display
-    farmer_phone = fields.Char(string='Farmer Phone', related='farmer_id.phone', readonly=True)
     farmer_mobile = fields.Char(string='Farmer Mobile', related='farmer_id.mobile', readonly=True)
 
     @api.model_create_multi
