@@ -97,7 +97,6 @@ class MilkCleaning(models.Model):
         workbook = xlsxwriter.Workbook(output, {'in_memory': True})
         sheet = workbook.add_worksheet('Milk Cleaning Report')
 
-
         group_header_format = workbook.add_format({
             'bold': True, 'align': 'center', 'valign': 'vcenter',
             'border': 1, 'fg_color': '#D9E1F2'
@@ -155,49 +154,49 @@ class MilkCleaning(models.Model):
             values = [
                 rec.date.strftime("%Y-%m-%d") if rec.date else "",
                 rec.cip_start_time.strftime("%Y-%m-%d %H:%M") if rec.cip_start_time else "",
-                "✔️" if rec.seventy_five_hot_water else "❌",
-                "✔️" if rec.three_su_one_twenty else "❌",
-                "✔️" if rec.seventy_eighty_hot_water else "❌",
-                "✔️" if rec.normal_water else "❌",
+                "Yes" if rec.seventy_five_hot_water else "No",
+                "Yes" if rec.three_su_one_twenty else "No",
+                "Yes" if rec.seventy_eighty_hot_water else "No",
+                "Yes" if rec.normal_water else "No",
                 rec.cip_end_time.strftime("%Y-%m-%d %H:%M") if rec.cip_end_time else "",
                 rec.total_time or "",
 
-                "✔️" if rec.worker_health else "❌",
-                "✔️" if rec.dress else "❌",
-                "✔️" if rec.nail else "❌",
-                "✔️" if rec.hair else "❌",
-                "✔️" if rec.appron else "❌",
-                "✔️" if rec.hair_cap else "❌",
-                "✔️" if rec.mask else "❌",
-                "✔️" if rec.gamboot else "❌",
+                "Yes" if rec.worker_health else "No",
+                "Yes" if rec.dress else "No",
+                "Yes" if rec.nail else "No",
+                "Yes" if rec.hair else "No",
+                "Yes" if rec.appron else "No",
+                "Yes" if rec.hair_cap else "No",
+                "Yes" if rec.mask else "No",
+                "Yes" if rec.gamboot else "No",
 
-                "✔️" if rec.lacto_meter else "❌",
-                "✔️" if rec.cylinder else "❌",
-                "✔️" if rec.pipette else "❌",
-                "✔️" if rec.test_tube else "❌",
-                "✔️" if rec.test_tube_rack else "❌",
-                "✔️" if rec.beutaro_meter else "❌",
-                "✔️" if rec.beutaro_meter_rack else "❌",
-                "✔️" if rec.lab_table else "❌",
+                "Yes" if rec.lacto_meter else "No",
+                "Yes" if rec.cylinder else "No",
+                "Yes" if rec.pipette else "No",
+                "Yes" if rec.test_tube else "No",
+                "Yes" if rec.test_tube_rack else "No",
+                "Yes" if rec.beutaro_meter else "No",
+                "Yes" if rec.beutaro_meter_rack else "No",
+                "Yes" if rec.lab_table else "No",
 
-                "✔️" if rec.milk_can else "❌",
-                "✔️" if rec.chakni_kapor else "❌",
-                "✔️" if rec.milk_receive_tank else "❌",
-                "✔️" if rec.delivery_pipe else "❌",
-                "✔️" if rec.delivery_pipe_mukh else "❌",
+                "Yes" if rec.milk_can else "No",
+                "Yes" if rec.chakni_kapor else "No",
+                "Yes" if rec.milk_receive_tank else "No",
+                "Yes" if rec.delivery_pipe else "No",
+                "Yes" if rec.delivery_pipe_mukh else "No",
 
-                "✔️" if rec.generator else "❌",
-                "✔️" if rec.cetrifuse_machine else "❌",
-                "✔️" if rec.other_equipment else "❌",
+                "Yes" if rec.generator else "No",
+                "Yes" if rec.cetrifuse_machine else "No",
+                "Yes" if rec.other_equipment else "No",
 
                 rec.lab_assiatant or "",
                 rec.in_charge or "",
                 rec.remark or "",
             ]
             for col, val in enumerate(values):
-                if val == "✔️":
+                if val == "Yes":
                     sheet.write(row, col, val, bool_yes)
-                elif val == "❌":
+                elif val == "No":
                     sheet.write(row, col, val, bool_no)
                 else:
                     sheet.write(row, col, val, cell_format)
