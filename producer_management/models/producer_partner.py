@@ -18,6 +18,51 @@ class ResPartner(models.Model):
                 name_parts.append(f"[{record.producer_code}]")
             record.display_name = ' '.join(name_parts)
 
+    @api.depends('street', 'street2', 'city', 'state_id', 'zip', 'country_id', 'village', 'post_office', 'upazila_id', 'district_id', 'division_id')
+    def _compute_contact_address(self):
+        """Override contact_address to include custom address fields with titles"""
+        for partner in self:
+            address_parts = []
+
+            # Standard Odoo address fields
+            if partner.street:
+                address_parts.append(partner.street)
+            if partner.street2:
+                address_parts.append(partner.street2)
+            if partner.city:
+                address_parts.append(partner.city)
+            if partner.zip:
+                address_parts.append(partner.zip)
+
+            # Custom address fields with titles - some side by side to save space
+            village_po_line = []
+            if partner.village:
+                village_po_line.append(f"Village: {partner.village}")
+            if partner.post_office:
+                village_po_line.append(f"PO: {partner.post_office}")
+            if village_po_line:
+                address_parts.append(", ".join(village_po_line))
+
+            # Administrative divisions - side by side
+            admin_line = []
+            if partner.upazila_id:
+                admin_line.append(f"Upazila: {partner.upazila_id.name}")
+            if partner.district_id:
+                admin_line.append(f"District: {partner.district_id.name}")
+            if admin_line:
+                address_parts.append(", ".join(admin_line))
+
+            if partner.division_id:
+                address_parts.append(f"Division: {partner.division_id.name}")
+
+            # State and Country
+            if partner.state_id:
+                address_parts.append(partner.state_id.name)
+            if partner.country_id:
+                address_parts.append(partner.country_id.name)
+
+            partner.contact_address = '\n'.join(address_parts) if address_parts else ''
+
     is_farmer = fields.Boolean(string="Is Farmer", default=False)
     is_society_manager = fields.Boolean(string="Is Society Manager", default=False)
     is_model_farmer = fields.Boolean(string="Is Model Farmer", default=False)
@@ -35,6 +80,10 @@ class ResPartner(models.Model):
                                   store=True, readonly=False)
     division_id = fields.Many2one('misl.division', string="Division", tracking=True, related='district_id.division_id',
                                   store=True, readonly=False)
+
+    # Override contact_address field to make it properly computed with our custom logic
+    contact_address = fields.Text(string="Complete Address", compute="_compute_contact_address", store=True)
+
     nationality = fields.Selection([
         ('bangladeshi', 'Bangladeshi'),
         ('others', 'Others')], string="Nationality", tracking=True)
