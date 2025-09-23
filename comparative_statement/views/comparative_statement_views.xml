@@ -36,7 +36,7 @@
                             <field name="rfq_id" readonly="1" force_save="1"/>
                             <div style="border:1px solid #ccc; max-height:200px; overflow:auto; padding:5px;">
                                 <label for="recommendation_box"/>
-                                <field name="recommendation_box"/>
+                                <field name="recommendation_box" readonly="state in ('done')" force_save="1"/>
                             </div>
                         </group>
                     </group>

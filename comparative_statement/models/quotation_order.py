@@ -720,7 +720,6 @@ class QOLine(models.Model):
             rec.write({'is_award': True})
             self.cs_vendor_awarded()
 
-
     def qo_vendor_deselect(self):
         for rec in self:
             rec.write({'is_award': False})
@@ -737,7 +736,6 @@ class QOLine(models.Model):
                 raise ValidationError(_("No quotation lines found for this product."))
             self.cs_vendor_awarded()
             rec.write({'is_award': False})
-
 
     @api.constrains('price_unit')
     def _check_price(self):
