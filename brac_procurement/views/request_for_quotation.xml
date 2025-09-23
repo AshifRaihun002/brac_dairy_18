@@ -164,10 +164,10 @@
                                         <field name="contact_person"/>
                                         <field name="email"/>
                                         <field name="phone"/>
-                                        <field name="invited"/>
-                                        <field name="invited_date"/>
-                                        <field name="responded"/>
-                                        <field name="responded_date"/>
+                                        <field name="invited" readonly="1" force_save="1"/>
+                                        <field name="invited_date" readonly="1" force_save="1"/>
+                                        <field name="responded" readonly="1" force_save="1"/>
+                                        <field name="responded_date" readonly="1" force_save="1"/>
                                         <field name="notes"/>
                                     </list>
                                     <form>
@@ -179,10 +179,10 @@
                                                 <field name="phone"/>
                                             </group>
                                             <group>
-                                                <field name="invited"/>
-                                                <field name="invited_date"/>
-                                                <field name="responded"/>
-                                                <field name="responded_date"/>
+                                                <field name="invited" readonly="1" force_save="1"/>
+                                                <field name="invited_date" readonly="1" force_save="1"/>
+                                                <field name="responded" readonly="1" force_save="1"/>
+                                                <field name="responded_date" readonly="1" force_save="1"/>
                                                 <field name="notes"/>
                                             </group>
                                         </group>
