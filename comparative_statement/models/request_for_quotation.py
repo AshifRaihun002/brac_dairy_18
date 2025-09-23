@@ -119,6 +119,8 @@ class RFQOrders(models.Model):
 
     def submit_quotation(self):
         self.ensure_one()
+        if self.cs_ids and self.cs_ids.state == 'done':
+            raise UserError(_("This Comparative Statement has already been approved."))
         current_datetime = fields.Datetime.now()
         is_late_submission = False
 
@@ -128,8 +130,6 @@ class RFQOrders(models.Model):
                 raise UserError(
                     _("Quotation submission deadline has passed. You cannot submit quotations after the deadline."))
             is_late_submission = True
-            # You can call a warning method here if needed
-            # self.late_submission_warning()
 
         return {
             'type': 'ir.actions.act_window',
