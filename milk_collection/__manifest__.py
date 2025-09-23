@@ -24,6 +24,9 @@
         'views/milk_price_chart.xml',
         'views/milk_rejection.xml',
         'views/chemical_consumption_view.xml',
-        'views/producer_service_sale.xml'
+        'views/producer_service_sale.xml',
+        'wizards/views_rejection_report_wizard.xml',
+        'wizards/views_annual_qty_excel_report.xml',
+        'wizards/views_cp_wise_milk_collection_excel_report.xml'
     ],
 }

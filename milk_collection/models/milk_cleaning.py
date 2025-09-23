@@ -1,7 +1,9 @@
+import io
+import base64
+import xlsxwriter
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError
 from datetime import datetime
-
 
 class MilkCleaning(models.Model):
     _name = 'milk.cleaning'
@@ -87,3 +89,137 @@ class MilkCleaning(models.Model):
                 raise UserError(_('You can not delete any submitted record!'))
 
         return super(MilkCleaning, self).unlink()
+
+    def action_export_excel(self):
+        import io, base64, xlsxwriter
+
+        output = io.BytesIO()
+        workbook = xlsxwriter.Workbook(output, {'in_memory': True})
+        sheet = workbook.add_worksheet('Milk Cleaning Report')
+
+
+        group_header_format = workbook.add_format({
+            'bold': True, 'align': 'center', 'valign': 'vcenter',
+            'border': 1, 'fg_color': '#D9E1F2'
+        })
+        sub_header_format = workbook.add_format({
+            'bold': True, 'align': 'center', 'valign': 'vcenter',
+            'border': 1, 'text_wrap': True
+        })
+        cell_format = workbook.add_format({
+            'align': 'center', 'valign': 'vcenter', 'border': 1
+        })
+        bool_yes = workbook.add_format({'align': 'center', 'border': 1, 'bg_color': '#C6EFCE'})
+        bool_no = workbook.add_format({'align': 'center', 'border': 1, 'bg_color': '#FFC7CE'})
+
+        sheet.merge_range("A1:AI1", "BRAC Dairy & Food Project", group_header_format)
+        sheet.merge_range("A2:AI2", "Milk Cleaning Record Sheet", group_header_format)
+
+        rec = self[0] if self else None
+        sheet.merge_range("A3:J3",
+                          f"Chilling Center : {rec.chilling_center_id.name if rec and rec.chilling_center_id else ''}",
+                          group_header_format)
+        sheet.merge_range("K3:T3", f"Month : {rec.date.strftime('%B') if rec and rec.date else ''}",
+                          group_header_format)
+        sheet.merge_range("U3:AI3", f"Year : {rec.date.year if rec and rec.date else ''}", group_header_format)
+
+        sheet.merge_range("A5:H5", "Milk Cooling Tank CIP", group_header_format)
+        sheet.merge_range("I5:P5", "Personal Hygiene", group_header_format)
+        sheet.merge_range("Q5:X5", "Lab Equipment Hygiene", group_header_format)
+        sheet.merge_range("Y5:AC5", "Milk Handling related Instruments", group_header_format)
+        sheet.merge_range("AD5:AF5", "Other Equipment", group_header_format)
+        sheet.merge_range("AG5:AI5", "Evaluator", group_header_format)
+
+        # === Sub-Headers ===
+        headers = [
+            # CIP
+            "Date", "CIP Start Time", "75°C Hot Water (10 min)", "3% SU-120 (10 min)", "70-80°C Hot Water (10-20 min)",
+            "Normal Water (10-20 min)", "CIP End Time", "Total Time (Hrs)",
+            # Personal Hygiene
+            "Worker Health", "Dress", "Nail", "Hair", "Apron", "Hair Cap", "Mask", "Gumboot",
+            # Lab Equipment Hygiene
+            "Lacto Meter", "Cylinder", "Pipette", "Test Tube", "Test Tube Rack",
+            "Butyro Meter", "Butyro Meter Rack", "Lab Table",
+            # Milk Handling
+            "Milk Can", "Strainer Cloth", "Milk Receiving Tank", "Delivery Pipe", "Delivery Pipe Mouth",
+            # Other Equipment
+            "Generator", "Centrifuge Machine", "Other Equipment",
+            # Evaluator
+            "Lab Assistant", "In-Charge", "Remarks"
+        ]
+        for col, text in enumerate(headers):
+            sheet.write(5, col, text, sub_header_format)
+
+        row = 6
+        for rec in self:
+            values = [
+                rec.date.strftime("%Y-%m-%d") if rec.date else "",
+                rec.cip_start_time.strftime("%Y-%m-%d %H:%M") if rec.cip_start_time else "",
+                "✔️" if rec.seventy_five_hot_water else "❌",
+                "✔️" if rec.three_su_one_twenty else "❌",
+                "✔️" if rec.seventy_eighty_hot_water else "❌",
+                "✔️" if rec.normal_water else "❌",
+                rec.cip_end_time.strftime("%Y-%m-%d %H:%M") if rec.cip_end_time else "",
+                rec.total_time or "",
+
+                "✔️" if rec.worker_health else "❌",
+                "✔️" if rec.dress else "❌",
+                "✔️" if rec.nail else "❌",
+                "✔️" if rec.hair else "❌",
+                "✔️" if rec.appron else "❌",
+                "✔️" if rec.hair_cap else "❌",
+                "✔️" if rec.mask else "❌",
+                "✔️" if rec.gamboot else "❌",
+
+                "✔️" if rec.lacto_meter else "❌",
+                "✔️" if rec.cylinder else "❌",
+                "✔️" if rec.pipette else "❌",
+                "✔️" if rec.test_tube else "❌",
+                "✔️" if rec.test_tube_rack else "❌",
+                "✔️" if rec.beutaro_meter else "❌",
+                "✔️" if rec.beutaro_meter_rack else "❌",
+                "✔️" if rec.lab_table else "❌",
+
+                "✔️" if rec.milk_can else "❌",
+                "✔️" if rec.chakni_kapor else "❌",
+                "✔️" if rec.milk_receive_tank else "❌",
+                "✔️" if rec.delivery_pipe else "❌",
+                "✔️" if rec.delivery_pipe_mukh else "❌",
+
+                "✔️" if rec.generator else "❌",
+                "✔️" if rec.cetrifuse_machine else "❌",
+                "✔️" if rec.other_equipment else "❌",
+
+                rec.lab_assiatant or "",
+                rec.in_charge or "",
+                rec.remark or "",
+            ]
+            for col, val in enumerate(values):
+                if val == "✔️":
+                    sheet.write(row, col, val, bool_yes)
+                elif val == "❌":
+                    sheet.write(row, col, val, bool_no)
+                else:
+                    sheet.write(row, col, val, cell_format)
+            row += 1
+
+        sheet.set_column(0, len(headers), 20)
+
+        workbook.close()
+        output.seek(0)
+        file_data = output.read()
+        output.close()
+
+        attachment = self.env['ir.attachment'].create({
+            'name': 'milk_cleaning_report.xlsx',
+            'type': 'binary',
+            'datas': base64.b64encode(file_data),
+            'res_model': 'milk.cleaning',
+            'res_id': self.id,
+            'mimetype': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        })
+        return {
+            'type': 'ir.actions.act_url',
+            'url': f'/web/content/{attachment.id}?download=true',
+            'target': 'self',
+        }

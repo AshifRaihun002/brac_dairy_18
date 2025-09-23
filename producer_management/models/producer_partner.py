@@ -1,3 +1,6 @@
+import io
+import base64
+import xlsxwriter
 from odoo import api, models, fields, _
 from odoo.exceptions import UserError
 
@@ -138,3 +141,119 @@ class ResPartner(models.Model):
                     'next': {'type': 'ir.actions.client', 'tag': 'reload'}
                 }
             }
+
+    def action_export_producer_excel(self):
+        output = io.BytesIO()
+        workbook = xlsxwriter.Workbook(output, {'in_memory': True})
+        sheet = workbook.add_worksheet('Producer Report')
+
+        group_header_format = workbook.add_format({
+            'bold': True, 'align': 'center', 'valign': 'vcenter',
+            'border': 1, 'fg_color': '#D9E1F2'
+        })
+        sub_header_format = workbook.add_format({
+            'bold': True, 'align': 'center', 'valign': 'vcenter',
+            'border': 1, 'text_wrap': True
+        })
+        cell_format = workbook.add_format({'align': 'center', 'valign': 'vcenter', 'border': 1})
+
+        sheet.merge_range("A1:AI1", "BRAC Dairy & Food Project", group_header_format)
+        sheet.merge_range("A2:AI2", "Producer Information Report", group_header_format)
+        sheet.merge_range("A4:J4", "General Information", group_header_format)
+        sheet.merge_range("K4:O4", "Address Information", group_header_format)
+        sheet.merge_range("P4:U4", "Personal Information", group_header_format)
+        sheet.merge_range("V4:Z4", "Cattle Information", group_header_format)
+        sheet.merge_range("AA4:AC4", "Mobile Banking", group_header_format)
+        sheet.merge_range("AD4:AI4", "Bank Information", group_header_format)
+
+        headers = [
+            # General
+            "Farmer Code", "Producer Code", "Name", "Society/Farmer", "Region", "Area",
+            "District", "Division", "Upazila", "Chilling Center",
+            # Address
+            "Village", "Post Office", "Mobile Number", "NID", "Nationality",
+            # Personal
+            "Father/Husband", "Gender", "Marital Status", "DOB", "Blood Group", "Religion", "Nominee",
+            # Cattle
+            "Cross", "Local Cows", "Heifer", "Calf", "Total Cows",
+            # Mobile Banking
+            "Bkash No", "Bkash Holder", "Bkash Attachment",
+            # Bank
+            "Account No", "Account Holder", "Bank", "Branch", "Routing No"
+        ]
+
+        for col, text in enumerate(headers):
+            sheet.write(5, col, text, sub_header_format)
+
+        # === Data Rows ===
+        row = 6
+        for partner in self:
+            values = [
+                partner.producer_code or "",
+                partner.chilling_center_producer_code or "",
+                partner.name or "",
+                "Farmer" if partner.is_farmer else "Society Manager" if partner.is_society_manager else "",
+                partner.region_id.name or "",
+                partner.area_id.name or "",
+                partner.district_id.name or "",
+                partner.division_id.name or "",
+                partner.upazila_id.name or "",
+                partner.company_id.name or "",
+
+                partner.village or "",
+                partner.post_office or "",
+                partner.mobile_number or partner.mobile or "",
+                partner.nid_number or "",
+                dict(partner._fields['nationality'].selection).get(partner.nationality, ""),
+
+                partner.father_husband_name or "",
+                dict(partner._fields['gender'].selection).get(partner.gender, ""),
+                dict(partner._fields['marital_status'].selection).get(partner.marital_status, ""),
+                partner.birthdate_date.strftime("%Y-%m-%d") if getattr(partner, 'birthdate_date', False) else "",
+                getattr(partner, 'blood_group', "") or "",
+                getattr(partner, 'religion', "") or "",
+                getattr(partner, 'nominee_name', "") or "",
+
+                partner.cross or 0,
+                partner.local_cows or 0,
+                partner.heifer or 0,
+                partner.calf or 0,
+                partner.total_cows or 0,
+
+                partner.bkash_account_number or "",
+                partner.bkash_account_holder_name or "",
+                "Yes" if partner.bkash_attachment else "No",
+
+                partner.account_number or "",
+                partner.account_holder_name or "",
+                partner.bank_id.name or "",
+                partner.branch_id.name or "",
+                partner.routing_number or "",
+            ]
+            for col, val in enumerate(values):
+                sheet.write(row, col, val, cell_format)
+            row += 1
+
+        sheet.set_column(0, len(headers), 18)
+
+        # === Close Workbook ===
+        workbook.close()
+        output.seek(0)
+        file_data = output.read()
+        output.close()
+
+        # === Create Attachment ===
+        attachment = self.env['ir.attachment'].create({
+            'name': 'producer_information_report.xlsx',
+            'type': 'binary',
+            'datas': base64.b64encode(file_data),
+            'res_model': 'res.partner',
+            'res_id': self.id,
+            'mimetype': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        })
+
+        return {
+            'type': 'ir.actions.act_url',
+            'url': f'/web/content/{attachment.id}?download=true',
+            'target': 'self',
+        }

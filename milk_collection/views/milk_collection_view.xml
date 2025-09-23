@@ -28,6 +28,8 @@
         <field name="arch" type="xml">
             <form string="Milk Collection">
                 <header>
+                    <button name="action_export_excel" type="object" string="Export Excel" class="btn-primary"/>
+
                     <button name="button_confirm" string="Confirm" type="object"
                             class="btn-outline-success" icon="fa-check" confirm="Are you sure want to confirm?"
                             invisible="state != 'draft'"/>

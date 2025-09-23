@@ -9,6 +9,8 @@
             <xpath expr="//div[@name='warning_tax']" position="before">
                 <header>
                     <field name="active_status" widget="statusbar" invisible="not is_farmer and not is_society_manager"/>
+                    <button name="action_export_producer_excel" type="object"
+                            string="Export Excel" class="btn-primary"/>
                 </header>
             </xpath>
             <!--            <xpath expr="//widget[@name='web_ribbon']" position="after">-->

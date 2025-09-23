@@ -27,7 +27,10 @@
                 <header>
                     <button name="button_submit" string="Submit" type="object" class="btn-outline-info" icon="fa-check"
                             invisible="state != 'draft'"/>
-
+                    <button name="action_export_excel"
+                            type="object"
+                            string="Export Excel"
+                            class="btn-primary"/>
                     <field name="state" widget="statusbar"/>
                 </header>
                 <sheet>
