@@ -80,6 +80,9 @@ class FarmerDue(models.Model):
     def action_confirm(self):
         """Confirm the farmer due"""
         for record in self:
+            # Validate due amount before confirming
+            if record.due_amount is None or record.due_amount <= 0:
+                raise ValidationError(_("Invalid due amount. Please enter a  due amount before confirming."))
             record.write({'state': 'confirmed'})
             record.message_post(body="Farmer due confirmed.")
 
