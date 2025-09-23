@@ -59,6 +59,8 @@ class RFQOrders(models.Model):
 
     def generate_cs(self):
         for rfq in self:
+            if rfq.cs_ids and rfq.cs_ids.state == 'done':
+                raise UserError(_("This Comparative Statement has already been approved."))
             # Check if a Comparative Statement already exists for this RFQ
             existing_cs = self.env['comparative.statement'].sudo().search(
                 [('rfq_id', '=', rfq.id)], limit=1, order="id desc"
@@ -68,32 +70,27 @@ class RFQOrders(models.Model):
                 raise UserError(_("This Comparative Statement has already been approved."))
 
             approved_quotations = rfq.quotation_order_ids.filtered(lambda q: q.state == 'done')
-
             if not approved_quotations:
                 raise UserError(_("No approved quotations available for generating a Comparative Statement."))
 
             # Prepare product lines for Comparative Statement
             cs_product_lines = self.prepare_cs_product_lines(rfq)
-
             if not cs_product_lines:
                 raise UserError(_("No product lines available for generating a Comparative Statement."))
 
-            # Create Comparative Statement
             if existing_cs:
                 existing_cs.quotation_ids.unlink()
-
-                existing_cs.sudo().write({
-                    'quotation_ids': cs_product_lines,
-                })
+                existing_cs.sudo().write({'quotation_ids': cs_product_lines})
+                cs_record = existing_cs
             else:
-                cs = self.env['comparative.statement'].sudo().create({
+                cs_record = self.env['comparative.statement'].sudo().create({
                     'rfq_id': rfq.id,
                     'quotation_ids': cs_product_lines,
                 })
-                cs.update_position()
+                cs_record.update_position()
 
             for qo in rfq.quotation_order_ids:
-                qo.write({'cs_id': cs.id})
+                qo.write({'cs_id': cs_record.id})
 
     def action_get_quotation_lines(self):
         self.ensure_one()

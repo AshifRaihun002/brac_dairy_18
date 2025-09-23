@@ -88,7 +88,7 @@
                         <page string="Quotation">
                             <field name="qo_vender_ids" readonly="state in ('done', 'cancel')" force_save="1">
                                 <list editable="bottom">
-                                    <field name="is_addition_cost" width="50px" optional="hide"/>
+                                    <field name="is_addition_cost" readonly="1" force_save="1" width="50px" optional="hide"/>
                                     <field column_invisible="1" name="rfq_id"/>
                                     <field name="qo_partner_id" optional="hide"/>
                                     <field name="rfq_line_ids" />

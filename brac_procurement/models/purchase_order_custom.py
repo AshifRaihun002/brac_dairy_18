@@ -623,34 +623,50 @@ class PurchaseOrderLine(models.Model):
                         rec.product_id.display_name)
                 ))
 
-    @api.constrains('product_qty', 'requisition_line_id', 'state')
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            self._check_po_quantity()
+        return super().create(vals_list)
+
+    # @api.constrains('product_qty', 'requisition_line_id', 'state')
     def _check_po_quantity(self):
         """
         Constraint to ensure that the total ordered quantity does not exceed the requisition quantity.
         """
         for po_line in self:
-            if po_line.requisition_line_id:
+            # Only validate if requisition line is linked
+            if not po_line.requisition_line_id:
+                continue
 
-                if po_line.product_uom != po_line.requisition_line_id.uom_id:
-                    raise ValidationError(
-                        _('The Unit of Measure (UOM) for product %s in the purchase order line '
-                          'must be the same as the UOM in the requisition line.')
-                        % po_line.product_id.display_name
-                    )
-                # Recompute the total quantity for the requisition line
-                total_ordered_qty = sum(
-                    line.product_qty for line in po_line.requisition_line_id.purchase_order_line_ids
-                    if line.state != 'cancel'
+            if po_line.product_uom != po_line.requisition_line_id.uom_id:
+                raise ValidationError(
+                    _('The Unit of Measure (UOM) for product %s in the purchase order line '
+                      'must be the same as the UOM in the requisition line.')
+                    % po_line.product_id.display_name
                 )
+            # Recompute the total quantity for the requisition line
+            requisition_qty = po_line.requisition_line_id.product_uom_qty or 0.0
+            remaining_qty = requisition_qty - po_line.requisition_line_id.po_quantity or 0.0
 
-                requisition_qty = po_line.requisition_line_id.product_uom_qty
+            # Recompute the total quantity for the requisition line
+            # total_ordered_qty = sum(
+            #     line.product_qty for line in po_line.requisition_line_id.purchase_order_line_ids
+            #     if line.state != 'cancel'
+            # )
 
-                # Check if the total ordered quantity exceeds the requisition quantity
-                if total_ordered_qty > requisition_qty:
-                    raise ValidationError(
-                        _('The total quantity ordered for product %s exceeds the requisition quantity.')
-                        % po_line.product_id.display_name
-                    )
+            # if total_ordered_qty > requisition_qty:
+            #     raise ValidationError(
+            #         _('The total quantity ordered for product %s exceeds the requisition quantity.')
+            #         % po_line.product_id.display_name
+            #     )
+
+            # Check if the total ordered quantity exceeds the requisition quantity
+            if remaining_qty < po_line.product_qty:
+                raise ValidationError(
+                    _('The total quantity ordered for product %s exceeds the requisition quantity.')
+                    % po_line.product_id.display_name
+                )
 
     @api.depends('order_id.rfq_id')
     def compute_rfq_lines(self):
@@ -683,6 +699,7 @@ class PurchaseOrderLine(models.Model):
 
     def write(self, vals):
         for line in self:
+            # self._check_po_quantity()
             # Check if the price unit is being changed
             if 'price_unit' in vals and line.price_unit != vals['price_unit']:
                 # Create a record in the price history table
