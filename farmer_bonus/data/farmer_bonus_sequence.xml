@@ -4,7 +4,7 @@
         <!-- Farmer Bonus Sequence -->
         <record id="seq_farmer_bonus" model="ir.sequence">
             <field name="name">Farmer Bonus</field>
-            <field name="code">farmer.bonus</field>
+            <field name="code">farmer.bonus.code</field>
             <field name="prefix">FB/%(month)s%(range_year)s/</field>
             <field name="padding">5</field>
             <field name="number_next">1</field>

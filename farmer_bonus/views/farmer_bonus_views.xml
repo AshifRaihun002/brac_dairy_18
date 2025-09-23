@@ -8,11 +8,21 @@
             <form string="Farmer Bonus">
                 <header>
                     <button name="action_confirm" string="Confirm" type="object" invisible="state != 'draft'" class="oe_highlight"/>
-                    <button name="action_done" string="Mark as Done" type="object" invisible="state != 'confirmed'" class="oe_highlight"/>
-                    <button name="action_draft" string="Reset to Draft" type="object" invisible=" state not in ['confirmed','done']"/>
-                    <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,done"/>
+                    <button name="action_approve" string="Approve" type="object" invisible="state != 'confirmed' or not requires_approval" class="oe_highlight"/>
+                    <button name="action_done" string="Mark as Done" type="object" invisible="state not in ['confirmed', 'approved']" class="oe_highlight"/>
+                    <button name="action_draft" string="Reset to Draft" type="object" invisible="state not in ['confirmed','approved','done']"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,approved,done"/>
                 </header>
                 <sheet>
+                    <!-- Eligibility alert -->
+                    <div class="alert alert-warning" role="alert" invisible="is_eligible or state == 'draft'">
+                        <strong>⚠️ Eligibility Issue:</strong> This farmer is not eligible for bonus and requires approval.
+                        <br/>
+                        <field name="eligibility_reason" readonly="1"/>
+                    </div>
+                    <div class="alert alert-success" role="alert" invisible="not is_eligible or state == 'draft'">
+                        <strong>✅ Eligible:</strong> This farmer meets all bonus eligibility criteria.
+                    </div>
                     <div class="oe_button_box" name="button_box">
                         <button name="action_view_milk_collections"
                                 type="object"
@@ -57,19 +67,39 @@
                         </group>
                     </group>
                     <notebook>
-                        <page string="Calculations">
+                        <page string="Bonus Calculations">
                             <group>
+                                <group string="Period Analysis">
+                                    <field name="total_days_in_period" readonly="1"/>
+                                    <field name="total_milk_collected_days" readonly="1"/>
+                                    <field name="total_holidays" readonly="1"/>
+                                    <field name="absent_days" readonly="1"/>
+                                    <field name="present_plus_holiday_days" readonly="1"/>
+                                </group>
                                 <group string="Milk Collection Stats">
                                     <field name="total_milk_collected" readonly="1"/>
-                                    <field name="total_milk_collected_days" readonly="1"/>
                                     <field name="previous_month_milk_collected" readonly="1"/>
-                                </group>
-                                <group string="Bonus Calculations">
-                                    <field name="total_holidays" readonly="1"/>
+                                    <field name="followup_percentage" readonly="1" widget="percentage"/>
                                     <field name="bonus_per_liter" readonly="1"/>
-                                    <field name="total_bonus" readonly="1"/>
-                                    <field name="unpaid_dues_amount" readonly="1"/>
                                 </group>
+                            </group>
+                            <group>
+                                <group string="Eligibility Check">
+                                    <field name="minimum_procurement_days" readonly="1"/>
+                                    <field name="min_followup_percentage" readonly="1" widget="percentage"/>
+                                    <field name="deduction_percentage_on_absence" readonly="1" widget="percentage"/>
+                                    <field name="is_eligible" readonly="1"/>
+                                    <field name="requires_approval" readonly="1"/>
+                                </group>
+                                <group string="Bonus Amounts (Like Payroll)">
+                                    <field name="gross_bonus" readonly="1" class="text-success"/>
+                                    <field name="absence_deduction" readonly="1" class="text-danger"/>
+                                    <field name="net_bonus" readonly="1" class="text-primary font-weight-bold"/>
+                                    <field name="unpaid_dues_amount" readonly="1" class="text-warning"/>
+                                </group>
+                            </group>
+                            <group string="Eligibility Details" invisible="is_eligible">
+                                <field name="eligibility_reason" readonly="1" nolabel="1" colspan="2"/>
                             </group>
                         </page>
                         <page string="Description">
@@ -77,10 +107,14 @@
                         </page>
                         <page string="Farmer Details">
                             <group>
-                                <field name="farmer_code" readonly="1"/>
-                                <field name="farmer_mobile" readonly="1"/>
-                                <field name="farmer_address" readonly="1"/>
-                                <field name="farmer_chilling_center_id" readonly="1"/>
+                                <group>
+                                    <field name="farmer_code" readonly="1"/>
+                                    <field name="farmer_mobile" readonly="1"/>
+                                    <field name="farmer_chilling_center_id" readonly="1"/>
+                                </group>
+                                <group>
+                                    <field name="farmer_address" readonly="1" nolabel="1"/>
+                                </group>
                             </group>
                         </page>
                     </notebook>

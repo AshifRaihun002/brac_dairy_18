@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 
 from odoo import api, fields, models
+from odoo.exceptions import UserError
 from datetime import timedelta
 
 
@@ -30,6 +31,7 @@ class FarmerBonus(models.Model):
     state = fields.Selection([
         ('draft', 'Draft'),
         ('confirmed', 'Confirmed'),
+        ('approved', 'Approved'),  # New state for non-eligible farmers
         ('done', 'Done')
     ], string='State', default='draft', tracking=True)
 
@@ -38,8 +40,33 @@ class FarmerBonus(models.Model):
     total_milk_collected_days = fields.Integer(string='Total Milk Collected Days', compute='_compute_total_milk_collected_days')
     total_holidays = fields.Integer(string='Total Holidays', compute='_compute_total_holidays')
     bonus_per_liter = fields.Float(string='Bonus per Liter', related='chilling_center_id.bonus_amount')
-    total_bonus = fields.Float(string='Total Bonus', compute='_compute_total_bonus')
+
+    # New comprehensive bonus calculation fields
+    total_days_in_period = fields.Integer(string='Total Days in Period', compute='_compute_total_days_in_period')
+    absent_days = fields.Integer(string='Absent Days', compute='_compute_absent_days')
+    present_plus_holiday_days = fields.Integer(string='Present + Holiday Days', compute='_compute_present_plus_holiday_days')
+
+    # Eligibility fields
+    is_eligible = fields.Boolean(string='Eligible for Bonus', compute='_compute_eligibility')
+    eligibility_reason = fields.Text(string='Eligibility Reason', compute='_compute_eligibility')
+    requires_approval = fields.Boolean(string='Requires Approval', compute='_compute_eligibility')
+
+    # Bonus amount calculations (like payroll)
+    gross_bonus = fields.Float(string='Gross Bonus Amount', compute='_compute_gross_bonus')
+    absence_deduction = fields.Float(string='Absence Deduction', compute='_compute_absence_deduction')
+    net_bonus = fields.Float(string='Net Bonus Amount', compute='_compute_net_bonus')
+
+    # Previous month comparison
     previous_month_milk_collected = fields.Float(string='Previous Month Milk Collected', compute='_compute_previous_month_milk_collected')
+    followup_percentage = fields.Float(string='Followup Percentage', compute='_compute_followup_percentage')
+
+    # Configuration fields (from company settings)
+    minimum_procurement_days = fields.Integer(string='Minimum Procurement Days', related='chilling_center_id.minimum_procurement_days', readonly=True)
+    min_followup_percentage = fields.Float(string='Minimum Followup %', related='chilling_center_id.min_followup_percentage', readonly=True)
+    deduction_percentage_on_absence = fields.Float(string='Deduction % on Absence', related='chilling_center_id.deduction_percentage_on_absence', readonly=True)
+
+    # Deprecate old total_bonus field in favor of gross_bonus
+    total_bonus = fields.Float(string='Total Bonus (Deprecated)', compute='_compute_gross_bonus', help="This field is deprecated. Use Gross Bonus instead.")
 
     # farmer related fields
     farmer_code = fields.Char(string='Farmer Code', related='farmer_id.producer_code', readonly=True)
@@ -131,13 +158,89 @@ class FarmerBonus(models.Model):
             else:
                 record.previous_month_milk_collected = 0.0
 
+    @api.depends('start_date', 'end_date')
+    def _compute_total_days_in_period(self):
+        """Compute total days in the bonus period"""
+        for record in self:
+            if record.start_date and record.end_date:
+                record.total_days_in_period = (record.end_date - record.start_date).days + 1
+            else:
+                record.total_days_in_period = 0
+
+    @api.depends('total_days_in_period', 'total_milk_collected_days', 'total_holidays')
+    def _compute_absent_days(self):
+        """Compute absent days = Total days - (Collection days + Holiday days)"""
+        for record in self:
+            record.absent_days = max(0, record.total_days_in_period - record.total_milk_collected_days - record.total_holidays)
+
+    @api.depends('total_milk_collected_days', 'total_holidays')
+    def _compute_present_plus_holiday_days(self):
+        """Compute present + holiday days"""
+        for record in self:
+            record.present_plus_holiday_days = record.total_milk_collected_days + record.total_holidays
+
+    @api.depends('total_milk_collected', 'previous_month_milk_collected')
+    def _compute_followup_percentage(self):
+        """Compute followup percentage compared to previous month"""
+        for record in self:
+            if record.previous_month_milk_collected > 0:
+                record.followup_percentage = (record.total_milk_collected / record.previous_month_milk_collected) * 100
+            else:
+                record.followup_percentage = 0.0
+
+    @api.depends('present_plus_holiday_days', 'minimum_procurement_days', 'followup_percentage', 'min_followup_percentage')
+    def _compute_eligibility(self):
+        """Compute bonus eligibility based on procurement days and followup percentage"""
+        for record in self:
+            reasons = []
+            is_eligible = True
+            requires_approval = False
+
+            # Check minimum procurement days
+            if record.present_plus_holiday_days < record.minimum_procurement_days:
+                is_eligible = False
+                requires_approval = True
+                reasons.append(f"Present + Holiday days ({record.present_plus_holiday_days}) is less than minimum required ({record.minimum_procurement_days})")
+
+            # Check followup percentage
+            if record.followup_percentage < record.min_followup_percentage:
+                is_eligible = False
+                requires_approval = True
+                reasons.append(f"Followup percentage ({record.followup_percentage:.2f}%) is less than minimum required ({record.min_followup_percentage}%)")
+
+            record.is_eligible = is_eligible
+            record.requires_approval = requires_approval
+            record.eligibility_reason = '\n'.join(reasons) if reasons else "Farmer meets all eligibility criteria"
+
+    @api.depends('bonus_per_liter', 'total_milk_collected')
+    def _compute_gross_bonus(self):
+        """Compute gross bonus amount"""
+        for record in self:
+            record.gross_bonus = record.bonus_per_liter * record.total_milk_collected
+
+    @api.depends('gross_bonus', 'absent_days', 'deduction_percentage_on_absence')
+    def _compute_absence_deduction(self):
+        """Compute absence deduction amount"""
+        for record in self:
+            if record.absent_days > 0 and record.deduction_percentage_on_absence > 0:
+                # Deduct percentage for each absent day
+                deduction_rate = (record.deduction_percentage_on_absence / 100) * record.absent_days
+                record.absence_deduction = record.gross_bonus * deduction_rate
+            else:
+                record.absence_deduction = 0.0
+
+    @api.depends('gross_bonus', 'absence_deduction')
+    def _compute_net_bonus(self):
+        """Compute net bonus amount after deductions"""
+        for record in self:
+            record.net_bonus = record.gross_bonus - record.absence_deduction
 
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
             if vals.get('sequence', 'New') == 'New':
                 # Generate sequence using the defined sequence
-                sequence = self.env['ir.sequence'].next_by_code('farmer.bonus') or 'New'
+                sequence = self.env['ir.sequence'].next_by_code('farmer.bonus.code') or 'New'
                 vals['sequence'] = sequence
 
             if vals.get('name', 'New') == 'New':
@@ -148,12 +251,24 @@ class FarmerBonus(models.Model):
     def action_confirm(self):
         """Confirm the farmer bonus"""
         for record in self:
+            if record.requires_approval and not record.is_eligible:
+                raise UserError("This farmer is not eligible for bonus and requires approval before confirmation.")
             record.write({'state': 'confirmed'})
             record.message_post(body="Farmer bonus confirmed.")
+
+    def action_approve(self):
+        """Approve farmer bonus for non-eligible farmers"""
+        for record in self:
+            if record.state != 'confirmed':
+                raise UserError("Bonus must be confirmed before it can be approved.")
+            record.write({'state': 'approved'})
+            record.message_post(body=f"Farmer bonus approved despite eligibility issues: {record.eligibility_reason}")
 
     def action_done(self):
         """Mark the farmer bonus as done"""
         for record in self:
+            if record.state not in ['confirmed', 'approved']:
+                raise UserError("Bonus must be confirmed or approved before it can be marked as done.")
             record.write({'state': 'done'})
             record.message_post(body="Farmer bonus marked as done.")
 
