@@ -7,7 +7,7 @@
     'author': "MISL",
 
     'category': 'Uncategorized',
-    'version': '18.0.0.0.3',
+    'version': '18.0.0.0.4',
     'license': 'LGPL-3',
 
     'depends': ['base', 'contacts', 'nm_approval', 'organizational_structure'],

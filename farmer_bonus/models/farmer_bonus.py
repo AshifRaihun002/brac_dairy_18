@@ -37,7 +37,7 @@ class FarmerBonus(models.Model):
     total_milk_collected = fields.Float(string='Total Milk Collected', compute='_compute_total_milk_collected')
     total_milk_collected_days = fields.Integer(string='Total Milk Collected Days', compute='_compute_total_milk_collected_days')
     total_holidays = fields.Integer(string='Total Holidays', compute='_compute_total_holidays')
-    bonus_per_liter = fields.Float(string='Bonus per Liter', compute='_compute_bonus_per_liter')
+    bonus_per_liter = fields.Float(string='Bonus per Liter', related='chilling_center_id.bonus_amount')
     total_bonus = fields.Float(string='Total Bonus', compute='_compute_total_bonus')
     previous_month_milk_collected = fields.Float(string='Previous Month Milk Collected', compute='_compute_previous_month_milk_collected')
 
@@ -107,13 +107,6 @@ class FarmerBonus(models.Model):
             else:
                 record.total_holidays = 0
 
-    @api.depends('bonus_amount', 'total_milk_collected')
-    def _compute_bonus_per_liter(self):
-        for record in self:
-            if record.total_milk_collected > 0:
-                record.bonus_per_liter = record.bonus_amount / record.total_milk_collected
-            else:
-                record.bonus_per_liter = 0.0
 
     @api.depends('bonus_per_liter', 'total_milk_collected')
     def _compute_total_bonus(self):

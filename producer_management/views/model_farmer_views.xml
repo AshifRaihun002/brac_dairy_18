@@ -242,7 +242,7 @@
                 <field name="state"/>
                 <field name="company_id"/>
                 <templates>
-                    <t t-name="kanban-box">
+                    <t t-name="card">
                         <div class="oe_kanban_card oe_kanban_global_click">
                             <div class="oe_kanban_content">
                                 <div class="oe_kanban_details">
@@ -265,7 +265,7 @@
     <record id="action_model_farmer" model="ir.actions.act_window">
         <field name="name">Model Farmer Applications</field>
         <field name="res_model">model.farmer</field>
-        <field name="view_mode">list,form</field>
+        <field name="view_mode">list,form,kanban</field>
         <field name="search_view_id" ref="view_model_farmer_search"/>
         <field name="context">{}</field>
         <field name="help" type="html">
