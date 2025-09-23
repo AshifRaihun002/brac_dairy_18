@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 
 from odoo import api, fields, models
-from datetime import datetime, timedelta
+from datetime import timedelta
 
 
 class FarmerBonus(models.Model):
@@ -143,18 +143,9 @@ class FarmerBonus(models.Model):
     def create(self, vals_list):
         for vals in vals_list:
             if vals.get('sequence', 'New') == 'New':
-                # Get the bonus month from start_date or current date
-                bonus_date = vals.get('start_date')
-                if bonus_date:
-                    if isinstance(bonus_date, str):
-                        bonus_date = datetime.strptime(bonus_date, '%Y-%m-%d').date()
-                    month_year = bonus_date.strftime('%m%Y')
-                else:
-                    month_year = datetime.now().strftime('%m%Y')
-
-                # Generate sequence with month/year
-                sequence = self.env['ir.sequence'].next_by_code('farmer.bonus') or '00001'
-                vals['sequence'] = f"FB/{month_year}/{sequence}"
+                # Generate sequence using the defined sequence
+                sequence = self.env['ir.sequence'].next_by_code('farmer.bonus') or 'New'
+                vals['sequence'] = sequence
 
             if vals.get('name', 'New') == 'New':
                 vals['name'] = vals['sequence']

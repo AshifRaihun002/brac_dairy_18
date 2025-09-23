@@ -62,17 +62,9 @@ class FarmerDue(models.Model):
     def create(self, vals_list):
         for vals in vals_list:
             if vals.get('name', 'New') == 'New':
-                # Generate sequence
-                due_date = vals.get('due_date')
-                if due_date:
-                    if isinstance(due_date, str):
-                        due_date = datetime.strptime(due_date, '%Y-%m-%d').date()
-                    month_year = due_date.strftime('%m%Y')
-                else:
-                    month_year = datetime.now().strftime('%m%Y')
-
-                sequence = self.env['ir.sequence'].next_by_code('farmer.due') or '00001'
-                vals['name'] = f"FD/{month_year}/{sequence}"
+                # Generate sequence using the defined sequence
+                sequence = self.env['ir.sequence'].next_by_code('farmer.due') or 'New'
+                vals['name'] = sequence
 
         return super(FarmerDue, self).create(vals_list)
 
