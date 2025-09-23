@@ -733,23 +733,11 @@ class QOLine(models.Model):
             quotation_line_ids = self.env[self._name].sudo().search(
                 [('rfq_id', '=', rec.rfq_id.id), ('product_id', '=', rec.product_id.id)]
             )
-
             if not quotation_line_ids:
                 raise ValidationError(_("No quotation lines found for this product."))
+            self.cs_vendor_awarded()
+            rec.write({'is_award': False})
 
-            product_qty_sum = sum(qty or 0.0 for qty in quotation_line_ids.mapped('approve_qty'))
-
-            rfq_line = self.env[self._name].sudo().search([
-                ('rfq_id', '=', rec.rfq_id.id),
-                ('product_id', '=', rec.product_id.id)
-            ], limit=1)
-
-            original_qty = rfq_line.product_qty if rfq_line else rec.product_qty
-
-            if product_qty_sum > original_qty:
-                raise ValidationError(_(
-                    "Total Approved Quantity (%s) exceeds the original Product Quantity (%s) for product '%s'."
-                ) % (product_qty_sum, original_qty, rec.product_id.display_name))
 
     @api.constrains('price_unit')
     def _check_price(self):
