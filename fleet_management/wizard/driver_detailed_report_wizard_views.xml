@@ -7,9 +7,9 @@
                 <group>
                     <field name="date_from"/>
                     <field name="date_to"/>
-                    <!--                    <field name="vehicle_id"/>-->
-                    <field name="driver_id"/>
-<!--                    <field name="company_id"/>-->
+                    <field name="vehicle_id"/>
+                    <field name="driver_id" placeholder="Keep empty for all existed drivers."/>
+                    <!--                    <field name="company_id"/>-->
                 </group>
                 <footer>
                     <button name="action_print_driver_xlsx" string="Print Driver Detailed Report" type="object"
@@ -39,6 +39,7 @@
     <record id="action_fleet_driver_detailed_report_xlsx" model="ir.actions.report">
         <field name="name">Driver Detailed Report</field>
         <field name="model">fleet.driver.detailed.report.wizard</field>
+<!--        <field name="model">fleet.trip</field>-->
         <field name="report_type">xlsx</field>
         <field name="report_name">fleet_management.fleet_driver_detailed_report_xlsx</field>
         <field name="report_file">fleet_management.fleet_driver_detailed_report_xlsx</field>

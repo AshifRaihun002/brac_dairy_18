@@ -6,6 +6,9 @@ class FleetTripReportXlsx(models.AbstractModel):
     _description = 'Fleet Drive Detailed Report XLSX'
 
     def generate_xlsx_report(self, workbook, data, trips):
+        # if not trips:
+        trips = self.env['hr.employee'].browse(data.get('trip_ids', []))
+
         header_format = workbook.add_format({
             'bold': True, 'align': 'center', 'valign': 'vcenter',
             'border': 1, 'bg_color': '#D9D9D9'
@@ -20,68 +23,42 @@ class FleetTripReportXlsx(models.AbstractModel):
 
         # Headers for all 42 columns
         headers = [
-            "Vehicle", "Driver", "Helper", "Start Date", "End Date",
-            "Start KM", "End KM", "Standard KM", "Fuel Issued", "Fuel Used",
-            "Fuel Standard", "Trip Expense", "Allowance", "Toll/Other", "Remarks",
-            "Class", "Board", "Year of Passing", "Result", "Company",
-            "Department", "Place of Joining", "Salary", "SA", "Report To",
-            "Training Start", "Training End", "Contact No", "Alternate Contact", "Home Phone No",
-            "License No", "1st Issue Date", "Expire Date", "Blood Group", "Working Field",
-            "Training History", "Interview Status", "Comments", "Remarks (HR)"
+            "S.L", "PIN", "Name Of Driver", "Driver Status", "Father's Name", "Issue Date", "Expiry Date", "Driver/Helper",
+            "Driver Designation", "Address", "Contact Information", "Bank Name", "Branch Name", "Bank Account No",
+            "Identification Type", "Identification No", "License Category"
         ]
 
         sheet.write_row(1, 0, headers, header_format)
 
-        # row = 2
-        # for trip in trips:
-        #     vals = [
-        #         trip.vehicle_id.name or '',
-        #         trip.driver_id.name or '',
-        #         trip.helper_id.name or '',
-        #         trip.start_date or '',
-        #         trip.end_date or '',
-        #         trip.start_km or 0,
-        #         trip.end_km or 0,
-        #         trip.standard_km or 0,
-        #         trip.fuel_issued or 0,
-        #         trip.fuel_used or 0,
-        #         trip.fuel_standard or 0,
-        #         trip.trip_expense or 0,
-        #         trip.allowance or 0,
-        #         trip.toll_other or 0,
-        #         trip.remarks or '',
-        #         trip.class_name or '',
-        #         trip.board or '',
-        #         trip.year_of_passing or '',
-        #         trip.result or '',
-        #         trip.company or '',
-        #         trip.department or '',
-        #         trip.place_of_joining or '',
-        #         trip.salary or 0,
-        #         trip.sa or '',
-        #         trip.report_to or '',
-        #         trip.training_start or '',
-        #         trip.training_end or '',
-        #         trip.contact_no or '',
-        #         trip.alternate_contact_no or '',
-        #         trip.home_phone_no or '',
-        #         trip.license_no or '',
-        #         trip.issue_date or '',
-        #         trip.expire_date or '',
-        #         trip.blood_group or '',
-        #         trip.working_field or '',
-        #         trip.training_history or '',
-        #         trip.interview_status or '',
-        #         trip.comments or '',
-        #         trip.hr_remarks or '',
-        #     ]
+        row = 2
+        sl_no = 1
+        for trip in trips:
+            vals = [
+                int(sl_no),
+                trip.pin or '',
+                trip.name or '',
+                trip.driver_status or '',
+                trip.party_father_name or '',
+                trip.issue_date or '',
+                trip.expiry_date or '',
+                trip.is_driver_helper or '',
+                trip.driver_designation or '',
+                trip.address or '',
+                trip.contact_information or '',
+                trip.bank_name or '',
+                trip.bank_account_no or '',
+                trip.identification_type or '',
+                trip.identification_no or '',
+                trip.license_category or '',
+            ]
         #
-        #     for col, val in enumerate(vals):
-        #         if isinstance(val, float):
-        #             sheet.write(row, col, val, number_format)
-        #         elif isinstance(val, str):
-        #             sheet.write(row, col, val, text_format)
-        #         else:
-        #             sheet.write(row, col, val, date_format if col in [3, 4, 25, 26, 31, 32] else text_format)
-        #
-        #     row += 1
+            for col, val in enumerate(vals):
+                if isinstance(val, (float, int)):
+                    sheet.write(row, col, val, number_format)
+                elif hasattr(val, 'strftime'):  # date/datetime check
+                    sheet.write(row, col, val, date_format)
+                else:
+                    sheet.write(row, col, val, text_format)
+
+            row += 1
+            sl_no += 1
