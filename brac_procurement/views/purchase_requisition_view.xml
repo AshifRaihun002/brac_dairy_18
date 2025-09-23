@@ -89,6 +89,7 @@
                                        readonly="state in ('done', 'cancel') or (state == 'approval_pending' and not is_user_approver)"
                                        widget="section_and_note_one2many">
                                     <list create="true" edit="true" editable="bottom" readonly="state == 'done'">
+                                        <field force_save="1" name="purchase_order_line_ids" readonly="parent.is_review == True"/>
                                         <field force_save="1" name="product_id" readonly="parent.is_review == True"/>
                                         <field force_save="1" name="specification"
                                                readonly="state == 'done' or parent.is_review == True"/>
@@ -246,19 +247,6 @@
                     <field name="selected" invisible="1"/>
                     <field name="is_processed" invisible="1"/>
                 </list>
-            </field>
-        </record>
-        <record id="view_company_form_inherit" model="ir.ui.view">
-            <field name="name">res.company.form.inherit.factory.address</field>
-            <field name="model">res.company</field>
-            <field name="inherit_id" ref="base.view_company_form"/>
-            <field name="arch" type="xml">
-
-                <!-- Insert after currency_id -->
-                <xpath expr="//field[@name='currency_id']" position="after">
-                    <field name="factory_address" placeholder="Enter complete factory address"/>
-                </xpath>
-
             </field>
         </record>
 

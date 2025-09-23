@@ -1,11 +1,63 @@
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError
+from datetime import timedelta, date
 
 
 class SaleOrder(models.Model):
     _inherit = 'sale.order'
 
     is_producer_service = fields.Boolean(string='Producer Service Sale', default=False)
+    producer_service_type = fields.Selection([('cash', 'Cash'), ('loan', 'Loan')], string='Service Type', tracking=True)
+    total_month = fields.Integer(string='Total Month', tracking=True, default=1)
+    is_installment_generated = fields.Boolean(string='Installment Generated', default=False)
+    installment_ids = fields.One2many('producer.service.installment', 'sale_order_id', string='Installments')
+
+    def button_generate_installment(self):
+        self.ensure_one()
+
+        if not self.is_producer_service or self.producer_service_type != 'loan':
+            raise UserError(_("This order is not a producer service loan!"))
+
+        if self.total_month <= 0:
+            raise UserError(_("Total months must be greater than 0."))
+
+        if self.amount_total <= 0:
+            raise UserError(_("Order amount must be greater than 0."))
+
+        self.installment_ids.unlink()
+
+        total_weeks = self.total_month * 4  # strictly 4 weeks per month
+        base_amount = round(self.amount_total / total_weeks, 2)
+
+        installments = []
+        total_created = 0.0
+        current_date = self.date_order.date() if self.date_order else fields.Date.today()
+
+        for week in range(total_weeks):
+            if week == total_weeks - 1:
+                amount = round(self.amount_total - total_created, 2)
+            else:
+                amount = base_amount
+                total_created += amount
+
+            installments.append({
+                'sale_order_id': self.id,
+                'partner_id': self.partner_id.id,
+                'date': current_date,
+                'amount': amount,
+                'status': 'not_adjusted',
+            })
+
+            current_date += timedelta(days=7)
+
+            if (week + 1) % 4 == 0:
+                if current_date.month == 12:
+                    current_date = date(current_date.year + 1, 1, 1)
+                else:
+                    current_date = date(current_date.year, current_date.month + 1, 1)
+
+        self.env['producer.service.installment'].sudo().create(installments)
+        self.is_installment_generated = True
 
     def action_confirm(self):
         res = super(SaleOrder, self).action_confirm()
@@ -35,3 +87,18 @@ class SaleOrder(models.Model):
                     ) % (order.name))
 
         return res
+
+
+class ProducerServiceInstallment(models.Model):
+    _name = 'producer.service.installment'
+    _description = 'Producer Service Installment'
+
+    sale_order_id = fields.Many2one('sale.order', string="Sale Order")
+    partner_id = fields.Many2one('res.partner', string="Farmer", related='sale_order_id.partner_id', store=True)
+    amount = fields.Float(string="Amount")
+    date = fields.Date(string="Date")
+    status = fields.Selection([('adjusted', 'Adjusted'), ('not_adjusted', 'Not Adjusted')], string='Status',
+                              default='not_adjusted')
+    chilling_center_id = fields.Many2one('res.company', string="Chilling Center", related='sale_order_id.company_id',
+                                         store=True)
+    producer_service_type = fields.Selection(related='sale_order_id.producer_service_type', store=True)

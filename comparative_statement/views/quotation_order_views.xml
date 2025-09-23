@@ -55,10 +55,10 @@
                     <group>
                         <group>
                             <field name="name" readonly="1" force_save="1" required="1"/>
-                            <field force_save="1" name="rfq_id" readonly="1"/>
+                            <field name="rfq_id" readonly="1" force_save="1"/>
                             <field name="vendor_id" domain="[('id', 'in', available_vendor_ids)]"
                                    readonly="state in ('done', 'cancel')" widget="many2one_avatar_user"/>
-                            <field force_save="1" invisible="1" name="all_line_done" readonly="0"/>
+                            <field invisible="1" name="all_line_done" readonly="0" force_save="1"/>
                             <field name="partner_ref" readonly="state in ('done', 'cancel')"/>
                             <field name="expected_delivery_date" readonly="state in ('done', 'cancel')"/>
                             <field name="payment_terms" readonly="state in ('done', 'cancel')"/>
@@ -67,17 +67,16 @@
                             <field invisible="1" name="position"/>
                             <field invisible="1" name="po_count"/>
                             <field invisible="1" name="is_create_po"/>
-                            <field name="cs_id"/>
+                            <field name="cs_id" readonly="1" force_save="1"/>
                         </group>
                         <group>
-                            <field force_save="1" name="purchase_process" readonly="state in ('done', 'cancel')"/>
-                            <field name="quotation_date" required="1"/>
+                            <field name="purchase_process" readonly="state in ('done', 'cancel')" force_save="1"/>
+                            <field name="quotation_date" required="1" readonly="state in ('done', 'cancel')" force_save="1"/>
                             <field force_save="1" invisible="purchase_process == 'local_purchase'" name="local_currency"
                                    readonly="state in ('done', 'cancel') or purchase_process == 'local_purchase'"
                                    string="Conversion Rate"/>
-                            <field force_save="1" invisible="purchase_process == 'local_purchase'"
-                                   name="local_currency_id" readonly="1"/>
-                            <field force_save="1" invisible="purchase_process == 'local_purchase'" name="foreign_currency_id"
+                            <field invisible="purchase_process == 'local_purchase'" name="local_currency_id" readonly="1" force_save="1"/>
+                            <field invisible="purchase_process == 'local_purchase'" name="foreign_currency_id" force_save="1"
                                    readonly="state in ('done', 'cancel') or purchase_process == 'local_purchase'"/>
                             <field invisible="1" name="noal_count"/>
                             <field name="price_total_without_additional_cost"/>
@@ -89,13 +88,13 @@
                         <page string="Quotation">
                             <field name="qo_vender_ids" readonly="state in ('done', 'cancel')" force_save="1">
                                 <list editable="bottom">
-                                    <field name="is_addition_cost" width="50px" optional="hide"/>
+                                    <field name="is_addition_cost" readonly="1" force_save="1" width="50px" optional="hide"/>
                                     <field column_invisible="1" name="rfq_id"/>
                                     <field name="qo_partner_id" optional="hide"/>
-                                    <field name="rfq_line_ids" column_invisible="1"/>
-                                    <field name="requisition_line_id" column_invisible="1"/>
-                                    <field name="cs_quotation_order_ids" column_invisible="1" force_save="1"/>
-                                    <field name="lot_id" column_invisible="1" force_save="1"/>
+                                    <field name="rfq_line_ids" />
+                                    <field name="requisition_line_id" />
+                                    <field name="cs_quotation_order_ids" />
+                                    <field name="lot_id" />
                                     <field name="product_id" readonly="1" force_save="1"/>
                                     <field name="specification" readonly="1" force_save="1"/>
                                     <field name="vendor_specification" optional="hide"/>
@@ -120,6 +119,7 @@
                                     <field name="status" force_save="1" optional="hide"/>
                                     <field name="remark"/>
                                     <field name="cs_status"/>
+                                    <field name="approve_note" column_invisible="1"/>
                                     <field name="is_award" readonly="1" force_save="1"/>
                                 </list>
                             </field>
@@ -185,13 +185,19 @@
         <field name="arch" type="xml">
             <list create="false" delete="false" editable="bottom">
                 <field name="product_id" readonly="1" force_save="1"/>
+                <field name="lot_id" column_invisible="1"/>
+                <field name="rfq_id" readonly="1" force_save="1"/>
+                <field name="requisition_line_id" column_invisible="1"/>
+                <field name="qo_partner_id" readonly="1" force_save="1"/>
                 <field name="cs_quotation_order_ids" readonly="1" force_save="1"/>
                 <field name="product_qty" readonly="1" force_save="1"/>
                 <field name="approve_qty" readonly="is_award == True" force_save="1"/>
                 <field name="price_unit" readonly="1" force_save="1"/>
                 <field name="unit_of_measure" readonly="1" force_save="1"/>
-                <field name="qo_partner_id" readonly="1" force_save="1"/>
-                <field name="is_award"/>
+                <field name="approve_note" readonly="is_award" force_save="1"/>
+                <field name="is_award" readonly="1" force_save="1"/>
+                <button name="qo_vendor_choose" string="Choose" invisible="is_award" type="object" class="text-primary"/>
+                <button name="qo_vendor_deselect" string="Unchoose" invisible="is_award==False" type="object" class="text-warning"/>
             </list>
         </field>
     </record>

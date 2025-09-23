@@ -6,8 +6,7 @@
     </record>
 
     <menuitem id="menu_milk_delivery_root"
-              name="Milk Delivery"/>
-
+              name="Milk Delivery" web_icon="milk_delivery,static/description/icon.png"/>
     <menuitem id="menu_milk_requisition"
               name="Tanker Requisitions"
               parent="menu_milk_delivery_root"

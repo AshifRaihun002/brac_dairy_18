@@ -36,7 +36,7 @@
                             <field name="rfq_id" readonly="1" force_save="1"/>
                             <div style="border:1px solid #ccc; max-height:200px; overflow:auto; padding:5px;">
                                 <label for="recommendation_box"/>
-                                <field name="recommendation_box"/>
+                                <field name="recommendation_box" readonly="state in ('done')" force_save="1"/>
                             </div>
                         </group>
                     </group>
@@ -92,7 +92,7 @@
                         </page>
                         <!-- Product Awarded History -->
                         <page string="Product Awarded History">
-                            <field force_save="1" name="awarded_history_ids" readonly="1">
+                            <field name="awarded_history_ids" readonly="1" force_save="1">
                                 <list>
                                     <field name="qo_id" readonly="1" force_save="1"/>
                                     <field name="qo_line_id"/>
@@ -101,6 +101,7 @@
                                     <field name="qty"/>
                                     <field name="unit_price"/>
                                     <field name="selected_vendor_id"/>
+                                    <field name="approve_note"/>
                                     <field name="company_id"/>
                                 </list>
                             </field>

@@ -48,7 +48,7 @@ class IndentProcess(models.Model):
                     pr_lines_vals.append((0, 0, {
                         'product_id': line.product_id.id,
                         'specification': line.product_specification or '',
-                        'product_uom_qty': line.quantity,
+                        'product_uom_qty': line.quantity if line.quantity < line.on_hand_qty else line.on_hand_qty,
                         'uom_id': line.product_id.uom_id.id,
                         'price_unit': line.unit_price or 0.0,
                         'remarks': line.remarks or '',
@@ -60,7 +60,7 @@ class IndentProcess(models.Model):
 
             requisition = self.env['brac.purchase.requisition'].sudo().create({
                 'initiator': rec.requesting_user_id.user_id.id if rec.requesting_user_id.user_id else self.env.user.id,
-                'department_name': rec.requesting_department_id.id,
+                'requesting_dept': rec.requesting_department_id.id,
                 'requisition_date': fields.Date.today(),
                 'warehouse_id': rec.warehouse_id.id or False,
                 'line_ids': pr_lines_vals,
