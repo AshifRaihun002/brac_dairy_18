@@ -24,6 +24,7 @@ class FarmerBonus(models.Model):
     # Smart button field
     milk_collection_count = fields.Integer(string='Milk Collections', compute='_compute_milk_collection_count')
     holiday_count = fields.Integer(string='Holidays', compute='_compute_holiday_count')
+    unpaid_dues_count = fields.Integer(string='Unpaid Dues', compute='_compute_unpaid_dues_count')
 
     active = fields.Boolean(string='Active', default=True)
     state = fields.Selection([
@@ -214,6 +215,22 @@ class FarmerBonus(models.Model):
             else:
                 record.holiday_count = 0
 
+    @api.depends('farmer_id', 'start_date', 'end_date')
+    def _compute_unpaid_dues_count(self):
+        """Compute the count of unpaid dues for the farmer in the date range"""
+        for record in self:
+            if record.farmer_id and record.start_date and record.end_date:
+                count = self.env['farmer.due'].search_count([
+                    ('farmer_id', '=', record.farmer_id.id),
+                    ('due_date', '>=', record.start_date),
+                    ('due_date', '<=', record.end_date),
+                    ('state', 'not in', ['paid', 'cancelled']),
+                    ('active', '=', True)
+                ])
+                record.unpaid_dues_count = count
+            else:
+                record.unpaid_dues_count = 0
+
     def action_view_milk_collections(self):
         """Action to view milk collection lines for this farmer in the bonus date range"""
         self.ensure_one()
@@ -263,6 +280,32 @@ class FarmerBonus(models.Model):
             'context': {
                 'default_farmer_id': self.farmer_id.id,
                 'default_company_id': self.chilling_center_id.id,
+                'create': False,
+            },
+            'target': 'current',
+        }
+
+    def action_view_unpaid_dues(self):
+        """Action to view unpaid dues for this farmer in the bonus date range"""
+        self.ensure_one()
+
+        domain = [
+            ('farmer_id', '=', self.farmer_id.id),
+            ('due_date', '>=', self.start_date),
+            ('due_date', '<=', self.end_date),
+            ('state', 'not in', ['paid', 'cancelled']),
+            ('active', '=', True)
+        ]
+
+        return {
+            'name': f'Unpaid Dues - {self.farmer_id.name}',
+            'type': 'ir.actions.act_window',
+            'res_model': 'farmer.due',
+            'view_mode': 'list,form',
+            'domain': domain,
+            'context': {
+                'default_farmer_id': self.farmer_id.id,
+                'default_chilling_center_id': self.chilling_center_id.id,
                 'create': False,
             },
             'target': 'current',
