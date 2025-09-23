@@ -11,7 +11,6 @@ from ..utils import utils
 
 class PurchaseOrder(models.Model):
     _inherit = 'purchase.order'
-    # _description = 'Purchase Order Modification For Brac'
 
     procurement_method = fields.Selection([
         ('quotation_method', 'Quotation Method'),
@@ -20,45 +19,29 @@ class PurchaseOrder(models.Model):
         ('ltm', 'LTM'),
         ('dp-ss', 'DP-SS'),
         ('otm', 'OTM'),
-    ],
-        string='Procurement Method', tracking=True, required=True, default='quotation_method'
+    ], string='Procurement Method', tracking=True, required=True, default='quotation_method'
     )
-
     purchase_type = fields.Selection(
         [
             ('local', 'Local Purchase'),
             ('central', 'HO'),
             ('factory', 'Factory')
-        ],
-        string='Purchase Type',
-        default='central',
-        required=True
+        ], string='Purchase Type', default='central', required=True
     )
-
     purchase_process = fields.Selection(
         [
             ('local_purchase', 'Local'),
             ('foreign_purchase', 'Foreign')
-        ],
-        string='Currency Type',
-        default='local_purchase',
-        required=True
+        ], string='Currency Type', default='local_purchase', required=True
     )
-
     delivery_days = fields.Integer(string="Delivery Days", store=True)
     payment_days = fields.Integer(string="Payment Days", store=True)
     delivery_place = fields.Char(string="Delivery Place", store=True)
     company_person_id = fields.Many2one('hr.employee', string='Company Contract Person', tracking=True, store=True)
     rfq_id = fields.Many2one('request.for.quotation', string='RFQ ID', store=True, tracking=True)
-    price_history_ids = fields.One2many(
-        'purchase.order.line.price.history',
-        'po_id',
-        string='Price History'
-    )
+    price_history_ids = fields.One2many('purchase.order.line.price.history', 'po_id', string='Price History')
     procurement_id = fields.Many2one(
-        comodel_name='procurement.process',
-        string='Procurement Process',
-        ondelete='set null'
+        comodel_name='procurement.process', string='Procurement Process', ondelete='set null'
     )
 
     period_type = fields.Selection([
@@ -73,54 +56,32 @@ class PurchaseOrder(models.Model):
     description = fields.Html(string='Description', store=True)
 
     po_approval_history_ids = fields.One2many(
-        comodel_name='po.approval.history',
-        inverse_name='po_id',
-        string="Approval History",
-        copy=True, auto_join=True
+        comodel_name='po.approval.history', inverse_name='po_id', string="Approval History", copy=True, auto_join=True
     )
 
     delivery_schedule_ids = fields.One2many(
-        comodel_name='purchase.delivery.schedule',
-        inverse_name='purchase_id',
-        string="Delivery Schedules",
-        copy=True, auto_join=True)
+        comodel_name='purchase.delivery.schedule', inverse_name='purchase_id', string="Delivery Schedules", copy=True
+    )
 
     approval_config_id = fields.Many2one(
-        'approval.config',
-        string='Approval TOA',
+        'approval.config', string='Approval TOA',
         domain="[('approval_type', '=', 'po'), ('approval_subtype', '=', purchase_type)]"
     )
-
     stage_id = fields.Many2one(
-        "approval.line",
-        string="Approval Stage",
-        domain="[('config_id', '=', approval_config_id), ('config_id', '!=', False)]",
-        copy=False,
-        tracking=True
+        "approval.line", string="Approval Stage",
+        domain="[('config_id', '=', approval_config_id), ('config_id', '!=', False)]", copy=False, tracking=True
     )
-
     framework_agreement_id = fields.Many2one('framework.agreement', string='Framework Agreement')
-    is_user_approver = fields.Boolean(
-        string='Is User Approver',
-        compute='_compute_is_user_approver'
-    )
-
+    is_user_approver = fields.Boolean(string='Is User Approver', compute='_compute_is_user_approver', store=True)
     title = fields.Text(string="Title", help="Report Subject")
     body = fields.Text(string="Message body", help="Report body")
-
     copy_from_rfq = fields.Boolean(string="Same As RFQ", default=False, tracking=True)
-
     # is_foreign = fields.Boolean(string='Foreign Purchase/Vendor', default=False, tracking=True)
     local_currency = fields.Float(string="Conversion Rate", default=0.0, tracking=True)
-
-    # local_currency_id = fields.Many2one(
-    #     'res.currency', string='Local Currency',
-    #     default=lambda self: self.env.company.currency_id, tracking=True
-    # )
-    # foreign_currency_id = fields.Many2one('res.currency', string='Foreign Currency', tracking=True)
-    payment_status = fields.Selection([('unpaid', 'Unpaid'), ('partially_paid', 'Partially Paid'), ('paid', 'Paid')],
-                                     string='Payment Status', compute='_compute_payment_status', store=False)
-
+    payment_status = fields.Selection(
+        [('unpaid', 'Unpaid'), ('partially_paid', 'Partially Paid'), ('paid', 'Paid')],
+        string='Payment Status', compute='_compute_payment_status', store=False
+    )
 
     def action_create_invoice(self):
         # Step 1: Before calling super(), get pickings not yet invoiced
@@ -151,7 +112,7 @@ class PurchaseOrder(models.Model):
 
         return res
 
-    @api.depends('invoice_ids.state','invoice_ids.amount_residual', 'invoice_ids.amount_residual', 'amount_total')
+    @api.depends('invoice_ids.state', 'invoice_ids.amount_residual', 'invoice_ids.amount_residual', 'amount_total')
     def _compute_payment_status(self):
         for order in self:
             invoices = order.invoice_ids.filtered(lambda inv: inv.state not in ['draft', 'cancel'])
@@ -164,7 +125,6 @@ class PurchaseOrder(models.Model):
                 order.payment_status = 'paid'
             else:
                 order.payment_status = 'partially_paid'
-
 
     @api.onchange('approval_config_id')
     def onchange_approval_config_id(self):
@@ -208,7 +168,6 @@ class PurchaseOrder(models.Model):
             erp_manager_group = self.env.ref('base.group_erp_manager')
             if erp_manager_group and self.env.user in erp_manager_group.users:
                 is_erp_manager = True
-
             rec.is_user_approver = has_approval_access or is_erp_manager
 
     @api.model_create_multi
@@ -263,7 +222,7 @@ class PurchaseOrder(models.Model):
                         <td>{line.purchase_order_line.lot_id.lot_number}</td>
                         <td>{line.product_id.name}</td>
                         <td>{line.quantity}</td>
-                        <td>{line.date+timedelta(hours=6)}</td>
+                        <td>{line.date + timedelta(hours=6)}</td>
                         <td>
                         {line.delivery_place.company_id.name}, {line.delivery_place.partner_id.street}.
                         {line.assign_person.name}, Mobile No.: {line.assign_person.mobile_phone}
@@ -379,7 +338,6 @@ class PurchaseOrder(models.Model):
                 order='sequence asc',  # Ensure it's ascending to get the immediate next stage
                 limit=1
             )
-
             # Prepare history data
             history_data = {
                 'action_type': 'authorized',
@@ -402,7 +360,7 @@ class PurchaseOrder(models.Model):
             elif record.state in ('draft', 'sent'):
                 # Mark the purchase order as approved
                 record.button_confirm()
-                self.write({'state': 'done', 'priority': '0'})
+                self.write({'state': 'purchase', 'priority': '0'})
 
                 # Create the approval history record
                 self.env['po.approval.history'].create(history_data)
@@ -556,19 +514,6 @@ class PurchaseOrder(models.Model):
 
         return invoice_vals
 
-    # def _prepare_account_move_line(self):
-    #     """
-    #     Override to include custom conversion rate in account move line preparation.
-    #     """
-    #     self.ensure_one()
-    #     line_vals = super()._prepare_account_move_line()
-    #
-    #     # Adjust price unit with custom conversion rate
-    #     if self.order_id.local_currency > 0:
-    #         line_vals['price_unit'] = line_vals['price_unit'] * self.order_id.local_currency
-    #
-    #     return line_vals
-
 
 class PurchaseOrderLine(models.Model):
     _inherit = 'purchase.order.line'
@@ -576,43 +521,32 @@ class PurchaseOrderLine(models.Model):
     rfq_line_ids = fields.Binary(compute='compute_rfq_lines')
 
     lot_id = fields.Many2one(
-        'request.for.quotation.line',
-        string='RFQ LOT', domain="""[('id', 'in', rfq_line_ids)]"""
+        'request.for.quotation.line', string='RFQ LOT', domain="""[('id', 'in', rfq_line_ids)]"""
     )
     rfq_id = fields.Many2one('request.for.quotation', string='Request for Quotation')
     requisition_id = fields.Many2one(
         comodel_name='brac.purchase.requisition',
         string='Purchase Requisition', related='requisition_line_id.requisition_id', store=True
     )
-    requisition_line_id = fields.Many2one(
-        comodel_name='brac.purchase.requisition.line',
-        string='Requisition Lines'
-    )
+    requisition_line_id = fields.Many2one(comodel_name='brac.purchase.requisition.line', string='Requisition Lines')
     framework_agreement_id = fields.Many2one('framework.agreement', string='Framework Agreement')
     framework_agreement_line_id = fields.Many2one(
-        comodel_name='framework.agreement.line',
-        string='Framework Agreement Line'
+        comodel_name='framework.agreement.line', string='Framework Agreement Line'
     )
     delivery_schedule_ids = fields.One2many(
-        comodel_name='purchase.delivery.schedule',
-        inverse_name='purchase_order_line',
-        string="Delivery Schedules"
+        comodel_name='purchase.delivery.schedule', inverse_name='purchase_order_line', string="Delivery Schedules"
     )
     selected_qty = fields.Float(
-        string='Selected Quantity',
-        compute='compute_delivery_schedule_qty',
-        store=True
+        string='Selected Quantity', compute='compute_delivery_schedule_qty', store=True
     )
-    remaining_qty = fields.Float(
-        string='Remaining Quantity',
-        compute='_compute_remaining_qty',
-        store=True
-    )
+    remaining_qty = fields.Float(string='Remaining Quantity', compute='_compute_remaining_qty', store=True)
 
-    foreign_currency = fields.Float(string='Unit Rate(Local)', default=0.0, compute='compute_foreign_currency',
-                                    store=True, compute_sudo=True)
+    foreign_currency = fields.Float(
+        string='Unit Rate(Local)', default=0.0, compute='compute_foreign_currency', store=True, compute_sudo=True
+    )
     # foreign_currency_id = fields.Many2one('res.currency', string='Foreign Currency')
-    foreign_price_subtotal = fields.Float(string='Subtotal(Local)', default=0.0, compute='compute_foreign_currency', compute_sudo=True, store=True)
+    foreign_price_subtotal = fields.Float(string='Subtotal(Local)', default=0.0, compute='compute_foreign_currency',
+                                          compute_sudo=True, store=True)
 
     @api.depends('price_unit', 'order_id.currency_id', 'order_id.purchase_process', 'order_id.local_currency',
                  'product_qty')
@@ -689,34 +623,50 @@ class PurchaseOrderLine(models.Model):
                         rec.product_id.display_name)
                 ))
 
-    @api.constrains('product_qty', 'requisition_line_id', 'state')
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            self._check_po_quantity()
+        return super().create(vals_list)
+
+    # @api.constrains('product_qty', 'requisition_line_id', 'state')
     def _check_po_quantity(self):
         """
         Constraint to ensure that the total ordered quantity does not exceed the requisition quantity.
         """
         for po_line in self:
-            if po_line.requisition_line_id:
+            # Only validate if requisition line is linked
+            if not po_line.requisition_line_id:
+                continue
 
-                if po_line.product_uom != po_line.requisition_line_id.uom_id:
-                    raise ValidationError(
-                        _('The Unit of Measure (UOM) for product %s in the purchase order line '
-                          'must be the same as the UOM in the requisition line.')
-                        % po_line.product_id.display_name
-                    )
-                # Recompute the total quantity for the requisition line
-                total_ordered_qty = sum(
-                    line.product_qty for line in po_line.requisition_line_id.purchase_order_line_ids
-                    if line.state != 'cancel'
+            if po_line.product_uom != po_line.requisition_line_id.uom_id:
+                raise ValidationError(
+                    _('The Unit of Measure (UOM) for product %s in the purchase order line '
+                      'must be the same as the UOM in the requisition line.')
+                    % po_line.product_id.display_name
                 )
+            # Recompute the total quantity for the requisition line
+            requisition_qty = po_line.requisition_line_id.product_uom_qty or 0.0
+            remaining_qty = requisition_qty - po_line.requisition_line_id.po_quantity or 0.0
 
-                requisition_qty = po_line.requisition_line_id.product_uom_qty
+            # Recompute the total quantity for the requisition line
+            # total_ordered_qty = sum(
+            #     line.product_qty for line in po_line.requisition_line_id.purchase_order_line_ids
+            #     if line.state != 'cancel'
+            # )
 
-                # Check if the total ordered quantity exceeds the requisition quantity
-                if total_ordered_qty > requisition_qty:
-                    raise ValidationError(
-                        _('The total quantity ordered for product %s exceeds the requisition quantity.')
-                        % po_line.product_id.display_name
-                    )
+            # if total_ordered_qty > requisition_qty:
+            #     raise ValidationError(
+            #         _('The total quantity ordered for product %s exceeds the requisition quantity.')
+            #         % po_line.product_id.display_name
+            #     )
+
+            # Check if the total ordered quantity exceeds the requisition quantity
+            if remaining_qty < po_line.product_qty:
+                raise ValidationError(
+                    _('The total quantity ordered for product %s exceeds the requisition quantity.')
+                    % po_line.product_id.display_name
+                )
 
     @api.depends('order_id.rfq_id')
     def compute_rfq_lines(self):
@@ -749,6 +699,7 @@ class PurchaseOrderLine(models.Model):
 
     def write(self, vals):
         for line in self:
+            # self._check_po_quantity()
             # Check if the price unit is being changed
             if 'price_unit' in vals and line.price_unit != vals['price_unit']:
                 # Create a record in the price history table
@@ -844,18 +795,10 @@ class PurchaseDeliverySchedule(models.Model):
     _name = 'purchase.delivery.schedule'
     _description = 'Delivery Schedule for Purchase Order Line'
 
-    purchase_id = fields.Many2one(
-        comodel_name='purchase.order',
-        string="Purchase Order",
-        required=False,
-        index=True,
-        copy=False
-    )
-    purchase_order_line = fields.Many2one(
-        comodel_name='purchase.order.line',
-        string='Purchase Order Line',
-        required=True
-    )
+    purchase_id = fields.Many2one(comodel_name='purchase.order', string="Purchase Order", required=False, index=True,
+                                  copy=False)
+    purchase_order_line = fields.Many2one(comodel_name='purchase.order.line', string='Purchase Order Line',
+                                          required=True)
     # rfq_line_id = fields.Many2one('request.for.quotation.line', string='Request For Quotation Line')
     product_id = fields.Many2one('product.product', string='Product', ondelete='restrict')
     assign_person = fields.Many2one('hr.employee', string='Assigned Person', required=True, ondelete='restrict')
@@ -879,14 +822,6 @@ class PurchaseDeliverySchedule(models.Model):
                 raise ValidationError(_(
                     'The delivery quantity (%s) for product %s exceeds the available quantity (%s) in the RFQ line.'
                 ) % (schedule.quantity, schedule.product_id.name, order_line.product_qty))
-
-    # @api.depends('product_id')
-    # def _compute_uom_id(self):
-    #     for line in self:
-    #         if line.product_id:
-    #             line.uom_id = line.product_id.uom_id.id
-    #         else:
-    #             line.uom_id = False
 
     def delivery_schedule_time_extension_wizard(self):
         self.ensure_one()
@@ -923,9 +858,6 @@ class CurrencyRateInherited(models.Model):
                     res = to_currency.round(to_amount) if round else to_amount
             else:
                 return 0.0
-
-                # apply rounding
-
         return res
 
 
@@ -945,7 +877,6 @@ class AccountPaymentRegisterInherit(models.TransientModel):
             if in_invoice_move and in_invoice_move.custom_conversion_rate:
                 res['custom_conversion_rate'] = in_invoice_move.custom_conversion_rate
         return res
-
 
     def _create_payments(self):
         """
@@ -978,19 +909,6 @@ class AccountPaymentRegisterInherit(models.TransientModel):
         # Create a journal entry to account for the currency adjustment
         self._create_conversion_rate_journal_entry(adjusted_amount, payment_vals)
 
-    # def _create_conversion_rate_journal_entry(self, adjusted_amount, payment_vals):
-    #     """
-    #     Create a journal entry to account for the custom conversion rate adjustment.
-    #     """
-    #     self.ensure_one()
-    #
-    #     # Calculate the difference due to the custom conversion rate
-    #     original_amount = self.source_amount_currency
-    #     rate_difference = adjusted_amount - original_amount
-    #
-    #     if not rate_difference:
-    #         return
-
     def _create_payment_vals_from_wizard(self, batch_result):
         """
         Override the method to include custom_conversion_rate in the payment values.
@@ -1007,7 +925,6 @@ class AccountPaymentRegisterInherit(models.TransientModel):
                 # 'amount': adjusted_amount,
                 'custom_currency_rate': self.custom_conversion_rate,
             })
-
         return payment_vals
 
 
@@ -1025,74 +942,30 @@ class AccountPaymentInherit(models.Model):
         # Call the super method
         line_vals_list = super(AccountPaymentInherit, self)._prepare_move_line_default_vals(write_off_line_vals,
                                                                                             force_balance)
-        account_move_line_id = self.env.context.get('active_id',)
+        account_move_line_id = self.env.context.get('active_id', )
         active_model = self.env.context.get('active_model')
         if active_model == 'account.move.line' and not self.env.context.get('default_is_loan'):
             if not account_move_line_id:
                 return line_vals_list
 
-
             account_move_obj = self.env['account.move'].browse(account_move_line_id)
             # account_move = account_move_line_obj
 
             for line_vals in line_vals_list:
-                if account_move_obj.move_type =='in_invoice' and account_move_obj.line_ids.purchase_line_id.order_id.purchase_process =='foreign_purchase':
+                if account_move_obj.move_type == 'in_invoice' and account_move_obj.line_ids.purchase_line_id.order_id.purchase_process == 'foreign_purchase':
 
                     if account_move_obj.custom_conversion_rate != 1.0 and self.currency_id != self.company_id.currency_id:
-                        if (abs(line_vals['amount_currency']) not in [0.0,line_vals['debit']] and abs(line_vals['amount_currency']) not in [0.0,line_vals['credit']] ):
+                        if (abs(line_vals['amount_currency']) not in [0.0, line_vals['debit']] and abs(
+                                line_vals['amount_currency']) not in [0.0, line_vals['credit']]):
                             if line_vals['debit'] > 0.0:
-                                line_vals['debit'] = abs(line_vals['amount_currency']) * account_move_obj.custom_conversion_rate
+                                line_vals['debit'] = abs(
+                                    line_vals['amount_currency']) * account_move_obj.custom_conversion_rate
                             if line_vals['credit'] > 0.0:
-                                line_vals['credit'] = abs(line_vals['amount_currency']) * account_move_obj.custom_conversion_rate
+                                line_vals['credit'] = abs(
+                                    line_vals['amount_currency']) * account_move_obj.custom_conversion_rate
                         else:
-                            line_vals['debit'] *=  account_move_obj.custom_conversion_rate #line_vals['debit'] = line_vals['debit']*account_move_obj.custom_conversion_rate
-                            line_vals['credit'] *=  account_move_obj.custom_conversion_rate
+                            line_vals[
+                                'debit'] *= account_move_obj.custom_conversion_rate  # line_vals['debit'] = line_vals['debit']*account_move_obj.custom_conversion_rate
+                            line_vals['credit'] *= account_move_obj.custom_conversion_rate
 
         return line_vals_list
-
-    # move.purchase_order_count = len(move.line_ids.purchase_line_id.order_id)
-
-    # def _prepare_move_line_default_vals(self, write_off_line_vals=None, force_balance=None):
-    #     """
-    #     Override the method to apply custom currency rate logic.
-    #     """
-    #     self.ensure_one()
-    #
-    #     # Call the original method to get default move line values
-    #     line_vals_list = super(AccountPaymentInherit, self)._prepare_move_line_default_vals(write_off_line_vals,
-    #                                                                                         force_balance)
-    #
-    #     # Get the active account move ID from the context
-    #     account_move_id = self.env.context.get('active_id')
-    #     if not account_move_id:
-    #         return line_vals_list
-    #
-    #     # Fetch the account.move record
-    #     account_move_obj = self.env['account.move'].browse(account_move_id)
-    #
-    #     # Check if the custom conversion rate is set
-    #     custom_rate = account_move_obj.custom_conversion_rate or 1.0
-    #
-    #     # Fetch the inverse_company_rate from the currency's rate_ids
-    #     inverse_company_rate = 1.0  # Default value if not found
-    #     if self.currency_id and self.currency_id.rate_ids:
-    #         # Assuming you want the latest rate record
-    #         latest_rate = self.currency_id.rate_ids.sorted('name', reverse=True)[:1]
-    #         if latest_rate:
-    #             inverse_company_rate = latest_rate.inverse_company_rate or 1.0
-    #
-    #     # Apply custom conversion rate logic if necessary
-    #     for line_vals in line_vals_list:
-    #         if self.currency_id != self.company_id.currency_id:  # Only apply for foreign currencies
-    #             # Check if inverse_company_rate should be used
-    #             if inverse_company_rate != 1.0:
-    #                 # Apply the custom conversion rate using the inverse_company_rate
-    #                 line_vals['debit'] *= custom_rate / inverse_company_rate
-    #                 line_vals['credit'] *= custom_rate / inverse_company_rate
-    #             else:
-    #                 # Apply only the custom conversion rate
-    #                 line_vals['debit'] *= custom_rate
-    #                 line_vals['credit'] *= custom_rate
-    #
-    #     return line_vals_list
-

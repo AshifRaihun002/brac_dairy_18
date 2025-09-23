@@ -13,7 +13,7 @@ class PurchaseOrder(models.Model):
 
     def get_noal_by_quotation_line_id(self):
         self.ensure_one()
-        self.performance_security_ids = self.env['performance.security'].search(
+        self.performance_security_ids = self.env['performance.security'].sudo().search(
             [('qo_id', '=', self.quotation_order_id.id)], limit=1
         )
 
@@ -39,7 +39,7 @@ class PurchaseOrder(models.Model):
                     # 'foreign_price_subtotal': line.foreign_price_subtotal,
                     'name': line.specification,
                     'quotation_line_id': line.id
-                }) for line in rec.quotation_order_id.qo_vender_ids if line.is_award is True]
+                }) for line in rec.quotation_order_id.qo_vender_ids if line.is_award or line.is_addition_cost]
 
     def _check_quotation_award_status(self):
         """Check if any purchase order line is linked to a non-awarded quotation line,
@@ -50,8 +50,12 @@ class PurchaseOrder(models.Model):
             if not (rec.quotation_order_id and rec.quotation_order_id.procurement_method == 'quotation_method'):
                 continue
             for line in rec.order_line:
+                q_line = line.quotation_line_id
+                if q_line.is_addition_cost:
+                    # ignore this line, skip validation
+                    continue
                 # Check if the line is linked to a quotation and if it's not awarded
-                if not line.quotation_line_id.is_award:
+                if not q_line.is_award:
                     raise ValidationError(
                         _(
                             "The line for the product '%s' is not awarded in the "

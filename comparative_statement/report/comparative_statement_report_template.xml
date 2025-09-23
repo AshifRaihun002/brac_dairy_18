@@ -104,11 +104,22 @@
                                     </tr>
                                 </t>
 
+                                <tr style="border: none;">
+                                    <td colspan="3" style="border: none;" class="text-center"><h3>Additional Cost</h3></td>
+                                    <t t-foreach="visible" t-as="vendor">
+                                        <td colspan="4" style="border: none;"/>
+                                    </t>
+                                    <td style="border: none;"/>
+                                    <td style="border: none;"/>
+                                </tr>
+
+
+                                <t t-set="ad_no" t-value="1"/>
                                 <t t-foreach="report_data['addition_cost']" t-as="product">
                                     <tr>
                                         <td class="text-center">
-                                            <t t-esc="sl_no"/>
-                                            <t t-set="sl_no" t-value="sl_no + 1"/>
+                                            <t t-esc="ad_no"/>
+                                            <t t-set="ad_no" t-value="ad_no + 1"/>
                                         </td>
                                         <td class="text-center">
                                             <t t-esc="product['product']"/>
@@ -134,15 +145,10 @@
                                                 </td>
                                             </t>
                                             <t t-else="">
-                                                <td/>
-                                                <td/>
-                                                <td/>
-                                                <td/>
+                                                <td colspan="4"/>
                                             </t>
                                         </t>
-                                        <td class="text-center">
-                                            <!--                                            <t t-esc="product['lowest_quotated_supplier'].get('vendor')"/>-->
-                                        </td>
+                                        <td class="text-center"/>
                                         <td class="text-center">
                                             <t t-esc="', '.join(product['recomment_vendors'])"/>
                                         </td>

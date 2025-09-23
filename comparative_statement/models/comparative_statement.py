@@ -75,7 +75,7 @@ class ComparativeStatement(models.Model):
             "view_mode": "list",
             "res_model": "quotation.line",
             "views": [(view_id, "list")],
-            "domain": [("id", "in", qo_line_ids)],
+            "domain": [("id", "in", qo_line_ids), ("is_addition_cost", "=", False)],
             "context": ctx,
         }
 
@@ -345,7 +345,7 @@ class ComparativeStatement(models.Model):
             return final_approved.user_id.name
 
     def additional_product_report_data(
-            self, qo_line, product_name, vendor_name, quoted_price, price_subtotal, addition_cost
+            self, qo_line, product_name, vendor_name, vendor_totals, price_subtotal, addition_cost
     ):
         """Handle additional cost lines."""
         self.ensure_one()
@@ -368,6 +368,7 @@ class ComparativeStatement(models.Model):
 
         if vendor_name not in product_info["recomment_vendors"]:
             product_info["recomment_vendors"].append(vendor_name)
+        vendor_totals[vendor_name] = vendor_totals.get(vendor_name, 0) + price_subtotal
 
     def action_prepare_comparative_report_data(self):
         self.ensure_one()
@@ -388,7 +389,7 @@ class ComparativeStatement(models.Model):
                 quoted_price = qo_line.lot_id.price_unit if qo_line.lot_id else 0
 
                 if qo_line.is_addition_cost:
-                    self.additional_product_report_data(qo_line, product_name, vendor_name, quoted_price, price_subtotal, addition_cost)
+                    self.additional_product_report_data(qo_line, product_name, vendor_name, vendor_totals, price_subtotal, addition_cost)
                     continue
 
                 product_info = product_wise_data.setdefault(product_name, {
@@ -460,7 +461,7 @@ class CSQuotationLine(models.Model):
     rfq_id = fields.Many2one('request.for.quotation', string='RFQ')
     rfq_line_id = fields.Many2one('request.for.quotation.line', string='RFQ Line')
     cs_id = fields.Many2one('comparative.statement', string='CS')
-    product_qty = fields.Float(string='quantity')
+    product_qty = fields.Float(string='Qty.')
     approve_qty = fields.Float(related='qo_line.approve_qty', string='Approved quantity', store=False)
     qo_line = fields.Many2one(comodel_name='quotation.line', string="QO Line", copy=True)
     qo_id = fields.Many2one(related='qo_line.cs_quotation_order_ids', string="RFQ Line", copy=True, store=True)
@@ -546,3 +547,4 @@ class AwardedProductHistory(models.Model):
     unit_price = fields.Float(string='Unit Price')
     selected_vendor_id = fields.Many2one('res.partner', string='Selected Vendor')
     company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company)
+    approve_note = fields.Text(string='Approve Note')

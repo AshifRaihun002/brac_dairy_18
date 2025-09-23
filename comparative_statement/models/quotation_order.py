@@ -91,8 +91,7 @@ class QuotationOrder(models.Model):
     submitted_by_user_id = fields.Many2one('res.users', string='Submitted By')
     submission_timestamp = fields.Datetime(string='Submission Time')
     vendor_id = fields.Many2one(
-        'res.partner', string='Vendor', required=True, tracking=True,
-        domain="[('id', 'in', available_vendor_ids)]"
+        'res.partner', string='Vendor', required=True, tracking=True, domain="[('id', 'in', available_vendor_ids)]"
     )
 
     available_vendor_ids = fields.Many2many(
@@ -102,9 +101,11 @@ class QuotationOrder(models.Model):
     additional_cost = fields.Float(string='Additional Cost', compute='_compute_price', store=True)
     price_total = fields.Float(string='Total Price', compute='_compute_price', store=True)
 
-    @api.depends('qo_vender_ids','qo_vender_ids.product_qty',
-                 'qo_vender_ids.price_unit', 'qo_vender_ids.price_subtotal',
-                 'qo_vender_ids.is_addition_cost')
+    @api.depends(
+        'qo_vender_ids','qo_vender_ids.product_qty',
+        'qo_vender_ids.price_unit', 'qo_vender_ids.price_subtotal',
+        'qo_vender_ids.is_addition_cost'
+    )
     def _compute_price(self):
         for rec in self:
 
@@ -553,24 +554,18 @@ class QuotationOrder(models.Model):
     def po_generate(self):
         """Generate Purchase Order with send context """
         # Check framework agreement before create purchase order
-        # fa_obj = self.env['framework.agreement'].search([('quotation_order_id.id', '=', self.id)])
         if self.procurement_method == 'framework_purchase':
             raise ValidationError("Create Framework Agreement First.")
 
-        # if not all(l.cs_status == 'done' for l in self.qo_vender_ids):
-        #     raise ValidationError("CS is not Approved for all products")
-
-        awarded_lines = self.qo_vender_ids.filtered(lambda line: line.is_award)
+        awarded_lines = self.qo_vender_ids.filtered(lambda line: line.is_award or line.is_addition_cost)
         if not awarded_lines:
             raise ValidationError("No awarded lines available to create a Purchase Order.")
-        existing_po = self.env['purchase.order'].search([
-            ('quotation_order_id', '=', self.id),
-            ('state', 'not in', ['cancel'])  # Exclude draft and canceled states
+        existing_po = self.env['purchase.order'].sudo().search([
+            ('quotation_order_id', '=', self.id), ('state', 'not in', ['cancel'])
         ], limit=1)
 
         if existing_po:
-            raise ValidationError(
-                "A Purchase Order has already been created for this Quotation Order and is not canceled.")
+            raise ValidationError("A Purchase Order has already been created for this Quotation Order and is not canceled.")
 
         # Check purchase order and update in Quotation order po count
         for rec in self:
@@ -598,16 +593,13 @@ class QuotationOrder(models.Model):
                     'lot_id': line.lot_id.id,
                     'requisition_line_id': line.requisition_line_id.id,
                     'product_id': line.product_id.id,
-                    # 'specification': line.specification,
                     'product_qty': line.approve_qty,
                     'product_uom': line.unit_of_measure.id,
                     'price_unit': line.price_unit if self.purchase_process == 'local_purchase' else line.foreign_price_unit,
-                    # 'foreign_currency': line.foreign_price_unit if self.purchase_process == 'local_purchase' else line.price_unit,
                     'foreign_price_subtotal': line.foreign_price_subtotal,
                     'name': line.specification,
                     'quotation_line_id': line.id,
-
-                }) for line in self.qo_vender_ids if line.is_award is True],
+                }) for line in self.qo_vender_ids if line.is_award or line.is_addition_cost],
             }
         }
 
@@ -697,6 +689,7 @@ class QOLine(models.Model):
     is_award = fields.Boolean(string="Awarded", default=False)
     is_addition_cost = fields.Boolean(string="Is Addition Service", default=False)
     remark = fields.Text(string="Remark")
+    approve_note = fields.Text(string="Approve Note")
 
     def cs_vendor_awarded(self):
         # assume all self belong to same CS
@@ -705,7 +698,6 @@ class QOLine(models.Model):
         ], limit=1)
 
         if cs_obj:
-            cs_obj.awarded_history_ids.unlink()  # clear old
             new_lines = []
             for rec in self:
                 rec.is_award = True
@@ -717,33 +709,33 @@ class QOLine(models.Model):
                     'qty': rec.approve_qty,
                     'unit_price': rec.price_unit,
                     'selected_vendor_id': rec.qo_partner_id.id,
+                    'approve_note': rec.approve_note,
                 }))
             cs_obj.write({'awarded_history_ids': new_lines})
 
-    @api.onchange('approve_qty', 'is_award')
+    def qo_vendor_choose(self):
+        for rec in self:
+            if rec.approve_qty <= 0:
+                raise ValidationError(_("Approved Quantity must be greater than 0."))
+            rec.write({'is_award': True})
+            self.cs_vendor_awarded()
+
+    def qo_vendor_deselect(self):
+        for rec in self:
+            rec.write({'is_award': False})
+            # self.cs_vendor_awarded()
+
+    # @api.onchange('approve_qty', 'is_award')
     def _check_quantity_for_award(self):
         """Check approve_qty is greater than product_qty specific product wise"""
         for rec in self:
             quotation_line_ids = self.env[self._name].sudo().search(
                 [('rfq_id', '=', rec.rfq_id.id), ('product_id', '=', rec.product_id.id)]
             )
-
             if not quotation_line_ids:
                 raise ValidationError(_("No quotation lines found for this product."))
-
-            product_qty_sum = sum(qty or 0.0 for qty in quotation_line_ids.mapped('approve_qty'))
-
-            rfq_line = self.env[self._name].sudo().search([
-                ('rfq_id', '=', rec.rfq_id.id),
-                ('product_id', '=', rec.product_id.id)
-            ], limit=1)
-
-            original_qty = rfq_line.product_qty if rfq_line else rec.product_qty
-
-            if product_qty_sum > original_qty:
-                raise ValidationError(_(
-                    "Total Approved Quantity (%s) exceeds the original Product Quantity (%s) for product '%s'."
-                ) % (product_qty_sum, original_qty, rec.product_id.display_name))
+            self.cs_vendor_awarded()
+            rec.write({'is_award': False})
 
     @api.constrains('price_unit')
     def _check_price(self):
