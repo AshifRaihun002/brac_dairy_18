@@ -1,0 +1,49 @@
+<odoo>
+    <!-- Action -->
+    <record id="action_cp_wise_milk_collection_wizard" model="ir.actions.act_window">
+        <field name="name">CP Wise Milk Collection Report</field>
+        <field name="res_model">milk.collection.report.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <!-- Wizard Form View -->
+    <record id="view_cp_wise_milk_collection_wizard_form" model="ir.ui.view">
+        <field name="name">cp.wise.milk.collection.wizard.form</field>
+        <field name="model">milk.collection.report.wizard</field>
+        <field name="arch" type="xml">
+            <form string="CP Wise Milk Collection Report">
+                <group>
+                    <field name="from_date"/>
+                    <field name="to_date"/>
+                    <field name="region_ids" widget="many2many_tags"/>
+
+                    <field name="area_ids" widget="many2many_tags"
+                           domain="[('region_id','in', region_ids)]"/>
+
+                    <field name="cc_ids" widget="many2many_tags"
+                           domain="[('area_id','in', area_ids)]"/>
+
+                    <field name="cp_ids" widget="many2many_tags"/>
+
+                </group>
+                <footer>
+                    <button string="Generate Report"
+                            type="object"
+                            name="action_generate_report"
+                            class="btn-primary"/>
+
+                    <button string="Cancel"
+                            class="btn-secondary"
+                            special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Menu -->
+    <menuitem id="menu_cp_wise_milk_collection_report"
+              name="CP Wise Milk Collection Report"
+              parent="menu_reporting"
+              action="action_cp_wise_milk_collection_wizard"/>
+</odoo>

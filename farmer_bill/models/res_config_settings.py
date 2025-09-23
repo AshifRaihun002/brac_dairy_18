@@ -15,6 +15,10 @@ class ResCompany(models.Model):
     clr_spike_threshold = fields.Float(string="Max CLR Spike Threshold (%)", default=100)
     clr_drop_threshold = fields.Float(string="Max CLR Drop Threshold (%)", default=50)
 
+    carrying_cost = fields.Float(string="Carrying Cost", default=0)
+    commission = fields.Float(string="Commission", default=0)
+    milk_purchase_incentive = fields.Float(string="Milk Purchase Incentive", default=0)
+
 
 class ResConfigSettings(models.TransientModel):
     _inherit = 'res.config.settings'
@@ -36,5 +40,10 @@ class ResConfigSettings(models.TransientModel):
                                        string="Max CLR Spike Threshold (%)")
     clr_drop_threshold = fields.Float(related="company_id.clr_drop_threshold", readonly=False,
                                       string="Max CLR Drop Threshold (%)")
+
+    carrying_cost = fields.Float(related="company_id.carrying_cost", readonly=False, string="Carrying Cost")
+    commission = fields.Float(related="company_id.commission", readonly=False, string="Commission")
+    milk_purchase_incentive = fields.Float(related="company_id.milk_purchase_incentive", readonly=False,
+                                           string="Milk Purchase Incentive")
 
 

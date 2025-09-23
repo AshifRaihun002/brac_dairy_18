@@ -44,12 +44,11 @@
         <field name="name">farmer.bill.form</field>
         <field name="model">farmer.bill</field>
         <field name="arch" type="xml">
-            <form string="Farmer Bill">
+            <form string="Farmer Bill" duplicate="false">
                 <header>
-                    <button name="action_generate_bill_lines" type="object" string="Generate Farmer Bills"
+                    <button name="action_generate_bill_lines" type="object" string="Generate Farmer List"
                             invisible="state != 'draft' or is_lines_generated"
-                            confirm="Are you sure to generate farmer bills?" class="btn-info"
-                            icon="fa-arrow-circle-down"/>
+                            confirm="Are you sure to generate farmer bills?" class="button-85"/>
 
                     <button name="button_check_pi" type="object" string="Check PI"
                             invisible="state != 'draft' or not is_lines_generated"
@@ -79,6 +78,10 @@
                             invisible="state != 'quality_checked' and not has_failed_quality"
                             confirm="Are you sure to check chilling centers entry?" class="btn-info" icon="fa-check"/>
 
+                    <button name="button_generate_bill" type="object" string="Generate Bill"
+                            invisible="state != 'cc_checked'"
+                            confirm="Are you sure to generate bill?" class="btn-success" icon="fa-check"/>
+
                     <field name="is_lines_generated" invisible="1"/>
                     <field name="has_failed_pi" invisible="1"/>
                     <field name="has_failed_qty" invisible="1"/>
@@ -88,7 +91,82 @@
 
 
                 <sheet>
-                    <div class="oe_button_box" name="button_box"/>
+                    <style>
+                        .button-85 {
+<!--                        padding: 0.6em 2em;-->
+                        border: none;
+                        outline: none;
+                        color: #000; /* black text */
+                        background: transparent; /* background handled by :after */
+                        cursor: pointer;
+                        position: relative;
+                        z-index: 0;
+                        border-radius: 10px;
+                        user-select: none;
+                        -webkit-user-select: none;
+                        touch-action: manipulation;
+                        transition: all 0.3s ease;
+                        }
+
+                        .button-85:before {
+                        content: "";
+                        background: linear-gradient(
+                        45deg,
+                        #48ff00, /* green */
+                        #00ffd5, /* cyan */
+                        #002bff, /* blue */
+                        #7a00ff, /* purple */
+                        #ff00c8, /* magenta */
+                        #48ff00 /* loop back to green */
+                        );
+                        position: absolute;
+                        top: -2px;
+                        left: -2px;
+                        background-size: 400%;
+                        z-index: -2;
+                        filter: blur(5px);
+                        opacity: 0.7;
+                        width: calc(100% + 4px);
+                        height: calc(100% + 4px);
+                        animation: glowing-button-85 20s linear infinite;
+                        border-radius: 10px;
+                        transition: all 0.3s ease;
+                        }
+
+                        @keyframes glowing-button-85 {
+                        0% { background-position: 0 0; }
+                        50% { background-position: 400% 0; }
+                        100% { background-position: 0 0; }
+                        }
+
+                        .button-85:after {
+                        content: "";
+                        position: absolute;
+                        width: 100%;
+                        height: 100%;
+                        background: #fff; /* default white */
+                        left: 0;
+                        top: 0;
+                        border-radius: 10px;
+                        z-index: -1;
+                        transition: background 0.3s ease;
+                        }
+
+                        /* Hover styles */
+                        .button-85:hover {
+                        color: #fff; /* white text */
+                        transform: scale(1.05); /* slight zoom for emphasis */
+                        }
+
+                        .button-85:hover:after {
+                        background: #000; /* black background */
+                        }
+                    </style>
+
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_farmer_bill_lines" type="object" string="Farmer Bill List"
+                                invisible="state != 'cc_checked'" class="button-85" icon="fa-money"/>
+                    </div>
 
                     <div class="oe_title">
                         <h1>
@@ -120,10 +198,9 @@
                                     <field name="producer_id"/>
                                     <field name="producer_code"/>
                                     <field name="chilling_center_id"/>
-                                    <field name="cc_code"/>
+                                    <field name="cc_code" optional="hide"/>
                                     <field name="total_milk_qty" sum="Total Milk Quantity"/>
                                     <field name="total_amount" sum="Total Amount"/>
-                                    <field name="total_bonus" sum="Total Bonus"/>
                                     <field name="pi_checked" readonly="1"/>
                                     <button name="button_approve_pi" string="Approve PI" invisible="pi_checked"
                                             class="btn-success" type="object" icon="fa-check"/>
@@ -131,8 +208,21 @@
                                     <button name="button_approve_qty" string="Approve Qty" invisible="qty_checked"
                                             class="btn-success" type="object" icon="fa-check"/>
                                     <field name="quality_checked" readonly="1"/>
-                                    <button name="button_approve_quality" string="Approve Quality" invisible="quality_checked"
+                                    <button name="button_approve_quality" string="Approve Quality"
+                                            invisible="quality_checked"
                                             class="btn-success" type="object" icon="fa-check"/>
+                                    <field name="carrying_cost_addition" optional="hide" sum="Total Carrying Cost"/>
+                                    <field name="commission_addition" optional="hide" sum="Total Commission"/>
+                                    <field name="incentive_addition" optional="hide" sum="Total Incentive"/>
+                                    <field name="ai_bill_incentive" optional="hide" sum="Total AI Bill Incentive"/>
+                                    <field name="other_addition" optional="hide" sum="Total Other Addition"/>
+                                    <field name="total_addition" optional="hide" sum="Total Addition"/>
+                                    <field name="loan_deduction" optional="hide" sum="Total Loan Deduction"/>
+                                    <field name="service_cash_deduction" optional="hide" sum="Total Service Cash"/>
+                                    <field name="service_loan_deduction" optional="hide" sum="Total Service Loan"/>
+                                    <field name="other_deduction" optional="hide" sum="Total Other Deduction"/>
+                                    <field name="total_deduction" optional="hide" sum="Total Deduction"/>
+                                    <field name="net_payable" optional="hide" sum="Total Net Payable"/>
                                 </list>
                             </field>
                         </page>
@@ -141,6 +231,32 @@
 
                 <chatter/>
             </form>
+        </field>
+    </record>
+
+    <record id="view_farmer_wise_bill" model="ir.ui.view">
+        <field name="name">farmer.wise.bill</field>
+        <field name="model">farmer.bill.line</field>
+        <field name="arch" type="xml">
+            <list create="false" delete="false" string="Farmer Wise Bill" duplicate="false">
+                <field name="producer_id"/>
+                <field name="chilling_center_id"/>
+                <field name="cc_code" optional="hide"/>
+                <field name="total_milk_qty" sum="Total Milk Quantity"/>
+                <field name="total_amount" sum="Total Amount"/>
+                <field name="carrying_cost_addition" optional="show" sum="Total Carrying Cost"/>
+                <field name="commission_addition" optional="show" sum="Total Commission"/>
+                <field name="incentive_addition" optional="show" sum="Total Incentive"/>
+                <field name="ai_bill_incentive" optional="show" sum="Total AI Bill Incentive"/>
+                <field name="other_addition" optional="show" sum="Total Other Addition"/>
+                <field name="total_addition" optional="show" sum="Total Addition"/>
+                <field name="loan_deduction" optional="show" sum="Total Loan Deduction"/>
+                <field name="service_cash_deduction" optional="show" sum="Total Service Cash"/>
+                <field name="service_loan_deduction" optional="show" sum="Total Service Loan"/>
+                <field name="other_deduction" sum="Total Other Deduction"/>
+                <field name="total_deduction" sum="Total Deduction"/>
+                <field name="net_payable" sum="Total Net Payable"/>
+            </list>
         </field>
     </record>
 

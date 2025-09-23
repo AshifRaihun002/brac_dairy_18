@@ -1,0 +1,390 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_milk_transfer_report" model="ir.actions.report">
+        <field name="name">Milk Dispatch Challan</field>
+        <field name="model">milk.transfer</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">milk_delivery.milk_transfer_report_template</field>
+        <field name="report_file">milk_delivery.milk_transfer_report_template</field>
+        <field name="print_report_name">'Milk Dispatch Challan - %s' % (object.name)</field>
+        <field name="binding_model_id" ref="model_milk_transfer"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="milk_transfer_report_template">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <div class="page">
+                    <style>
+                        body { font-size: 10px; line-height: 1.2; }
+                        table { border-collapse: collapse; width: 100%; font-size: 10px; margin-bottom:8px; }
+                        th, td { border: 1px solid #000; padding: 3px; text-align: center; vertical-align: middle; }
+                        .table-secondary { background-color: #d9d9d9; font-weight:bold; }
+                        .remarks-box { min-height: 40px; padding: 5px; border: 1px solid #000; margin-top:10px;}
+                        h3, h4 { margin: 0; line-height: 1.1; font-size: 12px; }
+                        .signature-box { border-top: 1px solid #000; font-size: 9px; padding:5px; min-height:80px;}
+                        .column-table td, .column-table th { font-size:9px; }
+                    </style>
+
+                    <div style="text-align:center; margin-bottom:5px;">
+                        <h3>
+                            <strong>BRAC Dairy &amp; Food Project</strong>
+                        </h3>
+                        <h4>
+                            <strong>Milk Dispatch Challan</strong>
+                        </h4>
+                        <div style="text-align:right; font-size:9px;">F.MPR-10<br/>Rev.-01
+                        </div>
+                    </div>
+
+                    <table>
+                        <tr>
+                            <td>
+                                <strong>Name of Chilling Center:</strong>
+                            </td>
+                            <td>
+                                <span t-field="o.chilling_center_id.name"/>
+                            </td>
+                            <td>
+                                <strong>Tanker No:</strong>
+                            </td>
+                            <td>
+                                <span t-field="o.tanker_requisition_id.name"/>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <strong>Tanker In Time:</strong>
+                            </td>
+                            <td>
+                                <span t-field="o.tanker_in_time" t-options="{'widget': 'datetime'}"/>
+                            </td>
+                            <td>
+                                <strong>Driver Name:</strong>
+                            </td>
+                            <td>
+<!--                                <span t-field="o.driver_id.name"/>-->
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <strong>Dispatch Time:</strong>
+                            </td>
+                            <td>
+                                <span t-field="o.tanker_out_time" t-options="{'widget': 'datetime'}"/>
+                            </td>
+                            <td>
+                                <strong>Challan No:</strong>
+                            </td>
+                            <td>
+                                <span t-field="o.name"/>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <strong>Date:</strong>
+                            </td>
+                            <td>
+                                <span t-field="o.transfer_date"/>
+                            </td>
+                            <td></td>
+                            <td></td>
+                        </tr>
+                    </table>
+
+                    <table>
+                        <thead>
+                            <tr class="table-secondary">
+                                <th colspan="4">Quantity</th>
+                                <th rowspan="2">Loading Time (Hr)</th>
+                                <th rowspan="2">Loading Temp (<sup>o</sup>C)
+                                </th>
+                                <th colspan="2">ALC/COB</th>
+                                <th colspan="2">CLR</th>
+                                <th rowspan="2">Factory Receiving Time</th>
+                                <th rowspan="2">Factory Temp (<sup>o</sup>C)
+                                </th>
+                                <th colspan="2">Acidity</th>
+                                <th colspan="2">FAT</th>
+                                <th colspan="2">SNF</th>
+                            </tr>
+                            <tr class="table-secondary">
+                                <th>C (Ltr)</th>
+                                <th>C (Kg)</th>
+                                <th>F (Ltr)</th>
+                                <th>F (Kg)</th>
+                                <th>C</th>
+                                <th>F</th>
+                                <th>C</th>
+                                <th>F</th>
+                                <th>C</th>
+                                <th>F</th>
+                                <th>C</th>
+                                <th>F</th>
+                                <th>C</th>
+                                <th>F</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>
+                                    <span t-field="o.chilling_center_qty_ltr"/>
+                                </td>
+                                <td>
+                                    <span t-field="o.chilling_center_qty_kg"/>
+                                </td>
+                                <td>
+                                    <span t-field="o.factory_qty_ltr"/>
+                                </td>
+                                <td>
+                                    <span t-field="o.factory_qty_kg"/>
+                                </td>
+                                <td>
+                                    <span t-field="o.tanker_load_time"/>
+                                </td>
+                                <td>
+                                    <span t-field="o.loading_temperature_c"/>
+                                </td>
+                                <td>
+                                    <span t-field="o.alc_cob_chilling"/>
+                                </td>
+                                <td>
+                                    <span t-field="o.alc_cob_factory"/>
+                                </td>
+                                <td>
+                                    <span t-field="o.clr_chilling"/>
+                                </td>
+                                <td>
+                                    <span t-field="o.clr_factory"/>
+                                </td>
+                                <td>
+                                    <span t-field="o.factory_receiving_time"/>
+                                </td>
+                                <td>
+                                    <span t-field="o.factory_receiving_temp_c"/>
+                                </td>
+                                <td>
+                                    <span t-field="o.acidity_chilling"/>
+                                </td>
+                                <td>
+                                    <span t-field="o.acidity_factory"/>
+                                </td>
+                                <td>
+                                    <span t-field="o.fat_chilling"/>
+                                </td>
+                                <td>
+                                    <span t-field="o.fat_factory"/>
+                                </td>
+                                <td>
+                                    <span t-field="o.snf_chilling"/>
+                                </td>
+                                <td>
+                                    <span t-field="o.snf_factory"/>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <table class="column-table" style="width:100%; margin-top:10px;">
+                        <tr>
+                            <td style="width:33%; vertical-align:top;">
+                                <table>
+                                    <thead>
+                                        <tr class="table-secondary">
+                                            <th colspan="2">Milk Received on Date</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>Morning:</td>
+                                            <td>
+                                                <span t-field="o.morning_shift_qty_ltr"/>
+                                                Ltr
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td>Evening:</td>
+                                            <td>
+                                                <span t-field="o.evening_shift_qty_ltr"/>
+                                                Ltr
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td>Previous Stock:</td>
+                                            <td>
+                                                <span t-field="o.previous_stock_ltr"/>
+                                                Ltr
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td>Total:</td>
+                                            <td>
+                                                <span t-field="o.total_available_qty_ltr"/>
+                                                Ltr
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </td>
+
+                            <td style="width:33%; vertical-align:top;">
+                                <table>
+                                    <thead>
+                                        <tr class="table-secondary">
+                                            <th colspan="2">Closing Stock</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>After Dispatch:</td>
+                                            <td>
+                                                <span t-field="o.closing_stock_ltr"/>
+                                                Ltr
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                                <table style="margin-top:5px;">
+                                    <thead>Tanker Loading Status</thead>
+                                    <thead>
+                                        <tr class="table-secondary">
+                                            <th>Chamber</th>
+                                            <th>Qty/Ltr</th>
+                                            <th>Full</th>
+                                            <th>Partial</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>FC</td>
+                                            <td>
+                                                <span t-field="o.chamber_fc_quantity_ltr"/>
+                                            </td>
+                                            <td>
+                                                <t t-if="o.chamber_fc_is_fully_loaded">Yes</t>
+                                            </td>
+                                            <td>
+                                                <t t-if="o.chamber_fc_is_partially_loaded">Yes</t>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td>MC</td>
+                                            <td>
+                                                <span t-field="o.chamber_mc_quantity_ltr"/>
+                                            </td>
+                                            <td>
+                                                <t t-if="o.chamber_mc_is_fully_loaded">Yes</t>
+                                            </td>
+                                            <td>
+                                                <t t-if="o.chamber_mc_is_partially_loaded">Yes</t>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td>RC</td>
+                                            <td>
+                                                <span t-field="o.chamber_rc_quantity_ltr"/>
+                                            </td>
+                                            <td>
+                                                <t t-if="o.chamber_rc_is_fully_loaded">Yes</t>
+                                            </td>
+                                            <td>
+                                                <t t-if="o.chamber_rc_is_partially_loaded">Yes</t>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </td>
+
+                            <td style="width:33%; vertical-align:top;">
+                                <table>
+                                    <thead>
+                                        <tr class="table-secondary">
+                                            <th>Name of the Chamber</th>
+                                            <th>FC</th>
+                                            <th>MC</th>
+                                            <th>RC</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td >Received Lock</td>
+                                            <td>
+<!--                                                <span t-field="o.chamber_fc_received_lock_no"/>-->
+                                            </td>
+                                            <td>
+<!--                                                <span t-field="o.chamber_mc_received_lock_no"/>-->
+                                            </td>
+                                            <td>
+<!--                                                <span t-field="o.chamber_rc_received_lock_no"/>-->
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td>Send Lock</td>
+                                            <td>
+<!--                                                <span t-field="o.chamber_fc_sended_lock_no"/>-->
+                                            </td>
+                                            <td>
+<!--                                                <span t-field="o.chamber_mc_sended_lock_no"/>-->
+                                            </td>
+                                            <td>
+<!--                                                <span t-field="o.chamber_rc_sended_lock_no"/>-->
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </td>
+                        </tr>
+                    </table>
+
+                    <div class="remarks-box">
+                        <strong>Remarks:</strong>
+                        <span t-field="o.remarks"/>
+                    </div>
+
+
+                    <table style="width:25%; margin-top:15px; font-size:9px; text-align:left;">
+                        <tr>
+                            <td class="signature-box">
+                                <p>Signature of Driver: ..................</p>
+                                <p>Date: ....................</p>
+                            </td>
+                        </tr>
+                    </table>
+                    <table style="width:100%; margin-top:15px; font-size:9px; text-align:left;">
+                        <tr>
+                            <td class="signature-box">
+                                <p>Chilling Centre</p>
+                                <p>Signature: ..................</p>
+                                <p>Designation: ....................</p>
+                                <p>Date: ....................</p>
+                            </td>
+                            <td class="signature-box">
+                                <p>QA Department</p>
+                                <p>Signature: ..................</p>
+                                <p>Designation: ....................</p>
+                                <p>Date: ....................</p>
+                            </td>
+                            <td class="signature-box">
+                                <p>Production Department</p>
+                                <p>Signature: ..................</p>
+                                <p>Designation: ....................</p>
+                                <p>Date: ....................</p>
+                            </td>
+                            <td class="signature-box">
+                                <p>Accounts Department</p>
+                                <p>Signature: ..................</p>
+                                <p>Designation: ....................</p>
+                                <p>Date: ....................</p>
+                            </td>
+                        </tr>
+                    </table>
+                    <div class="text-center mt-4">
+                        <small>
+                            <em>For any change in the document, please contact with QMS Department</em>
+                        </small>
+                    </div>
+                </div>
+            </t>
+        </t>
+    </template>
+</odoo>

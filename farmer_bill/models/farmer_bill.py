@@ -32,6 +32,96 @@ class FarmerBill(models.Model):
     has_failed_qty = fields.Boolean(string="Has Failed Quantity", compute="_compute_has_failed_qty", store=True)
     has_failed_quality = fields.Boolean(string="Has Failed Quality", compute="_compute_has_failed_quality", store=True)
 
+    def action_view_farmer_bill_lines(self):
+        self.ensure_one()
+        return {
+            'name': _('Farmer Bill List'),
+            'type': 'ir.actions.act_window',
+            'view_mode': 'list',
+            'res_model': 'farmer.bill.line',
+            'views': [(self.env.ref('farmer_bill.view_farmer_wise_bill').id, 'list')],
+            'domain': [('farmer_bill_id', '=', self.id)],
+            'context': {'create': False, 'delete': False, 'edit': False},
+        }
+
+    def button_generate_bill(self):
+        self.ensure_one()
+
+        AdditionDeduction = self.env['additional.addition.deduction'].sudo()
+        LoanInstallment = self.env['loan.installment'].sudo()
+        SaleOrder = self.env['sale.order'].sudo()
+        ProducerServiceInstallment = self.env['producer.service.installment'].sudo()
+
+        for line in self.farmer_bill_line_ids:
+            company = line.chilling_center_id or self.env.company
+
+            add_ded_records = AdditionDeduction.search([
+                ('producer_id', '=', line.producer_id.id),
+                ('chilling_center_id', '=', line.chilling_center_id.id),
+                ('date', '>=', self.date_start),
+                ('date', '<=', self.date_end),
+                ('state', '=', 'confirmed'),
+                ('is_adjusted', '=', False),
+            ])
+
+            other_add = sum(add_ded_records.filtered(lambda r: r.type == 'addition' and r.addition_type == 'other_addition').mapped('amount'))
+            ai_bill_incentive = sum(add_ded_records.filtered(lambda r: r.type == 'addition' and r.addition_type == 'ai_bill_incentive').mapped('amount'))
+            other_ded = sum(add_ded_records.filtered(lambda r: r.type == 'deduction' and r.deduction_type == 'other_deduction').mapped('amount'))
+
+            qty = line.total_milk_qty
+            carrying_cost_add = qty * company.carrying_cost
+            commission_add = qty * company.commission
+            incentive_add = qty * company.milk_purchase_incentive
+
+            loan_installments = LoanInstallment.search([
+                ('partner_id', '=', line.producer_id.id),
+                ('chilling_center_id', '=', line.chilling_center_id.id),
+                ('date', '>=', self.date_start),
+                ('date', '<=', self.date_end),
+                ('status', '=', 'not_adjusted'),
+            ])
+            loan_ded = sum(loan_installments.mapped('amount'))
+
+            service_orders = SaleOrder.search([
+                ('partner_id', '=', line.producer_id.id),
+                ('is_producer_service', '=', True),
+                ('producer_service_type', '=', 'cash'),
+                ('date_order', '>=', self.date_start),
+                ('date_order', '<=', self.date_end),
+                ('state', 'in', ['sale', 'done']),
+                ('company_id', '=', line.chilling_center_id.id),
+            ])
+            cash_ded = sum(service_orders.mapped('amount_total'))
+
+            service_installments = ProducerServiceInstallment.search([
+                ('partner_id', '=', line.producer_id.id),
+                ('chilling_center_id', '=', line.chilling_center_id.id),
+                ('producer_service_type', '=', 'loan'),
+                ('date', '>=', self.date_start),
+                ('date', '<=', self.date_end),
+                ('status', '=', 'not_adjusted'),
+            ])
+            loan_service_ded = sum(service_installments.mapped('amount'))
+
+            total_add = carrying_cost_add + commission_add + incentive_add + other_add + ai_bill_incentive
+            total_ded = loan_ded + cash_ded + loan_service_ded + other_ded
+
+            line.carrying_cost_addition = carrying_cost_add
+            line.commission_addition = commission_add
+            line.incentive_addition = incentive_add
+            line.ai_bill_incentive = ai_bill_incentive
+            line.other_addition = other_add
+
+            line.loan_deduction = loan_ded
+            line.service_cash_deduction = cash_ded
+            line.service_loan_deduction = loan_service_ded
+            line.other_deduction = other_ded
+
+            line.total_addition = total_add
+            line.total_deduction = total_ded
+
+        self.message_post(body=_("Bill totals generated with detailed breakdown of additions and deductions!"))
+
     @api.depends('farmer_bill_line_ids.quality_checked')
     def _compute_has_failed_quality(self):
         for bill in self:
@@ -273,7 +363,7 @@ class FarmerBill(models.Model):
                             ))
 
         self.state = 'cc_checked'
-        self.message_post(body=_("Chilling Center check passed successfully. Done by %s") % self.env.user.name)
+        self.message_post(body=_("Chilling Center check passed successfully! Done by %s") % self.env.user.name)
 
 
 class FarmerBillLine(models.Model):
@@ -295,6 +385,28 @@ class FarmerBillLine(models.Model):
     pi_checked = fields.Boolean(string='PI Checked', default=False)
     qty_checked = fields.Boolean(string='Quantity Checked', default=False)
     quality_checked = fields.Boolean(string='Quality Checked', default=False)
+
+    carrying_cost_addition = fields.Float(string="Carrying Cost Addition", default=0.0)
+    commission_addition = fields.Float(string="Commission Addition", default=0.0)
+    incentive_addition = fields.Float(string="Milk Purchase Incentive Addition", default=0.0)
+    ai_bill_incentive = fields.Float(string="AI Bill Incentive", default=0.0)
+    other_addition = fields.Float(string="Other Additions", default=0.0)
+
+    loan_deduction = fields.Float(string="Loan Deduction", default=0.0)
+    service_cash_deduction = fields.Float(string="Service (Cash) Deduction", default=0.0)
+    service_loan_deduction = fields.Float(string="Service (Loan) Deduction", default=0.0)
+    other_deduction = fields.Float(string="Other Deductions", default=0.0)
+
+    total_addition = fields.Float(string="Total Additions", default=0.0)
+    total_deduction = fields.Float(string="Total Deductions", default=0.0)
+
+    net_payable = fields.Float(string="Net Payable", compute="_compute_net_payable", store=True, default=0.0)
+
+    @api.depends('total_amount', 'total_addition', 'total_deduction')
+    def _compute_net_payable(self):
+        for line in self:
+            line.net_payable = (
+                        (line.total_amount or 0.0) + (line.total_addition or 0.0) - (line.total_deduction or 0.0))
 
     def button_approve_pi(self):
         for rec in self:

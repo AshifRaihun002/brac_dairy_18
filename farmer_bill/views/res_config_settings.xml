@@ -31,6 +31,14 @@
                             <field name="clr_drop_threshold"/>
                         </group>
                     </block>
+
+                    <block title="Additions" name="additions">
+                        <group>
+                            <field name="carrying_cost"/>
+                            <field name="commission"/>
+                            <field name="milk_purchase_incentive"/>
+                        </group>
+                    </block>
                 </app>
             </xpath>
         </field>
