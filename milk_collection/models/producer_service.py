@@ -63,6 +63,9 @@ class SaleOrder(models.Model):
         res = super(SaleOrder, self).action_confirm()
         for order in self:
             if order.is_producer_service:
+                if order.producer_service_type == 'loan' and not order.installment_ids:
+                    raise UserError(_("Please generate installment first!"))
+
                 if order.picking_ids:
                     for picking in order.picking_ids:
                         try:
@@ -88,6 +91,20 @@ class SaleOrder(models.Model):
 
         return res
 
+    def _prepare_invoice(self):
+        invoice_vals = super()._prepare_invoice()
+
+        invoice_vals.update({
+            'sale_order_id': self.id,
+        })
+
+        if self.is_producer_service and self.producer_service_type == 'loan' and self.installment_ids:
+            invoice_vals.update({
+                'installment_ids': [(6, 0, self.installment_ids.ids)]
+            })
+
+        return invoice_vals
+
 
 class ProducerServiceInstallment(models.Model):
     _name = 'producer.service.installment'
@@ -102,3 +119,13 @@ class ProducerServiceInstallment(models.Model):
     chilling_center_id = fields.Many2one('res.company', string="Chilling Center", related='sale_order_id.company_id',
                                          store=True)
     producer_service_type = fields.Selection(related='sale_order_id.producer_service_type', store=True)
+    account_move_id = fields.Many2one('account.move', string="Account Move")
+
+
+class AccountMove(models.Model):
+    _inherit = 'account.move'
+
+    installment_ids = fields.One2many('producer.service.installment', 'account_move_id', string='Installments')
+    sale_order_id = fields.Many2one('sale.order', string="Sale Order")
+    is_producer_service = fields.Boolean(related='sale_order_id.is_producer_service', store=True, string="Producer Service?")
+    producer_service_type = fields.Selection(related='sale_order_id.producer_service_type', store=True, string="Service Type")

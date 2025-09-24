@@ -34,6 +34,34 @@
         </field>
     </record>
 
+    <record id="producer_service_account_move" model="ir.ui.view">
+        <field name="name">producer.service.account.move</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='sale_info_group']/field[@name='invoice_user_id']" position="after">
+                <field name="sale_order_id" readonly="1" force_save="1"/>
+                <field name="is_producer_service" invisible="not is_producer_service" readonly="1" force_save="1"/>
+                <field name="producer_service_type" invisible="not is_producer_service" readonly="1" force_save="1"/>
+            </xpath>
+            <xpath expr="//notebook/page[@name='invoice_tab']" position="after">
+                <page name="installment_tab" string="Installments" invisible="producer_service_type != 'loan'">
+                    <field name="installment_ids">
+                        <list editable="bottom" create="false" delete="false" edit="false">
+                            <field name="partner_id"/>
+                            <field name="date"/>
+                            <field name="amount"/>
+                            <field name="status" widget="badge" decoration-success="status == 'adjusted'"
+                                   decoration-info="status == 'not_adjusted'"/>
+                            <field name="chilling_center_id" optional="hide"/>
+                            <field name="producer_service_type" optional="hide"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
     <record id="action_sale_producer_service" model="ir.actions.act_window">
         <field name="name">Producer Service Sale</field>
         <field name="res_model">sale.order</field>
