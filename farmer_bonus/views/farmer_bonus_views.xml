@@ -144,10 +144,14 @@
                 <field name="farmer_id"/>
                 <field name="start_date"/>
                 <field name="end_date"/>
-                <field name="net_bonus" sum="Total Bonus Amount"/>
+                <field name="gross_bonus" options="{'currency_field': 'currency_id'}" sum="Total Gross Bonus" optional="show"/>
+                <field name="absence_deduction" options="{'currency_field': 'currency_id'}" sum="Total Deductions" optional="show"/>
+                <field name="unpaid_dues_amount" options="{'currency_field': 'currency_id'}" sum="Total Unpaid Dues" optional="show"/>
+                <field name="net_bonus" options="{'currency_field': 'currency_id'}" sum="Total Net Bonus" decoration-bf="1" optional="show"/>
                 <field name="payment_date"/>
                 <field name="state" widget="badge" decoration-info="state=='draft'" decoration-success="state=='done'"
                        decoration-warning="state=='confirmed'"/>
+                <field name="currency_id" column_invisible="1"/>
             </list>
         </field>
     </record>
