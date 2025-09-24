@@ -11,7 +11,7 @@
             </xpath>
             <xpath expr="//kanban/progressbar" position="after">
                 <field name="state"/>
-                <field name="bdfp_driver_id"/>
+                <field name="bdfp_driver_id" />
             </xpath>
 
             <xpath expr="//field[@name='driver_id']" position="replace">
@@ -36,8 +36,8 @@
         <field name="inherit_id" ref="fleet.fleet_vehicle_view_form"/>
         <field name="arch" type="xml">
             <xpath expr="//field[@name='driver_id']" position="after">
-                <field name="bdfp_driver_id"/>
-                <field name="helper_id"/>
+                <field name="bdfp_driver_id" domain="[('driver_designation','=','driver')]"/>
+                <field name="helper_id" domain="[('driver_designation','=','helper')]"/>
             </xpath>
             <xpath expr="//field[@name='driver_id']" position="attributes">
                 <attribute name="invisible">1</attribute>

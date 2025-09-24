@@ -13,7 +13,7 @@ class IndentProcess(models.Model):
     company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company, tracking=True)
     state = fields.Selection([('draft', 'Draft'), ('approval_pending', 'Approved Pending'), ('approved', 'Approved'), ('cancel', 'Cancel')], string='Status', default='draft', tracking=True)
     requesting_user_id = fields.Many2one('hr.employee', string='Requisitioner', default=lambda self: self.env.user.employee_id, tracking=True)
-    requesting_department_id = fields.Many2one(related="requesting_user_id.department_id", string='Requesting Department', tracking=True)
+    requesting_department_id = fields.Many2one(related="requesting_user_id.department_id", string='Requesting Department', tracking=True, store=True)
     indent_date = fields.Date(string='Indent Date', default=fields.Datetime.now, tracking=True)
     allowed_location_ids = fields.Many2many("stock.location", compute="_compute_allowed_locations", store=False)
     warehouse_id = fields.Many2one("stock.warehouse", string="Destination Warehouse", compute="_compute_warehouse", tracking=True, store=True)
@@ -48,7 +48,7 @@ class IndentProcess(models.Model):
                     pr_lines_vals.append((0, 0, {
                         'product_id': line.product_id.id,
                         'specification': line.product_specification or '',
-                        'product_uom_qty': line.quantity,
+                        'product_uom_qty': line.quantity if line.quantity < line.on_hand_qty else line.on_hand_qty,
                         'uom_id': line.product_id.uom_id.id,
                         'price_unit': line.unit_price or 0.0,
                         'remarks': line.remarks or '',
@@ -60,7 +60,7 @@ class IndentProcess(models.Model):
 
             requisition = self.env['brac.purchase.requisition'].sudo().create({
                 'initiator': rec.requesting_user_id.user_id.id if rec.requesting_user_id.user_id else self.env.user.id,
-                'department_name': rec.requesting_department_id.id,
+                'requesting_dept': rec.requesting_department_id.id,
                 'requisition_date': fields.Date.today(),
                 'warehouse_id': rec.warehouse_id.id or False,
                 'line_ids': pr_lines_vals,
@@ -221,12 +221,12 @@ class IndentProcess(models.Model):
             raise ValidationError(_("No Approval Config found. Please configure approval stages first."))
 
         current_stage_sequence = self.get_current_stage_sequence()
-        user_dept = self.env.user.employee_id.department_id
+        user_dept = self.env.user.employee_id
 
-        if user_dept != self.requesting_department_id:
+        if user_dept != self.requesting_department_id.manager_id:
             raise UserError(_(
                 "You are not allowed to approve this stage. "
-                "Only the %s department can approve."
+                "Only the %s department manager can approve."
             ) % user_dept.name)
 
         # Find next stage

@@ -2,10 +2,62 @@
     <data>
         <!-- Rule for procurement managers: can access all procurement plans -->
         <record id="rule_purchase_requsition_manager" model="ir.rule">
-            <field name="name">Purchase Requsition Manager</field>
+            <field name="name">Purchase Requsition Own Company</field>
             <field name="model_id" ref="model_brac_purchase_requisition"/>
-            <field name="groups" eval="[(4, ref('group_purchase_requisition_manager'))]"/>
             <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="rule_purchase_requsition_admin" model="ir.rule">
+            <field name="name">Purchase Requisition Admin</field>
+            <field name="model_id" ref="model_brac_purchase_requisition"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+            <field name="groups" eval="[(4, ref('brac_procurement.group_purchase_requisition_admin'))]"/>
+        </record>
+
+        <record id="rule_purchase_requsition_no_records" model="ir.rule">
+            <field name="name">Purchase Requisition No Records</field>
+            <field name="model_id" ref="model_brac_purchase_requisition"/>
+            <field name="domain_force">[]</field>
+        </record>
+
+        <record id="rule_purchase_requisition_department_own" model="ir.rule">
+            <field name="name">Purchase Requisition Own Department</field>
+            <field name="model_id" ref="model_brac_purchase_requisition"/>
+            <field name="domain_force">['|',('concern_dept', '=', user.employee_id.department_id.id),('requesting_dept', '=', user.employee_id.department_id.id),('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="rule_purchase_req_line_company" model="ir.rule">
+            <field name="name">Purchase Requisition Line</field>
+            <field name="model_id" ref="model_brac_purchase_requisition_line"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="rule_purchase_requisition_department_all" model="ir.rule">
+            <field name="name">Purchase Requisition All Department</field>
+            <field name="model_id" ref="model_brac_purchase_requisition"/>
+            <field name="groups" eval="[(4, ref('brac_procurement.group_requisition_all_departments'))]"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="rule_purchase_requisition_only_ho" model="ir.rule">
+            <field name="name">Purchase Requisition: Only HO</field>
+            <field name="model_id" ref="model_brac_purchase_requisition"/>
+            <field name="groups" eval="[(4, ref('brac_procurement.group_purchase_requisition_request_ho'))]"/>
+            <field name="domain_force">['|',('purchase_type', '=', 'central'),('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="rule_purchase_requisition_only_factory" model="ir.rule">
+            <field name="name">Purchase Requisition: Only Factory</field>
+            <field name="model_id" ref="model_brac_purchase_requisition"/>
+            <field name="groups" eval="[(4, ref('brac_procurement.group_purchase_requisition_request_factory'))]"/>
+            <field name="domain_force">[('purchase_type', '=', 'factory'),('company_id', 'in', company_ids)]</field>
+        </record>
+
+        <record id="rule_purchase_requisition_only_local" model="ir.rule">
+            <field name="name">Purchase Requisition: Only Local</field>
+            <field name="model_id" ref="model_brac_purchase_requisition"/>
+            <field name="groups" eval="[(4, ref('brac_procurement.group_purchase_requisition_request_factory'))]"/>
+            <field name="domain_force">[('purchase_type', '=', 'local'),('company_id', 'in', company_ids)]</field>
         </record>
 
         <record id="rule_purchase_framework_agreement_rule" model="ir.rule">
@@ -276,7 +328,6 @@
             <field name="domain_force">
                 [
                 ('company_id', 'in', company_ids),
-                ('department_name', '!=', False),
                 ('initiator.employee_id.department_id', '=', user.employee_id.department_id.id)
                 ]
             </field>

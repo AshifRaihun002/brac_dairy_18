@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.farmer.bonus</field>
+        <field name="model">res.config.settings</field>
+        <field name="priority" eval="20"/>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app data-string="Farmer Bonus" string="Farmer Bonus" name="farmer_bonus" groups="base.group_system">
+                    <block title="Farmer Bonus Configuration" id="farmer_bonus_config">
+                        <setting string="Minimum Procurement Days">
+                            <div class="text-muted content-group mt16">
+                                <span>Minimum number of days a farmer must supply milk in a month to be eligible for bonus</span>
+                            </div>
+                            <div class="content-group mt16">
+                                <div class="row">
+                                    <div class="col-lg-5">
+                                        <field name="minimum_procurement_days" widget="integer"/>
+                                    </div>
+                                    <div class="col-lg-1">
+                                        <span>days</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </setting>
+                        <setting string="Minimum Follow-up Percentage">
+                            <div class="text-muted content-group mt16">
+                                <span>Minimum percentage of the previous month's procurement a farmer must supply to be eligible for the next month's bonus</span>
+                                <br/>
+                                <span>Example: If set to 80%, a farmer who gave 100L in January must give at least 80L in February</span>
+                            </div>
+                            <div class="content-group mt16">
+                                <div class="row">
+                                    <div class="col-lg-5">
+                                        <field name="min_followup_percentage" widget="float"/>
+                                    </div>
+                                    <div class="col-lg-1" >
+                                        <span>%</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </setting>
+                        <setting string="Deduction Percentage on Absence">
+                            <div class="text-muted content-group mt16">
+                                <span>Percentage deduction on the bonus for each day a farmer is absent beyond the allowed absence days</span>
+                            </div>
+                            <div class="content-group mt16">
+                                <div class="row">
+                                    <div class="col-lg-5">
+                                        <field name="deduction_percentage_on_absence" widget="float"/>
+                                    </div>
+                                    <div class="col-lg-1">
+                                        <span>%</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="farmer_bonus_config_settings_action" model="ir.actions.act_window">
+        <field name="name">Settings</field>
+        <field name="res_model">res.config.settings</field>
+        <field name="view_mode">form</field>
+        <field name="target">inline</field>
+        <field name="context">{'module': 'farmer_bonus', 'bin_size': False}</field>
+    </record>
+
+<!--    <menuitem id="farmer_bonus_configuration"-->
+<!--                name="Configuration"-->
+<!--                parent="menu_farmer_bonus_root"-->
+<!--                sequence="100"/>-->
+
+<!--    <menuitem id="menu_farmer_bonus_config_settings"-->
+<!--              name="Settings"-->
+<!--              parent="menu_farmer_bonus_config"-->
+<!--              action="farmer_bonus_config_settings_action"-->
+<!--              groups="base.group_system"-->
+<!--              sequence="100"/>-->
+</odoo>

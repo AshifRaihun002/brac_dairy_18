@@ -89,7 +89,7 @@ class IncidentResolveWizard(models.TransientModel):
         [
             ('create_new', 'Create a new backup trip'),
             ('extend_existing', 'Add requisitions to an existing trip'),
-            ('cancel_only', 'Cancel requisitions and abort trip')
+            ('cancel_only', 'Free requisitions and abort trip')
         ],
         string="Action",
         default='create_new',
@@ -182,7 +182,7 @@ class IncidentResolveWizard(models.TransientModel):
         # Apply updates to the original vehicle
         if original_updates:
             for field, change in original_updates.items():
-                original_vehicle[field] += change
+                original_vehicle[field] -= change
 
         # Apply updates to the backup vehicle
         if backup_updates:
@@ -237,6 +237,7 @@ class IncidentResolveWizard(models.TransientModel):
             # Create the new backup trip
             backup_trip = self.env['fleet.trip'].create({
                 'trip_requisition_ids': new_trip_lines,
+                'milk_transfer_ids' : self.milk_transfer_line_ids,
                 'vehicle_id': self.backup_vehicle_id.id,
                 'driver_id': self.backup_driver_id.id,
                 'start_location_id': original_trip.start_location_id.id,

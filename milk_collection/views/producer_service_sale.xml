@@ -5,9 +5,32 @@
         <field name="model">sale.order</field>
         <field name="inherit_id" ref="sale.view_order_form"/>
         <field name="arch" type="xml">
+            <header position="inside">
+                <button name="button_generate_installment" type="object" string="Generate Installment" class="btn-info"
+                        invisible="producer_service_type != 'loan' or state in ('sale', 'done') or is_installment_generated"/>
+            </header>
             <field name="payment_term_id" position="after">
                 <field name="is_producer_service" invisible="not is_producer_service" readonly="1" force_save="1"/>
+                <field name="producer_service_type" required="is_producer_service" invisible="not is_producer_service" readonly="state in ('sale', 'done')"/>
+                <field name="total_month" required="producer_service_type == 'loan'" invisible="producer_service_type != 'loan'" readonly="state in ('sale', 'done')"/>
+                <field name="is_installment_generated" invisible="1"/>
             </field>
+
+            <notebook position="inside">
+                <page string="Producer Service Installments" invisible="not is_installment_generated">
+                    <field name="installment_ids">
+                        <list editable="bottom" create="false" delete="false" edit="false">
+                            <field name="partner_id"/>
+                            <field name="date"/>
+                            <field name="amount"/>
+                            <field name="status" widget="badge" decoration-success="status == 'adjusted'"
+                                   decoration-info="status == 'not_adjusted'"/>
+                            <field name="chilling_center_id" optional="hide"/>
+                            <field name="producer_service_type" optional="hide"/>
+                        </list>
+                    </field>
+                </page>
+            </notebook>
         </field>
     </record>
 

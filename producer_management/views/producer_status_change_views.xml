@@ -124,6 +124,7 @@
                   decoration-danger="state in ['cancelled', 'rejected']" decoration-warning="state == 'draft'"
                   decoration-info="state == 'in_progress'">
                 <field name="name"/>
+                <field name="producer_id"/>
                 <field name="operation_type"/>
                 <field name="company_id"/>
                 <field name="effective_date"/>

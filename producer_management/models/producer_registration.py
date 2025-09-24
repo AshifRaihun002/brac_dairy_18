@@ -32,7 +32,7 @@ class ProducerRegistration(models.Model):
     ], string="Marital Status (Producer Reg.)", tracking=True)
     nid_number = fields.Char(string="NID Number", tracking=True)
     mobile_number = fields.Char(string="Mobile Number", tracking=True)
-    dairy_milk_prod = fields.Float(string="Dairy Milk Production (Ltr)", tracking=True)
+    dairy_milk_prod = fields.Float(string="Daily Milk Production (Ltr)", tracking=True)
     present_milking_cow = fields.Char(string="Present Milking Cow", tracking=True)
 
 

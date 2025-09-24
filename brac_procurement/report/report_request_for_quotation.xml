@@ -19,6 +19,7 @@
                 <div class="col-3 mb4">
                     <img t-if="company.logo" t-att-src="image_data_uri(company.logo)" style="max-height: 45px;"
                          alt="Logo"/>
+
                 </div>
                 <div class="col-9 text-end" style="margin-top:22px;" t-if="company.report_header"
                      t-field="company.report_header" name="moto">Company tagline
@@ -169,10 +170,14 @@
                                     <strong>Ref:</strong>
                                     <t t-esc="o.name"/>
                                 </p>
-                                <p style="border-bottom:1px dotted black; width:200px;"></p>
-                                <p style="border-bottom:1px dotted black; width:200px;"></p>
-                                <p style="border-bottom:1px dotted black; width:200px;"></p>
-                                <p style="border-bottom:1px dotted black; width:200px;"></p>
+                                <strong>Party Name:</strong>
+                                <t t-esc="o.vendor_assignment_id.name"/><br/>
+                                <strong>Party Address:</strong>
+                                <t t-esc="o.vendor_assignment_id.street"/><br/>
+                                <strong>city:</strong>
+                                <t t-esc="o.vendor_assignment_id.city"/><br/>
+                                <strong>Phone:</strong>
+                                <t t-esc="o.vendor_assignment_id.phone"/><br/>
                                 <p>
                                     <strong>Subject:</strong>
                                     <t t-esc="o.subject"/>

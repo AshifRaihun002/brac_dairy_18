@@ -43,7 +43,9 @@
                 <button name="action_view_incidents"
                         type="object"
                         class="oe_stat_button"
-                        icon="fa-exclamation-triangle">
+                        icon="fa-exclamation-triangle"
+                        invisible="not is_driver_helper or total_incident_count == 0"
+                >
                     <field name="total_incident_count" widget="statinfo" string="Incidents"/>
                 </button>
             </xpath>

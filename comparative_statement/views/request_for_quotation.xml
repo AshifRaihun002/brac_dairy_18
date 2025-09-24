@@ -15,6 +15,10 @@
                 <button string="Close RFQ" name="close_quotation" type="object" class="oe_highlight btn-info"
                         invisible="state not in ('done')" groups="brac_procurement.group_rfq_manager"/>
             </xpath>
+            <xpath expr="//field[@name='res_person']" position="after">
+                <field name="cs_ids" widget="many2many_tags" invisible="1"/>
+                <field name="quotation_order_ids" widget="many2many_tags" invisible="1"/>
+            </xpath>
             <xpath expr="//notebook" position="inside">
                 <page string="Late Submissions" name="late_submissions">
                     <field name="late_submission_log_ids"

@@ -3,6 +3,7 @@ from urllib import parse
 from datetime import datetime, timedelta
 from markupsafe import Markup
 
+from odoo.api import readonly
 from odoo.http import request
 from odoo import api, fields, models, _
 from odoo.exceptions import ValidationError, UserError
@@ -299,6 +300,23 @@ class RequestForQuotation(models.Model):
         compute='_compute_late_submission_count'
     )
 
+    vendor_assignment_id = fields.Many2one(
+        'res.partner', string="Selected Assigned Vendor", domain="[('id', 'in', assigned_vendor_ids), ('is_vendor', '=', True)]",
+    )
+    assigned_vendor_ids = fields.Many2many(
+        'res.partner',
+        string="Assigned Vendor IDs",
+        compute='_compute_assigned_vendor_ids',
+        store=True
+    )
+
+    @api.depends('vendor_assignment_ids.vendor_id')
+    def _compute_assigned_vendor_ids(self):
+        for record in self:
+            # Get all vendor IDs from the assignment table
+            vendor_ids = record.vendor_assignment_ids.mapped('vendor_id').ids
+            record.assigned_vendor_ids = [(6, 0, vendor_ids)]
+
     def _compute_late_submission_count(self):
         for record in self:
             record.late_submission_count = self.env['late.quotation.submission.log'].search_count([
@@ -417,18 +435,17 @@ class RequestForQuotation(models.Model):
         # ✅ Vendor emails
         vendor_emails_to = []   # actual recipients (To)
         vendor_ids = []         # partners for chatter logging
+        vendor_emails_to_selected = []
 
-        for vendor_assignment in self.vendor_assignment_ids:
-            if vendor_assignment.email:
-                vendor_emails_to.append(vendor_assignment.email)
-            if vendor_assignment.vendor_id:
-                vendor_ids.append(vendor_assignment.vendor_id.id)
-
-        # # ✅ Update invited status
-        # self.vendor_assignment_ids.write({
-        #     'invited': True,
-        #     'invited_date': fields.Datetime.now()
-        # })
+        if self.vendor_assignment_id and self.vendor_assignment_id.email:
+            vendor_emails_to_selected.append(self.vendor_assignment_id.email)
+            vendor_ids.append(self.vendor_assignment_id.id)  # for chatter logging
+        # ths part for sned multiple email in same time in same time and make it as like collect all listed email from the vendor list
+        # for vendor_assignment in self.vendor_assignment_ids:
+        #     if vendor_assignment.email:
+        #         vendor_emails_to.append(vendor_assignment.email)
+        #     if vendor_assignment.vendor_id:
+        #         vendor_ids.append(vendor_assignment.vendor_id.id)
 
         # ✅ Build compose wizard context
         compose_ctx = {
@@ -438,7 +455,7 @@ class RequestForQuotation(models.Model):
             'default_template_id': template.id,
             'default_composition_mode': 'comment',
             'default_partner_ids': vendor_ids,
-            'default_email_to': ','.join(vendor_emails_to),         # Vendors in TO
+            'default_email_to': ','.join(vendor_emails_to_selected),       # Vendors in TO
             'default_email_cc': ','.join(responsible_emails + company_emails),  # Responsible + Company
             # 'default_email_bcc': ','.join(vendor_emails_bcc),     # Optional if you want hidden BCC
             'mark_rfq_as_sent': True,

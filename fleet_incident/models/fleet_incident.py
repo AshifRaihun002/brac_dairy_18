@@ -22,7 +22,6 @@ class FleetTrip(models.Model):
     created_from_incident_id = fields.Many2one(
         'fleet.trip.incident',
         string="Created from Incident",
-        readonly=True,
         copy=False
     )
 
@@ -53,6 +52,11 @@ class FleetTrip(models.Model):
     def action_abort_trip(self):
         """ Cancels the trip and releases associated resources due to an incident. """
         self.write({'state': 'aborted'})
+        self.milk_transfer_ids = [(5, 0, 0)]
+        self.requisition_ids = [(5, 0, 0)]
+        self.chilling_center_ids = [(5, 0, 0)]
+        self.trip_stops = [(5, 0, 0)]
+
         # Release resources if they were allocated
         for trip in self:
             trip._create_trip_log('aborted')
@@ -155,14 +159,12 @@ class FleetTripIncident(models.Model):
     # --- Core Fields ---
     name = fields.Char(
         string="Incident ID",
-        required=True,
         copy=False,
         default=lambda self: _('New')
     )
     trip_id = fields.Many2one(
         'fleet.trip',
         string="Trip",
-        required=True,
         ondelete='cascade',
         help="The active trip during which the incident occurred."
     )
@@ -246,7 +248,6 @@ class FleetTripIncident(models.Model):
     )
     description = fields.Text(
         string="Description",
-        required=True,
         help="A detailed description of what happened."
     )
 
@@ -268,7 +269,7 @@ class FleetTripIncident(models.Model):
         """
         for vals in val_list:
             if vals.get('name', _('New')) == _('New'):
-                vals['name'] = self.env['ir.sequence'].next_by_code('fleet.trip.incident') or _('New')
+                vals['name'] = self.env['ir.sequence'].next_by_code('fleet.incident') or _('New')
         result = super(FleetTripIncident, self).create(val_list)
         return result
 

@@ -5,3 +5,4 @@ access_fleet_trip_allowance_wizard,fleet.trip.allowance.wizard,model_fleet_trip_
 access_fleet_trip_stop_user,fleet.trip.stop.user,model_fleet_trip_stop,base.group_user,1,1,1,1
 access_fleet_trip_requisition_line_user,fleet.trip.req.line.user,model_trip_requisition_line,base.group_user,1,1,1,1
 fleet_trip.access_fleet_trip_extend_wizard,access_fleet_trip_extend_wizard,fleet_trip.model_fleet_trip_extend_wizard,base.group_user,1,1,1,1
+access_fuel_consumption_user,fuel.consumption.user,model_fuel_consumption,base.group_user,1,1,1,1

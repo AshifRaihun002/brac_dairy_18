@@ -1,271 +1,209 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <template id="comparative_statement_external_layout_standard">
-
-        <div t-attf-class="article o_report_layout_standard o_company_#{company.id}_layout {{  'o_report_layout_background' if company.layout_background in ['Geometric', 'Custom']  else  '' }}"
-             t-attf-style="background-image: url({{ 'data:image/png;base64,%s' % company.layout_background_image.decode('utf-8') if company.layout_background_image and company.layout_background == 'Custom' else '/base/static/img/bg_background_template.jpg' if company.layout_background == 'Geometric' else ''}});"
-             t-att-data-oe-model="o and o._name" t-att-data-oe-id="o and o.id"
-             t-att-data-oe-lang="o and o.env.context.get('lang')">
-            <t t-out="0"/>
-        </div>
-
-        <div t-attf-class="footer o_standard_footer o_company_#{company.id}_layout">
-            <div class="row border">
-                <div class="col-12">
-                    <table class="table table-bordered">
-                        <tbody>
-                            <tr>
-                                <td>User:
-                                    <t t-esc="env.user.name"/>
-                                </td>
-                                <td>Printing Date &amp; Time:
-                                    <t t-esc="current_time.strftime('%d/%m/%Y %I:%M %p')"/>
-                                </td>
-                                <td>Page:
-                                    <span class="page"/>
-                                    of
-                                    <span class="topage"/>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-    </template>
-
-    <template id="comparative_statement_external_layout">
-        <t t-if="not o" t-set="o" t-value="doc"/>
-
-        <t t-if="not company">
-            <!-- Multicompany -->
-            <t t-if="company_id">
-                <t t-set="company" t-value="company_id"/>
-            </t>
-            <t t-elif="o and 'company_id' in o and o.company_id.sudo()">
-                <t t-set="company" t-value="o.company_id.sudo()"/>
-            </t>
-            <t t-else="else">
-                <t t-set="company" t-value="res_company"/>
-            </t>
-        </t>
-
-        <!--        <t t-if="company.external_report_layout_id" t-call="{{company.external_report_layout_id.sudo().key}}">-->
-        <!--            <t t-out="0"/>-->
-        <!--        </t>-->
-        <t t-else="else" t-call="comparative_statement.comparative_statement_external_layout_standard">
-            <t t-out="0"/>
-        </t>
-
-    </template>
-
     <template id="comparative_statement">
-        <t t-call="comparative_statement.comparative_statement_external_layout">
+        <t t-call="brac_dairy_report_header.brac_dairy_common_external_layout">
             <main>
-                <t t-if="docs">
-                    <t t-foreach="docs" t-as="o">
-
-                        <div t-attf-class="page">
-                            <div class="row">
-                                <div class="col text-center">
-                                    <h4>BRAC AI ENTERPRISE</h4>
-                                    <p>Comparative Statement</p>
-                                </div>
+                <t t-foreach="doc" t-as="o">
+                    <div class="page">
+                        <div class="row" style="margin-bottom: 30px;">
+                            <div class="col-12 mb-2 text-center">
+                                <h2>Comparative Statement</h2>
                             </div>
-                            <div class="row">
-                                <div class="col-6 ps-5">
-                                    <p>
-                                        Item Name:
-                                        <t t-esc="o.product_id.name"/>
-                                    </p>
-                                </div>
-                                <div class="col-6 text-end pe-5">
-                                    <p>
-                                        Date:
-                                        <t t-esc="o.create_date.strftime('%m/%d/%Y')"/>
-                                    </p>
-                                </div>
+                        </div>
+                        <div class="row d-flex justify-content-between pb-4">
+                            <div class="col-4">
+                                <p>User Department:
+                                    <t t-esc="o.rfq_id.department_name.name"/>
+                                </p>
                             </div>
-                            <div class="row mb-5">
-                                <div class="col">
-                                    <table class="table table-bordered">
-                                        <thead>
-                                            <tr>
-                                                <th colspan="3" class="text-center" scope="col">Vendor</th>
-                                                <t t-foreach="o.quotation_ids" t-as="vendor">
-                                                    <t t-if="vendor.foreign_price_unit &gt; 0">
-                                                        <th colspan="4" class="text-center" scope="col">
-                                                            <t t-esc="vendor.vendor_id.name"/>
-                                                        </th>
-                                                    </t>
-                                                    <t t-else="">
-                                                        <th colspan="2" class="text-center" scope="col">
-                                                            <t t-esc="vendor.vendor_id.name"/>
-                                                        </th>
-                                                    </t>
-                                                </t>
-                                            </tr>
-                                            <tr>
-                                                <th class="text-center" scope="col">SL</th>
-                                                <th scope="col">Item Description</th>
-                                                <th class="text-center" scope="col">Qty in Pcs</th>
-                                                <t t-foreach="o.quotation_ids" t-as="vendor">
-                                                    <th class="text-center" scope="col">Unit Price(In BDT)</th>
-                                                    <th class="text-center" scope="col">Total Price(In BDT)</th>
-                                                    <t t-if="vendor.foreign_price_unit &gt; 0">
-                                                        <th class="text-center" scope="col">Unit Price(In
-                                                            <t
-                                                                    t-if="o.quotation_ids"
-                                                                    t-esc="o.quotation_ids[0].foreign_price_unit_currency_id.name"/>
-                                                            )
-                                                        </th>
-                                                        <th class="text-center" scope="col">Total Price(In
-                                                            <t
-                                                                    t-if="o.quotation_ids"
-                                                                    t-esc="o.quotation_ids[0].foreign_price_unit_currency_id.name"/>
-                                                            )
-                                                        </th>
-                                                    </t>
-                                                </t>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            <t t-set="sl" t-value="1"/>
-                                            <tr>
-                                                <td>
-                                                    <t t-esc="sl"/>
-                                                    <t t-set="sl" t-value="sl+1"/>
-                                                </td>
-                                                <td width="200px" style="max-height:400px;" class="overflow-hidden">
-                                                    <t t-esc="o.specification"/>
-                                                </td>
-                                                <td class="text-end align-middle">
-                                                    <t t-esc="o.product_qty"/>
-                                                </td>
-                                                <t t-foreach="o.quotation_ids" t-as="vendor">
-                                                    <td class="text-end align-middle">
-                                                        <t t-esc="vendor.price_unit"/>
-                                                    </td>
-                                                    <td class="text-end align-middle">
-                                                        <t t-esc="vendor.price_subtotal"/>
-                                                    </td>
-                                                    <t t-if="vendor.foreign_price_unit &gt; 0">
-                                                        <td class="text-end align-middle">
-                                                            <t t-esc="vendor.foreign_price_unit"/>
-                                                        </td>
-                                                        <td class="text-end align-middle">
-                                                            <t t-esc="vendor.foreign_price_subtotal"/>
-                                                        </td>
-                                                    </t>
-                                                </t>
-                                            </tr>
-                                            <tr class="text-end">
-                                                <td colspan="3">
-                                                    Total Price (In BDT)
-                                                </td>
-                                                <t t-foreach="o.quotation_ids" t-as="vendor">
-                                                    <t t-if="vendor.foreign_price_unit &gt; 0">
-                                                        <td colspan="4">
-                                                            <t t-esc="vendor.price_subtotal"/>
-                                                        </td>
-                                                    </t>
-                                                    <t t-elif="vendor.foreign_price_unit == 0">
-                                                        <td colspan="2">
-                                                            <t t-esc="vendor.price_subtotal"/>
-                                                        </td>
-                                                    </t>
-                                                </t>
-                                            </tr>
-
-                                            <t t-if="o.quotation_ids and o.quotation_ids[0].foreign_price_unit &gt; 0">
-                                                <tr class="text-end">
-                                                    <td colspan="3">
-                                                        Total Price (In
-                                                        <t t-if="o.quotation_ids"
-                                                           t-esc="o.quotation_ids[0].foreign_price_unit_currency_id.name"/>
-                                                        )
-                                                    </td>
-                                                    <t t-foreach="o.quotation_ids" t-as="vendor">
-                                                        <td colspan="4">
-                                                            <t t-esc="vendor.foreign_price_subtotal"/>
-                                                        </td>
-                                                    </t>
-                                                </tr>
+                            <div class="col-4 text-end">
+                                <p>RFQ NO.:
+                                    <t t-esc="o.rfq_id.name"/>
+                                </p>
+                            </div>
+                            <div class="col-4 text-end">
+                                <span>Date:</span>
+                                <span t-esc="context_timestamp(datetime.datetime.now()).strftime('%d-%m-%Y')"/>
+                            </div>
+                        </div>
+                        <t t-set="report_data" t-value="o.action_prepare_comparative_report_data()"/>
+                        <table class="table table-bordered">
+                            <thead>
+                                <tr style="text-align: center;">
+                                    <th rowspan="2" class="text-center" style="font-weight: bold;">SL</th>
+                                    <th rowspan="2" class="text-center" style="font-weight: bold;">Product</th>
+                                    <th rowspan="2" class="text-center" style="font-weight: bold;">Qty.</th>
+                                    <t t-set="visible" t-value="[]"/>
+                                    <t t-foreach="report_data['report_data']" t-as="product">
+                                        <t t-foreach="product['vendors']" t-as="item">
+                                            <t t-if="item['vendor'] not in visible">
+                                                <th colspan="4" class="text-center" style="font-weight: bold;">
+                                                    <t t-esc="item['vendor']"/>
+                                                    <t t-set="visible" t-value="visible + [item['vendor']]"/>
+                                                </th>
                                             </t>
+                                        </t>
+                                    </t>
+                                    <th rowspan="2" class="text-center">Lowest Quoted supplier</th>
+                                    <th rowspan="2" class="text-center">Recommended to Reward</th>
+                                </tr>
+                                <tr style="text-align: center;">
+                                    <t t-foreach="visible" t-as="vendor">
+                                        <th class="text-center">Quoted</th>
+                                        <th class="text-center">Negotiated</th>
+                                        <th class="text-center">Remark</th>
+                                        <th class="text-center">Subtotal</th>
+                                    </t>
+                                </tr>
+                            </thead>
 
-                                            <tr class="text-end">
-                                                <td colspan="3" class="text-end">
-                                                    Position
+                            <tbody>
+                                <t t-set="sl_no" t-value="1"/>
+                                <t t-foreach="report_data['report_data']" t-as="product">
+                                    <tr>
+                                        <td class="text-center">
+                                            <t t-esc="sl_no"/>
+                                            <t t-set="sl_no" t-value="sl_no + 1"/>
+                                        </td>
+                                        <td class="text-center">
+                                            <t t-esc="product['product']"/>
+                                        </td>
+                                        <td class="text-center">
+                                            <t t-esc="product['product_qty']"/>
+                                        </td>
+                                        <t t-foreach="visible" t-as="vendor">
+                                            <t t-if="'vendors' in product and any(vendor_data['vendor'] == vendor for vendor_data in product['vendors'])">
+                                                <t t-set="vendor_data"
+                                                   t-value="[v for v in product['vendors'] if v['vendor'] == vendor][0]"/>
+                                                <td class="text-end">
+                                                    <t t-esc="vendor_data['quoted_price']"/>
                                                 </td>
-                                                <t t-foreach="o.quotation_ids" t-as="vendor">
-                                                    <t t-if="vendor.foreign_price_unit &gt; 0">
-                                                        <td colspan="4">
-                                                            <t t-esc="vendor.position"/>
-                                                        </td>
-                                                    </t>
-                                                    <t t-elif="vendor.foreign_price_unit == 0">
-                                                        <td colspan="2">
-                                                            <t t-esc="vendor.position"/>
-                                                        </td>
-                                                    </t>
-                                                </t>
-                                            </tr>
-                                            <tr class="text-end">
-                                                <td colspan="3" class="text-end">
-                                                    VAT &amp; AIT
+                                                <td class="text-end">
+                                                    <t t-esc="vendor_data['negotiated_price']"/>
                                                 </td>
-                                                <t t-foreach="o.quotation_ids" t-as="vendor">
-                                                    <t t-if="vendor.foreign_price_unit &gt; 0">
-                                                        <td colspan="4">
-                                                            <t t-esc="vendor.vat_and_ait"/>
-                                                        </td>
-                                                    </t>
-                                                    <t t-elif="vendor.foreign_price_unit == 0">
-                                                        <td colspan="2">
-                                                            <t t-esc="vendor.vat_and_ait"/>
-                                                        </td>
-                                                    </t>
-                                                </t>
-                                            </tr>
-                                            <tr class="text-end">
-                                                <td colspan="3" class="text-end">
-                                                    Payment Terms
+                                                <td class="text-end">
+                                                    <t t-esc="product['remarks']"/>
                                                 </td>
-                                                <t t-foreach="o.quotation_ids" t-as="vendor">
-                                                    <t t-if="vendor.foreign_price_unit &gt; 0">
-                                                        <td colspan="4">
-                                                            <t t-esc="vendor.payment_terms"/>
-                                                        </td>
-                                                    </t>
-                                                    <t t-elif="vendor.foreign_price_unit == 0">
-                                                        <td colspan="2">
-                                                            <t t-esc="vendor.payment_terms"/>
-                                                        </td>
-                                                    </t>
-                                                </t>
-                                            </tr>
-                                        </tbody>
-                                    </table>
+                                                <td class="text-end">
+                                                    <t t-esc="vendor_data['price_subtotal']"/>
+                                                </td>
+                                            </t>
+                                            <t t-else="">
+                                                <td/>
+                                                <td/>
+                                                <td/>
+                                                <td/>
+                                            </t>
+                                        </t>
+                                        <td class="text-center">
+                                            <t t-esc="product['lowest_quotated_supplier'].get('vendor')"/>
+                                        </td>
+                                        <td class="text-center">
+                                            <t t-esc="', '.join(product['recomment_vendors'])"/>
+                                        </td>
+                                    </tr>
+                                </t>
+
+                                <tr style="border: none;">
+                                    <td colspan="3" style="border: none;" class="text-center"><h3>Additional Cost</h3></td>
+                                    <t t-foreach="visible" t-as="vendor">
+                                        <td colspan="4" style="border: none;"/>
+                                    </t>
+                                    <td style="border: none;"/>
+                                    <td style="border: none;"/>
+                                </tr>
+
+
+                                <t t-set="ad_no" t-value="1"/>
+                                <t t-foreach="report_data['addition_cost']" t-as="product">
+                                    <tr>
+                                        <td class="text-center">
+                                            <t t-esc="ad_no"/>
+                                            <t t-set="ad_no" t-value="ad_no + 1"/>
+                                        </td>
+                                        <td class="text-center">
+                                            <t t-esc="product['product']"/>
+                                        </td>
+                                        <td class="text-center">
+                                            <t t-esc="product['product_qty']"/>
+                                        </td>
+                                        <t t-foreach="visible" t-as="vendor">
+                                            <t t-if="'vendors' in product and any(vendor_data['vendor'] == vendor for vendor_data in product['vendors'])">
+                                                <t t-set="vendor_data"
+                                                   t-value="[v for v in product['vendors'] if v['vendor'] == vendor][0]"/>
+                                                <td class="text-end">
+                                                    <t t-esc="vendor_data['quoted_price']"/>
+                                                </td>
+                                                <td class="text-end">
+                                                    <t t-esc="vendor_data['negotiated_price']"/>
+                                                </td>
+                                                <td class="text-end">
+                                                    <t t-esc="product['remarks']"/>
+                                                </td>
+                                                <td class="text-end">
+                                                    <t t-esc="vendor_data['price_subtotal']"/>
+                                                </td>
+                                            </t>
+                                            <t t-else="">
+                                                <td colspan="4"/>
+                                            </t>
+                                        </t>
+                                        <td class="text-center"/>
+                                        <td class="text-center">
+                                            <t t-esc="', '.join(product['recomment_vendors'])"/>
+                                        </td>
+                                    </tr>
+                                </t>
+
+                                <tr style="font-weight: bold;">
+                                    <td class="text-center" colspan="3">Total Amount</td>
+                                    <t t-foreach="visible" t-as="vendor">
+                                        <td class="text-end" colspan="4">
+                                            <t t-esc="report_data['vendor_totals'].get(vendor, 0)"/>
+                                        </td>
+                                    </t>
+                                    <td class="text-center"></td>
+                                    <td class="text-center"></td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <div>
+                            <p>Recommendation:
+                                <br/>
+                                <t t-esc="o.recommendation_box"/>
+                            </p>
+                        </div>
+
+                        <div class="row pt-5 d-flex justify-content-between">
+                            <div class="col-4">
+                                <div>
+                                    <t t-esc="o.request_by_id.name"/>
+                                    <div style="border-bottom: 2px solid black; width:200px;"></div>
+                                    Submitted by
                                 </div>
                             </div>
-                            <div class="row mt-5 ms-5">
-                                <div class="col-3">
-                                    <p>Proposed</p>
+
+                            <div class="col-4">
+                                <t t-set="final_approved" t-value="o.final_approved()"/>
+                                <div>
+                                    <t t-esc="final_approved"/>
+                                    <div style="border-bottom: 2px solid black; width:200px;"></div>
+                                    Checked By
                                 </div>
-                                <div class="col-3">
-                                    <p>Recommended</p>
-                                </div>
-                                <div class="col-5">
-                                    <p>Approved</p>
+                            </div>
+
+                            <div class="col-4">
+                                <t t-set="final_approved" t-value="o.final_approved()"/>
+                                <div>
+                                    <t t-esc="final_approved"/>
+                                    <div style="border-bottom: 2px solid black; width:200px;"></div>
+                                    Approved by
                                 </div>
                             </div>
                         </div>
-                        <!-- For page break -->
-                        <div style="page-break-before: always;"></div>
-                    </t>
-                </t>
-                <t t-else="">
-                    <p>No data available for the report.</p>
+
+                    </div>
                 </t>
             </main>
         </t>

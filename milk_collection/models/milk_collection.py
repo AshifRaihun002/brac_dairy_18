@@ -1,3 +1,6 @@
+import io
+import base64
+import xlsxwriter
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError
 
@@ -445,6 +448,98 @@ class MilkCollection(models.Model):
             line.bonus_move_id = move.id
             move.action_post()
 
+    def action_export_excel(self):
+        output = io.BytesIO()
+        workbook = xlsxwriter.Workbook(output, {'in_memory': True})
+        sheet = workbook.add_worksheet('Milk Collection Register')
+
+        # Formats
+        group_header = workbook.add_format({'bold': True, 'align': 'center', 'valign': 'vcenter',
+                                            'border': 1, 'fg_color': '#D9E1F2', 'font_size': 12})
+        header_format = workbook.add_format({'bold': True, 'align': 'center', 'valign': 'vcenter',
+                                             'border': 1, 'text_wrap': True})
+        cell_format = workbook.add_format({'align': 'center', 'valign': 'vcenter', 'border': 1})
+
+        # Top Title
+        sheet.merge_range("A1:W1", "Daily Milk Collection Register", group_header)
+
+        rec = self[0] if self else None
+        sheet.merge_range("A2:H2",
+                          f"Chilling Center : {rec.chilling_center_id.name if rec and rec.chilling_center_id else ''}",
+                          group_header)
+        sheet.merge_range("I2:L2", f"Area : {rec.area_id or ''}", group_header)
+        sheet.merge_range("M2:Q2", f"Region : {rec.region_id or ''}", group_header)
+        sheet.merge_range("R2:U2", f"Day : {rec.date.strftime('%A') if rec.date else ''}", group_header)
+        sheet.merge_range("V2:W2", f"Date : {rec.date.strftime('%d-%m-%Y') if rec and rec.date else ''}", group_header)
+        sheet.merge_range("A3:H3", f"Shift : {rec.shift.title() if rec and rec.shift else ''}", group_header)
+
+        # Column Headers
+        headers = [
+            "Serial No.", "Producer Code", "Producer / Society Member Name", "Milk Quantity",
+            "Fat (%)", "CLR", "SNF", "Rate Per Litre", "Total Amount",
+            "Organoleptic", "Soda", "Formalin", "Salt", "Sugar", "H2O2",
+            "BRM Reading", "Starch", "Urea", "Acidity", "Alcohol", "COB", "pH", "Comments"
+        ]
+        for col, text in enumerate(headers):
+            sheet.write(4, col, text, header_format)
+
+        # Data rows
+        row = 5
+        serial = 1
+        for line in rec.milk_collection_line_ids:
+            values = [
+                serial,
+                line.producer_code or "",
+                line.partner_id.name or "",
+                line.quantity or 0,
+                line.fat or 0,
+                line.clr or 0,
+                line.snf or 0,
+                line.rate_per_ltr or 0,
+                line.amount or 0,
+                "Yes" if line.organoleptic else "No",
+                "Yes" if line.soda else "No",
+                "Yes" if line.formalin else "No",
+                "Yes" if line.salt else "No",
+                "Yes" if line.sugar else "No",
+                "Yes" if line.h2o2 else "No",
+                "Yes" if line.brm_reading else "No",
+                "Yes" if line.starch else "No",
+                "Yes" if line.urea else "No",
+                "Yes" if line.acidity else "No",
+                "Yes" if line.alcohol else "No",
+                "Yes" if line.cob else "No",
+                "Yes" if line.ph else "No",
+                line.comments or "",
+            ]
+            for col, val in enumerate(values):
+                sheet.write(row, col, val, cell_format)
+            serial += 1
+            row += 1
+
+        # Adjust columns
+        sheet.set_column(0, len(headers), 18)
+
+        workbook.close()
+        output.seek(0)
+        file_data = output.read()
+        output.close()
+
+        attachment = self.env['ir.attachment'].create({
+            'name': 'milk_collection_report.xlsx',
+            'type': 'binary',
+            'datas': base64.b64encode(file_data),
+            'res_model': 'milk.collection',
+            'res_id': self.id,
+            'mimetype': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        })
+        return {
+            'type': 'ir.actions.act_url',
+            'url': f'/web/content/{attachment.id}?download=true',
+            'target': 'self',
+        }
+
+
 
 class MilkCollectionLine(models.Model):
     _name = 'milk.collection.line'
@@ -469,6 +564,8 @@ class MilkCollectionLine(models.Model):
     product_id = fields.Many2one('product.product', string="Product", required=True, default=_get_default_product)
     uom_id = fields.Many2one('uom.uom', string="UoM", related='product_id.uom_id', store=True)
     quantity = fields.Float(string="Milk Quantity", required=True)
+    bonus_per_ltr = fields.Float(string="Bonus Per Ltr", default=0.0, compute='_compute_bonus_per_ltr', store=True)
+    bonus_amount = fields.Float(string="Bonus Amount", default=0.0, compute='_compute_bonus_amount', store=True)
     fat = fields.Float(string="Fat", required=True)
     clr = fields.Float(string="CLR", required=True)
     snf = fields.Float(string="SNF", compute='_compute_snf', store=True)
@@ -490,6 +587,19 @@ class MilkCollectionLine(models.Model):
     alcohol = fields.Boolean(string="Alcohol", default=True)
     cob = fields.Boolean(string="Cob", default=True)
     ph = fields.Boolean(string="PH", default=True)
+
+    @api.depends('milk_collection_id.chilling_center_id.bonus_amount')
+    def _compute_bonus_per_ltr(self):
+        for line in self:
+            line.bonus_per_ltr = line.milk_collection_id.chilling_center_id.bonus_amount or 0.0
+
+    @api.depends('quantity', 'bonus_per_ltr')
+    def _compute_bonus_amount(self):
+        for line in self:
+            if line.quantity and line.bonus_per_ltr:
+                line.bonus_amount = line.quantity * line.bonus_per_ltr
+            else:
+                line.bonus_amount = 0.0
 
     @api.model_create_multi
     def create(self, vals_list):

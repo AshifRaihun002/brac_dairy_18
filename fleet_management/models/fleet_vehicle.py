@@ -49,7 +49,13 @@ class FleetVehicle(models.Model):
         ('ac', 'AC'),
         ('non_ac', 'Non-AC'),
     ], string='AC Status')
-    capacity = fields.Float(string='Capacity (Kg/Ltr/Persn)')
+    capacity = fields.Float(string='Capacity (Kg/Ltr/Persn)',compute='_compute_capacity')
+
+    @api.depends('fc_capacity','mc_capacity','rc_capacity')
+    def _compute_capacity(self):
+        for vehicle in self:
+            vehicle.capacity = vehicle.fc_capacity + vehicle.mc_capacity + vehicle.rc_capacity
+
     capacity_unit = fields.Selection([
         ('kg', 'Kg'),
         ('ltr', 'Liter'),
@@ -86,6 +92,10 @@ class FleetVehicle(models.Model):
     state = fields.Selection([
         ('available', 'Ready for Trip'),
         ('in_trip', 'In Trip'),
+        ('awaiting_gross_weight', 'Awaiting for Gross Weight'),
+        ('awaiting_qc', 'Awaiting for QC'),
+        ('awaiting_unloading', 'Awaiting for Unloading'),
+        ('awaiting_cip', 'Awaiting for CIP'),
         ('unavailable', 'Unavailable')
     ], string='Status', default='available')
     # trip_state = fields.Selection([

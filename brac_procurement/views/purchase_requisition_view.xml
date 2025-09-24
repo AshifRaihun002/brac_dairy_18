@@ -10,13 +10,12 @@
                     <field name="name"/>
                     <field name="initiator"/>
                     <field name="purchase_type"/>
-                    <field name="department_name"/>
+                    <field name="concern_dept"/>
                     <field name="requisition_date"/>
                     <field name="state"/>
                     <field name="stage_id"/>
                     <field name="processing_status"/>
                     <field name="company_id"/>
-                    <field name="responsible_person" readonly="state in('done','cancel')"/>
                 </list>
             </field>
         </record>
@@ -69,9 +68,9 @@
                                 <field force_save="1" name="purchase_type"
                                        readonly="state in ('approval_pending', 'done','cancel','in_progress')"
                                        widget="radio"/>
-                                <field force_save="1" name="department_name" readonly="1"/>
+                                <field force_save="1" name="concern_dept" readonly="state in('done','cancel')" required="1"/>
+                                <field name="requesting_dept" readonly="state in('done','cancel')" required="1"/>
                                 <field force_save="1" name="company_id" readonly="0"/>
-                                <field name="responsible_person" readonly="state in('done','cancel')"/>
                             </group>
                             <group>
                                 <field name="approval_config_id" readonly="state != 'draft'" required="1"/>
@@ -79,7 +78,9 @@
                                 <field invisible="1" name="is_review"/>
                                 <field name="remarks" readonly="state in ('done', 'cancel')"/>
                                 <field name="processing_status"/>
-                                <field name="store_location" readonly="state == 'done'"/>
+                                <field name="store_location" readonly="state in ('done', 'cancel')" required="1"/>
+                                <field name="required_date" readonly="state in ('done', 'cancel')" required="1"/>
+                                <field name="lead_time"/>
                             </group>
                         </group>
                         <notebook>
@@ -88,6 +89,7 @@
                                        readonly="state in ('done', 'cancel') or (state == 'approval_pending' and not is_user_approver)"
                                        widget="section_and_note_one2many">
                                     <list create="true" edit="true" editable="bottom" readonly="state == 'done'">
+                                        <field force_save="1" name="purchase_order_line_ids" readonly="parent.is_review == True"/>
                                         <field force_save="1" name="product_id" readonly="parent.is_review == True"/>
                                         <field force_save="1" name="specification"
                                                readonly="state == 'done' or parent.is_review == True"/>
@@ -108,8 +110,8 @@
                                         <field force_save="1" name="remaining_qty" optional="hide" readonly="1"/>
                                         <field force_save="1" name="price_unit"
                                                readonly="state == 'done' or po_quantity > 0"/>
-                                        <field name="last_po_id" readonly="1" force_save="1"/>
-                                        <field name="last_price_unit" readonly="1" force_save="1"/>
+                                        <field name="last_po_id" readonly="1" force_save="1" optional="hide"/>
+                                        <field name="last_price_unit" readonly="1" force_save="1" optional="hide"/>
                                         <field name="last_po_line_id" readonly="1" force_save="1" column_invisible="1"/>
                                         <field name="last_po_vendor" readonly="1" force_save="1" optional="hide"/>
                                         <field name="last_po_qty" readonly="1" force_save="1" optional="hide"/>
@@ -197,11 +199,22 @@
                     <field name="name"/>
                     <field name="initiator"/>
                     <field name="purchase_type"/>
-                    <field name="department_name"/>
+                    <field name="concern_dept"/>
                     <field name="requisition_date"/>
                     <field name="state"/>
                     <field name="stage_id"/>
                 </search>
+            </field>
+        </record>
+        <record id="view_hr_department_form_inherit" model="ir.ui.view">
+            <field name="name">hr.department.form.inherit.procurement</field>
+            <field name="model">hr.department</field>
+            <field name="inherit_id" ref="hr.view_department_form"/>
+            <field name="arch" type="xml">
+                <!-- Insert field right after company_id -->
+                <xpath expr="//field[@name='parent_id']" position="after">
+                    <field name="is_procurement"/>
+                </xpath>
             </field>
         </record>
         <record id="view_brac_purchase_requisition_line_tree" model="ir.ui.view">
@@ -225,25 +238,15 @@
                     <field name="stock_qty"/>
                     <field name="po_quantity"/>
                     <field name="company_id"/>
+                    <field name="concern_dept" readonly="1" force_save="1"/>
+                    <field name="requesting_dept" readonly="1" force_save="1"/>
+                    <field name="purchase_type" readonly="1" force_save="1"/>
                     <field name="po_rec_qty"/>
                     <field name="rfq_product_qty"/>
                     <field name="rfq_selected_qty"/>
                     <field name="selected" invisible="1"/>
                     <field name="is_processed" invisible="1"/>
                 </list>
-            </field>
-        </record>
-        <record id="view_company_form_inherit" model="ir.ui.view">
-            <field name="name">res.company.form.inherit.factory.address</field>
-            <field name="model">res.company</field>
-            <field name="inherit_id" ref="base.view_company_form"/>
-            <field name="arch" type="xml">
-
-                <!-- Insert after currency_id -->
-                <xpath expr="//field[@name='currency_id']" position="after">
-                    <field name="factory_address" placeholder="Enter complete factory address"/>
-                </xpath>
-
             </field>
         </record>
 

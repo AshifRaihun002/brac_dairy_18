@@ -22,6 +22,7 @@ class AdditionCost(models.TransientModel):
             'product_id': self.product_id.id,
             'product_qty': self.product_qty,
             'price_unit': self.unit_price,
+            'unit_of_measure': self.product_id.uom_id.id,
             'local_price_unit_currency_id': self.qo_id.company_id.currency_id.id,
             'vendor_specification': self.product_id.name,
             'rfq_id': self.qo_id.rfq_id.id if self.qo_id.rfq_id else False,
