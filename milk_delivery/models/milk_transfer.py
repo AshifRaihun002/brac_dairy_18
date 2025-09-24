@@ -47,6 +47,7 @@ class MilkTransfer(models.Model):
 
     # Stock Picking fields
     picking_id = fields.Many2one('stock.picking', string="Stock Transfer", readonly=True)
+    reverse_picking_id = fields.Many2one('stock.picking', string="Reverse Transfer", readonly=True)
     picking_state = fields.Selection(related='picking_id.state', string="Transfer Status", readonly=True)
     overall_transfer_state = fields.Selection([
         ('draft', 'Draft'),
@@ -242,16 +243,23 @@ class MilkTransfer(models.Model):
         if not self.picking_id:
             raise UserError("No stock transfer found for this milk transfer.")
 
-        # Get all related pickings (original + backorders)
+        # Get all related pickings (original + backorders + reverse if exists)
         pickings = self.picking_id
         if self.picking_id.backorder_ids:
             pickings |= self.picking_id.backorder_ids
+
+        # Add reverse picking if it exists
+        if self.reverse_picking_id:
+            pickings |= self.reverse_picking_id
 
         # Also check if this picking is itself a backorder
         if self.picking_id.backorder_id:
             original_picking = self.picking_id.backorder_id
             all_backorders = original_picking.backorder_ids
             pickings = original_picking | all_backorders
+            # Add reverse picking to backorder scenario too
+            if self.reverse_picking_id:
+                pickings |= self.reverse_picking_id
 
         if len(pickings) == 1:
             # Single picking - show form view
@@ -265,10 +273,16 @@ class MilkTransfer(models.Model):
                 'context': {'default_picking_type_code': 'internal'}
             }
         else:
-            # Multiple pickings (with backorders) - show list view
+            # Multiple pickings - show list view
+            title = 'Stock Transfers'
+            if self.reverse_picking_id:
+                title = 'Original & Reverse Transfers'
+            elif self.picking_id.backorder_ids:
+                title = 'Stock Transfers & Backorders'
+
             return {
                 'type': 'ir.actions.act_window',
-                'name': 'Stock Transfers & Backorders',
+                'name': title,
                 'res_model': 'stock.picking',
                 'domain': [('id', 'in', pickings.ids)],
                 'view_mode': 'list,form',
@@ -589,3 +603,71 @@ class MilkTransfer(models.Model):
     #             })
 
     remarks = fields.Text(string="Remarks")
+
+    def action_cancel_stock_transfer(self):
+        """Cancel/Reverse the stock transfer by creating a return picking"""
+        if not self.picking_id:
+            raise UserError("No stock transfer found to cancel for this milk transfer.")
+
+        if self.picking_id.state not in ['done']:
+            raise UserError("Can only cancel completed stock transfers.")
+
+        if self.overall_transfer_state == 'cancel':
+            raise UserError("This stock transfer has already been cancelled.")
+
+        # Create return picking using the return wizard
+        return_wizard = self.env['stock.return.picking'].create({
+            'picking_id': self.picking_id.id,
+        })
+
+        # Get the default return lines created by the wizard
+        # return_wizard._onchange_picking_id()
+
+        # Process the return to create the return picking
+        return_action = return_wizard.action_create_returns_all()
+
+        # Get the created return picking ID from the action
+        if return_action and 'res_id' in return_action:
+            return_picking_id = return_action['res_id']
+            return_picking = self.env['stock.picking'].browse(return_picking_id)
+
+            # Validate the return picking automatically
+            if return_picking.state in ['draft', 'waiting', 'confirmed']:
+                return_picking.action_confirm()
+            if return_picking.state == 'assigned':
+                return_picking.button_validate()
+            elif return_picking.state in ['confirmed']:
+                return_picking.action_assign()
+                if return_picking.state == 'assigned':
+                    return_picking.button_validate()
+        else:
+            # Fallback: find the return picking by origin
+            return_picking = self.env['stock.picking'].search([
+                ('origin', '=', f'Return of {self.picking_id.name}')
+            ], limit=1)
+            if not return_picking:
+                raise UserError("Failed to create return picking.")
+
+        # Store return picking and update states
+        self.reverse_picking_id = return_picking.id
+        self.overall_transfer_state = 'cancel'
+        self.closing_stock_ltr = self.previous_stock_ltr
+
+        # Reset tanker requisition state if applicable
+        if self.tanker_requisition_id:
+            self.tanker_requisition_id.write({
+                'state': 'draft',
+                'has_milk_transfers': False,
+            })
+            self.tanker_requisition_id._compute_transfer_stage()
+        # if self.picking_id:
+        #     self.picking_id = False
+
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Return Transfer',
+            'res_model': 'stock.picking',
+            'res_id': return_picking.id,
+            'view_mode': 'form',
+            'target': 'current',
+        }
