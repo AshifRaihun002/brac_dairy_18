@@ -59,7 +59,6 @@
                     </div>
                     <group>
                         <group>
-                            <field name="sequence" readonly="1"/>
                             <field name="farmer_id" options="{'no_create': True, 'no_create_edit': True}"/>
                             <field name="start_date"/>
                             <field name="end_date"/>
@@ -140,7 +139,6 @@
             <list string="Farmer Bonuses" decoration-info="state=='draft'" decoration-success="state=='done'"
                   decoration-warning="state=='confirmed'">
                 <field name="name"/>
-                <field name="sequence"/>
                 <field name="farmer_id"/>
                 <field name="start_date"/>
                 <field name="end_date"/>
@@ -202,8 +200,8 @@
         <field name="model">farmer.bonus</field>
         <field name="arch" type="xml">
             <search>
-                <field name="name" string="Name/Sequence"
-                       filter_domain="['|', ('name', 'ilike', self), ('sequence', 'ilike', self)]"/>
+                <field name="name" string="Sequence"
+                       filter_domain="[('name', 'ilike', self)]"/>
                 <field name="farmer_id"/>
                 <field name="start_date"/>
                 <field name="end_date"/>

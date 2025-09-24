@@ -11,8 +11,7 @@ class FarmerBonus(models.Model):
     _inherit = ['mail.thread', 'mail.activity.mixin']
     _order = 'id desc'
 
-    name = fields.Char(string='Name', required=True, default='New', readonly=True)
-    sequence = fields.Char(string='Sequence', required=True, default='New', readonly=True, copy=False)
+    name = fields.Char(string='Sequence', required=True, default='New', readonly=True)
     farmer_id = fields.Many2one('res.partner', string='Farmer', required=True,
                                 domain=[('is_farmer', '=', True), ('active_status', '=', 'active')])
     description = fields.Text(string='Description')
@@ -238,13 +237,10 @@ class FarmerBonus(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
-            if vals.get('sequence', 'New') == 'New':
-                # Generate sequence using the defined sequence
-                sequence = self.env['ir.sequence'].next_by_code('farmer.bonus.code') or 'New'
-                vals['sequence'] = sequence
-
             if vals.get('name', 'New') == 'New':
-                vals['name'] = vals['sequence']
+                # Generate name using the defined sequence
+                sequence = self.env['ir.sequence'].next_by_code('farmer.bonus.code') or 'New'
+                vals['name'] = sequence
 
         return super(FarmerBonus, self).create(vals_list)
 
