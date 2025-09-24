@@ -47,6 +47,7 @@ class MilkTransfer(models.Model):
 
     # Stock Picking fields
     picking_id = fields.Many2one('stock.picking', string="Stock Transfer", readonly=True)
+    reverse_picking_id = fields.Many2one('stock.picking', string="Reverse Transfer", readonly=True)
     picking_state = fields.Selection(related='picking_id.state', string="Transfer Status", readonly=True)
     overall_transfer_state = fields.Selection([
         ('draft', 'Draft'),
@@ -598,3 +599,75 @@ class MilkTransfer(models.Model):
     #             })
 
     remarks = fields.Text(string="Remarks")
+
+    def action_cancel_stock_transfer(self):
+        """Cancel/Reverse the stock transfer by creating a reverse picking"""
+        if not self.picking_id:
+            raise UserError("No stock transfer found to cancel for this milk transfer.")
+
+        if self.picking_id.state not in ['done']:
+            raise UserError("Can only cancel completed stock transfers.")
+
+        # Check if already cancelled/reversed
+        if self.picking_id.backorder_ids.filtered(lambda p: p.location_id == self.picking_id.location_dest_id and p.location_dest_id == self.picking_id.location_id):
+            raise UserError("This stock transfer has already been cancelled/reversed.")
+
+        # Calculate total quantity that was transferred
+        total_quantity = sum(self.picking_id.move_ids.mapped('quantity'))
+
+        if total_quantity <= 0:
+            raise UserError("No quantity found to reverse.")
+
+        # Get the milk product from original transfer
+        milk_product = self.picking_id.move_ids[0].product_id
+
+        # Create reverse picking (swap source and destination)
+        picking_type = self.picking_id.picking_type_id
+
+        reverse_picking_vals = {
+            'picking_type_id': picking_type.id,
+            'location_id': self.picking_id.location_dest_id.id,  # Reverse: from dest to source
+            'location_dest_id': self.picking_id.location_id.id,  # Reverse: to original source
+            'origin': f'CANCEL-{self.name}',
+            'move_type': 'direct',
+        }
+
+        reverse_picking = self.env['stock.picking'].create(reverse_picking_vals)
+
+        # Create reverse stock move
+        reverse_move_vals = {
+            'name': f'Cancel Milk Transfer - {self.name}',
+            'product_id': milk_product.id,
+            'product_uom_qty': total_quantity,
+            'product_uom': milk_product.uom_id.id,
+            'picking_id': reverse_picking.id,
+            'location_id': self.picking_id.location_dest_id.id,
+            'location_dest_id': self.picking_id.location_id.id,
+            'state': 'draft',
+        }
+
+        self.env['stock.move'].create(reverse_move_vals)
+
+        # Confirm and validate the reverse picking
+        reverse_picking.action_confirm()
+        reverse_picking.action_assign()
+        if reverse_picking.state == 'assigned':
+            reverse_picking.button_validate()
+            # Reset tanker requisition state if applicable
+            if self.tanker_requisition_id:
+                self.tanker_requisition_id.state = 'draft'
+
+        # Store reverse picking and update state to cancelled
+        self.reverse_picking_id = reverse_picking.id
+        self.overall_transfer_state = 'cancel'
+        self.closing_stock_ltr = self.previous_stock_ltr
+
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Reverse Transfer',
+            'res_model': 'stock.picking',
+            'res_id': reverse_picking.id,
+            'view_mode': 'form',
+            'target': 'current',
+        }
+
