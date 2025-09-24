@@ -36,7 +36,7 @@ class FarmerBonus(models.Model):
     ], string='State', default='draft', tracking=True)
 
     # bonus calculations
-    total_milk_collected = fields.Float(string='Total Milk Collected', compute='_compute_total_milk_collected')
+    total_milk_collected = fields.Float(string='Total Milk Collected(L)', compute='_compute_total_milk_collected')
     total_milk_collected_days = fields.Integer(string='Total Milk Collected Days', compute='_compute_total_milk_collected_days')
     total_holidays = fields.Integer(string='Total Holidays', compute='_compute_total_holidays')
     bonus_per_liter = fields.Float(string='Bonus per Liter', related='chilling_center_id.bonus_amount')
@@ -57,8 +57,8 @@ class FarmerBonus(models.Model):
     net_bonus = fields.Float(string='Net Bonus Amount', compute='_compute_net_bonus')
 
     # Previous month comparison
-    previous_month_milk_collected = fields.Float(string='Previous Month Milk Collected', compute='_compute_previous_month_milk_collected')
-    followup_percentage = fields.Float(string='Followup Percentage', compute='_compute_followup_percentage')
+    previous_month_milk_collected = fields.Float(string='Previous Month Milk Collected(L)', compute='_compute_previous_month_milk_collected')
+    followup_percentage = fields.Float(string='Followup Percentage', compute='_compute_followup_percentage', help="Percentage of current month milk compared to previous month")
 
     # Configuration fields (from company settings)
     minimum_procurement_days = fields.Integer(string='Minimum Procurement Days', related='chilling_center_id.minimum_procurement_days', readonly=True)
@@ -233,7 +233,7 @@ class FarmerBonus(models.Model):
     def _compute_net_bonus(self):
         """Compute net bonus amount after deductions"""
         for record in self:
-            record.net_bonus = record.gross_bonus - record.absence_deduction
+            record.net_bonus = record.gross_bonus - record.absence_deduction - record.unpaid_dues_amount
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -251,8 +251,8 @@ class FarmerBonus(models.Model):
     def action_confirm(self):
         """Confirm the farmer bonus"""
         for record in self:
-            if record.requires_approval and not record.is_eligible:
-                raise UserError("This farmer is not eligible for bonus and requires approval before confirmation.")
+            # if record.requires_approval and not record.is_eligible:
+            #     raise UserError("This farmer is not eligible for bonus and requires approval before confirmation.")
             record.write({'state': 'confirmed'})
             record.message_post(body="Farmer bonus confirmed.")
 

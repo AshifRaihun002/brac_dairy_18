@@ -7,16 +7,21 @@
         <field name="arch" type="xml">
             <form string="Farmer Bonus">
                 <header>
-                    <button name="action_confirm" string="Confirm" type="object" invisible="state != 'draft'" class="oe_highlight"/>
-                    <button name="action_approve" string="Approve" type="object" invisible="state != 'confirmed' or not requires_approval" class="oe_highlight"/>
-                    <button name="action_done" string="Mark as Done" type="object" invisible="state not in ['confirmed', 'approved']" class="oe_highlight"/>
-                    <button name="action_draft" string="Reset to Draft" type="object" invisible="state not in ['confirmed','approved','done']"/>
+                    <button name="action_confirm" string="Confirm" type="object" invisible="state != 'draft'"
+                            class="oe_highlight"/>
+                    <button name="action_approve" string="Approve" type="object"
+                            invisible="state != 'confirmed' or not requires_approval" class="oe_highlight"/>
+                    <button name="action_done" string="Mark as Done" type="object"
+                            invisible="state not in ['confirmed', 'approved']" class="oe_highlight"/>
+                    <button name="action_draft" string="Reset to Draft" type="object"
+                            invisible="state not in ['confirmed','approved','done']"/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,approved,done"/>
                 </header>
                 <sheet>
                     <!-- Eligibility alert -->
                     <div class="alert alert-warning" role="alert" invisible="is_eligible or state == 'draft'">
-                        <strong>⚠️ Eligibility Issue:</strong> This farmer is not eligible for bonus and requires approval.
+                        <strong>⚠️ Eligibility Issue:</strong> This farmer is not eligible for bonus and requires
+                        approval.
                         <br/>
                         <field name="eligibility_reason" readonly="1"/>
                     </div>
@@ -79,32 +84,31 @@
                                 <group string="Milk Collection Stats">
                                     <field name="total_milk_collected" readonly="1"/>
                                     <field name="previous_month_milk_collected" readonly="1"/>
-                                    <field name="followup_percentage" readonly="1" widget="percentage"/>
+                                    <field name="followup_percentage" readonly="1" widget="percentpie"/>
                                     <field name="bonus_per_liter" readonly="1"/>
                                 </group>
                             </group>
                             <group>
                                 <group string="Eligibility Check">
                                     <field name="minimum_procurement_days" readonly="1"/>
-                                    <field name="min_followup_percentage" readonly="1" widget="percentage"/>
-                                    <field name="deduction_percentage_on_absence" readonly="1" widget="percentage"/>
+                                    <field name="min_followup_percentage" readonly="1" widget="percentpie"/>
+                                    <field name="deduction_percentage_on_absence" readonly="1" widget="percentpie"/>
                                     <field name="is_eligible" readonly="1"/>
                                     <field name="requires_approval" readonly="1"/>
                                 </group>
-                                <group string="Bonus Amounts (Like Payroll)">
+                                <group string="Bonus Amounts">
                                     <field name="gross_bonus" readonly="1" class="text-success"/>
                                     <field name="absence_deduction" readonly="1" class="text-danger"/>
-                                    <field name="net_bonus" readonly="1" class="text-primary font-weight-bold"/>
                                     <field name="unpaid_dues_amount" readonly="1" class="text-warning"/>
+                                    <field name="net_bonus" readonly="1" class="text-primary font-weight-bold"/>
+
                                 </group>
                             </group>
                             <group string="Eligibility Details" invisible="is_eligible">
                                 <field name="eligibility_reason" readonly="1" nolabel="1" colspan="2"/>
                             </group>
                         </page>
-                        <page string="Description">
-                            <field name="description" placeholder="Enter bonus description..."/>
-                        </page>
+
                         <page string="Farmer Details">
                             <group>
                                 <group>
@@ -116,6 +120,9 @@
                                     <field name="farmer_address" readonly="1" nolabel="1"/>
                                 </group>
                             </group>
+                        </page>
+                        <page string="Description">
+                            <field name="description" placeholder="Enter bonus description..."/>
                         </page>
                     </notebook>
                 </sheet>
@@ -130,7 +137,8 @@
         <field name="name">farmer.bonus.view.list</field>
         <field name="model">farmer.bonus</field>
         <field name="arch" type="xml">
-            <list string="Farmer Bonuses" decoration-info="state=='draft'" decoration-success="state=='done'" decoration-warning="state=='confirmed'">
+            <list string="Farmer Bonuses" decoration-info="state=='draft'" decoration-success="state=='done'"
+                  decoration-warning="state=='confirmed'">
                 <field name="name"/>
                 <field name="sequence"/>
                 <field name="farmer_id"/>
@@ -138,7 +146,8 @@
                 <field name="end_date"/>
                 <field name="bonus_amount" sum="Total Bonus Amount"/>
                 <field name="payment_date"/>
-                <field name="state" widget="badge" decoration-info="state=='draft'" decoration-success="state=='done'" decoration-warning="state=='confirmed'"/>
+                <field name="state" widget="badge" decoration-info="state=='draft'" decoration-success="state=='done'"
+                       decoration-warning="state=='confirmed'"/>
             </list>
         </field>
     </record>
@@ -176,7 +185,8 @@
                                     <i class="fa fa-money" title="Bonus Amount"/> <field name="bonus_amount"/> BDT
                                 </div>
                                 <div>
-                                    <i class="fa fa-calendar" title="Period"/> <field name="start_date"/> - <field name="end_date"/>
+                                    <i class="fa fa-calendar" title="Period"/> <field name="start_date"/> - <field
+                                        name="end_date"/>
                                 </div>
                             </div>
                         </div>
@@ -192,7 +202,8 @@
         <field name="model">farmer.bonus</field>
         <field name="arch" type="xml">
             <search>
-                <field name="name" string="Name/Sequence" filter_domain="['|', ('name', 'ilike', self), ('sequence', 'ilike', self)]"/>
+                <field name="name" string="Name/Sequence"
+                       filter_domain="['|', ('name', 'ilike', self), ('sequence', 'ilike', self)]"/>
                 <field name="farmer_id"/>
                 <field name="start_date"/>
                 <field name="end_date"/>
