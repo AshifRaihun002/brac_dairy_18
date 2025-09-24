@@ -76,6 +76,22 @@
                     </group>
                     
                     <notebook>
+                        <page string="Company Summary" invisible="state == 'draft'">
+                            <field name="company_summary_ids" readonly="1">
+                                <list string="Company-wise Bonus Summary" decoration-info="eligible_percentage &gt; 80"
+                                      decoration-warning="eligible_percentage &lt; 50" decoration-muted="total_farmers == 0">
+                                    <field name="company_id"/>
+                                    <field name="total_farmers"/>
+                                    <field name="eligible_farmers"/>
+                                    <field name="non_eligible_farmers"/>
+                                    <field name="eligible_percentage" widget="percentage"/>
+                                    <field name="total_bonuses"/>
+                                    <field name="total_bonus_amount" sum="Total Amount"/>
+                                    <field name="eligible_bonus_amount" sum="Eligible Amount"/>
+                                    <field name="non_eligible_bonus_amount" sum="Non-Eligible Amount"/>
+                                </list>
+                            </field>
+                        </page>
                         <page string="Generated Bonuses" invisible="state == 'draft'">
                             <field name="bonus_ids" readonly="1">
                                 <list string="Generated Bonuses" decoration-info="state=='draft'" 

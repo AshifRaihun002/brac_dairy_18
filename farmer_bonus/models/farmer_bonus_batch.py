@@ -62,6 +62,11 @@ class FarmerBonusBatch(models.Model):
     # Generated Bonuses
     bonus_ids = fields.One2many('farmer.bonus', 'batch_id', string='Generated Bonuses')
     
+    # Company-wise Summary
+    company_summary_ids = fields.One2many('farmer.bonus.batch.summary', 'batch_id', 
+                                         string='Company-wise Summary', 
+                                         compute='_compute_company_summary', store=True)
+    
     # Company and Currency
     company_id = fields.Many2one('res.company', string='Company', 
                                 default=lambda self: self.env.company, tracking=True)
@@ -93,6 +98,70 @@ class FarmerBonusBatch(models.Model):
             record.eligible_bonus_count = len(bonuses.filtered('is_eligible'))
             record.non_eligible_bonus_count = len(bonuses.filtered(lambda b: not b.is_eligible))
             record.total_bonus_amount = sum(bonuses.mapped('net_bonus'))
+
+    @api.depends('bonus_ids', 'bonus_ids.chilling_center_id', 'bonus_ids.net_bonus', 'bonus_ids.is_eligible')
+    def _compute_company_summary(self):
+        """Compute company-wise bonus summary"""
+        for batch in self:
+            # Delete existing summary lines
+            batch.company_summary_ids.unlink()
+            
+            if not batch.bonus_ids:
+                continue
+                
+            # Group bonuses by company
+            company_data = {}
+            for bonus in batch.bonus_ids:
+                company = bonus.chilling_center_id
+                if company.id not in company_data:
+                    company_data[company.id] = {
+                        'company_id': company.id,
+                        'batch_id': batch.id,
+                        'total_farmers': set(),
+                        'total_bonuses': 0,
+                        'eligible_farmers': set(),
+                        'eligible_bonuses': 0,
+                        'non_eligible_farmers': set(),
+                        'non_eligible_bonuses': 0,
+                        'total_bonus_amount': 0,
+                        'eligible_bonus_amount': 0,
+                        'non_eligible_bonus_amount': 0,
+                    }
+                
+                data = company_data[company.id]
+                data['total_farmers'].add(bonus.farmer_id.id)
+                data['total_bonuses'] += 1
+                data['total_bonus_amount'] += bonus.net_bonus
+                
+                if bonus.is_eligible:
+                    data['eligible_farmers'].add(bonus.farmer_id.id)
+                    data['eligible_bonuses'] += 1
+                    data['eligible_bonus_amount'] += bonus.net_bonus
+                else:
+                    data['non_eligible_farmers'].add(bonus.farmer_id.id)
+                    data['non_eligible_bonuses'] += 1
+                    data['non_eligible_bonus_amount'] += bonus.net_bonus
+            
+            # Create summary records
+            summary_vals = []
+            for company_id, data in company_data.items():
+                vals = {
+                    'company_id': company_id,
+                    'batch_id': batch.id,
+                    'total_farmers': len(data['total_farmers']),
+                    'total_bonuses': data['total_bonuses'],
+                    'eligible_farmers': len(data['eligible_farmers']),
+                    'eligible_bonuses': data['eligible_bonuses'],
+                    'non_eligible_farmers': len(data['non_eligible_farmers']),
+                    'non_eligible_bonuses': data['non_eligible_bonuses'],
+                    'total_bonus_amount': data['total_bonus_amount'],
+                    'eligible_bonus_amount': data['eligible_bonus_amount'],
+                    'non_eligible_bonus_amount': data['non_eligible_bonus_amount'],
+                }
+                summary_vals.append(vals)
+            
+            if summary_vals:
+                self.env['farmer.bonus.batch.summary'].create(summary_vals)
 
     @api.constrains('chilling_center_ids')
     def _check_chilling_centers(self):
@@ -313,3 +382,48 @@ class FarmerBonusBatch(models.Model):
                 record.display_name = f"{record.name} ({record.bonus_time_range_id.display_name})"
             else:
                 record.display_name = record.name or 'New Batch'
+
+
+class FarmerBonusBatchSummary(models.Model):
+    """Company-wise summary for farmer bonus batch"""
+    _name = 'farmer.bonus.batch.summary'
+    _description = 'Farmer Bonus Batch Summary'
+    _rec_name = 'company_id'
+    _order = 'company_id'
+
+    # Basic Information
+    batch_id = fields.Many2one('farmer.bonus.batch', string='Batch', required=True, ondelete='cascade')
+    company_id = fields.Many2one('res.company', string='Company/Chilling Center', required=True)
+    
+    # Farmer Statistics
+    total_farmers = fields.Integer(string='Total Farmers')
+    eligible_farmers = fields.Integer(string='Eligible Farmers')
+    non_eligible_farmers = fields.Integer(string='Non-Eligible Farmers')
+    
+    # Bonus Count Statistics
+    total_bonuses = fields.Integer(string='Total Bonuses')
+    eligible_bonuses = fields.Integer(string='Eligible Bonuses')
+    non_eligible_bonuses = fields.Integer(string='Non-Eligible Bonuses')
+    
+    # Amount Statistics
+    total_bonus_amount = fields.Monetary(string='Total Bonus Amount', currency_field='currency_id')
+    eligible_bonus_amount = fields.Monetary(string='Eligible Bonus Amount', currency_field='currency_id')
+    non_eligible_bonus_amount = fields.Monetary(string='Non-Eligible Bonus Amount', currency_field='currency_id')
+    
+    # Percentages
+    eligible_percentage = fields.Float(string='Eligible %', compute='_compute_percentages')
+    non_eligible_percentage = fields.Float(string='Non-Eligible %', compute='_compute_percentages')
+    
+    # Currency
+    currency_id = fields.Many2one('res.currency', related='company_id.currency_id', readonly=True)
+    
+    @api.depends('eligible_farmers', 'non_eligible_farmers', 'total_farmers')
+    def _compute_percentages(self):
+        """Compute eligibility percentages"""
+        for record in self:
+            if record.total_farmers > 0:
+                record.eligible_percentage = (record.eligible_farmers / record.total_farmers) * 100
+                record.non_eligible_percentage = (record.non_eligible_farmers / record.total_farmers) * 100
+            else:
+                record.eligible_percentage = 0
+                record.non_eligible_percentage = 0

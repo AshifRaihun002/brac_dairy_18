@@ -1,6 +1,7 @@
 id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
 access_farmer_bonus_user,access.farmer.bonus.user,model_farmer_bonus,base.group_user,1,1,1,1
 access_farmer_bonus_batch_user,access.farmer.bonus.batch.user,model_farmer_bonus_batch,base.group_user,1,1,1,1
+access_farmer_bonus_batch_summary_user,access.farmer.bonus.batch.summary.user,model_farmer_bonus_batch_summary,base.group_user,1,1,1,1
 access_farmer_holiday_user,access.farmer.holiday.user,model_farmer_holiday,base.group_user,1,1,1,1
 access_bonus_time_range_user,access.bonus.time.range.user,model_bonus_time_range,base.group_user,1,1,1,1
 access_farmer_due_user,access.farmer.due.user,model_farmer_due,base.group_user,1,1,1,1
