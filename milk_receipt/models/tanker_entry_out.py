@@ -16,12 +16,14 @@ class TankerOut(models.Model):
     _rec_name = 'vehicle_id'
     _order = 'id desc'
 
+    seq = fields.Char(string='Sequence', default='New')
+
     # Main reference to the trip
     trip_id = fields.Many2one(
         'fleet.trip',
         string='Trip Reference',
+        domain="[('state', 'in', ('draft','confirmed'))]",
         required=True,
-        domain="[('state', '=', 'awaiting_gate_out')]",
         tracking=True
     )
     movement_type = fields.Selection([

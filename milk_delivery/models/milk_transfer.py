@@ -516,19 +516,10 @@ class MilkTransfer(models.Model):
 
     # Tanker Loading Status
     chamber_fc_quantity_ltr = fields.Float(string="Chamber FC Quantity (ltr)")
-    chamber_fc_remaining_quantity_ltr = fields.Float(string="Chamber FC Remaining Quantity (ltr)")
-    chamber_fc_is_partially_loaded = fields.Boolean(string="Chamber FC Partially Loaded")
-    chamber_fc_is_fully_loaded = fields.Boolean(string="Chamber FC Fully Loaded")
 
     chamber_mc_quantity_ltr = fields.Float(string="Chamber MC Quantity (ltr)")
-    chamber_mc_remaining_quantity_ltr = fields.Float(string="Chamber MC Remaining Quantity (ltr)")
-    chamber_mc_is_partially_loaded = fields.Boolean(string="Chamber MC Partially Loaded")
-    chamber_mc_is_fully_loaded = fields.Boolean(string="Chamber MC Fully Loaded")
 
     chamber_rc_quantity_ltr = fields.Float(string="Chamber RC Quantity (ltr)")
-    chamber_rc_remaining_quantity_ltr = fields.Float(string="Chamber RC Remaining Quantity (ltr)")
-    chamber_rc_is_partially_loaded = fields.Boolean(string="Chamber RC Partially Loaded")
-    chamber_rc_is_fully_loaded = fields.Boolean(string="Chamber RC Fully Loaded")
 
     # Chamber Lock Number Information
 

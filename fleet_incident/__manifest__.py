@@ -27,7 +27,7 @@ Long description of module's purpose
         'data/ir_sequence.xml',
         'views/views.xml',
         'views/inherited_views.xml',
-        'wizard/incident_resolvement_view.xml',
+        'wizard/incident_resolvement.xml',
         'views/templates.xml',
     ],
     # only loaded in demonstration mode

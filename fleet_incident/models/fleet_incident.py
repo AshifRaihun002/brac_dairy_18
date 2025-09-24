@@ -51,6 +51,15 @@ class FleetTrip(models.Model):
 
     def action_abort_trip(self):
         """ Cancels the trip and releases associated resources due to an incident. """
+        for requisition in self.requisition_ids:
+            requisition.trip_id = False
+        for milk_transfer in self.milk_transfer_ids:
+            milk_transfer.trip_id = False
+
+
+        self.trip_requisition_ids.unlink()
+        self.trip_stops.unlink()
+
         self.write({'state': 'aborted'})
         self.milk_transfer_ids = [(5, 0, 0)]
         self.requisition_ids = [(5, 0, 0)]
@@ -243,6 +252,7 @@ class FleetTripIncident(models.Model):
             ('critical', 'Critical'),
         ],
         string="Severity",
+        default='low',
         tracking=True,
         help="The assessed severity level of the incident."
     )
@@ -292,9 +302,7 @@ class FleetTripIncident(models.Model):
 
         # Pass the available requisitions from the trip to the wizard
         all_requisitions = self.trip_id.trip_requisition_ids.mapped('requisition_id')
-        available_requisitions = all_requisitions.filtered(
-            lambda r: r.state != 'transferred'  # Assuming the field is 'state' and value is 'transferred'
-        )
+        available_requisitions = all_requisitions
 
         return {
             'type': 'ir.actions.act_window',

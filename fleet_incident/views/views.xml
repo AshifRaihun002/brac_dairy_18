@@ -25,7 +25,7 @@
                     <button name="action_resolve_incident_wizard"
                             string="Resolve Incident"
                             type="object"
-                            class="oe_highlight" invisible="state != 'in_progress'"/>
+                            class="oe_highlight" invisible="state != 'in_progress' or severity != 'critical'"/>
                     <button name="action_start_progress" string="Start Progress" type="object" invisible="state != 'reported'"/>
                     <field name="state" widget="statusbar" statusbar_visible="reported,in_progress,resolved"/>
                 </header>
@@ -43,7 +43,7 @@
                         <group string="Incident Details">
                             <field name="reported_time"/>
                             <field name="location"/>
-                            <field name="severity"/>
+                            <field name="severity" required="1"/>
                         </group>
                     </group>
                     <group string="Description">

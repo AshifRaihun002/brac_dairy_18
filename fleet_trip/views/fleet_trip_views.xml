@@ -75,7 +75,7 @@
 <!--                            invisible="state != 'in_progress'"/>-->
 <!--                    <button name="action_workshop_out" string="Workshop Exit" type="object"-->
 <!--                            invisible="state != 'in_progress'"/>-->
-                    <button name="action_view_fuel_consumption" string="Create Fuel Consumption" type="object" invisible="state != 'in_progress'" class="oe_highlight"/>
+                    <button name="action_create_fuel_consumption" string="Create Fuel Consumption" type="object" invisible="state != 'in_progress'" class="oe_highlight"/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,in_progress,finished"/>
                 </header>
                 <sheet>

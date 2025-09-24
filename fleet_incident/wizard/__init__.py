@@ -1,1 +1,1 @@
-from . import incident_resolvement_wizard
+from . import incident_resolvement

@@ -15,12 +15,40 @@ class MilkDeliveryChallan(models.Model):
     trip_id = fields.Many2one('fleet.trip', string='Trip',related = 'tanker_requisition_id.trip_id',store=True)
     tanker_id = fields.Many2one('fleet.vehicle', string="Tanker",related='trip_id.vehicle_id',store=True)
     driver_id = fields.Many2one('hr.employee', string="Driver",related='tanker_id.bdfp_driver_id',store=True)
-    chamber_fc_received_lock_no = fields.Char(string="Chamber FC Lock No", compute='_compute_chamber_lock_no',store=True
-                                              )
-    chamber_mc_received_lock_no = fields.Char(string="Chamber MC Lock No", compute='_compute_chamber_lock_no',store=True
-                                              )
-    chamber_rc_received_lock_no = fields.Char(string="Chamber RC Lock No", compute='_compute_chamber_lock_no',store=True
-                                              )
+    chamber_fc_received_lock_no = fields.Char(string="Chamber FC Lock No", compute='_compute_chamber_lock_no',store=True)
+    chamber_mc_received_lock_no = fields.Char(string="Chamber MC Lock No", compute='_compute_chamber_lock_no',store=True)
+    chamber_rc_received_lock_no = fields.Char(string="Chamber RC Lock No", compute='_compute_chamber_lock_no',store=True)
+    chamber_fc_remaining_quantity_ltr = fields.Float(string="Chamber FC Remaining Quantity (ltr)",compute='_compute_chamber_is_partially_loaded')
+    chamber_fc_is_partially_loaded = fields.Boolean(string="Chamber FC Partially Loaded",compute='_compute_chamber_is_partially_loaded')
+    chamber_fc_is_fully_loaded = fields.Boolean(string="Chamber FC Fully Loaded",compute='_compute_chamber_is_partially_loaded')
+    chamber_mc_remaining_quantity_ltr = fields.Float(string="Chamber MC Remaining Quantity (ltr)",compute='_compute_chamber_is_partially_loaded')
+    chamber_mc_is_partially_loaded = fields.Boolean(string="Chamber MC Partially Loaded",compute='_compute_chamber_is_partially_loaded')
+    chamber_mc_is_fully_loaded = fields.Boolean(string="Chamber MC Fully Loaded",compute='_compute_chamber_is_partially_loaded')
+    chamber_rc_remaining_quantity_ltr = fields.Float(string="Chamber RC Remaining Quantity (ltr)",compute='_compute_chamber_is_partially_loaded')
+    chamber_rc_is_partially_loaded = fields.Boolean(string="Chamber RC Partially Loaded",compute='_compute_chamber_is_partially_loaded')
+    chamber_rc_is_fully_loaded = fields.Boolean(string="Chamber RC Fully Loaded",compute='_compute_chamber_is_partially_loaded')
+
+    @api.depends('trip_id','tanker_id','chamber_fc_quantity_ltr','tanker_id.fc_remaining','chamber_mc_quantity_ltr','tanker_id.mc_remaining','chamber_rc_quantity_ltr','tanker_id.rc_remaining')
+    def _compute_chamber_is_partially_loaded(self):
+        for rec in self:
+            rec.chamber_fc_remaining_quantity_ltr = rec.tanker_id.fc_remaining
+            rec.chamber_mc_remaining_quantity_ltr = rec.tanker_id.mc_remaining
+            rec.chamber_rc_remaining_quantity_ltr = rec.tanker_id.rc_remaining
+            # if rec.tanker_id and  rec.chamber_fc_quantity_ltr+rec.chamber_fc_remaining_quantity_ltr>rec.tanker_id.fc_capacity:
+            #     raise ValidationError(_("FC Occupancy Exceeded"))
+            # if rec.tanker_id and rec.chamber_mc_quantity_ltr+rec.chamber_mc_remaining_quantity_ltr>rec.tanker_id.mc_capacity:
+            #     raise ValidationError(_("MC Occupancy Exceeded"))
+            # if rec.tanker_id and rec.chamber_rc_quantity_ltr+rec.chamber_rc_remaining_quantity_ltr>rec.tanker_id.rc_capacity:
+            #     raise ValidationError(_("RC Occupancy Exceeded"))
+
+            rec.chamber_fc_is_partially_loaded = rec.chamber_fc_quantity_ltr+rec.chamber_fc_remaining_quantity_ltr<rec.tanker_id.fc_capacity
+            rec.chamber_fc_is_fully_loaded = rec.chamber_fc_quantity_ltr+rec.chamber_fc_remaining_quantity_ltr==rec.tanker_id.fc_capacity
+            rec.chamber_mc_is_partially_loaded = rec.chamber_mc_quantity_ltr+rec.chamber_mc_remaining_quantity_ltr<rec.tanker_id.mc_capacity
+            rec.chamber_mc_is_fully_loaded = rec.chamber_mc_quantity_ltr+rec.chamber_mc_remaining_quantity_ltr==rec.tanker_id.mc_capacity
+            rec.chamber_rc_is_partially_loaded = rec.chamber_rc_quantity_ltr+rec.chamber_rc_remaining_quantity_ltr<rec.tanker_id.rc_capacity
+            rec.chamber_rc_is_fully_loaded = rec.chamber_rc_quantity_ltr+rec.chamber_rc_remaining_quantity_ltr==rec.tanker_id.rc_capacity
+
+
     @api.depends('tanker_id','tanker_id.fc_current_lock_number','tanker_id.mc_current_lock_number','tanker_id.rc_current_lock_number')
     def _compute_chamber_lock_no(self):
         for record in self:

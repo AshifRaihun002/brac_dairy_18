@@ -148,7 +148,10 @@ class IncidentResolveWizard(models.TransientModel):
         """
         self.ensure_one()
         original_vehicle = self.original_trip_id.vehicle_id
-        backup_vehicle = self.backup_vehicle_id
+        if self.resolution_option == 'extend_existing':
+            backup_vehicle = self.target_trip_id.vehicle_id
+        else:
+            backup_vehicle = self.backup_vehicle_id
 
         if not backup_vehicle:
             raise UserError(_("A backup vehicle must be selected to perform a milk transfer."))
@@ -215,6 +218,9 @@ class IncidentResolveWizard(models.TransientModel):
 
         if not self.requisition_to_release_ids and self.resolution_option != 'cancel_only':
             raise UserError(_("You must select at least one requisition to proceed."))
+        transfer_picking_states = self.requisition_to_release_ids.mapped('state')
+        if 'transferred' in transfer_picking_states and self.resolution_option != 'cancel_only' and not self.is_milk_transfer_required:
+            raise UserError(_("All milk transfer pickings must not be in 'Done' state before releasing the incident."))
 
         # --- Step 1: Release selected requisitions from the original trip ---
         # Find the trip.requisition.line records to unlink
@@ -260,6 +266,7 @@ class IncidentResolveWizard(models.TransientModel):
         # --- Step 3: Finalize and log everything ---
         # Abort the original trip
         original_trip.action_abort_trip()
+
         original_trip.message_post(
             body=_("This trip was aborted due to incident: <b>%s</b>. Requisitions have been moved.") % incident.name)
 

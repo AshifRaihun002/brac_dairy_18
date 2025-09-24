@@ -25,6 +25,7 @@ class TransportRequisition(models.Model):
     _inherit = 'milk.tanker.requisition'
     _description = 'Transport Requisition'
 
+    state=fields.Selection(selection_add=[('trip_created', 'Trip Created'),('trip_confirmed','Trip Confirmed')])
     trip_id = fields.Many2one('fleet.trip', string='Trip')
     route_id = fields.Many2one('fleet.route', string='Route', related='company_id.base_route_id', store=True)
     area_id = fields.Many2one('res.company', string='Area', related='company_id.area_id')
@@ -47,7 +48,7 @@ class TransportRequisition(models.Model):
             raise UserError(_("No requisitions selected."))
 
         # --- Validation ---
-        if any(self.env['trip.requisition.line'].sudo().search([('requisition_id', 'in', self.ids)], limit=1)):
+        if any(self.env['trip.requisition.line'].sudo().search([('requisition_id', 'in', self.ids),('trip_id.state', 'not in', ('aborted','cancelled'))], limit=1)):
             raise UserError(_("One or more selected requisitions are already assigned to a trip."))
         # if any(not req.route_id for req in self):
         #     raise UserError(_("All selected requisitions must have a route assigned to create a trip."))
@@ -144,7 +145,7 @@ class FleetVehicle(models.Model):
 class FuelConsumption(models.Model):
     _name = 'fuel.consumption'
     _description = 'Fuel Consumption'
-    _order = 'trip_id desc'
+    _order = 'id desc'
 
     name = fields.Char(string='Name', default='New')
     trip_id = fields.Many2one('fleet.trip', string='Trip')
@@ -192,7 +193,7 @@ class FuelConsumption(models.Model):
 class FleetTrip(models.Model):
     _name = 'fleet.trip'
     _description = 'Fleet Trip'
-    _order = 'starting_date desc'
+    _order = 'id desc'
     _inherit = ['mail.thread', 'mail.activity.mixin']
 
     name = fields.Char(string='Trip ID', readonly=True, default='New', copy=False)
@@ -431,7 +432,8 @@ class FleetTrip(models.Model):
         for trip in self:
             if trip.chilling_center_ids and trip.start_location_id and trip.ending_location_id:
                 chilling_center_ids = set(trip.trip_requisition_ids.mapped('company_id').ids)
-
+                for req in trip.requisition_ids:
+                    req.state = 'trip_confirmed'
                 # Find if an existing route already covers all these chilling centers
                 existing_route_found = False
                 if chilling_center_ids:
