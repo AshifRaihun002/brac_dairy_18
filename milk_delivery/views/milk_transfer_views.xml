@@ -9,6 +9,10 @@
                 <header>
                     <button name="action_create_stock_transfer" string="Create Stock Transfer" type="object"
                             class="oe_highlight" invisible="picking_id != False"/>
+
+<!--                    <button name="action_create_stock_transfer" string="Create Stock Transfer" type="object"-->
+<!--                            class="oe_highlight" invisible=" overall_transfer_state != 'cancel'"/>-->
+
                     <button name="action_cancel_stock_transfer" string="Cancel" type="object"
                             class="btn-danger" invisible="picking_id == False or picking_state != 'done' or overall_transfer_state == 'cancel'"
                             confirm="Are you sure you want to cancel/reverse this stock transfer? This will create a reverse transfer to undo the operation."/>
