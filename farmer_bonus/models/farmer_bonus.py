@@ -9,6 +9,7 @@ class FarmerBonus(models.Model):
     _name = 'farmer.bonus'
     _description = 'Farmer Bonus'
     _inherit = ['mail.thread', 'mail.activity.mixin']
+    _order = 'id desc'
 
     name = fields.Char(string='Name', required=True, default='New', readonly=True)
     sequence = fields.Char(string='Sequence', required=True, default='New', readonly=True, copy=False)
@@ -17,7 +18,6 @@ class FarmerBonus(models.Model):
     description = fields.Text(string='Description')
     start_date = fields.Date(string='Start Date', required=True)
     end_date = fields.Date(string='End Date', required=True)
-    bonus_amount = fields.Float(string='Bonus Amount', required=True)
     payment_date = fields.Date(string='Payment Date')
     chilling_center_id = fields.Many2one('res.company', string='Chilling Center', required=True,
                                     default=lambda self: self.env.company)
@@ -289,10 +289,8 @@ class FarmerBonus(models.Model):
                     ('collection_date', '<=', record.end_date)
                 ])
                 record.milk_collection_count = count
-                record.total_milk_collected_days = count
             else:
                 record.milk_collection_count = 0
-                record.total_milk_collected_days = 0
 
     @api.depends('farmer_id', 'start_date', 'end_date', 'chilling_center_id')
     def _compute_holiday_count(self):

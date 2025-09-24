@@ -65,7 +65,7 @@
                             <field name="end_date"/>
                         </group>
                         <group>
-                            <field name="bonus_amount"/>
+                            <field name="net_bonus"/>
                             <field name="payment_date"/>
                             <field name="active" invisible="1"/>
                             <field name="chilling_center_id" readonly="1"/>
@@ -144,7 +144,7 @@
                 <field name="farmer_id"/>
                 <field name="start_date"/>
                 <field name="end_date"/>
-                <field name="bonus_amount" sum="Total Bonus Amount"/>
+                <field name="net_bonus" sum="Total Bonus Amount"/>
                 <field name="payment_date"/>
                 <field name="state" widget="badge" decoration-info="state=='draft'" decoration-success="state=='done'"
                        decoration-warning="state=='confirmed'"/>
@@ -160,7 +160,7 @@
             <kanban default_group_by="state" class="o_kanban_small_column" record_dragable="false">
                 <field name="name"/>
                 <field name="farmer_id"/>
-                <field name="bonus_amount"/>
+                <field name="net_bonus"/>
                 <field name="state"/>
                 <field name="start_date"/>
                 <field name="end_date"/>
@@ -182,7 +182,7 @@
                                     <i class="fa fa-user" title="Farmer"/> <field name="farmer_id"/>
                                 </div>
                                 <div>
-                                    <i class="fa fa-money" title="Bonus Amount"/> <field name="bonus_amount"/> BDT
+                                    <i class="fa fa-money" title="Bonus Amount"/> <field name="net_bonus"/> BDT
                                 </div>
                                 <div>
                                     <i class="fa fa-calendar" title="Period"/> <field name="start_date"/> - <field
