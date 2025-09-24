@@ -27,6 +27,7 @@
         'views/producer_service_sale.xml',
         'wizards/views_rejection_report_wizard.xml',
         'wizards/views_annual_qty_excel_report.xml',
-        'wizards/views_cp_wise_milk_collection_excel_report.xml'
+        'wizards/views_cp_wise_milk_collection_excel_report.xml',
+        'wizards/views_avg_daily_milk_collection_yearly_excel_report.xml'
     ],
 }
