@@ -1,0 +1,244 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Farmer Bonus Batch Form View -->
+    <record id="view_farmer_bonus_batch_form" model="ir.ui.view">
+        <field name="name">farmer.bonus.batch.form</field>
+        <field name="model">farmer.bonus.batch</field>
+        <field name="arch" type="xml">
+            <form string="Farmer Bonus Batch">
+                <header>
+                    <button string="Process Batch" name="action_process_batch" type="object" 
+                            class="oe_highlight" invisible="state != 'draft'"/>
+                    <button string="Cancel" name="action_cancel" type="object" 
+                            invisible="state not in ('draft', 'processing')"/>
+                    <button string="Reset to Draft" name="action_reset_to_draft" type="object" 
+                            invisible="state != 'cancelled'" groups="base.group_user"/>
+                    <field name="state" widget="statusbar" 
+                           statusbar_visible="draft,processing,completed"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_eligible_bonuses" type="object" 
+                                class="oe_stat_button" icon="fa-check-circle"
+                                invisible="state == 'draft'">
+                            <field string="Eligible" name="eligible_bonus_count" widget="statinfo"/>
+                        </button>
+                        <button name="action_view_non_eligible_bonuses" type="object" 
+                                class="oe_stat_button" icon="fa-exclamation-triangle"
+                                invisible="state == 'draft'">
+                            <field string="Non-Eligible" name="non_eligible_bonus_count" widget="statinfo"/>
+                        </button>
+                        <button name="action_view_all_bonuses" type="object" 
+                                class="oe_stat_button" icon="fa-users"
+                                invisible="state == 'draft'">
+                            <field string="Total Farmers" name="total_farmers" widget="statinfo"/>
+                        </button>
+                        <button name="action_view_all_bonuses" type="object" 
+                                class="oe_stat_button" icon="fa-money"
+                                invisible="state == 'draft'">
+                            <field string="Total Bonus" name="total_bonus_amount" widget="statinfo"/>
+                        </button>
+                    </div>
+                    
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" placeholder="Batch Name (e.g., Q1 2024 Bonus Batch)"/>
+                        </h1>
+                        <h2>
+                            <field name="display_name" readonly="1" class="text-muted"/>
+                        </h2>
+                    </div>
+                    
+                    <group>
+                        <group string="Batch Configuration">
+                            <field name="bonus_time_range_id" 
+                                   options="{'no_create': True}"
+                                   readonly="state != 'draft'"/>
+                            <field name="chilling_center_ids" widget="many2many_tags"
+                                   readonly="state != 'draft'"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group string="Processing Options">
+                            <field name="include_non_eligible"
+                                   readonly="state != 'draft'"/>
+                            <field name="auto_confirm_eligible"
+                                   readonly="state != 'draft'"/>
+                            <field name="active"/>
+                        </group>
+                    </group>
+                    
+                    <group string="Processing Information" 
+                           invisible="state == 'draft'">
+                        <group>
+                            <field name="processed_date" readonly="1"/>
+                            <field name="processed_by" readonly="1"/>
+                        </group>
+                    </group>
+                    
+                    <notebook>
+                        <page string="Generated Bonuses" invisible="state == 'draft'">
+                            <field name="bonus_ids" readonly="1">
+                                <list string="Generated Bonuses" decoration-info="state=='draft'" 
+                                      decoration-warning="state=='confirmed'" decoration-success="state=='done'"
+                                      decoration-danger="not is_eligible">
+                                    <field name="name"/>
+                                    <field name="farmer_id"/>
+                                    <field name="start_date"/>
+                                    <field name="end_date"/>
+                                    <field name="chilling_center_id"/>
+                                    <field name="is_eligible"/>
+                                    <field name="net_bonus" sum="Total Bonus"/>
+                                    <field name="state" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Description &amp; Notes">
+                            <group>
+                                <field name="description" 
+                                       placeholder="Describe this batch processing..."
+                                       readonly="state != 'draft'"/>
+                            </group>
+                        </page>
+                        <page string="Processing Notes" invisible="not processing_notes">
+                            <field name="processing_notes" readonly="1" nolabel="1"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Farmer Bonus Batch list View -->
+    <record id="view_farmer_bonus_batch_list" model="ir.ui.view">
+        <field name="name">farmer.bonus.batch.list</field>
+        <field name="model">farmer.bonus.batch</field>
+        <field name="arch" type="xml">
+            <list string="Farmer Bonus Batches" decoration-info="state=='draft'" 
+                  decoration-warning="state=='processing'" decoration-success="state=='completed'"
+                  decoration-danger="state=='cancelled'">
+                <field name="name"/>
+                <field name="bonus_time_range_id"/>
+                <field name="total_farmers"/>
+                <field name="eligible_bonus_count"/>
+                <field name="non_eligible_bonus_count"/>
+                <field name="total_bonus_amount" sum="Total"/>
+                <field name="processed_date"/>
+                <field name="state" widget="badge" 
+                       decoration-info="state=='draft'"
+                       decoration-warning="state=='processing'"
+                       decoration-success="state=='completed'"
+                       decoration-danger="state=='cancelled'"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Farmer Bonus Batch Kanban View -->
+    <record id="view_farmer_bonus_batch_kanban" model="ir.ui.view">
+        <field name="name">farmer.bonus.batch.kanban</field>
+        <field name="model">farmer.bonus.batch</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" class="o_kanban_small_column">
+                <field name="name"/>
+                <field name="bonus_time_range_id"/>
+                <field name="total_farmers"/>
+                <field name="eligible_bonus_count"/>
+                <field name="non_eligible_bonus_count"/>
+                <field name="total_bonus_amount"/>
+                <field name="state"/>
+                <field name="processed_date"/>
+                <templates>
+                    <t t-name="kanban-box">
+                        <div class="oe_kanban_global_click">
+                            <div class="oe_kanban_content">
+                                <div class="o_kanban_record_top">
+                                    <div class="o_kanban_record_headings">
+                                        <strong class="o_kanban_record_title">
+                                            <field name="name"/>
+                                        </strong>
+                                    </div>
+                                    <span class="o_kanban_record_subtitle">
+                                        <field name="bonus_time_range_id"/>
+                                    </span>
+                                </div>
+                                <div class="o_kanban_record_body">
+                                    <div t-if="record.total_farmers.raw_value">
+                                        <i class="fa fa-users"/> 
+                                        <field name="total_farmers"/> farmers
+                                    </div>
+                                    <div t-if="record.eligible_bonus_count.raw_value">
+                                        <i class="fa fa-check-circle text-success"/> 
+                                        <field name="eligible_bonus_count"/> eligible
+                                    </div>
+                                    <div t-if="record.non_eligible_bonus_count.raw_value">
+                                        <i class="fa fa-exclamation-triangle text-warning"/> 
+                                        <field name="non_eligible_bonus_count"/> non-eligible
+                                    </div>
+                                    <div t-if="record.total_bonus_amount.raw_value">
+                                        <i class="fa fa-money"/> 
+                                        <field name="total_bonus_amount" widget="monetary"/>
+                                    </div>
+                                    <div t-if="record.processed_date.raw_value">
+                                        <i class="fa fa-clock-o"/> 
+                                        <field name="processed_date" widget="date"/>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- Farmer Bonus Batch Search View -->
+    <record id="view_farmer_bonus_batch_search" model="ir.ui.view">
+        <field name="name">farmer.bonus.batch.search</field>
+        <field name="model">farmer.bonus.batch</field>
+        <field name="arch" type="xml">
+            <search string="Search Bonus Batches">
+                <field name="name"/>
+                <field name="bonus_time_range_id"/>
+                <field name="chilling_center_ids"/>
+                <field name="state"/>
+                <field name="processed_by"/>
+                
+                <filter string="Draft" name="draft" domain="[('state', '=', 'draft')]"/>
+                <filter string="Processing" name="processing" domain="[('state', '=', 'processing')]"/>
+                <filter string="Completed" name="completed" domain="[('state', '=', 'completed')]"/>
+                <filter string="Cancelled" name="cancelled" domain="[('state', '=', 'cancelled')]"/>
+                <separator/>
+                <filter string="This Year" name="this_year"
+                        domain="[('create_date', '&gt;=', (context_today().replace(month=1, day=1)).strftime('%Y-%m-%d'))]"/>
+                <filter string="Auto Confirm Enabled" name="auto_confirm" domain="[('auto_confirm_eligible', '=', True)]"/>
+                
+                <group expand="0" string="Group By">
+                    <filter string="Status" name="group_state" context="{'group_by': 'state'}"/>
+                    <filter string="Time Range" name="group_time_range" context="{'group_by': 'bonus_time_range_id'}"/>
+                    <filter string="Processed By" name="group_processed_by" context="{'group_by': 'processed_by'}"/>
+                    <filter string="Company" name="group_company" context="{'group_by': 'company_id'}" groups="base.group_multi_company"/>
+                    <filter string="Processed Date" name="group_processed_date" context="{'group_by': 'processed_date'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Farmer Bonus Batch Action -->
+    <record id="action_farmer_bonus_batch" model="ir.actions.act_window">
+        <field name="name">Bonus Batches</field>
+        <field name="res_model">farmer.bonus.batch</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="context">{}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first Bonus Batch
+            </p>
+            <p>
+                Create batches to generate farmer bonuses for multiple farmers across selected time ranges.
+                Bonuses are calculated monthly within the selected time range.
+            </p>
+        </field>
+    </record>
+
+</odoo>

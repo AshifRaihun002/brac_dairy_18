@@ -20,6 +20,10 @@ class FarmerBonus(models.Model):
     payment_date = fields.Date(string='Payment Date')
     chilling_center_id = fields.Many2one('res.company', string='Chilling Center', required=True,
                                     default=lambda self: self.env.company)
+    
+    # Batch Information
+    batch_id = fields.Many2one('farmer.bonus.batch', string='Bonus Batch', ondelete='set null',
+                               help="Batch from which this bonus was generated")
 
     # Smart button field
     milk_collection_count = fields.Integer(string='Milk Collections', compute='_compute_milk_collection_count')
