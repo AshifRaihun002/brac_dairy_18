@@ -1,0 +1,107 @@
+from odoo import models, fields
+import io
+import base64
+import xlsxwriter
+from datetime import datetime
+
+class AnnualQuantityReportWizard(models.TransientModel):
+    _name = "annual.quantity.report.wizard"
+    _description = "Annual Quantity Report Wizard"
+
+    chilling_center_id = fields.Many2one(
+        'res.company',
+        string="Chilling Center",
+        domain=[('is_chilling_center', '=', True)]
+    )
+    producer_ids = fields.Many2many('res.partner', string="Producers")
+    year = fields.Selection(
+        [(str(y), str(y)) for y in range(2000, datetime.today().year + 1)],
+        string="Year", required=True, default=lambda self: str(datetime.today().year)
+    )
+
+    def action_generate_report(self):
+        output = io.BytesIO()
+        workbook = xlsxwriter.Workbook(output, {'in_memory': True})
+        sheet = workbook.add_worksheet('Annual Quantity Report')
+
+        header_format = workbook.add_format({
+            'bold': True, 'align': 'center', 'valign': 'vcenter',
+            'border': 1, 'text_wrap': True, 'bg_color': '#D9E1F2'
+        })
+        cell_format = workbook.add_format({'align': 'center', 'valign': 'vcenter', 'border': 1})
+
+        headers = [
+                      "Chilling Center", "Collection Point", "Producer Name", "Producer Code",
+                      "Category", "Member Opening Date"
+                  ] + [f"{self.year}-{datetime(2000, m, 1).strftime('%B')}" for m in range(1, 13)]
+
+
+        for col, text in enumerate(headers):
+            sheet.write(0, col, text, header_format)
+
+        domain = [('state', '=', 'complete')]
+        if self.chilling_center_id:
+            domain.append(('chilling_center_id', '=', self.chilling_center_id.id))
+        if self.year:
+            domain.append(('date', '>=', f"{self.year}-01-01"))
+            domain.append(('date', '<=', f"{self.year}-12-31"))
+
+        collections = self.env['milk.collection'].search(domain)
+        lines = collections.mapped('milk_collection_line_ids')
+        if self.producer_ids:
+            lines = lines.filtered(lambda l: l.partner_id in self.producer_ids)
+
+        row = 1
+        partners = lines.mapped('partner_id')
+        for partner in partners:
+            partner_lines = lines.filtered(lambda l: l.partner_id == partner)
+
+            monthly_qty = {m: 0 for m in range(1, 13)}
+            for l in partner_lines:
+                if l.collection_date:
+                    m = l.collection_date.month
+                    monthly_qty[m] += l.quantity
+
+            if partner.is_farmer:
+                category = "Farmer"
+            elif partner.is_society_manager:
+                category = "Society Manager"
+            elif partner.is_model_farmer:
+                category = "Model Farmer"
+            else:
+                category = ""
+
+            values = [
+                partner_lines[0].chilling_center_id.name if partner_lines else "",
+                partner_lines[0].milk_collection_id.name if partner_lines else "",
+                partner.name,
+                partner.producer_code or "",
+                category,
+                partner.create_date.strftime('%d-%m-%Y') if partner.create_date else "",
+            ] + [monthly_qty[m] for m in range(1, 13)]
+
+            for col, val in enumerate(values):
+                sheet.write(row, col, val, cell_format)
+            row += 1
+
+        sheet.set_column(0, len(headers), 18)
+        workbook.close()
+        output.seek(0)
+
+        file_data = output.read()
+        output.close()
+
+        attachment = self.env['ir.attachment'].create({
+            'name': f'annual_quantity_report_{self.year}.xlsx',
+            'type': 'binary',
+            'datas': base64.b64encode(file_data),
+            'res_model': 'annual.quantity.report.wizard',
+            'res_id': self.id,
+            'mimetype': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        })
+
+        return {
+            'type': 'ir.actions.act_url',
+            'url': f'/web/content/{attachment.id}?download=true',
+            'target': 'self',
+        }

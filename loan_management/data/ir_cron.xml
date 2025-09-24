@@ -1,10 +1,20 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
-    <record id="cron_auto_adjust_farmer_loan_installment" model="ir.cron">
-        <field name="name">Automatically Adjust Loan Installment Lines</field>
-        <field name="model_id" ref="loan_management.model_loan_installment"/>
+<!--    <record id="cron_auto_adjust_farmer_loan_installment" model="ir.cron">-->
+<!--        <field name="name">Automatically Adjust Loan Installment Lines</field>-->
+<!--        <field name="model_id" ref="loan_management.model_loan_installment"/>-->
+<!--        <field name="state">code</field>-->
+<!--        <field name="code">model.auto_adjust_loan_installment()</field>-->
+<!--        <field name="interval_number">1</field>-->
+<!--        <field name="interval_type">days</field>-->
+<!--        <field name="active">True</field>-->
+<!--    </record>-->
+
+    <record id="cron_auto_adjust_staff_loan_installment" model="ir.cron">
+        <field name="name">Automatically Adjust Staff Loan Installment Lines</field>
+        <field name="model_id" ref="loan_management.model_staff_loan_installment_line"/>
         <field name="state">code</field>
-        <field name="code">model.auto_adjust_loan_installment()</field>
+        <field name="code">model.auto_adjust_staff_loan_installment()</field>
         <field name="interval_number">1</field>
         <field name="interval_type">days</field>
         <field name="active">True</field>

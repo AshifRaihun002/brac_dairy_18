@@ -39,10 +39,10 @@ class ModelFarmer(models.Model):
     farmers_name = fields.Char(string="Farmer's Name", related="farmer_id.name", store=True)
     code_no = fields.Char(string="Code No", tracking=True)
     address = fields.Text(string="Address")
-    total_cattle = fields.Integer(string="Total Cattle", tracking=True)
-    milking_cow = fields.Integer(string="Milking Cow", tracking=True)
-    heifer = fields.Integer(string="Heifer", tracking=True)
-    calf = fields.Integer(string="Calf", tracking=True)
+    total_cattle = fields.Integer(string="Total Cattle", related='farmer_id.total_cows', store=True, readonly=True)
+    milking_cow = fields.Char(string="Milking Cow", related='farmer_id.present_milking_cow', store=True, readonly=True)
+    heifer = fields.Integer(string="Heifer", related='farmer_id.heifer', store=True, readonly=True)
+    calf = fields.Integer(string="Calf", related='farmer_id.calf', store=True, readonly=True)
 
     # Model Farm Criteria Fields with Selection (Done/Not Done)
     good_housing_practice = fields.Selection([

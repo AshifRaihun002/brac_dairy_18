@@ -25,6 +25,7 @@
                             <field name="date_from"/>
                             <field name="date_to"/>
                             <field name="number_of_days"/>
+                            <field name="company_id" string="Chilling Center" placeholder="Leave empty to apply for all Chilling Centers" options="{'no_create': True}"/>
                             <field name="active" invisible="1"/>
                         </group>
                     </group>

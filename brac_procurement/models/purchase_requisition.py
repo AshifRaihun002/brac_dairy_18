@@ -1082,11 +1082,6 @@ class PurchaseRequisition(models.Model):
         }
 
 
-class CompanyExtend(models.Model):
-    _inherit = 'res.company'
-
-    factory_address = fields.Many2one('res.partner', string="Factory Address")
-
 class Department(models.Model):
     _inherit = "hr.department"   # Inherit the existing model
 

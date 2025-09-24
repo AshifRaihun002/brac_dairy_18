@@ -9,7 +9,7 @@
     'author': "MISL",
 
     'category': 'Uncategorized',
-    'version': '18.0.0.7',
+    'version': '18.0.0.8',
     'license': 'LGPL-3',
 
     'depends': ['base', 'mail', 'portal', 'organizational_structure', 'producer_management', 'nm_approval', 'account', 'account_accountant', 'milk_collection', 'bdfp_account'],
@@ -21,6 +21,7 @@
         'data/sequence.xml',
         'views/res_config_settings_view.xml',
         'views/farmer_loan.xml',
+        'views/staff_loan_view.xml',
         'wizard/cash_recovery_form.xml'
     ],
 }

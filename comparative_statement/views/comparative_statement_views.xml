@@ -36,7 +36,7 @@
                             <field name="rfq_id" readonly="1" force_save="1"/>
                             <div style="border:1px solid #ccc; max-height:200px; overflow:auto; padding:5px;">
                                 <label for="recommendation_box"/>
-                                <field name="recommendation_box"/>
+                                <field name="recommendation_box" readonly="state in ('done')" force_save="1"/>
                             </div>
                         </group>
                     </group>
@@ -60,7 +60,7 @@
                                       delete="false" editable="bottom">
                                     <field force_save="1" name="rfq_id" readonly="1" column_invisible="1"/>
                                     <field name="qo_id" readonly="1" force_save="1" column_invisible="1"/>
-                                    <field name="qo_line" column_invisible="1" force_save="1"/>
+                                    <field name="qo_line" force_save="1"/>
                                     <field name="rfq_line_id" readonly="1" column_invisible="1" force_save="1"/>
                                     <field name="product_id" readonly="1" force_save="1"/>
                                     <field force_save="1" name="vendor_id" readonly="1" widget="many2one_avatar_user"/>
@@ -69,7 +69,7 @@
                                     <field force_save="1" name="payment_terms" readonly="1"/>
                                     <field force_save="1" name="vat_and_ait" readonly="1"/>
                                     <field name="product_qty" readonly="1" force_save="1"/>
-                                    <field name="approve_qty" readonly="1" force_save="1" optional="hide"/>
+                                    <field name="approve_qty" force_save="1" optional="hide"/>
                                     <field force_save="1" name="price_unit" readonly="1"/>
                                     <field force_save="1" name="local_price_unit_currency_id" optional="hide"
                                            readonly="1"/>
@@ -92,7 +92,7 @@
                         </page>
                         <!-- Product Awarded History -->
                         <page string="Product Awarded History">
-                            <field force_save="1" name="awarded_history_ids" readonly="1">
+                            <field name="awarded_history_ids" readonly="1" force_save="1">
                                 <list>
                                     <field name="qo_id" readonly="1" force_save="1"/>
                                     <field name="qo_line_id"/>
@@ -101,6 +101,7 @@
                                     <field name="qty"/>
                                     <field name="unit_price"/>
                                     <field name="selected_vendor_id"/>
+                                    <field name="approve_note"/>
                                     <field name="company_id"/>
                                 </list>
                             </field>
