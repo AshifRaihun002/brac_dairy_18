@@ -30,6 +30,7 @@ Manager for approval.
         'views/tank_requisition_views.xml',
         'views/fleet_vehicle_inherit_view.xml',
         'views/milk_transfer_views.xml',
+        'views/res_config_settings.xml',
         'report/print_challan_report_pdf.xml',
         # 'report/milk_transfer_report.xml',
     ],
