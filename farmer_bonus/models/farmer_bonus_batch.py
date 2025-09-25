@@ -52,6 +52,9 @@ class FarmerBonusBatch(models.Model):
     total_farmers = fields.Integer(string='Total Farmers', compute='_compute_statistics', store=True)
     eligible_bonus_count = fields.Integer(string='Eligible Bonuses', compute='_compute_statistics', store=True)
     non_eligible_bonus_count = fields.Integer(string='Non-Eligible Bonuses', compute='_compute_statistics', store=True)
+    confirmed_bonus_count = fields.Integer(string='Confirmed Bonuses', compute='_compute_statistics', store=True)
+    approved_bonus_count = fields.Integer(string='Approved Bonuses', compute='_compute_statistics', store=True)
+    paid_bonus_count = fields.Integer(string='Paid Bonuses', compute='_compute_statistics', store=True)
     total_bonus_amount = fields.Monetary(string='Total Bonus Amount', compute='_compute_statistics', 
                                         store=True, currency_field='currency_id')
     
@@ -89,7 +92,7 @@ class FarmerBonusBatch(models.Model):
             else:
                 record.display_name = record.name or 'New Batch'
 
-    @api.depends('bonus_ids', 'bonus_ids.is_eligible', 'bonus_ids.net_bonus')
+    @api.depends('bonus_ids', 'bonus_ids.is_eligible', 'bonus_ids.net_bonus', 'bonus_ids.state')
     def _compute_statistics(self):
         """Compute batch statistics"""
         for record in self:
@@ -97,6 +100,9 @@ class FarmerBonusBatch(models.Model):
             record.total_farmers = len(bonuses.mapped('farmer_id'))
             record.eligible_bonus_count = len(bonuses.filtered('is_eligible'))
             record.non_eligible_bonus_count = len(bonuses.filtered(lambda b: not b.is_eligible))
+            record.confirmed_bonus_count = len(bonuses.filtered(lambda b: b.state == 'confirmed'))
+            record.approved_bonus_count = len(bonuses.filtered(lambda b: b.state == 'approved'))
+            record.paid_bonus_count = len(bonuses.filtered(lambda b: b.state == 'paid'))
             record.total_bonus_amount = sum(bonuses.mapped('net_bonus'))
 
     @api.depends('bonus_ids', 'bonus_ids.chilling_center_id', 'bonus_ids.net_bonus', 'bonus_ids.is_eligible')
@@ -366,6 +372,66 @@ class FarmerBonusBatch(models.Model):
             'domain': [('batch_id', '=', self.id)],
             'context': {
                 'default_batch_id': self.id,
+            },
+            'target': 'current',
+        }
+
+    def action_view_confirmed_bonuses(self):
+        """View confirmed bonuses from this batch"""
+        self.ensure_one()
+        
+        return {
+            'name': f'Confirmed Bonuses - {self.name}',
+            'type': 'ir.actions.act_window',
+            'res_model': 'farmer.bonus',
+            'view_mode': 'list,form',
+            'domain': [
+                ('batch_id', '=', self.id),
+                ('state', '=', 'confirmed')
+            ],
+            'context': {
+                'default_batch_id': self.id,
+                'search_default_group_farmer': 1,
+            },
+            'target': 'current',
+        }
+
+    def action_view_approved_bonuses(self):
+        """View approved bonuses from this batch"""
+        self.ensure_one()
+        
+        return {
+            'name': f'Approved Bonuses - {self.name}',
+            'type': 'ir.actions.act_window',
+            'res_model': 'farmer.bonus',
+            'view_mode': 'list,form',
+            'domain': [
+                ('batch_id', '=', self.id),
+                ('state', '=', 'approved')
+            ],
+            'context': {
+                'default_batch_id': self.id,
+                'search_default_group_farmer': 1,
+            },
+            'target': 'current',
+        }
+
+    def action_view_paid_bonuses(self):
+        """View paid bonuses from this batch"""
+        self.ensure_one()
+        
+        return {
+            'name': f'Paid Bonuses - {self.name}',
+            'type': 'ir.actions.act_window',
+            'res_model': 'farmer.bonus',
+            'view_mode': 'list,form',
+            'domain': [
+                ('batch_id', '=', self.id),
+                ('state', '=', 'paid')
+            ],
+            'context': {
+                'default_batch_id': self.id,
+                'search_default_group_farmer': 1,
             },
             'target': 'current',
         }
