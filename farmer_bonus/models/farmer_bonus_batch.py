@@ -38,15 +38,10 @@ class FarmerBonusBatch(models.Model):
     state = fields.Selection([
         ('draft', 'Draft'),
         ('processing', 'Processing'),
+        ('confirmed', 'Confirmed'),
         ('completed', 'Completed'),
         ('cancelled', 'Cancelled')
     ], string='Status', default='draft', tracking=True, required=True)
-    
-    # Processing Configuration
-    include_non_eligible = fields.Boolean(string='Include Non-Eligible Farmers', default=False,
-                                         help="Include farmers who don't meet eligibility criteria")
-    auto_confirm_eligible = fields.Boolean(string='Auto Confirm Eligible', default=True,
-                                          help="Automatically confirm bonuses for eligible farmers")
     
     # Statistics and Smart Buttons
     total_farmers = fields.Integer(string='Total Farmers', compute='_compute_statistics', store=True)
@@ -222,14 +217,10 @@ class FarmerBonusBatch(models.Model):
                     bonus = self.env['farmer.bonus'].create(bonus_data)
                     farmer_bonuses_created += 1
                     total_bonuses_created += 1
-                    
-                    # Auto-confirm if eligible and auto_confirm is enabled
-                    if self.auto_confirm_eligible and bonus.is_eligible:
-                        bonus.action_confirm()
                 
                 processing_notes.append(f"Generated {farmer_bonuses_created} bonuses for {farmer.name}")
             
-            # Update processing notes
+            # Update processing notes and move to confirmed state
             final_notes = f"Batch processed successfully.\n"
             final_notes += f"Total bonuses created: {total_bonuses_created}\n"
             final_notes += f"Monthly periods: {len(monthly_periods)}\n"
@@ -237,13 +228,13 @@ class FarmerBonusBatch(models.Model):
             final_notes += "\n".join(processing_notes)
             
             self.write({
-                'state': 'completed',
+                'state': 'processing',
                 'processing_notes': final_notes
             })
             
             # Post message in chatter
             self.message_post(
-                body=f"Batch processing completed. Generated {total_bonuses_created} bonuses for {len(farmers)} farmers across {len(monthly_periods)} monthly periods.",
+                body=f"Batch processing completed. Generated {total_bonuses_created} bonuses for {len(farmers)} farmers across {len(monthly_periods)} monthly periods. All bonuses created in draft state.",
                 message_type='notification'
             )
             
@@ -254,6 +245,60 @@ class FarmerBonusBatch(models.Model):
                 'processing_notes': f"Error during processing: {str(e)}"
             })
             raise UserError(_("Error processing batch: %s") % str(e))
+
+    def action_confirm_all_bonuses(self):
+        """Confirm all bonuses in this batch - eligible go to approved, non-eligible go to confirmed"""
+        self.ensure_one()
+        
+        if self.state != 'processing':
+            raise UserError(_("Only processing batches can have their bonuses confirmed."))
+        
+        # Get all bonuses in draft state
+        draft_bonuses = self.bonus_ids.filtered(lambda b: b.state == 'draft')
+        
+        if not draft_bonuses:
+            raise UserError(_("No bonuses found in draft state to process."))
+        
+        # Separate eligible and non-eligible bonuses
+        eligible_bonuses = draft_bonuses.filtered('is_eligible')
+        non_eligible_bonuses = draft_bonuses.filtered(lambda b: not b.is_eligible)
+        
+        # Process eligible bonuses - move directly to approved
+        for bonus in eligible_bonuses:
+            bonus.write({'state': 'approved'})
+        
+        # Process non-eligible bonuses - move to confirmed (needs manual approval)
+        for bonus in non_eligible_bonuses:
+            bonus.write({'state': 'confirmed'})
+        
+        # Move batch to confirmed state
+        self.write({'state': 'confirmed'})
+        
+        # Post message in chatter
+        message_parts = []
+        if eligible_bonuses:
+            message_parts.append(f"Auto-approved {len(eligible_bonuses)} eligible bonuses")
+        if non_eligible_bonuses:
+            message_parts.append(f"Moved {len(non_eligible_bonuses)} non-eligible bonuses to confirmed status for manual review")
+        
+        message = f"Batch confirmation completed. {', '.join(message_parts)}. Batch is now confirmed and ready for payment processing."
+        
+        self.message_post(
+            body=message,
+            message_type='notification'
+        )
+        
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {
+                'title': _('Confirmation Completed'),
+                'message': f'Successfully processed {len(draft_bonuses)} bonuses from batch {self.name}',
+                'type': 'success',
+                'sticky': False,
+                'next': {'type': 'ir.actions.client', 'tag': 'reload'}
+            }
+        }
 
     def _generate_monthly_periods(self):
         """Generate monthly periods from the bonus time range"""
@@ -448,9 +493,12 @@ class FarmerBonusBatch(models.Model):
         for bonus in approved_bonuses:
             bonus.action_pay()
         
+        # Move batch to completed state
+        self.write({'state': 'completed'})
+        
         # Post message in chatter
         self.message_post(
-            body=f"Batch payment completed. Paid {len(approved_bonuses)} approved bonuses. Total amount: {sum(approved_bonuses.mapped('net_bonus'))}",
+            body=f"Batch payment completed. Paid {len(approved_bonuses)} approved bonuses. Total amount: {sum(approved_bonuses.mapped('net_bonus'))}. Batch is now completed.",
             message_type='notification'
         )
         
