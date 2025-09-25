@@ -462,6 +462,7 @@ class FarmerBonusBatch(models.Model):
                 'message': f'Successfully paid {len(approved_bonuses)} bonuses from batch {self.name}',
                 'type': 'success',
                 'sticky': False,
+                'next': {'type': 'ir.actions.client', 'tag': 'reload'}
             }
         }
 
