@@ -9,6 +9,8 @@
                 <header>
                     <button string="Process Batch" name="action_process_batch" type="object" 
                             class="oe_highlight" invisible="state != 'draft'"/>
+                    <button string="Pay Approved Bonuses" name="action_pay_approved_bonuses" type="object" 
+                            class="oe_highlight" invisible="state != 'completed'"/>
                     <button string="Cancel" name="action_cancel" type="object" 
                             invisible="state not in ('draft', 'processing')"/>
                     <button string="Reset to Draft" name="action_reset_to_draft" type="object" 

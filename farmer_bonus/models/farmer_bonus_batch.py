@@ -370,6 +370,35 @@ class FarmerBonusBatch(models.Model):
             'target': 'current',
         }
 
+    def action_pay_approved_bonuses(self):
+        """Pay all approved bonuses in this batch"""
+        self.ensure_one()
+        
+        approved_bonuses = self.bonus_ids.filtered(lambda b: b.state == 'approved')
+        if not approved_bonuses:
+            raise UserError(_("No approved bonuses found in this batch to pay."))
+        
+        # Mark all approved bonuses as paid
+        for bonus in approved_bonuses:
+            bonus.action_pay()
+        
+        # Post message in chatter
+        self.message_post(
+            body=f"Batch payment completed. Paid {len(approved_bonuses)} approved bonuses. Total amount: {sum(approved_bonuses.mapped('net_bonus'))}",
+            message_type='notification'
+        )
+        
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {
+                'title': _('Payment Completed'),
+                'message': f'Successfully paid {len(approved_bonuses)} bonuses from batch {self.name}',
+                'type': 'success',
+                'sticky': False,
+            }
+        }
+
     @api.depends('name', 'bonus_time_range_id', 'state')
     def _compute_display_name(self):
         """Custom name display"""

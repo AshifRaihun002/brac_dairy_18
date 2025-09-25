@@ -36,8 +36,8 @@ class FarmerBonus(models.Model):
     state = fields.Selection([
         ('draft', 'Draft'),
         ('confirmed', 'Confirmed'),
-        ('approved', 'Approved'),  # New state for non-eligible farmers
-        ('done', 'Done')
+        ('approved', 'Approved'),  # State for non-eligible farmers requiring manual approval
+        ('paid', 'Paid')
     ], string='State', default='draft', tracking=True)
 
     # bonus calculations
@@ -260,28 +260,34 @@ class FarmerBonus(models.Model):
         return super(FarmerBonus, self).create(vals_list)
 
     def action_confirm(self):
-        """Confirm the farmer bonus"""
+        """Confirm the farmer bonus - eligible bonuses go to approved, non-eligible stay in confirmed"""
         for record in self:
-            # if record.requires_approval and not record.is_eligible:
-            #     raise UserError("This farmer is not eligible for bonus and requires approval before confirmation.")
-            record.write({'state': 'confirmed'})
-            record.message_post(body="Farmer bonus confirmed.")
+            if record.is_eligible:
+                # Eligible bonuses automatically move to approved state
+                record.write({'state': 'approved'})
+                record.message_post(body="Farmer bonus confirmed and automatically approved (eligible farmer).")
+            else:
+                # Non-eligible bonuses stay in confirmed state for manual approval
+                record.write({'state': 'confirmed'})
+                record.message_post(body=f"Farmer bonus confirmed but requires manual approval. Reason: {record.eligibility_reason}")
 
     def action_approve(self):
-        """Approve farmer bonus for non-eligible farmers"""
+        """Manually approve farmer bonus for non-eligible farmers"""
         for record in self:
             if record.state != 'confirmed':
-                raise UserError("Bonus must be confirmed before it can be approved.")
+                raise UserError("Only confirmed bonuses can be manually approved.")
+            if record.is_eligible:
+                raise UserError("Eligible bonuses are automatically approved during confirmation.")
             record.write({'state': 'approved'})
-            record.message_post(body=f"Farmer bonus approved despite eligibility issues: {record.eligibility_reason}")
+            record.message_post(body=f"Farmer bonus manually approved despite eligibility issues: {record.eligibility_reason}")
 
-    def action_done(self):
-        """Mark the farmer bonus as done"""
+    def action_pay(self):
+        """Mark the farmer bonus as paid - only for approved bonuses"""
         for record in self:
-            if record.state not in ['confirmed', 'approved']:
-                raise UserError("Bonus must be confirmed or approved before it can be marked as done.")
-            record.write({'state': 'done'})
-            record.message_post(body="Farmer bonus marked as done.")
+            if record.state != 'approved':
+                raise UserError("Only approved bonuses can be marked as paid.")
+            record.write({'state': 'paid', 'payment_date': fields.Date.today()})
+            record.message_post(body="Farmer bonus marked as paid. Payment functionality will be implemented later.")
 
     def action_draft(self):
         """Reset the farmer bonus to draft"""
