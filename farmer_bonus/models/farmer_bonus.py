@@ -310,10 +310,12 @@ class FarmerBonus(models.Model):
             if record.is_eligible:
                 # Eligible bonuses automatically move to approved state
                 record.write({'state': 'approved'})
+                record._log_approval_history(action_type='confirmed', note="Farmer bonus confirmed and automatically approved (eligible farmer).")
                 record.message_post(body="Farmer bonus confirmed and automatically approved (eligible farmer).")
             else:
                 # Non-eligible bonuses stay in confirmed state for manual approval
                 record.write({'state': 'confirmed'})
+                record._log_approval_history(action_type='confirmed', note=f"Farmer bonus confirmed but requires manual approval. Reason: {record.eligibility_reason}")
                 record.message_post(body=f"Farmer bonus confirmed but requires manual approval. Reason: {record.eligibility_reason}")
 
     def action_approve(self):
@@ -339,14 +341,16 @@ class FarmerBonus(models.Model):
 
             if next_stage:
                 # Move to next stage
-                # rec._log_approval_history(current_stage, next_stage)
+                rec._log_approval_history(action_type='authorized', stage_id=current_stage.id, to_stage_id=next_stage.id,
+                                        note=f"Moved from {current_stage.name} to {next_stage.name}")
                 rec.write({
                     'approval_stage_id': next_stage.id,
                     # 'state': 'confirmed'
                 })
             else:
                 # Final approval - complete the process
-                # rec._log_approval_history(current_stage, None)
+                rec._log_approval_history(action_type='authorized', stage_id=current_stage.id,
+                                        note=f"Final approval completed from {current_stage.name}")
                 rec.write({
                     'is_approved': True,
                     'state': 'approved'
@@ -362,12 +366,14 @@ class FarmerBonus(models.Model):
             if record.state != 'approved':
                 raise UserError("Only approved bonuses can be marked as paid.")
             record.write({'state': 'paid', 'payment_date': fields.Date.today()})
+            record._log_approval_history(action_type='paid', note="Farmer bonus marked as paid.")
             record.message_post(body="Farmer bonus marked as paid. Payment functionality will be implemented later.")
 
     def action_draft(self):
         """Reset the farmer bonus to draft"""
         for record in self:
             record.write({'state': 'draft'})
+            record._log_approval_history(action_type='draft', note="Farmer bonus reset to draft.")
             record.message_post(body="Farmer bonus reset to draft.")
 
     @api.depends('farmer_id', 'start_date', 'end_date')
@@ -542,7 +548,7 @@ class FarmerBonus(models.Model):
         history_vals = {
             'res_model': 'farmer.bonus',
             'res_id': self.id,
-            'tanker_requisition_id': self.id,
+            'farmer_bonus_id': self.id,
             'stage_id': stage_id if stage_id else self.approval_stage_id.id,
             'to_stage_id': to_stage_id if to_stage_id else self.approval_stage_id.id,
             'user_id': self.env.user.id,
