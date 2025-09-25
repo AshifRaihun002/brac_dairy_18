@@ -665,10 +665,10 @@ class MilkTransfer(models.Model):
         # Reset tanker requisition state if applicable
         if self.tanker_requisition_id:
             self.tanker_requisition_id.write({
-                'state': 'draft',
+                'state': 'approved',
                 'has_milk_transfers': False,
             })
-            self.tanker_requisition_id._compute_transfer_stage()
+            # self.tanker_requisition_id._compute_transfer_stage()
         # if self.picking_id:
         #     self.picking_id = False
 
