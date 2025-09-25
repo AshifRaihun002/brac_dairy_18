@@ -29,6 +29,7 @@
         'views/farmer_due_views.xml',
         'views/bonus_time_range_views.xml',
         'views/bonus_res_config_settings_view.xml',
+        'views/farmer_bonus_adjustment_views.xml',
         'views/menu_views.xml',
 
     ],

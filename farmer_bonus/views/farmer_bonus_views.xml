@@ -50,6 +50,13 @@
                                 invisible="not farmer_id or not start_date or not end_date">
                             <field name="unpaid_dues_amount" widget="statinfo" string="Unpaid Dues"/>
                         </button>
+                        <button name="action_view_adjustments"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-cogs"
+                                invisible="adjustment_count == 0">
+                            <field name="adjustment_count" widget="statinfo" string="Adjustments"/>
+                        </button>
                     </div>
                     <div class="oe_title">
                         <label for="name"/>
@@ -100,8 +107,19 @@
                                     <field name="gross_bonus" readonly="1" class="text-success"/>
                                     <field name="absence_deduction" readonly="1" class="text-danger"/>
                                     <field name="unpaid_dues_amount" readonly="1" class="text-warning"/>
-                                    <field name="net_bonus" readonly="1" class="text-primary font-weight-bold"/>
-
+                                    <field name="net_bonus" readonly="1" class="text-primary"/>
+                                    <div colspan="2">
+                                        <hr style="margin: 10px 0;"/>
+                                    </div>
+                                    <field name="amount_to_pay" readonly="1" class="text-success font-weight-bold" 
+                                           style="font-size: 1.2em; padding: 5px; background-color: #d4edda; border-radius: 3px;"/>
+                                    <div colspan="2" class="text-center" style="margin-top: 10px;">
+                                        <button name="action_adjust_bonus_amount" string="Adjust Amount" 
+                                                type="object" class="btn-warning btn-sm"
+                                                invisible="state not in ['confirmed', 'approved']"
+                                                icon="fa-edit" 
+                                                help="Adjust the bonus amount by adding allowances or deductions"/>
+                                    </div>
                                 </group>
                             </group>
                             <group string="Eligibility Details" invisible="is_eligible">
@@ -123,6 +141,22 @@
                         </page>
                         <page string="Description">
                             <field name="description" placeholder="Enter bonus description..."/>
+                        </page>
+                        <page string="Adjustment History" invisible="adjustment_count == 0">
+                            <field name="adjustment_ids" nolabel="1" readonly="1">
+                                <list string="Bonus Adjustments" default_order="adjustment_date desc" 
+                                      create="false" edit="false" delete="false">
+                                    <field name="adjustment_date"/>
+                                    <field name="adjustment_type" decoration-danger="adjustment_type=='deduction'" 
+                                           decoration-success="adjustment_type=='allowance'"/>
+                                    <field name="amount" decoration-danger="adjustment_type=='deduction'" 
+                                           decoration-success="adjustment_type=='allowance'"/>
+                                    <field name="previous_amount"/>
+                                    <field name="new_amount"/>
+                                    <field name="reason"/>
+                                    <field name="user_id"/>
+                                </list>
+                            </field>
                         </page>
                     </notebook>
                 </sheet>
@@ -147,7 +181,8 @@
                 <field name="gross_bonus" options="{'currency_field': 'currency_id'}" sum="Total Gross Bonus" optional="show"/>
                 <field name="absence_deduction" options="{'currency_field': 'currency_id'}" sum="Total Deductions" optional="show"/>
                 <field name="unpaid_dues_amount" options="{'currency_field': 'currency_id'}" sum="Total Unpaid Dues" optional="show"/>
-                <field name="net_bonus" options="{'currency_field': 'currency_id'}" sum="Total Net Bonus" decoration-bf="1" optional="show"/>
+                <field name="net_bonus" options="{'currency_field': 'currency_id'}" sum="Total Net Bonus" optional="show"/>
+                <field name="amount_to_pay" options="{'currency_field': 'currency_id'}" sum="Total Amount to Pay" decoration-bf="1"/>
                 <field name="payment_date"/>
                 <field name="state" widget="badge" decoration-info="state=='draft'" decoration-success="state=='paid'"
                        decoration-warning="state=='confirmed'" decoration-muted="state=='approved'"/>
@@ -164,7 +199,7 @@
             <kanban default_group_by="state" class="o_kanban_small_column" record_dragable="false">
                 <field name="name"/>
                 <field name="farmer_id"/>
-                <field name="net_bonus"/>
+                <field name="amount_to_pay"/>
                 <field name="state"/>
                 <field name="start_date"/>
                 <field name="end_date"/>
@@ -186,7 +221,7 @@
                                     <i class="fa fa-user" title="Farmer"/> <field name="farmer_id"/>
                                 </div>
                                 <div>
-                                    <i class="fa fa-money" title="Bonus Amount"/> <field name="net_bonus"/> BDT
+                                    <i class="fa fa-money" title="Amount to Pay"/> <field name="amount_to_pay"/> BDT
                                 </div>
                                 <div>
                                     <i class="fa fa-calendar" title="Period"/> <field name="start_date"/> - <field
@@ -273,6 +308,7 @@
                 <field name="chilling_center_id"/>
                 <field name="gross_bonus" sum="Gross Bonus"/>
                 <field name="net_bonus" sum="Net Bonus"/>
+                <field name="amount_to_pay" sum="Total Amount to Pay"/>
                 <field name="state" widget="badge"/>
             </list>
         </field>
