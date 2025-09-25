@@ -63,9 +63,7 @@
                         <h1>
                             <field name="name" placeholder="Batch Name (e.g., Q1 2024 Bonus Batch)"/>
                         </h1>
-                        <h2>
-                            <field name="display_name" readonly="1" class="text-muted"/>
-                        </h2>
+
                     </div>
                     
                     <group>

@@ -16,7 +16,7 @@ class FarmerBonusBatch(models.Model):
     _rec_name = 'display_name'
 
     # Basic Information
-    name = fields.Char(string='Batch Name', required=True, tracking=True, default='New')
+    name = fields.Char(string='Batch Name', readonly=True, tracking=True, default='New')
     display_name = fields.Char(string='Display Name', compute='_compute_display_name', store=True)
     
     @api.model_create_multi
