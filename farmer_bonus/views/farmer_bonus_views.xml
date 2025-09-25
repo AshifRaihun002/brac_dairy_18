@@ -15,6 +15,8 @@
                             invisible="state != 'approved'" class="oe_highlight"/>
                     <button name="action_draft" string="Reset to Draft" type="object"
                             invisible="state not in ['confirmed','approved','paid']"/>
+                    <field name="approval_stage_id" widget="statusbar" domain="[('approval_type', '=', 'farmer_bonus')]"
+                           invisible="is_eligible"/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,approved,paid"/>
                 </header>
                 <sheet>
@@ -158,6 +160,22 @@
                                 </list>
                             </field>
                         </page>
+
+                        <page string="Approval History">
+                            <!-- Page content goes here -->
+                            <field name="approval_history_ids" readonly="1">
+                                <list>
+                                    <field name="action_type"/>
+                                    <field name="user_id"/>
+                                    <field name="date"/>
+                                    <field name="stage_id"/>
+                                    <field name="to_stage_id"/>
+                                    <field name="note"/>
+                                    <field name="company_id"/>
+                                </list>
+                            </field>
+                        </page>
+
                     </notebook>
                 </sheet>
                 <chatter/>

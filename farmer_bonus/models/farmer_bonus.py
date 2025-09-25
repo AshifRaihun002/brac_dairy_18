@@ -101,6 +101,28 @@ class FarmerBonus(models.Model):
     farmer_chilling_center_id = fields.Many2one('res.company', string='Farmer Chilling Center',
                                                 related='farmer_id.company_id', readonly=True)
 
+    is_approved = fields.Boolean(string="Is Approved", default=False)
+
+    approval_stage_id = fields.Many2one(
+        'approval.line',
+        string="Approval Stage",
+        compute="_compute_farmer_bonus_stage",
+        store=True,
+        readonly=True,
+        help="Current approval stage."
+    )
+    @api.depends('name', 'chilling_center_id')
+    def _compute_farmer_bonus_stage(self):
+        for rec in self:
+            approval = self.env['approval.line'].search(
+                [
+                    ('approval_type', '=', 'farmer_bonus'),
+                ],
+                order="sequence asc",
+                limit=1,
+            )
+            rec.approval_stage_id = approval
+
     @api.depends('farmer_id', 'start_date', 'end_date')
     def _compute_total_milk_collected(self):
         for record in self:
@@ -171,6 +193,14 @@ class FarmerBonus(models.Model):
                 record.previous_month_milk_collected = sum(line.quantity for line in previous_month_collections)
             else:
                 record.previous_month_milk_collected = 0.0
+
+    approval_history_ids = fields.One2many(
+        'approval.history',
+        'farmer_bonus_id',
+        # domain=lambda self: [('res_model', '=', 'milk.tanker.requisition')],
+        string="Approval History",
+        readonly=True
+    )
 
     @api.depends('start_date', 'end_date')
     def _compute_total_days_in_period(self):
@@ -288,13 +318,43 @@ class FarmerBonus(models.Model):
 
     def action_approve(self):
         """Manually approve farmer bonus for non-eligible farmers"""
-        for record in self:
-            if record.state != 'confirmed':
+        for rec in self:
+            if rec.state != 'confirmed':
                 raise UserError("Only confirmed bonuses can be manually approved.")
-            if record.is_eligible:
+            if rec.is_eligible:
                 raise UserError("Eligible bonuses are automatically approved during confirmation.")
-            record.write({'state': 'approved'})
-            record.message_post(body=f"Farmer bonus manually approved despite eligibility issues: {record.eligibility_reason}")
+
+            rec.ensure_one()
+            current_stage = rec.approval_stage_id
+            if not current_stage:
+                raise UserError("No approval stage configured.")
+
+            if rec.env.user not in current_stage.user_ids:
+                raise UserError("You are not allowed to approve this stage.")
+
+            next_stage = rec.env['approval.line'].search([
+                ('approval_type', '=', 'farmer_bonus'),
+                ('sequence', '>', current_stage.sequence)
+            ], order='sequence', limit=1)
+
+            if next_stage:
+                # Move to next stage
+                # rec._log_approval_history(current_stage, next_stage)
+                rec.write({
+                    'approval_stage_id': next_stage.id,
+                    # 'state': 'confirmed'
+                })
+            else:
+                # Final approval - complete the process
+                # rec._log_approval_history(current_stage, None)
+                rec.write({
+                    'is_approved': True,
+                    'state': 'approved'
+                })
+                rec.message_post(body=f"Farmer bonus manually approved despite eligibility issues: {rec.eligibility_reason}")
+            
+            # record.write({'state': 'approved'})
+            # record.message_post(body=f"Farmer bonus manually approved despite eligibility issues: {record.eligibility_reason}")
 
     def action_pay(self):
         """Mark the farmer bonus as paid - only for approved bonuses"""
@@ -477,3 +537,16 @@ class FarmerBonus(models.Model):
             },
             'target': 'current',
         }
+    
+    def _log_approval_history(self, action_type, stage_id=None, to_stage_id=None, note=''):
+        history_vals = {
+            'res_model': 'farmer.bonus',
+            'res_id': self.id,
+            'tanker_requisition_id': self.id,
+            'stage_id': stage_id if stage_id else self.approval_stage_id.id,
+            'to_stage_id': to_stage_id if to_stage_id else self.approval_stage_id.id,
+            'user_id': self.env.user.id,
+            'action_type': action_type,
+            'note': note,
+        }
+        self.env['approval.history'].create(history_vals)

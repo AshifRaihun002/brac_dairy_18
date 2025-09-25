@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 
+from . import approval_config_history_inherit
 from . import farmer_bonus
 from . import farmer_bonus_batch
 from . import farmer_holiday
