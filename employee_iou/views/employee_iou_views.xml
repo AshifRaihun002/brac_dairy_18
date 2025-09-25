@@ -128,7 +128,7 @@
     <menuitem
             id="menu_iou_request_root"
             name="IOU Management"
-            sequence="30"/>
+            sequence="30" web_icon="employee_iou,static/description/icon.png"/>
 
     <menuitem
             id="menu_iou_request"

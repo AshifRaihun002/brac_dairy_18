@@ -435,14 +435,16 @@ class FleetTrip(models.Model):
                 for req in trip.requisition_ids:
                     req.state = 'trip_confirmed'
                 # Find if an existing route already covers all these chilling centers
-                existing_route_found = False
+                existing_route_found = None
                 if chilling_center_ids:
-                    all_routes = route_sudo.search([])
+                    active_routes = route_sudo.search([])
+                    inactive_routes = route_sudo.search([('active','=',False)])
+                    all_routes = active_routes | inactive_routes
                     for route in all_routes:
                         route_chilling_center_ids = set(route.chilling_center_ids.mapped('id'))
 
                         if chilling_center_ids.issubset(route_chilling_center_ids):
-                            existing_route_found = True
+                            existing_route_found = route
                             break
                 if not existing_route_found and len(trip.route_ids) > 1:
                     # stops_in_order_for_route = trip.trip_requisition_ids.mapped('company_id')
@@ -470,8 +472,11 @@ class FleetTrip(models.Model):
                         trip.write({'subroute_id': new_subroute.id})
 
                 else:
-                    if trip.route_ids:
+                    if len(trip.route_ids)==1:
                         trip.write({'subroute_id': trip.route_ids[0].id})
+                    else:
+                        trip.write({'subroute_id': existing_route_found.id})
+
                 # Assuming chilling centers are intermediate stops.
                 # You may need to add sorting logic here based on the route sequence.
 
