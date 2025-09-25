@@ -301,17 +301,15 @@ class FarmerBonusBatch(models.Model):
         """View eligible bonuses from this batch"""
         self.ensure_one()
         
-        domain = [
-            ('batch_id', '=', self.id),
-            ('is_eligible', '=', True)
-        ]
-        
         return {
             'name': f'Eligible Bonuses - {self.name}',
             'type': 'ir.actions.act_window',
             'res_model': 'farmer.bonus',
             'view_mode': 'list,form',
-            'domain': domain,
+            'domain': [
+                ('batch_id', '=', self.id),
+                ('is_eligible', '=', True)
+            ],
             'context': {
                 'default_batch_id': self.id,
                 'search_default_group_farmer': 1,
@@ -323,17 +321,15 @@ class FarmerBonusBatch(models.Model):
         """View non-eligible bonuses from this batch"""
         self.ensure_one()
         
-        domain = [
-            ('batch_id', '=', self.id),
-            ('is_eligible', '=', False)
-        ]
-        
         return {
             'name': f'Non-Eligible Bonuses - {self.name}',
             'type': 'ir.actions.act_window',
             'res_model': 'farmer.bonus',
             'view_mode': 'list,form',
-            'domain': domain,
+            'domain': [
+                ('batch_id', '=', self.id),
+                ('is_eligible', '=', False)
+            ],
             'context': {
                 'default_batch_id': self.id,
                 'search_default_group_farmer': 1,

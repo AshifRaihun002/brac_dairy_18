@@ -53,10 +53,10 @@ class FarmerBonus(models.Model):
     present_plus_holiday_days = fields.Integer(string='Present + Holiday Days',
                                                compute='_compute_present_plus_holiday_days')
 
-    # Eligibility fields
-    is_eligible = fields.Boolean(string='Eligible for Bonus', compute='_compute_eligibility')
-    eligibility_reason = fields.Text(string='Eligibility Reason', compute='_compute_eligibility')
-    requires_approval = fields.Boolean(string='Requires Approval', compute='_compute_eligibility')
+    # Eligibility fields - ALL stored for consistency and performance
+    is_eligible = fields.Boolean(string='Eligible for Bonus', compute='_compute_eligibility', store=True)
+    eligibility_reason = fields.Text(string='Eligibility Reason', compute='_compute_eligibility', store=True)
+    requires_approval = fields.Boolean(string='Requires Approval', compute='_compute_eligibility', store=True)
 
     # Bonus amount calculations (like payroll)
     gross_bonus = fields.Monetary(string='Gross Bonus Amount', compute='_compute_gross_bonus', store=True)
