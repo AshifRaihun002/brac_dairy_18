@@ -12,8 +12,9 @@
                     <attribute name="string">Product Code</attribute>
                 </xpath>
 
-                <xpath expr="//field[@name='default_code']" position="after">
+                <xpath expr="//field[@name='barcode']" position="after">
                     <field name="origin"/>
+                    <field name="is_gift"/>
                 </xpath>
 
             </field>

@@ -82,7 +82,7 @@
     </template>
 
     <template id="report_purchase_order_template">
-        <t t-call="brac_procurement.purchase_order_external_layout">
+        <t t-call="brac_dairy_report_header.brac_dairy_common_external_layout">
             <main>
                 <div class="page o_content_pdf">
                     <div class="row d-flex justify-content-between align-items-center">

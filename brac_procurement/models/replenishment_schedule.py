@@ -79,6 +79,8 @@ class ProductProduct(models.Model):
         help='Number of locations where stock is below minimum'
     )
 
+    is_gift = fields.Boolean(string='Is Gift Product', related='product_tmpl_id.is_gift', store=True)
+
     @api.depends('qty_available', 'reordering_min_qty')
     def _compute_needs_replenishment(self):
         for product in self:

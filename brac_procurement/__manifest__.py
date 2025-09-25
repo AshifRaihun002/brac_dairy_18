@@ -13,8 +13,9 @@
     'license': 'LGPL-3',
 
     'depends': [
-        'base', 'mail', 'account', 'account_accountant', 'stock', 'uom', 'hr', 'purchase_stock', 'brac_dairy_report_header',
-        'purchase', 'account_budget', 'amount_to_word_bd', 'nm_approval', 'report_xlsx','mass_mailing'
+        'base', 'mail', 'account', 'account_accountant', 'stock', 'uom', 'hr', 'purchase_stock',
+        'brac_dairy_report_header',
+        'purchase', 'account_budget', 'amount_to_word_bd', 'nm_approval', 'report_xlsx', 'mass_mailing'
     ],
 
     'data': [
@@ -32,9 +33,11 @@
         'wizard/purchase_register_report_wizard.xml',
         'wizard/review_wizard_view.xml',
         'wizard/stock_pending_report_wizard.xml',
+        'wizard/purchase_order_gift_item_wizard.xml',
         'wizard/po_and_supplier_materials_received_info.xml',
         'data/purchase_requisition_seq.xml',
         'data/req_approval_process.xml',
+        'data/purchase_order_email_template.xml',
         'data/server_action.xml',
         'data/reorder_notification_email_template.xml',
         'data/ir_cron_data.xml',
@@ -52,6 +55,7 @@
         'views/notification_award_letter.xml',
         'views/brac_framework_agreement.xml',
         'views/single_source_req.xml',
+        'views/product_template.xml',
         'views/inherit_purchase_order_view.xml',
         'wizard/po_delivery_time_extension_wizard.xml',
         'wizard/replenishment_wizard_view.xml',

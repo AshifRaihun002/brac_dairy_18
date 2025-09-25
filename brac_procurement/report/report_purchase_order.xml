@@ -60,24 +60,36 @@
     </template>
 
     <template id="report_purchase_order">
-        <t t-call="brac_procurement.custom_purchase_order_external_layout">
+        <t t-call="brac_dairy_report_header.brac_dairy_common_external_layout">
             <main>
                 <t t-foreach="docs" t-as="doc">
                     <div class="page o_content_pdf">
+                        <p style="text-align:center; font-weight:bold;">Purchase Order (PO)</p><br/>
+                        <p style="text-align:center; font-weight:bold;"><strong>TIN:</strong>
+                            <t t-esc="doc.partner_id.trade_license_no"/>,
+                            <strong>BIN:</strong>
+                            <t t-esc="doc.partner_id.bin_number"/>
+                        </p>
                         <div class="oe_structure">
-                            <div class="row">
-                                <div class="col-3 pb-2">
-                                    <img width="120px" height="60px"
-                                         t-attf-src="/brac_procurement/static/src/logo.png" alt="Logo"/>
-                                    <br/>
-                                </div>
-                            </div>
+<!--                            <div class="row">-->
+<!--                                <div class="col-3 pb-2">-->
+<!--                                    <img width="120px" height="60px"-->
+<!--                                         t-attf-src="/brac_procurement/static/src/logo.png" alt="Logo"/>-->
+<!--                                    <br/>-->
+<!--                                </div>-->
+<!--                            </div>-->
                             <p>
                                 <t t-esc="doc.create_date.strftime('%b %d, %Y')"/>
                             </p>
                             <p>
-                                <strong>Reference:</strong>
-                                <t t-esc="doc.name"/>
+                                <strong>PO NO:</strong>
+                                <t t-esc="doc.name"/><br/>
+                                 <strong>Status:</strong>
+                                <t t-esc="doc.state"/>
+                            </p>
+                            <p>
+                                <strong>Requisition NO:</strong>
+                                <t t-esc="doc.order_line.requisition_id.name"/>
                             </p>
                             <span>Requester Detailes</span>
                             <p>
@@ -90,20 +102,19 @@
                                 <t t-esc="doc.partner_id.state_id.name"/>,
                                 <t t-esc="doc.partner_id.zip"/>,
                             </p>
-                            <p>
-                                <strong>Attn:</strong>
-                                <t t-if="doc.partner_id.child_ids" t-esc="doc.partner_id.child_ids[0].name"/>
-                                ,
-                                <t t-if="doc.partner_id.child_ids" t-esc="doc.partner_id.child_ids[0].function"/>
-                                , Cell:
-                                <t t-if="doc.partner_id.child_ids" t-esc="doc.partner_id.child_ids[0].phone"/>
-                            </p>
+<!--                            <p>-->
+<!--                                <strong>Attn:</strong>-->
+<!--                                <t t-if="doc.partner_id.child_ids" t-esc="doc.partner_id.child_ids[0].name"/>-->
+<!--                                ,-->
+<!--                                <t t-if="doc.partner_id.child_ids" t-esc="doc.partner_id.child_ids[0].function"/>-->
+<!--                                , Cell:-->
+<!--                                <t t-if="doc.partner_id.child_ids" t-esc="doc.partner_id.child_ids[0].phone"/>-->
+<!--                            </p>-->
                             <p>
                                 <strong>Subject:</strong>
                                 <t t-esc="doc.title"/>
                             </p>
                             <div class="pb-2">
-                                <p>Dear Sir,</p>
                                 <t t-esc="doc.body"/>
                             </div>
 
@@ -208,9 +219,9 @@
                     <div class="row pb-2">
                         <div class="call-12">
                             <div>
-<!--                                <h5>-->
-<!--                                    Terms &amp; Condition-->
-<!--                                </h5>-->
+                                <h5>
+                                    Terms &amp; Condition
+                                </h5>
                                 <t t-esc="doc.description"/>
                             </div>
                         </div>
@@ -252,23 +263,23 @@
 <!--                                </h5>-->
 <!--                            </div>-->
 <!--                        </div>-->
-                        <div class="row pt-1">
-                            <t t-foreach="doc.terms_and_condition_id.assign_employee_ids" t-as="assign_person">
-                                <div class="col-6 pt-5">
-                                    <t t-if="assign_person.digitized_signature">
-                                        <img t-att-src="image_data_uri(assign_person.digitized_signature)"
-                                             style="max-height: 2cm; max-width: 6cm"/>
-                                    </t>
-                                    <div style="border-bottom: 2px dotted black; width:200px;"></div>
-                                    <u>
-                                        <h6 class="mt-2">
-                                            <t t-esc="assign_person.name" class="text-uppercase"/>
-                                        </h6>
-                                    </u>
-                                    <t t-esc="assign_person.job_id.name"/>
-                                </div>
-                            </t>
-                        </div>
+<!--                        <div class="row pt-1">-->
+<!--                            <t t-foreach="doc.terms_and_condition_id.assign_employee_ids" t-as="assign_person">-->
+<!--                                <div class="col-6 pt-5">-->
+<!--                                    <t t-if="assign_person.digitized_signature">-->
+<!--                                        <img t-att-src="image_data_uri(assign_person.digitized_signature)"-->
+<!--                                             style="max-height: 2cm; max-width: 6cm"/>-->
+<!--                                    </t>-->
+<!--                                    <div style="border-bottom: 2px dotted black; width:200px;"></div>-->
+<!--                                    <u>-->
+<!--                                        <h6 class="mt-2">-->
+<!--                                            <t t-esc="assign_person.name" class="text-uppercase"/>-->
+<!--                                        </h6>-->
+<!--                                    </u>-->
+<!--                                    <t t-esc="assign_person.job_id.name"/>-->
+<!--                                </div>-->
+<!--                            </t>-->
+<!--                        </div>-->
                     </div>
                 </t>
             </main>

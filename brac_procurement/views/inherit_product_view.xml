@@ -26,6 +26,9 @@
                             <field name="reordering_min_qty"/>
                             <field name="reordering_max_qty"/>
                         </group>
+                        <group>
+                            <field name="is_gift" readonly="1" force_save="1"/>
+                        </group>
 
                         <group string="Replenishment Warnings">
                             <!-- Warning when min is set but max isn't -->
