@@ -78,9 +78,6 @@ class FarmerBonus(models.Model):
                                                    related='chilling_center_id.deduction_percentage_on_absence',
                                                    readonly=True)
 
-    # Deprecate old total_bonus field in favor of gross_bonus
-    total_bonus = fields.Monetary(string='Total Bonus (Deprecated)', compute='_compute_gross_bonus',
-                                  help="This field is deprecated. Use Gross Bonus instead.")
 
     # Currency field for monetary formatting
     currency_id = fields.Many2one('res.currency', string='Currency', related='chilling_center_id.currency_id',
@@ -153,12 +150,7 @@ class FarmerBonus(models.Model):
             else:
                 record.total_holidays = 0
 
-    @api.depends('bonus_per_liter', 'total_milk_collected')
-    def _compute_total_bonus(self):
-        for record in self:
-            record.total_bonus = record.bonus_per_liter * record.total_milk_collected
-
-    @api.depends('farmer_id', 'start_date')
+    @api.depends('farmer_id', 'start_date', 'end_date')
     def _compute_previous_month_milk_collected(self):
         for record in self:
             if record.farmer_id and record.start_date:
