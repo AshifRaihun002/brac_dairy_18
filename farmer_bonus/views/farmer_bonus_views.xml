@@ -59,6 +59,16 @@
                                 invisible="adjustment_count == 0">
                             <field name="adjustment_count" widget="statinfo" string="Adjustments"/>
                         </button>
+<!--                        <button name="%(account.action_move_journal_line)d"-->
+<!--                                type="action"-->
+<!--                                class="oe_stat_button"-->
+<!--                                icon="fa-book"-->
+<!--                                context="{'search_default_move_id': move_id}"-->
+<!--                                invisible="not move_id">-->
+<!--                            <div class="o_field_widget o_stat_info">-->
+<!--                                <span class="o_stat_text">Journal Entry</span>-->
+<!--                            </div>-->
+<!--                        </button>-->
                     </div>
                     <div class="oe_title">
                         <label for="name"/>
@@ -88,6 +98,7 @@
                             </div>
                             <field name="payment_date" readonly="1"/>
                             <field name="active" invisible="1"/>
+                            <field name="move_id" invisible="0"/>
                             <field name="chilling_center_id" readonly="1"/>
                         </group>
                     </group>
@@ -201,6 +212,7 @@
                 <field name="unpaid_dues_amount" options="{'currency_field': 'currency_id'}" sum="Total Unpaid Dues" optional="show"/>
                 <field name="net_bonus" options="{'currency_field': 'currency_id'}" sum="Total Net Bonus" optional="show"/>
                 <field name="amount_to_pay" options="{'currency_field': 'currency_id'}" sum="Total Amount to Pay" decoration-bf="1"/>
+                <field name="move_id" optional="show" string="Journal Entry"/>
                 <field name="payment_date"/>
                 <field name="state" widget="badge" decoration-info="state=='draft'" decoration-success="state=='paid'"
                        decoration-warning="state=='confirmed'" decoration-muted="state=='approved'"/>
