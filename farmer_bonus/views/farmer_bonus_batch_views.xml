@@ -11,8 +11,8 @@
                             class="oe_highlight" invisible="state != 'draft'"/>
                     <button string="Confirm All Bonuses" name="action_confirm_all_bonuses" type="object" 
                             class="oe_highlight" invisible="state != 'processing'"/>
-                    <button string="Approve Confirmed Bonuses" name="action_approve_all_confirmed_bonuses" type="object" 
-                            class="btn-info" invisible="state != 'confirmed' or confirmed_bonus_count == 0"/>
+<!--                    <button string="Approve Confirmed Bonuses" name="action_approve_all_confirmed_bonuses" type="object" -->
+<!--                            class="btn-info" invisible="state != 'confirmed' or confirmed_bonus_count == 0"/>-->
                     <button string="Pay Approved Bonuses" name="action_pay_approved_bonuses" type="object" 
                             class="oe_highlight" invisible="state != 'confirmed'"/>
                     <button string="Cancel" name="action_cancel" type="object" 

@@ -514,48 +514,48 @@ class FarmerBonusBatch(models.Model):
             }
         }
 
-    def action_approve_all_confirmed_bonuses(self):
-        """Approve all confirmed bonuses in this batch (for non-eligible bonuses requiring manual approval)"""
-        self.ensure_one()
-        
-        # Get all bonuses in confirmed state (non-eligible bonuses waiting for manual approval)
-        confirmed_bonuses = self.bonus_ids.filtered(lambda b: b.state == 'confirmed')
-        
-        if not confirmed_bonuses:
-            raise UserError(_("No confirmed bonuses found in this batch to approve."))
-        
-        # Process confirmed bonuses using action_approve (creates journal entries)
-        successfully_approved = 0
-        failed_approvals = []
-        
-        for bonus in confirmed_bonuses:
-            try:
-                bonus.action_approve()  # This will move to approved and create journal entry
-                successfully_approved += 1
-            except Exception as e:
-                failed_approvals.append(f"{bonus.name}: {str(e)}")
-        
-        # Post message in chatter
-        message = f"Manual approval completed. Successfully approved {successfully_approved} confirmed bonuses with journal entries created."
-        if failed_approvals:
-            message += f"\n\nFailed approvals ({len(failed_approvals)}):\n" + "\n".join(failed_approvals)
-        
-        self.message_post(
-            body=message,
-            message_type='notification'
-        )
-        
-        return {
-            'type': 'ir.actions.client',
-            'tag': 'display_notification',
-            'params': {
-                'title': _('Manual Approval Completed'),
-                'message': f'Successfully approved {successfully_approved} confirmed bonuses from batch {self.name}',
-                'type': 'success' if not failed_approvals else 'warning',
-                'sticky': bool(failed_approvals),
-                'next': {'type': 'ir.actions.client', 'tag': 'reload'}
-            }
-        }
+    # def action_approve_all_confirmed_bonuses(self):
+    #     """Approve all confirmed bonuses in this batch (for non-eligible bonuses requiring manual approval)"""
+    #     self.ensure_one()
+    #
+    #     # Get all bonuses in confirmed state (non-eligible bonuses waiting for manual approval)
+    #     confirmed_bonuses = self.bonus_ids.filtered(lambda b: b.state == 'confirmed')
+    #
+    #     if not confirmed_bonuses:
+    #         raise UserError(_("No confirmed bonuses found in this batch to approve."))
+    #
+    #     # Process confirmed bonuses using action_approve (creates journal entries)
+    #     successfully_approved = 0
+    #     failed_approvals = []
+    #
+    #     for bonus in confirmed_bonuses:
+    #         try:
+    #             bonus.action_approve()  # This will move to approved and create journal entry
+    #             successfully_approved += 1
+    #         except Exception as e:
+    #             failed_approvals.append(f"{bonus.name}: {str(e)}")
+    #
+    #     # Post message in chatter
+    #     message = f"Manual approval completed. Successfully approved {successfully_approved} confirmed bonuses with journal entries created."
+    #     if failed_approvals:
+    #         message += f"\n\nFailed approvals ({len(failed_approvals)}):\n" + "\n".join(failed_approvals)
+    #
+    #     self.message_post(
+    #         body=message,
+    #         message_type='notification'
+    #     )
+    #
+    #     return {
+    #         'type': 'ir.actions.client',
+    #         'tag': 'display_notification',
+    #         'params': {
+    #             'title': _('Manual Approval Completed'),
+    #             'message': f'Successfully approved {successfully_approved} confirmed bonuses from batch {self.name}',
+    #             'type': 'success' if not failed_approvals else 'warning',
+    #             'sticky': bool(failed_approvals),
+    #             'next': {'type': 'ir.actions.client', 'tag': 'reload'}
+    #         }
+    #     }
 
     @api.depends('name', 'bonus_time_range_id', 'state')
     def _compute_display_name(self):
