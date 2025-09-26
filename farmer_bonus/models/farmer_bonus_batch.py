@@ -39,6 +39,7 @@ class FarmerBonusBatch(models.Model):
         ('draft', 'Draft'),
         ('processing', 'Processing'),
         ('confirmed', 'Confirmed'),
+        ('disbursed', 'Disbursed'),  # Approved bonuses have been disbursed
         ('completed', 'Completed'),
         ('cancelled', 'Cancelled')
     ], string='Status', default='draft', tracking=True, required=True)
@@ -49,6 +50,7 @@ class FarmerBonusBatch(models.Model):
     non_eligible_bonus_count = fields.Integer(string='Non-Eligible Bonuses', compute='_compute_statistics', store=True)
     confirmed_bonus_count = fields.Integer(string='Confirmed Bonuses', compute='_compute_statistics', store=True)
     approved_bonus_count = fields.Integer(string='Approved Bonuses', compute='_compute_statistics', store=True)
+    disbursed_bonus_count = fields.Integer(string='Disbursed Bonuses', compute='_compute_statistics', store=True)
     paid_bonus_count = fields.Integer(string='Paid Bonuses', compute='_compute_statistics', store=True)
     total_bonus_amount = fields.Monetary(string='Total Bonus Amount', compute='_compute_statistics', 
                                         store=True, currency_field='currency_id')
@@ -97,6 +99,7 @@ class FarmerBonusBatch(models.Model):
             record.non_eligible_bonus_count = len(bonuses.filtered(lambda b: not b.is_eligible))
             record.confirmed_bonus_count = len(bonuses.filtered(lambda b: b.state == 'confirmed'))
             record.approved_bonus_count = len(bonuses.filtered(lambda b: b.state == 'approved'))
+            record.disbursed_bonus_count = len(bonuses.filtered(lambda b: b.state == 'disbursed'))
             record.paid_bonus_count = len(bonuses.filtered(lambda b: b.state == 'paid'))
             record.total_bonus_amount = sum(bonuses.mapped('net_bonus'))
 
@@ -461,6 +464,26 @@ class FarmerBonusBatch(models.Model):
             'target': 'current',
         }
 
+    def action_view_disbursed_bonuses(self):
+        """View disbursed bonuses from this batch"""
+        self.ensure_one()
+        
+        return {
+            'name': f'Disbursed Bonuses - {self.name}',
+            'type': 'ir.actions.act_window',
+            'res_model': 'farmer.bonus',
+            'view_mode': 'list,form',
+            'domain': [
+                ('batch_id', '=', self.id),
+                ('state', '=', 'disbursed')
+            ],
+            'context': {
+                'default_batch_id': self.id,
+                'search_default_group_farmer': 1,
+            },
+            'target': 'current',
+        }
+
     def action_view_paid_bonuses(self):
         """View paid bonuses from this batch"""
         self.ensure_one()
@@ -481,16 +504,60 @@ class FarmerBonusBatch(models.Model):
             'target': 'current',
         }
 
-    def action_pay_approved_bonuses(self):
-        """Pay all approved bonuses in this batch"""
+    def action_disburse_approved_bonuses(self):
+        """Disburse all approved bonuses in this batch - post journal entries and move to disbursed"""
         self.ensure_one()
         
         approved_bonuses = self.bonus_ids.filtered(lambda b: b.state == 'approved')
         if not approved_bonuses:
-            raise UserError(_("No approved bonuses found in this batch to pay."))
+            raise UserError(_("No approved bonuses found in this batch to disburse."))
         
-        # Mark all approved bonuses as paid
+        # Disburse all approved bonuses
+        successfully_disbursed = 0
+        failed_disbursements = []
+        
         for bonus in approved_bonuses:
+            try:
+                bonus.action_disburse()
+                successfully_disbursed += 1
+            except Exception as e:
+                failed_disbursements.append(f"{bonus.name}: {str(e)}")
+        
+        # Move batch to disbursed state
+        self.write({'state': 'disbursed'})
+        
+        # Post message in chatter
+        message = f"Batch disbursement completed. Successfully disbursed {successfully_disbursed} approved bonuses with journal entries posted."
+        if failed_disbursements:
+            message += f"\n\nFailed disbursements ({len(failed_disbursements)}):\n" + "\n".join(failed_disbursements)
+        
+        self.message_post(
+            body=message,
+            message_type='notification'
+        )
+        
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {
+                'title': _('Disbursement Completed'),
+                'message': f'Successfully disbursed {successfully_disbursed} bonuses from batch {self.name}',
+                'type': 'success' if not failed_disbursements else 'warning',
+                'sticky': bool(failed_disbursements),
+                'next': {'type': 'ir.actions.client', 'tag': 'reload'}
+            }
+        }
+    
+    def action_pay_disbursed_bonuses(self):
+        """Pay all disbursed bonuses in this batch"""
+        self.ensure_one()
+        
+        disbursed_bonuses = self.bonus_ids.filtered(lambda b: b.state == 'disbursed')
+        if not disbursed_bonuses:
+            raise UserError(_("No disbursed bonuses found in this batch to pay."))
+        
+        # Mark all disbursed bonuses as paid
+        for bonus in disbursed_bonuses:
             bonus.action_pay()
         
         # Move batch to completed state
@@ -498,7 +565,7 @@ class FarmerBonusBatch(models.Model):
         
         # Post message in chatter
         self.message_post(
-            body=f"Batch payment completed. Paid {len(approved_bonuses)} approved bonuses. Total amount: {sum(approved_bonuses.mapped('net_bonus'))}. Batch is now completed.",
+            body=f"Batch payment completed. Paid {len(disbursed_bonuses)} disbursed bonuses. Total amount: {sum(disbursed_bonuses.mapped('net_bonus'))}. Batch is now completed.",
             message_type='notification'
         )
         
@@ -507,7 +574,7 @@ class FarmerBonusBatch(models.Model):
             'tag': 'display_notification',
             'params': {
                 'title': _('Payment Completed'),
-                'message': f'Successfully paid {len(approved_bonuses)} bonuses from batch {self.name}',
+                'message': f'Successfully paid {len(disbursed_bonuses)} bonuses from batch {self.name}',
                 'type': 'success',
                 'sticky': False,
                 'next': {'type': 'ir.actions.client', 'tag': 'reload'}

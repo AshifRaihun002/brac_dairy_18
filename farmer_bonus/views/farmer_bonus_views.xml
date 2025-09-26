@@ -22,13 +22,15 @@
                             class="oe_highlight"/>
                     <button name="action_approve" string="Approve" type="object"
                             invisible="state != 'confirmed' or is_eligible" class="oe_highlight"/>
-                    <button name="action_pay" string="Make Payment" type="object"
+                    <button name="action_disburse" string="Disburse" type="object"
                             invisible="state != 'approved'" class="oe_highlight"/>
+                    <button name="action_pay" string="Make Payment" type="object"
+                            invisible="state != 'disbursed'" class="oe_highlight"/>
                     <button name="action_draft" string="Reset to Draft" type="object"
-                            invisible="state not in ['confirmed','approved','paid']"/>
+                            invisible="state not in ['confirmed','approved','disbursed','paid']"/>
                     <field name="approval_stage_id" widget="statusbar" domain="[('approval_type', '=', 'farmer_bonus')]"
                            invisible="is_eligible"/>
-                    <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,approved,paid"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,approved,disbursed,paid"/>
                 </header>
                 <sheet>
                     <!-- Eligibility alert -->
@@ -212,7 +214,7 @@
         <field name="model">farmer.bonus</field>
         <field name="arch" type="xml">
             <list string="Farmer Bonuses" decoration-info="state=='draft'" decoration-success="state=='paid'"
-                  decoration-warning="state=='confirmed'" decoration-muted="state=='approved'">
+                  decoration-warning="state=='confirmed'" decoration-muted="state=='approved'" decoration-primary="state=='disbursed'">
                 <field name="name"/>
                 <field name="batch_id"/>
                 <field name="farmer_id"/>
@@ -226,7 +228,7 @@
                 <field name="move_id" optional="show" string="Journal Entry"/>
                 <field name="payment_date"/>
                 <field name="state" widget="badge" decoration-info="state=='draft'" decoration-success="state=='paid'"
-                       decoration-warning="state=='confirmed'" decoration-muted="state=='approved'"/>
+                       decoration-warning="state=='confirmed'" decoration-muted="state=='approved'" decoration-primary="state=='disbursed'"/>
                 <field name="currency_id" column_invisible="1"/>
             </list>
         </field>
@@ -292,6 +294,7 @@
                 <filter string="Draft" name="filter_draft" domain="[('state','=','draft')]"/>
                 <filter string="Confirmed" name="filter_confirmed" domain="[('state','=','confirmed')]"/>
                 <filter string="Approved" name="filter_approved" domain="[('state','=','approved')]"/>
+                <filter string="Disbursed" name="filter_disbursed" domain="[('state','=','disbursed')]"/>
                 <filter string="Paid" name="filter_paid" domain="[('state','=','paid')]"/>
                 <separator/>
                 <filter string="Active" name="filter_active" domain="[('active','=',True)]"/>
@@ -338,6 +341,7 @@
                   decoration-success="state=='paid'"
                   decoration-warning="state=='confirmed'"
                   decoration-muted="state=='approved'"
+                  decoration-primary="state=='disbursed'"
                   default_group_by="batch_id"
                   expand="1">
                 <field name="currency_id" invisible="1"/>

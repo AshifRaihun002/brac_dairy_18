@@ -43,6 +43,7 @@ class FarmerBonus(models.Model):
         ('draft', 'Draft'),
         ('confirmed', 'Confirmed'),
         ('approved', 'Approved'),  # State for non-eligible farmers requiring manual approval
+        ('disbursed', 'Disbursed'),  # Journal entries posted, ready for payment
         ('paid', 'Paid')
     ], string='State', default='draft', tracking=True)
 
@@ -371,14 +372,32 @@ class FarmerBonus(models.Model):
             # record.write({'state': 'approved'})
             # record.message_post(body=f"Farmer bonus manually approved despite eligibility issues: {record.eligibility_reason}")
 
-    def action_pay(self):
-        """Mark the farmer bonus as paid - only for approved bonuses"""
+    def action_disburse(self):
+        """Disburse the farmer bonus - post journal entry and move to disbursed state"""
         for record in self:
             if record.state != 'approved':
-                raise UserError("Only approved bonuses can be marked as paid.")
+                raise UserError("Only approved bonuses can be disbursed.")
+            
+            # Post the journal entry if it exists and is in draft state
+            if record.move_id and record.move_id.state == 'draft':
+                try:
+                    record.move_id.action_post()
+                    record.message_post(body=f"Journal entry {record.move_id.name} posted successfully.")
+                except Exception as e:
+                    raise UserError(f"Failed to post journal entry: {str(e)}")
+            
+            record.write({'state': 'disbursed'})
+            record._log_approval_history(action_type='disbursed', note="Farmer bonus disbursed - journal entry posted.")
+            record.message_post(body="Farmer bonus disbursed. Journal entry posted and ready for payment.")
+    
+    def action_pay(self):
+        """Mark the farmer bonus as paid - only for disbursed bonuses"""
+        for record in self:
+            if record.state != 'disbursed':
+                raise UserError("Only disbursed bonuses can be marked as paid.")
             record.write({'state': 'paid', 'payment_date': fields.Date.today()})
             record._log_approval_history(action_type='paid', note="Farmer bonus marked as paid.")
-            record.message_post(body="Farmer bonus marked as paid. Payment functionality will be implemented later.")
+            record.message_post(body="Farmer bonus marked as paid.")
 
     def action_draft(self):
         """Reset the farmer bonus to draft"""
@@ -706,17 +725,16 @@ class FarmerBonus(models.Model):
             ]
         }
         
-        # Create and post the journal entry
+        # Create the journal entry in draft state
         move = self.env['account.move'].create(move_vals)
         
         try:
-            move.action_post()
             self.write({'move_id': move.id})
-            self.message_post(body=f"Individual journal entry {move.name} created and posted for bonus amount {self.amount_to_pay} {self.currency_id.symbol}")
+            self.message_post(body=f"Individual journal entry {move.name} created in draft state for bonus amount {self.amount_to_pay} {self.currency_id.symbol}")
             return move
         except Exception as e:
             move.unlink()
-            raise UserError(f"Failed to post journal entry: {str(e)}")
+            raise UserError(f"Failed to create journal entry: {str(e)}")
     
     def _create_new_batch_journal_entry(self):
         """Create a new journal entry for farmer bonus in batch processing"""
@@ -757,18 +775,17 @@ class FarmerBonus(models.Model):
             ]
         }
         
-        # Create the journal entry
+        # Create the journal entry in draft state
         move = self.env['account.move'].create(move_vals)
         
-        # Post the journal entry
+        # Keep journal entry in draft state
         try:
-            move.action_post()
             self.write({'move_id': move.id})
-            self.message_post(body=f"Batch journal entry {move.name} created and posted for bonus amount {self.amount_to_pay} {self.currency_id.symbol}")
+            self.message_post(body=f"Batch journal entry {move.name} created in draft state for bonus amount {self.amount_to_pay} {self.currency_id.symbol}")
             return move
         except Exception as e:
             move.unlink()
-            raise UserError(f"Failed to post journal entry: {str(e)}")
+            raise UserError(f"Failed to create journal entry: {str(e)}")
     
     def _add_lines_to_existing_journal_entry(self, existing_move):
         """Add new lines to existing draft journal entry for batch processing"""
@@ -804,11 +821,9 @@ class FarmerBonus(models.Model):
         existing_move.ref = self._get_journal_entry_reference()
         
         try:
-            # Post the updated journal entry if not already posted
-            if existing_move.state == 'draft':
-                existing_move.action_post()
+            # Keep journal entry in draft state
             self.write({'move_id': existing_move.id})
-            self.message_post(body=f"Added bonus lines to existing batch journal entry {existing_move.name} for amount {self.amount_to_pay} {self.currency_id.symbol}")
+            self.message_post(body=f"Added bonus lines to existing batch journal entry {existing_move.name} for amount {self.amount_to_pay} {self.currency_id.symbol} (kept in draft state)")
             return existing_move
         except Exception as e:
-            raise UserError(f"Failed to post updated journal entry: {str(e)}")
+            raise UserError(f"Failed to update journal entry: {str(e)}")

@@ -11,16 +11,16 @@
                             class="oe_highlight" invisible="state != 'draft'"/>
                     <button string="Confirm All Bonuses" name="action_confirm_all_bonuses" type="object" 
                             class="oe_highlight" invisible="state != 'processing'"/>
-<!--                    <button string="Approve Confirmed Bonuses" name="action_approve_all_confirmed_bonuses" type="object" -->
-<!--                            class="btn-info" invisible="state != 'confirmed' or confirmed_bonus_count == 0"/>-->
-                    <button string="Pay Approved Bonuses" name="action_pay_approved_bonuses" type="object" 
+                    <button string="Disburse Approved Bonuses" name="action_disburse_approved_bonuses" type="object" 
                             class="oe_highlight" invisible="state != 'confirmed'"/>
+                    <button string="Pay Disbursed Bonuses" name="action_pay_disbursed_bonuses" type="object" 
+                            class="oe_highlight" invisible="state != 'disbursed'"/>
                     <button string="Cancel" name="action_cancel" type="object" 
                             invisible="state not in ('draft', 'processing')"/>
                     <button string="Reset to Draft" name="action_reset_to_draft" type="object" 
                             invisible="state != 'cancelled'" groups="base.group_user"/>
                     <field name="state" widget="statusbar" 
-                           statusbar_visible="draft,processing,confirmed,completed"/>
+                           statusbar_visible="draft,processing,confirmed,disbursed,completed"/>
                 </header>
                 <sheet>
                     <div class="oe_button_box" name="button_box">
@@ -48,6 +48,11 @@
                                 class="oe_stat_button" icon="fa-thumbs-up"
                                 invisible="state == 'draft'">
                             <field string="Approved" name="approved_bonus_count" widget="statinfo"/>
+                        </button>
+                        <button name="action_view_disbursed_bonuses" type="object" 
+                                class="oe_stat_button" icon="fa-send"
+                                invisible="state == 'draft'">
+                            <field string="Disbursed" name="disbursed_bonus_count" widget="statinfo"/>
                         </button>
                         <button name="action_view_paid_bonuses" type="object" 
                                 class="oe_stat_button" icon="fa-money"
@@ -147,7 +152,7 @@
         <field name="arch" type="xml">
             <list string="Farmer Bonus Batches" decoration-info="state=='draft'" 
                   decoration-warning="state=='processing'" decoration-primary="state=='confirmed'" 
-                  decoration-success="state=='completed'" decoration-danger="state=='cancelled'">
+                  decoration-it="state=='disbursed'" decoration-success="state=='completed'" decoration-danger="state=='cancelled'">
                 <field name="name"/>
                 <field name="bonus_time_range_id"/>
                 <field name="total_farmers"/>
@@ -159,6 +164,7 @@
                        decoration-info="state=='draft'"
                        decoration-warning="state=='processing'"
                        decoration-primary="state=='confirmed'"
+                       decoration-it="state=='disbursed'"
                        decoration-success="state=='completed'"
                        decoration-danger="state=='cancelled'"/>
                 <field name="company_id" groups="base.group_multi_company"/>
@@ -239,6 +245,7 @@
                 <filter string="Draft" name="draft" domain="[('state', '=', 'draft')]"/>
                 <filter string="Processing" name="processing" domain="[('state', '=', 'processing')]"/>
                 <filter string="Confirmed" name="confirmed" domain="[('state', '=', 'confirmed')]"/>
+                <filter string="Disbursed" name="disbursed" domain="[('state', '=', 'disbursed')]"/>
                 <filter string="Completed" name="completed" domain="[('state', '=', 'completed')]"/>
                 <filter string="Cancelled" name="cancelled" domain="[('state', '=', 'cancelled')]"/>
                 <separator/>

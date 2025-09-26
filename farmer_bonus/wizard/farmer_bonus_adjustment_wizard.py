@@ -21,7 +21,7 @@ class FarmerBonusAdjustmentWizard(models.TransientModel):
     amount = fields.Monetary(string='Amount', required=True, currency_field='currency_id',
                             help="Enter the amount to deduct or add as allowance")
     reason = fields.Text(string='Reason', required=True, 
-                        placeholder="Please provide a clear reason for this adjustment...")
+                        help="Please provide a clear reason for this adjustment...")
     
     # Preview fields
     new_amount_to_pay = fields.Monetary(string='New Amount to Pay', compute='_compute_new_amount',
