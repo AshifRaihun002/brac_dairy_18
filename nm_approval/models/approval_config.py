@@ -37,7 +37,7 @@ class ApprovalLine(models.Model):
         'res.company',
         string='Company',
         related="config_id.company_id",
-        required=True,
+        required=False,
     )
 
     def first_stage(self, config_id):

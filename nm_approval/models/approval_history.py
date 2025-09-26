@@ -18,6 +18,10 @@ class ApprovalHistory(models.Model):
             ('sent_back', 'Sent Back'),
             ('review', 'Review'),
             ('cancel', 'Cancel'),
+            ('draft', 'Reset to Draft',),
+            ('confirmed', 'Confirm'),
+            ('cancel', 'Cancel'),
+            ('paid', 'Paid'),
         ]
     )
     # Generic reference

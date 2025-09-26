@@ -4,7 +4,7 @@
         <!-- Farmer Bonus Sequence -->
         <record id="seq_farmer_bonus" model="ir.sequence">
             <field name="name">Farmer Bonus</field>
-            <field name="code">farmer.bonus</field>
+            <field name="code">farmer.bonus.code</field>
             <field name="prefix">FB/%(month)s%(range_year)s/</field>
             <field name="padding">5</field>
             <field name="number_next">1</field>
@@ -13,6 +13,15 @@
             <field name="company_id" eval="False"/>
         </record>
 
+
+        <!-- Farmer Bonus Batch Sequence -->
+        <record id="seq_farmer_bonus_batch" model="ir.sequence">
+            <field name="name">Farmer Bonus Batch Sequence</field>
+            <field name="code">farmer.bonus.batch</field>
+            <field name="prefix">FBB</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
 
         <!-- Farmer Due Sequence -->
         <record id="seq_farmer_due" model="ir.sequence">

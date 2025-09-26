@@ -1,0 +1,569 @@
+# -*- coding: utf-8 -*-
+
+from odoo import api, fields, models, _
+from odoo.exceptions import ValidationError, UserError
+from datetime import datetime, timedelta
+from dateutil.relativedelta import relativedelta
+import calendar
+
+
+class FarmerBonusBatch(models.Model):
+    """Farmer Bonus Batch for generating bonuses for multiple farmers across selected time ranges"""
+    _name = 'farmer.bonus.batch'
+    _description = 'Farmer Bonus Batch'
+    _inherit = ['mail.thread', 'mail.activity.mixin']
+    _order = 'create_date desc'
+    _rec_name = 'display_name'
+
+    # Basic Information
+    name = fields.Char(string='Batch Name', readonly=True, tracking=True, default='New')
+    display_name = fields.Char(string='Display Name', compute='_compute_display_name', store=True)
+    
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get('name', 'New') == 'New':
+                vals['name'] = self.env['ir.sequence'].next_by_code('farmer.bonus.batch') or 'New'
+        return super(FarmerBonusBatch, self).create(vals_list)
+    
+    # Time Range Selection
+    bonus_time_range_id = fields.Many2one('bonus.time.range', string='Bonus Time Range', 
+                                         required=True, tracking=True)
+    
+    # Company/Chilling Center Selection
+    chilling_center_ids = fields.Many2many('res.company', string='Chilling Centers',
+                                          help="Select chilling centers to generate bonuses for")
+    
+    # Batch Processing Information
+    state = fields.Selection([
+        ('draft', 'Draft'),
+        ('processing', 'Processing'),
+        ('confirmed', 'Confirmed'),
+        ('completed', 'Completed'),
+        ('cancelled', 'Cancelled')
+    ], string='Status', default='draft', tracking=True, required=True)
+    
+    # Statistics and Smart Buttons
+    total_farmers = fields.Integer(string='Total Farmers', compute='_compute_statistics', store=True)
+    eligible_bonus_count = fields.Integer(string='Eligible Bonuses', compute='_compute_statistics', store=True)
+    non_eligible_bonus_count = fields.Integer(string='Non-Eligible Bonuses', compute='_compute_statistics', store=True)
+    confirmed_bonus_count = fields.Integer(string='Confirmed Bonuses', compute='_compute_statistics', store=True)
+    approved_bonus_count = fields.Integer(string='Approved Bonuses', compute='_compute_statistics', store=True)
+    paid_bonus_count = fields.Integer(string='Paid Bonuses', compute='_compute_statistics', store=True)
+    total_bonus_amount = fields.Monetary(string='Total Bonus Amount', compute='_compute_statistics', 
+                                        store=True, currency_field='currency_id')
+    
+    # Processing Information
+    processed_date = fields.Datetime(string='Processed Date', readonly=True)
+    processed_by = fields.Many2one('res.users', string='Processed By', readonly=True)
+    
+    # Generated Bonuses
+    bonus_ids = fields.One2many('farmer.bonus', 'batch_id', string='Generated Bonuses')
+    
+    # Company-wise Summary
+    company_summary_ids = fields.One2many('farmer.bonus.batch.summary', 'batch_id', 
+                                         string='Company-wise Summary', 
+                                         compute='_compute_company_summary', store=True)
+    
+    # Company and Currency
+    company_id = fields.Many2one('res.company', string='Company', 
+                                default=lambda self: self.env.company, tracking=True)
+    currency_id = fields.Many2one('res.currency', string='Currency', 
+                                 related='company_id.currency_id', readonly=True)
+    
+    # Description and Notes
+    description = fields.Text(string='Description')
+    processing_notes = fields.Text(string='Processing Notes', readonly=True)
+    
+    # Active flag
+    active = fields.Boolean(string='Active', default=True)
+
+    @api.depends('name', 'bonus_time_range_id', 'state')
+    def _compute_display_name(self):
+        """Compute display name"""
+        for record in self:
+            if record.bonus_time_range_id:
+                record.display_name = f"{record.name} ({record.bonus_time_range_id.display_name})"
+            else:
+                record.display_name = record.name or 'New Batch'
+
+    @api.depends('bonus_ids', 'bonus_ids.is_eligible', 'bonus_ids.net_bonus', 'bonus_ids.state')
+    def _compute_statistics(self):
+        """Compute batch statistics"""
+        for record in self:
+            bonuses = record.bonus_ids
+            record.total_farmers = len(bonuses.mapped('farmer_id'))
+            record.eligible_bonus_count = len(bonuses.filtered('is_eligible'))
+            record.non_eligible_bonus_count = len(bonuses.filtered(lambda b: not b.is_eligible))
+            record.confirmed_bonus_count = len(bonuses.filtered(lambda b: b.state == 'confirmed'))
+            record.approved_bonus_count = len(bonuses.filtered(lambda b: b.state == 'approved'))
+            record.paid_bonus_count = len(bonuses.filtered(lambda b: b.state == 'paid'))
+            record.total_bonus_amount = sum(bonuses.mapped('net_bonus'))
+
+    @api.depends('bonus_ids', 'bonus_ids.chilling_center_id', 'bonus_ids.net_bonus', 'bonus_ids.is_eligible')
+    def _compute_company_summary(self):
+        """Compute company-wise bonus summary"""
+        for batch in self:
+            # Delete existing summary lines
+            batch.company_summary_ids.unlink()
+            
+            if not batch.bonus_ids:
+                continue
+                
+            # Group bonuses by company
+            company_data = {}
+            for bonus in batch.bonus_ids:
+                company = bonus.chilling_center_id
+                if company.id not in company_data:
+                    company_data[company.id] = {
+                        'company_id': company.id,
+                        'batch_id': batch.id,
+                        'total_farmers': set(),
+                        'total_bonuses': 0,
+                        'eligible_farmers': set(),
+                        'eligible_bonuses': 0,
+                        'non_eligible_farmers': set(),
+                        'non_eligible_bonuses': 0,
+                        'total_bonus_amount': 0,
+                        'eligible_bonus_amount': 0,
+                        'non_eligible_bonus_amount': 0,
+                    }
+                
+                data = company_data[company.id]
+                data['total_farmers'].add(bonus.farmer_id.id)
+                data['total_bonuses'] += 1
+                data['total_bonus_amount'] += bonus.net_bonus
+                
+                if bonus.is_eligible:
+                    data['eligible_farmers'].add(bonus.farmer_id.id)
+                    data['eligible_bonuses'] += 1
+                    data['eligible_bonus_amount'] += bonus.net_bonus
+                else:
+                    data['non_eligible_farmers'].add(bonus.farmer_id.id)
+                    data['non_eligible_bonuses'] += 1
+                    data['non_eligible_bonus_amount'] += bonus.net_bonus
+            
+            # Create summary records
+            summary_vals = []
+            for company_id, data in company_data.items():
+                vals = {
+                    'company_id': company_id,
+                    'batch_id': batch.id,
+                    'total_farmers': len(data['total_farmers']),
+                    'total_bonuses': data['total_bonuses'],
+                    'eligible_farmers': len(data['eligible_farmers']),
+                    'eligible_bonuses': data['eligible_bonuses'],
+                    'non_eligible_farmers': len(data['non_eligible_farmers']),
+                    'non_eligible_bonuses': data['non_eligible_bonuses'],
+                    'total_bonus_amount': data['total_bonus_amount'],
+                    'eligible_bonus_amount': data['eligible_bonus_amount'],
+                    'non_eligible_bonus_amount': data['non_eligible_bonus_amount'],
+                }
+                summary_vals.append(vals)
+            
+            if summary_vals:
+                self.env['farmer.bonus.batch.summary'].create(summary_vals)
+
+    @api.constrains('chilling_center_ids')
+    def _check_chilling_centers(self):
+        """Validate that at least one chilling center is selected"""
+        for record in self:
+            if not record.chilling_center_ids:
+                raise ValidationError(_("At least one chilling center must be selected."))
+
+    def action_process_batch(self):
+        """Process the batch and generate farmer bonuses"""
+        self.ensure_one()
+        
+        if self.state != 'draft':
+            raise UserError(_("Only draft batches can be processed."))
+        
+        if not self.bonus_time_range_id:
+            raise UserError(_("Please select a bonus time range."))
+        
+        if not self.chilling_center_ids:
+            raise UserError(_("Please select at least one chilling center."))
+        
+        # Set state to processing
+        self.write({
+            'state': 'processing',
+            'processed_date': fields.Datetime.now(),
+            'processed_by': self.env.user.id
+        })
+        
+        try:
+            # Generate monthly periods from the time range
+            monthly_periods = self._generate_monthly_periods()
+            
+            # Get active farmers from selected chilling centers
+            farmers = self._get_active_farmers()
+            
+            processing_notes = []
+            total_bonuses_created = 0
+            
+            # Generate bonuses for each farmer and each month
+            for farmer in farmers:
+                farmer_bonuses_created = 0
+                for period_start, period_end, period_name in monthly_periods:
+                    bonus_data = {
+                        'farmer_id': farmer.id,
+                        'start_date': period_start,
+                        'end_date': period_end,
+                        'chilling_center_id': farmer.company_id.id,
+                        'batch_id': self.id,
+                        'description': f"Auto-generated from batch {self.name} for {period_name}",
+                    }
+                    
+                    bonus = self.env['farmer.bonus'].create(bonus_data)
+                    farmer_bonuses_created += 1
+                    total_bonuses_created += 1
+                
+                processing_notes.append(f"Generated {farmer_bonuses_created} bonuses for {farmer.name}")
+            
+            # Update processing notes and move to confirmed state
+            final_notes = f"Batch processed successfully.\n"
+            final_notes += f"Total bonuses created: {total_bonuses_created}\n"
+            final_notes += f"Monthly periods: {len(monthly_periods)}\n"
+            final_notes += f"Farmers processed: {len(farmers)}\n\n"
+            final_notes += "\n".join(processing_notes)
+            
+            self.write({
+                'state': 'processing',
+                'processing_notes': final_notes
+            })
+            
+            # Post message in chatter
+            self.message_post(
+                body=f"Batch processing completed. Generated {total_bonuses_created} bonuses for {len(farmers)} farmers across {len(monthly_periods)} monthly periods. All bonuses created in draft state.",
+                message_type='notification'
+            )
+            
+        except Exception as e:
+            # Rollback and set error state
+            self.write({
+                'state': 'draft',
+                'processing_notes': f"Error during processing: {str(e)}"
+            })
+            raise UserError(_("Error processing batch: %s") % str(e))
+
+    def action_confirm_all_bonuses(self):
+        """Confirm all bonuses in this batch - eligible go to approved, non-eligible go to confirmed"""
+        self.ensure_one()
+        
+        if self.state != 'processing':
+            raise UserError(_("Only processing batches can have their bonuses confirmed."))
+        
+        # Get all bonuses in draft state
+        draft_bonuses = self.bonus_ids.filtered(lambda b: b.state == 'draft')
+        
+        if not draft_bonuses:
+            raise UserError(_("No bonuses found in draft state to process."))
+        
+        # Separate eligible and non-eligible bonuses
+        eligible_bonuses = draft_bonuses.filtered('is_eligible')
+        non_eligible_bonuses = draft_bonuses.filtered(lambda b: not b.is_eligible)
+        
+        # Process eligible bonuses - move directly to approved
+        for bonus in eligible_bonuses:
+            bonus.write({'state': 'approved'})
+        
+        # Process non-eligible bonuses - move to confirmed (needs manual approval)
+        for bonus in non_eligible_bonuses:
+            bonus.write({'state': 'confirmed'})
+        
+        # Move batch to confirmed state
+        self.write({'state': 'confirmed'})
+        
+        # Post message in chatter
+        message_parts = []
+        if eligible_bonuses:
+            message_parts.append(f"Auto-approved {len(eligible_bonuses)} eligible bonuses")
+        if non_eligible_bonuses:
+            message_parts.append(f"Moved {len(non_eligible_bonuses)} non-eligible bonuses to confirmed status for manual review")
+        
+        message = f"Batch confirmation completed. {', '.join(message_parts)}. Batch is now confirmed and ready for payment processing."
+        
+        self.message_post(
+            body=message,
+            message_type='notification'
+        )
+        
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {
+                'title': _('Confirmation Completed'),
+                'message': f'Successfully processed {len(draft_bonuses)} bonuses from batch {self.name}',
+                'type': 'success',
+                'sticky': False,
+                'next': {'type': 'ir.actions.client', 'tag': 'reload'}
+            }
+        }
+
+    def _generate_monthly_periods(self):
+        """Generate monthly periods from the bonus time range"""
+        self.ensure_one()
+        
+        if not self.bonus_time_range_id:
+            return []
+        
+        periods = []
+        start_date = self.bonus_time_range_id.date_start
+        end_date = self.bonus_time_range_id.date_end
+        
+        current_date = start_date
+        
+        while current_date <= end_date:
+            # Calculate month start and end
+            month_start = max(current_date, start_date)
+            
+            # Get last day of current month
+            last_day = calendar.monthrange(current_date.year, current_date.month)[1]
+            month_end = datetime(current_date.year, current_date.month, last_day).date()
+            month_end = min(month_end, end_date)
+            
+            # Generate period name
+            period_name = f"{current_date.strftime('%B %Y')}"
+            
+            periods.append((month_start, month_end, period_name))
+            
+            # Move to next month
+            if current_date.month == 12:
+                current_date = datetime(current_date.year + 1, 1, 1).date()
+            else:
+                current_date = datetime(current_date.year, current_date.month + 1, 1).date()
+        
+        return periods
+
+    def _get_active_farmers(self):
+        """Get active farmers from selected chilling centers"""
+        self.ensure_one()
+        
+        domain = [
+            ('is_farmer', '=', True),
+            ('active_status', '=', 'active'),
+            ('company_id', 'in', self.chilling_center_ids.ids)
+        ]
+        
+        farmers = self.env['res.partner'].search(domain)
+        return farmers
+
+    def action_view_eligible_bonuses(self):
+        """View eligible bonuses from this batch"""
+        self.ensure_one()
+        
+        return {
+            'name': f'Eligible Bonuses - {self.name}',
+            'type': 'ir.actions.act_window',
+            'res_model': 'farmer.bonus',
+            'view_mode': 'list,form',
+            'domain': [
+                ('batch_id', '=', self.id),
+                ('is_eligible', '=', True)
+            ],
+            'context': {
+                'default_batch_id': self.id,
+                'search_default_group_farmer': 1,
+            },
+            'target': 'current',
+        }
+
+    def action_view_non_eligible_bonuses(self):
+        """View non-eligible bonuses from this batch"""
+        self.ensure_one()
+        
+        return {
+            'name': f'Non-Eligible Bonuses - {self.name}',
+            'type': 'ir.actions.act_window',
+            'res_model': 'farmer.bonus',
+            'view_mode': 'list,form',
+            'domain': [
+                ('batch_id', '=', self.id),
+                ('is_eligible', '=', False)
+            ],
+            'context': {
+                'default_batch_id': self.id,
+                'search_default_group_farmer': 1,
+            },
+            'target': 'current',
+        }
+
+    def action_cancel(self):
+        """Cancel the batch"""
+        for record in self:
+            if record.state == 'completed':
+                raise UserError(_("Completed batches cannot be cancelled."))
+            record.write({'state': 'cancelled'})
+
+    def action_reset_to_draft(self):
+        """Reset batch to draft state"""
+        for record in self:
+            record.write({
+                'state': 'draft',
+                'processed_date': False,
+                'processed_by': False,
+                'processing_notes': False
+            })
+
+    def action_view_all_bonuses(self):
+        """View all bonuses from this batch"""
+        self.ensure_one()
+        
+        return {
+            'name': f'All Bonuses - {self.name}',
+            'type': 'ir.actions.act_window',
+            'res_model': 'farmer.bonus',
+            'view_mode': 'list,form',
+            'domain': [('batch_id', '=', self.id)],
+            'context': {
+                'default_batch_id': self.id,
+            },
+            'target': 'current',
+        }
+
+    def action_view_confirmed_bonuses(self):
+        """View confirmed bonuses from this batch"""
+        self.ensure_one()
+        
+        return {
+            'name': f'Confirmed Bonuses - {self.name}',
+            'type': 'ir.actions.act_window',
+            'res_model': 'farmer.bonus',
+            'view_mode': 'list,form',
+            'domain': [
+                ('batch_id', '=', self.id),
+                ('state', '=', 'confirmed')
+            ],
+            'context': {
+                'default_batch_id': self.id,
+                'search_default_group_farmer': 1,
+            },
+            'target': 'current',
+        }
+
+    def action_view_approved_bonuses(self):
+        """View approved bonuses from this batch"""
+        self.ensure_one()
+        
+        return {
+            'name': f'Approved Bonuses - {self.name}',
+            'type': 'ir.actions.act_window',
+            'res_model': 'farmer.bonus',
+            'view_mode': 'list,form',
+            'domain': [
+                ('batch_id', '=', self.id),
+                ('state', '=', 'approved')
+            ],
+            'context': {
+                'default_batch_id': self.id,
+                'search_default_group_farmer': 1,
+            },
+            'target': 'current',
+        }
+
+    def action_view_paid_bonuses(self):
+        """View paid bonuses from this batch"""
+        self.ensure_one()
+        
+        return {
+            'name': f'Paid Bonuses - {self.name}',
+            'type': 'ir.actions.act_window',
+            'res_model': 'farmer.bonus',
+            'view_mode': 'list,form',
+            'domain': [
+                ('batch_id', '=', self.id),
+                ('state', '=', 'paid')
+            ],
+            'context': {
+                'default_batch_id': self.id,
+                'search_default_group_farmer': 1,
+            },
+            'target': 'current',
+        }
+
+    def action_pay_approved_bonuses(self):
+        """Pay all approved bonuses in this batch"""
+        self.ensure_one()
+        
+        approved_bonuses = self.bonus_ids.filtered(lambda b: b.state == 'approved')
+        if not approved_bonuses:
+            raise UserError(_("No approved bonuses found in this batch to pay."))
+        
+        # Mark all approved bonuses as paid
+        for bonus in approved_bonuses:
+            bonus.action_pay()
+        
+        # Move batch to completed state
+        self.write({'state': 'completed'})
+        
+        # Post message in chatter
+        self.message_post(
+            body=f"Batch payment completed. Paid {len(approved_bonuses)} approved bonuses. Total amount: {sum(approved_bonuses.mapped('net_bonus'))}. Batch is now completed.",
+            message_type='notification'
+        )
+        
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {
+                'title': _('Payment Completed'),
+                'message': f'Successfully paid {len(approved_bonuses)} bonuses from batch {self.name}',
+                'type': 'success',
+                'sticky': False,
+                'next': {'type': 'ir.actions.client', 'tag': 'reload'}
+            }
+        }
+
+    @api.depends('name', 'bonus_time_range_id', 'state')
+    def _compute_display_name(self):
+        """Custom name display"""
+        for record in self:
+            if record.bonus_time_range_id:
+                record.display_name = f"{record.name} ({record.bonus_time_range_id.display_name})"
+            else:
+                record.display_name = record.name or 'New Batch'
+
+
+class FarmerBonusBatchSummary(models.Model):
+    """Company-wise summary for farmer bonus batch"""
+    _name = 'farmer.bonus.batch.summary'
+    _description = 'Farmer Bonus Batch Summary'
+    _rec_name = 'company_id'
+    _order = 'company_id'
+
+    # Basic Information
+    batch_id = fields.Many2one('farmer.bonus.batch', string='Batch', required=True, ondelete='cascade')
+    company_id = fields.Many2one('res.company', string='Company/Chilling Center', required=True)
+    
+    # Farmer Statistics
+    total_farmers = fields.Integer(string='Total Farmers')
+    eligible_farmers = fields.Integer(string='Eligible Farmers')
+    non_eligible_farmers = fields.Integer(string='Non-Eligible Farmers')
+    
+    # Bonus Count Statistics
+    total_bonuses = fields.Integer(string='Total Bonuses')
+    eligible_bonuses = fields.Integer(string='Eligible Bonuses')
+    non_eligible_bonuses = fields.Integer(string='Non-Eligible Bonuses')
+    
+    # Amount Statistics
+    total_bonus_amount = fields.Monetary(string='Total Bonus Amount', currency_field='currency_id')
+    eligible_bonus_amount = fields.Monetary(string='Eligible Bonus Amount', currency_field='currency_id')
+    non_eligible_bonus_amount = fields.Monetary(string='Non-Eligible Bonus Amount', currency_field='currency_id')
+    
+    # Percentages
+    eligible_percentage = fields.Float(string='Eligible %', compute='_compute_percentages')
+    non_eligible_percentage = fields.Float(string='Non-Eligible %', compute='_compute_percentages')
+    
+    # Currency
+    currency_id = fields.Many2one('res.currency', related='company_id.currency_id', readonly=True)
+    
+    @api.depends('eligible_farmers', 'non_eligible_farmers', 'total_farmers')
+    def _compute_percentages(self):
+        """Compute eligibility percentages"""
+        for record in self:
+            if record.total_farmers > 0:
+                record.eligible_percentage = (record.eligible_farmers / record.total_farmers) * 100
+                record.non_eligible_percentage = (record.non_eligible_farmers / record.total_farmers) * 100
+            else:
+                record.eligible_percentage = 0
+                record.non_eligible_percentage = 0
