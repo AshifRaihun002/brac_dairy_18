@@ -1,0 +1,216 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="stock_picking_template">
+        <t t-call="brac_dairy_report_header.brac_dairy_common_external_layout">
+            <main>
+                <t t-foreach="doc" t-as="o">
+                    <div class="page">
+                        <div class="row" style="margin-bottom: 30px;">
+                            <div class="col-12 mb-2 text-center">
+                                <h2>Comparative Statement</h2>
+                            </div>
+                        </div>
+                        <div class="row d-flex justify-content-between pb-4">
+                            <div class="col-3">
+                                <p>User Department:
+                                    <t t-esc="o.rfq_id.department_name.name"/>
+                                </p>
+                            </div>
+                            <div class="col-3 text-end">
+                                <p>RFQ NO.:
+                                    <t t-esc="o.rfq_id.name"/>
+                                </p>
+                            </div>
+                            <div class="col-3 text-end">
+                                <span>Date:</span>
+                                <span t-esc="context_timestamp(datetime.datetime.now()).strftime('%d-%m-%Y')"/>
+                            </div>
+                            <div class="col-3 text-end">
+                                <span>Status:</span>
+                                <span t-esc="o.state" class="text-uppercase"/>
+                            </div>
+                        </div>
+                        <t t-set="report_data" t-value="o.action_prepare_comparative_report_data()"/>
+                        <table class="table table-bordered">
+                            <thead>
+                                <tr style="text-align: center;">
+                                    <th rowspan="2" class="text-center" style="font-weight: bold;">SL</th>
+                                    <th rowspan="2" class="text-center" style="font-weight: bold;">Product</th>
+                                    <th rowspan="2" class="text-center" style="font-weight: bold;">Qty.</th>
+                                    <t t-set="visible" t-value="[]"/>
+                                    <t t-foreach="report_data['report_data']" t-as="product">
+                                        <t t-foreach="product['vendors']" t-as="item">
+                                            <t t-if="item['vendor'] not in visible">
+                                                <th colspan="4" class="text-center" style="font-weight: bold;">
+                                                    <t t-esc="item['vendor']"/>
+                                                    <t t-set="visible" t-value="visible + [item['vendor']]"/>
+                                                </th>
+                                            </t>
+                                        </t>
+                                    </t>
+                                    <th rowspan="2" class="text-center">Lowest Quoted supplier</th>
+                                    <th rowspan="2" class="text-center">Recommended to Reward</th>
+                                </tr>
+                                <tr style="text-align: center;">
+                                    <t t-foreach="visible" t-as="vendor">
+                                        <th class="text-center">Quoted</th>
+                                        <th class="text-center">Negotiated</th>
+                                        <th class="text-center">Remark</th>
+                                        <th class="text-center">Subtotal</th>
+                                    </t>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+                                <t t-set="sl_no" t-value="1"/>
+                                <t t-foreach="report_data['report_data']" t-as="product">
+                                    <tr>
+                                        <td class="text-center">
+                                            <t t-esc="sl_no"/>
+                                            <t t-set="sl_no" t-value="sl_no + 1"/>
+                                        </td>
+                                        <td class="text-center">
+                                            <t t-esc="product['product']"/>
+                                        </td>
+                                        <td class="text-center">
+                                            <t t-esc="product['product_qty']"/>
+                                        </td>
+                                        <t t-foreach="visible" t-as="vendor">
+                                            <t t-if="'vendors' in product and any(vendor_data['vendor'] == vendor for vendor_data in product['vendors'])">
+                                                <t t-set="vendor_data"
+                                                   t-value="[v for v in product['vendors'] if v['vendor'] == vendor][0]"/>
+                                                <td class="text-end">
+                                                    <t t-esc="vendor_data['quoted_price']"/>
+                                                </td>
+                                                <td class="text-end">
+                                                    <t t-esc="vendor_data['negotiated_price']"/>
+                                                </td>
+                                                <td class="text-end">
+                                                    <t t-esc="product['remarks']"/>
+                                                </td>
+                                                <td class="text-end">
+                                                    <t t-esc="vendor_data['price_subtotal']"/>
+                                                </td>
+                                            </t>
+                                            <t t-else="">
+                                                <td/>
+                                                <td/>
+                                                <td/>
+                                                <td/>
+                                            </t>
+                                        </t>
+                                        <td class="text-center">
+                                            <t t-esc="product['lowest_quotated_supplier'].get('vendor')"/>
+                                        </td>
+                                        <td class="text-center">
+                                            <t t-esc="', '.join(product['recomment_vendors'])"/>
+                                        </td>
+                                    </tr>
+                                </t>
+
+                                <t t-if="report_data['addition_cost']">
+                                <tr style="border: none;">
+                                    <td colspan="3" style="border: none;" class="text-center"><h5>Additional Cost</h5></td>
+                                    <t t-foreach="visible" t-as="vendor">
+                                        <td colspan="4" style="border: none;"/>
+                                    </t>
+                                    <td style="border: none;"/>
+                                    <td style="border: none;"/>
+                                </tr>
+                                </t>
+
+                                <t t-set="ad_no" t-value="1"/>
+                                <t t-foreach="report_data['addition_cost']" t-as="product">
+                                    <tr>
+                                        <td class="text-center">
+                                            <t t-esc="ad_no"/>
+                                            <t t-set="ad_no" t-value="ad_no + 1"/>
+                                        </td>
+                                        <td class="text-center">
+                                            <t t-esc="product['product']"/>
+                                        </td>
+                                        <td class="text-center">
+                                            <t t-esc="product['product_qty']"/>
+                                        </td>
+                                        <t t-foreach="visible" t-as="vendor">
+                                            <t t-if="'vendors' in product and any(vendor_data['vendor'] == vendor for vendor_data in product['vendors'])">
+                                                <t t-set="vendor_data"
+                                                   t-value="[v for v in product['vendors'] if v['vendor'] == vendor][0]"/>
+                                                <td class="text-end">
+                                                    <t t-esc="vendor_data['quoted_price']"/>
+                                                </td>
+                                                <td class="text-end">
+                                                    <t t-esc="vendor_data['negotiated_price']"/>
+                                                </td>
+                                                <td class="text-end">
+                                                    <t t-esc="product['remarks']"/>
+                                                </td>
+                                                <td class="text-end">
+                                                    <t t-esc="vendor_data['price_subtotal']"/>
+                                                </td>
+                                            </t>
+                                            <t t-else="">
+                                                <td colspan="4"/>
+                                            </t>
+                                        </t>
+                                        <td class="text-center"/>
+                                        <td class="text-center">
+                                            <t t-esc="', '.join(product['recomment_vendors'])"/>
+                                        </td>
+                                    </tr>
+                                </t>
+
+                                <tr style="font-weight: bold;">
+                                    <td class="text-center" colspan="3">Total Amount</td>
+                                    <t t-foreach="visible" t-as="vendor">
+                                        <td class="text-end" colspan="4">
+                                            <t t-esc="report_data['vendor_totals'].get(vendor, 0)"/>
+                                        </td>
+                                    </t>
+                                    <td class="text-center"></td>
+                                    <td class="text-center"></td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <div>
+                            <p>Recommendation:
+                                <br/>
+                                <t t-esc="o.recommendation_box"/>
+                            </p>
+                        </div>
+
+                        <div class="row pt-5 d-flex justify-content-between">
+                            <div class="col-4">
+                                <div>
+                                    <t t-esc="o.request_by_id.name"/>
+                                    <div style="border-bottom: 2px solid black; width:200px;"></div>
+                                    Submitted by
+                                </div>
+                            </div>
+
+                            <div class="col-4">
+                                <t t-set="final_approved" t-value="o.final_approved()"/>
+                                <div>
+                                    <t t-esc="final_approved"/>
+                                    <div style="border-bottom: 2px solid black; width:200px;"></div>
+                                    Checked By
+                                </div>
+                            </div>
+
+                            <div class="col-4">
+                                <t t-set="final_approved" t-value="o.final_approved()"/>
+                                <div>
+                                    <t t-esc="final_approved"/>
+                                    <div style="border-bottom: 2px solid black; width:200px;"></div>
+                                    Approved by
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </t>
+            </main>
+        </t>
+    </template>
+</odoo>

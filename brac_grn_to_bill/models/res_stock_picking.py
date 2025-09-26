@@ -12,7 +12,7 @@ class StockPicking(models.Model):
 
         for picking in self:
             if picking.state != 'done' or picking.picking_type_code != 'incoming':
-                continue
+                raise UserError(_("Picking %s is not in 'Done' state or is not an incoming picking.") % picking.name)
 
             # Check if already invoiced (based on invoice_origin)
             already_invoiced = AccountMove.search([
