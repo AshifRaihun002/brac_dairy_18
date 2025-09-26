@@ -21,6 +21,7 @@ class ApprovalHistory(models.Model):
             ('draft', 'Reset to Draft',),
             ('confirmed', 'Confirm'),
             ('cancel', 'Cancel'),
+            ('posted', 'Post'),
             ('paid', 'Paid'),
         ]
     )

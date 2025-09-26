@@ -43,7 +43,7 @@ class FarmerBonus(models.Model):
         ('draft', 'Draft'),
         ('confirmed', 'Confirmed'),
         ('approved', 'Approved'),  # State for non-eligible farmers requiring manual approval
-        ('disbursed', 'Disbursed'),  # Journal entries posted, ready for payment
+        ('posted', 'Posted'),  # Journal entries posted, ready for payment
         ('paid', 'Paid')
     ], string='State', default='draft', tracking=True)
 
@@ -372,11 +372,11 @@ class FarmerBonus(models.Model):
             # record.write({'state': 'approved'})
             # record.message_post(body=f"Farmer bonus manually approved despite eligibility issues: {record.eligibility_reason}")
 
-    def action_disburse(self):
-        """Disburse the farmer bonus - post journal entry and move to disbursed state"""
+    def action_post_journal(self):
+        """Post the farmer bonus journal entry and move to posted state"""
         for record in self:
             if record.state != 'approved':
-                raise UserError("Only approved bonuses can be disbursed.")
+                raise UserError("Only approved bonuses can have their journal entries posted.")
             
             # Post the journal entry if it exists and is in draft state
             if record.move_id and record.move_id.state == 'draft':
@@ -386,15 +386,15 @@ class FarmerBonus(models.Model):
                 except Exception as e:
                     raise UserError(f"Failed to post journal entry: {str(e)}")
             
-            record.write({'state': 'disbursed'})
-            record._log_approval_history(action_type='disbursed', note="Farmer bonus disbursed - journal entry posted.")
-            record.message_post(body="Farmer bonus disbursed. Journal entry posted and ready for payment.")
+            record.write({'state': 'posted'})
+            record._log_approval_history(action_type='posted', note="Journal entry posted - bonus ready for payment.")
+            record.message_post(body="Journal entry posted and bonus is ready for payment.")
     
     def action_pay(self):
-        """Mark the farmer bonus as paid - only for disbursed bonuses"""
+        """Mark the farmer bonus as paid - only for posted bonuses"""
         for record in self:
-            if record.state != 'disbursed':
-                raise UserError("Only disbursed bonuses can be marked as paid.")
+            if record.state != 'posted':
+                raise UserError("Only posted bonuses can be marked as paid.")
             record.write({'state': 'paid', 'payment_date': fields.Date.today()})
             record._log_approval_history(action_type='paid', note="Farmer bonus marked as paid.")
             record.message_post(body="Farmer bonus marked as paid.")
