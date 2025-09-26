@@ -373,6 +373,7 @@ class FarmerBonus(models.Model):
         """Reset the farmer bonus to draft"""
         for record in self:
             record.write({'state': 'draft'})
+            record._compute_farmer_bonus_stage()
             record._log_approval_history(action_type='draft', note="Farmer bonus reset to draft.")
             record.message_post(body="Farmer bonus reset to draft.")
 

@@ -68,14 +68,25 @@
                     </div>
                     <group>
                         <group>
-                            <field name="farmer_id" options="{'no_create': True, 'no_create_edit': True}"/>
+                            <field name="farmer_id" options="{'no_create': True, 'no_create_edit': True}" readonly="state != 'draft'"/>
                             <field name="batch_id" readonly="1"/>
-                            <field name="start_date"/>
-                            <field name="end_date"/>
+                            <field name="start_date" readonly="state != 'draft'"/>
+                            <field name="end_date" readonly="state != 'draft'"/>
                         </group>
                         <group>
-                            <field name="net_bonus"/>
-                            <field name="payment_date"/>
+                            <div colspan="2">
+                                <hr style="margin: 10px 0;"/>
+                            </div>
+                            <field name="amount_to_pay" readonly="1" class="text-success font-weight-bold"
+                                   style="font-size: 1.2em; padding: 5px; background-color: #d4edda; border-radius: 3px;"/>
+                            <div colspan="2" class="text-center" style="margin-bottom: 10px;">
+                                <button name="action_adjust_bonus_amount" string="Adjust Amount"
+                                        type="object" class="btn-warning btn-sm"
+                                        invisible="state not in ['approved', 'paid']"
+                                        icon="fa-edit"
+                                        help="Adjust the bonus amount by adding allowances or deductions"/>
+                            </div>
+                            <field name="payment_date" readonly="1"/>
                             <field name="active" invisible="1"/>
                             <field name="chilling_center_id" readonly="1"/>
                         </group>
@@ -110,18 +121,7 @@
                                     <field name="absence_deduction" readonly="1" class="text-danger"/>
                                     <field name="unpaid_dues_amount" readonly="1" class="text-warning"/>
                                     <field name="net_bonus" readonly="1" class="text-primary"/>
-                                    <div colspan="2">
-                                        <hr style="margin: 10px 0;"/>
-                                    </div>
-                                    <field name="amount_to_pay" readonly="1" class="text-success font-weight-bold" 
-                                           style="font-size: 1.2em; padding: 5px; background-color: #d4edda; border-radius: 3px;"/>
-                                    <div colspan="2" class="text-center" style="margin-top: 10px;">
-                                        <button name="action_adjust_bonus_amount" string="Adjust Amount" 
-                                                type="object" class="btn-warning btn-sm"
-                                                invisible="state not in ['approved', 'paid']"
-                                                icon="fa-edit" 
-                                                help="Adjust the bonus amount by adding allowances or deductions"/>
-                                    </div>
+
                                 </group>
                             </group>
                             <group string="Eligibility Details" invisible="is_eligible">
@@ -142,7 +142,7 @@
                             </group>
                         </page>
                         <page string="Description">
-                            <field name="description" placeholder="Enter bonus description..."/>
+                            <field name="description" placeholder="Enter bonus description..." readonly="state != 'draft'"/>
                         </page>
                         <page string="Adjustment History" invisible="adjustment_count == 0">
                             <field name="adjustment_ids" nolabel="1" readonly="1">
