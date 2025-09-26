@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="comparative_statement_report_template" model="report.paperformat">
+        <field name="name">Comparative Statement</field>
+        <field name="format">A4</field>
+        <field name="orientation">Landscape</field>
+        <field name="margin_top">30</field>
+        <field name="margin_bottom">15</field>
+        <field name="margin_left">7</field>
+        <field name="margin_right">7</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">25</field>
+        <field name="dpi">90</field>
+        <field name="disable_shrinking" eval="False"/>
+    </record>
+
+    <record id="action_report_comparative_statement" model="ir.actions.report">
+        <field name="name">Comparative Statement</field>
+        <field name="model">comparative.statement</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">comparative_statement.comparative_statement</field>
+        <field name="report_file">comparative_statement.comparative_statement</field>
+        <field name="print_report_name">'Comparative Statement - %s' % (object.name)</field>
+        <field name="binding_model_id" ref="model_comparative_statement"/>
+        <field name="paperformat_id" ref="comparative_statement.comparative_statement_report_template"/>
+        <field name="binding_type">report</field>
+    </record>
+</odoo>

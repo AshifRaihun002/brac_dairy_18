@@ -28,7 +28,6 @@
         'wizard/delivery_schedule_wizard.xml',
         'wizard/ref_delivery_schedule_wizard.xml',
         'wizard/ref_time_extension.xml',
-        'wizard/stock_picking_wizard_qc_view.xml',
         'wizard/purchase_register_report_wizard.xml',
         'wizard/review_wizard_view.xml',
         'wizard/stock_pending_report_wizard.xml',

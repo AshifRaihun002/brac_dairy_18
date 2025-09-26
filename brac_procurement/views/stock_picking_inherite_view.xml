@@ -5,52 +5,22 @@
         <field name="model">stock.picking</field>
         <field name="inherit_id" ref="stock.view_picking_form"/>
         <field name="arch" type="xml">
-            <xpath expr="//button[@name='button_validate'][1]" position="attributes">
-                <attribute name="invisible">state in ('draft', 'confirmed', 'done', 'cancel','assigned') or (qc_state in
-                    ('store_confirm','qc_failed','qc_pending') and picking_type_code == 'incoming')
-                </attribute>
-                <attribute name="groups">
-                    stock.group_stock_user,brac_procurement.group_po_view
-                </attribute>
-            </xpath>
             <xpath expr="//button[@name='button_validate'][2]" position="attributes">
                 <attribute name="invisible">state in ('waiting', 'assigned', 'done', 'cancel') or (qc_state in
                     ('store_confirm','qc_failed','qc_pending') and picking_type_code == 'incoming')
                 </attribute>
             </xpath>
             <xpath expr="//header" position="inside">
-                <button class="btn-primary"
-                        invisible="state in ('done','cancel') or picking_type_code != 'incoming' or qc_state in ('store_confirm') or is_qc_process == 1"
-                        name="action_open_qc_wizard" string="Quality Control" type="object"/>
-                <button class="btn-primary"
-                        invisible="state in ('done','cancel') or picking_type_code != 'incoming' or qc_state in ('qc_pending','qc_passed','qc_failed','qc_partial') or is_qc_process == 1"
-                        name="stoer_confirm" string="Store Confirm" type="object"/>
+                <button class="btn-primary" name="store_confirm" string="Store Confirm" type="object"
+                        invisible="state in ('done','cancel') or picking_type_code != 'incoming' or qc_state in ('qc_pending','qc_passed','qc_failed','qc_partial') or is_qc_process == 1"/>
             </xpath>
             <xpath expr="//field[@name='state']" position="before">
                 <field invisible="picking_type_code != 'incoming'" name="qc_state" readonly="1"
                        statusbar_visible="store_confirm,qc_pending,qc_passed" widget="statusbar"/>
             </xpath>
             <xpath expr="//notebook" position="inside">
-                <page invisible="picking_type_code != 'incoming'" string="Quality Checking Info">
-                    <group>
-                        <field force_save="1" name="pass_quantity" readonly="1"/>
-                        <field force_save="1" name="fail_quantity" readonly="1"/>
-                        <field force_save="1" name="hold_quantity" readonly="1"/>
-                        <field force_save="1" name="is_qc_process" readonly="1"/>
-                    </group>
-                </page>
-                <page invisible="picking_type_code != 'incoming'" string="Approval History">
-                    <field invisible="picking_type_code != 'incoming'" name="grn_approval_history_ids">
-                        <list>
-                            <field name="user_id"/>
-                            <field name="action_type"/>
-                            <field name="stage_id"/>
-                            <field name="date"/>
-                        </list>
-                    </field>
-                </page>
                 <page invisible="picking_type_code != 'incoming'" string="Quality Control History">
-                    <field invisible="picking_type_code != 'incoming'" name="qc_product_line_ids">
+                    <field invisible="picking_type_code != 'incoming'" name="qc_history_ids">
                         <list create="0" editable="bottom">
                             <field force_save="1" name="product_id" readonly="1"/>
                             <field force_save="1" name="pass_quantity" readonly="1"/>
@@ -62,19 +32,7 @@
             </xpath>
         </field>
     </record>
-    <record id="view_grn_approval_history_tree" model="ir.ui.view">
-        <field name="name">grn.approval.history.tree</field>
-        <field name="model">grn.approval.history</field>
-        <field name="arch" type="xml">
-            <list>
-                <field name="picking_id"/>
-                <field name="stage_id"/>
-                <field name="user_id"/>
-                <field name="action_type"/>
-                <field name="date"/>
-            </list>
-        </field>
-    </record>
+
     <!-- Action to open account.move in form view -->
     <record id="action_grn_custom" model="ir.actions.act_window">
         <field name="name">GRN with Approval</field>
@@ -84,6 +42,7 @@
         <field name="context">{}</field>
         <field name="domain">[('picking_type_id.code', '=', 'incoming')]</field>
     </record>
+
     <record id="action_grn_approval" model="ir.actions.act_window">
         <field name="name">Invoice Approval</field>
         <field name="res_model">approval.config</field>
