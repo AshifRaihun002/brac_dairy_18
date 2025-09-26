@@ -23,8 +23,6 @@ class FarmerBonus(models.Model):
         string='Chilling Center',
         related='farmer_id.company_id',
         store=True,
-        readonly=True,
-        required=True,
     )
 
     # Batch Information
@@ -608,31 +606,82 @@ class FarmerBonus(models.Model):
         
         return bonus_payable_account, customer_payable_account
     
+    def _find_farmer_batch_journal_entry(self):
+        """Find existing journal entry for this farmer in the same batch"""
+        self.ensure_one()
+        
+        if not self.batch_id:
+            return False
+            
+        # Look for existing journal entries for the same farmer in the same batch
+        domain = [
+            ('batch_id', '=', self.batch_id.id),
+            ('farmer_id', '=', self.farmer_id.id),
+            ('move_id', '!=', False),
+            ('id', '!=', self.id)  # Exclude current record
+        ]
+        
+        existing_bonus = self.search(domain, limit=1)
+        return existing_bonus.move_id if existing_bonus else False
+    
+    def _get_journal_entry_reference(self):
+        """Get reference for journal entry based on batch or individual bonus"""
+        self.ensure_one()
+        
+        if self.batch_id:
+            return f"Farmer Bonus Batch: {self.batch_id.name} - {self.farmer_id.name}"
+        else:
+            return f"Farmer Bonus: {self.name} - {self.farmer_id.name}"
+    
     def _create_journal_entry(self):
-        """Create journal entry when bonus is approved"""
+        """Create or update journal entry - batch-wise (farmer-wise with bonus lines) or individual standalone"""
         self.ensure_one()
         
         if self.move_id:
-            # Journal entry already exists
+            # Journal entry already exists for this bonus
             return self.move_id
         
         if self.amount_to_pay <= 0:
             # No amount to pay, skip journal entry creation
             return False
         
-        bonus_payable_account, customer_payable_account = self._get_bonus_accounts()
+        # Check if this is part of a batch
+        if self.batch_id:
+            # Batch processing: farmer-wise journal entries with bonus-wise lines
+            return self._create_or_update_batch_journal_entry()
+        else:
+            # Individual processing: standalone journal entries
+            return self._create_individual_journal_entry()
+    
+    def _create_or_update_batch_journal_entry(self):
+        """Create or update farmer-wise journal entry with bonus-wise lines for batch processing"""
+        self.ensure_one()
         
-        # Get default journal for journal entries
+        # Check if there's already a journal entry for this farmer in the same batch
+        existing_move = self._find_farmer_batch_journal_entry()
+        
+        if existing_move and existing_move.state == 'draft':
+            # Add new lines to existing draft journal entry
+            return self._add_lines_to_existing_journal_entry(existing_move)
+        else:
+            # Create new journal entry (either no existing entry or existing is posted)
+            return self._create_new_batch_journal_entry()
+    
+    def _create_individual_journal_entry(self):
+        """Create standalone journal entry for individual bonus (no batch)"""
+        self.ensure_one()
+        
+        bonus_payable_account, customer_payable_account = self._get_bonus_accounts()
         journal = self.chilling_center_id.collection_bonus_journal_id
         
         if not journal:
-            raise UserError("Please configure the Collection Bonus Journal for the company (set the collection_bonus_journal_id in Company settings).")
+            raise UserError("Please configure the Collection Bonus Journal for the company.")
         
         # Prepare journal entry values
         move_vals = {
             'journal_id': journal.id,
             'date': fields.Date.today(),
-            'ref': f"Farmer Bonus: {self.name}",
+            'ref': self._get_journal_entry_reference(),
             'company_id': self.chilling_center_id.id,
             'currency_id': self.currency_id.id,
             'line_ids': [
@@ -657,6 +706,57 @@ class FarmerBonus(models.Model):
             ]
         }
         
+        # Create and post the journal entry
+        move = self.env['account.move'].create(move_vals)
+        
+        try:
+            move.action_post()
+            self.write({'move_id': move.id})
+            self.message_post(body=f"Individual journal entry {move.name} created and posted for bonus amount {self.amount_to_pay} {self.currency_id.symbol}")
+            return move
+        except Exception as e:
+            move.unlink()
+            raise UserError(f"Failed to post journal entry: {str(e)}")
+    
+    def _create_new_batch_journal_entry(self):
+        """Create a new journal entry for farmer bonus in batch processing"""
+        self.ensure_one()
+        
+        bonus_payable_account, customer_payable_account = self._get_bonus_accounts()
+        journal = self.chilling_center_id.collection_bonus_journal_id
+        
+        if not journal:
+            raise UserError("Please configure the Collection Bonus Journal for the company.")
+        
+        # Prepare journal entry values
+        move_vals = {
+            'journal_id': journal.id,
+            'date': fields.Date.today(),
+            'ref': self._get_journal_entry_reference(),
+            'company_id': self.chilling_center_id.id,
+            'currency_id': self.currency_id.id,
+            'line_ids': [
+                # Debit line - Customer Payable Account
+                (0, 0, {
+                    'name': f"Bonus {self.name} - {self.farmer_id.name}",
+                    'account_id': customer_payable_account.id,
+                    'partner_id': self.farmer_id.id,
+                    'debit': self.amount_to_pay,
+                    'credit': 0.0,
+                    'currency_id': self.currency_id.id,
+                }),
+                # Credit line - Collection Bonus Payable Account
+                (0, 0, {
+                    'name': f"Bonus Payable {self.name} - {self.farmer_id.name}",
+                    'account_id': bonus_payable_account.id,
+                    'partner_id': self.farmer_id.id,
+                    'debit': 0.0,
+                    'credit': self.amount_to_pay,
+                    'currency_id': self.currency_id.id,
+                }),
+            ]
+        }
+        
         # Create the journal entry
         move = self.env['account.move'].create(move_vals)
         
@@ -664,9 +764,51 @@ class FarmerBonus(models.Model):
         try:
             move.action_post()
             self.write({'move_id': move.id})
-            self.message_post(body=f"Journal entry {move.name} created and posted for bonus amount {self.amount_to_pay} {self.currency_id.symbol}")
+            self.message_post(body=f"Batch journal entry {move.name} created and posted for bonus amount {self.amount_to_pay} {self.currency_id.symbol}")
             return move
         except Exception as e:
-            # If posting fails, delete the move and raise error
             move.unlink()
             raise UserError(f"Failed to post journal entry: {str(e)}")
+    
+    def _add_lines_to_existing_journal_entry(self, existing_move):
+        """Add new lines to existing draft journal entry for batch processing"""
+        self.ensure_one()
+        
+        bonus_payable_account, customer_payable_account = self._get_bonus_accounts()
+        
+        # Create new lines for this bonus
+        debit_line_vals = {
+            'name': f"Bonus {self.name} - {self.farmer_id.name}",
+            'account_id': customer_payable_account.id,
+            'partner_id': self.farmer_id.id,
+            'debit': self.amount_to_pay,
+            'credit': 0.0,
+            'currency_id': self.currency_id.id,
+            'move_id': existing_move.id,
+        }
+        
+        credit_line_vals = {
+            'name': f"Bonus Payable {self.name} - {self.farmer_id.name}",
+            'account_id': bonus_payable_account.id,
+            'partner_id': self.farmer_id.id,
+            'debit': 0.0,
+            'credit': self.amount_to_pay,
+            'currency_id': self.currency_id.id,
+            'move_id': existing_move.id,
+        }
+        
+        # Create the lines
+        self.env['account.move.line'].create([debit_line_vals, credit_line_vals])
+        
+        # Update reference to include this bonus
+        existing_move.ref = self._get_journal_entry_reference()
+        
+        try:
+            # Post the updated journal entry if not already posted
+            if existing_move.state == 'draft':
+                existing_move.action_post()
+            self.write({'move_id': existing_move.id})
+            self.message_post(body=f"Added bonus lines to existing batch journal entry {existing_move.name} for amount {self.amount_to_pay} {self.currency_id.symbol}")
+            return existing_move
+        except Exception as e:
+            raise UserError(f"Failed to post updated journal entry: {str(e)}")

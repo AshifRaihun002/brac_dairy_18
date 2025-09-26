@@ -1,6 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- Farmer Bonus Form View -->
+    <!-- Farme                    <div class="oe_button_box" name="button_box">
+                        <button name="%(account.action_move_journal_line)d"
+                                type="action"
+                                class="oe_stat_button"
+                                icon="fa-book"
+                                context="{'search_default_move_id': move_id}"
+                                invisible="not move_id">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_text">Journal Entry</span>
+                            </div>
+                        </button>
+                    </div> View -->
     <record id="farmer_bonus_view_form" model="ir.ui.view">
         <field name="name">farmer.bonus.view.form</field>
         <field name="model">farmer.bonus</field>
@@ -92,7 +103,7 @@
                             <div colspan="2" class="text-center" style="margin-bottom: 10px;">
                                 <button name="action_adjust_bonus_amount" string="Adjust Amount"
                                         type="object" class="btn-warning btn-sm"
-                                        invisible="state not in ['approved', 'paid']"
+                                        invisible="state  in ['approved', 'paid']"
                                         icon="fa-edit"
                                         help="Adjust the bonus amount by adding allowances or deductions"/>
                             </div>
