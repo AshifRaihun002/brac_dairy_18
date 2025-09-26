@@ -28,7 +28,8 @@
                          t-att-src="'report/barcode/?barcode_type=%s&amp;value=%s&amp;
                                                                 width=%s&amp;height=%s'%('EAN13',doc.name,265,80)"/>
                     <br/>
-                    <span t-field="doc.name"/>
+                    <span t-field="doc.name"/><br/>
+                    <span t-field="doc.state"/>
                 </div>
             </div>
         </div>

@@ -29,6 +29,7 @@
                         name="approve_po" string="Approve" type="object"/>
                 <button class="oe_highlight" invisible="state in ('purchase','done') or not is_user_approver"
                         name="send_back_note" string="Send Back" type="object"/>
+                <button name="action_open_gift_product_selection" string="Add Gift Items" type="object" class="btn-primary"/>
             </xpath>
             <header>
                 <field name="stage_id" widget="statusbar"/>
@@ -136,6 +137,8 @@
                 <!--                <field name="foreign_currency_id" readonly="1" force_save="1" column_invisible="parent.purchase_process == 'local_purchase'"/>-->
                 <field column_invisible="parent.purchase_process == 'local_purchase'" force_save="1"
                        name="foreign_price_subtotal" optional="show" readonly="1"/>
+                <field name="vat_and_ait" readonly="state in ('done','cancel','purchase')"/>
+                <field name="is_gift" invisible="1"/>
             </xpath>
             <xpath expr="//notebook" position="inside">
                 <page string="Terms And Condition">
@@ -148,7 +151,6 @@
                     <field name="po_approval_history_ids" readonly="state == 'done'">
                         <list create="false" delete="false" edit="true">
                             <field name="date"/>
-                            <!--                                        <field name="from_stage"/>-->
                             <field name="stage_id"/>
                             <field name="user_id"/>
                             <field name="action_type"/>
