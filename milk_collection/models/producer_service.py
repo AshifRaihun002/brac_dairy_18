@@ -1,6 +1,9 @@
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError
 from datetime import timedelta, date
+import logging
+
+_logger = logging.getLogger(__name__)
 
 
 class SaleOrder(models.Model):
@@ -65,15 +68,19 @@ class SaleOrder(models.Model):
             if order.is_producer_service:
                 if order.producer_service_type == 'loan' and not order.installment_ids:
                     raise UserError(_("Please generate installment first!"))
+                if order.producer_service_type == 'loan' and not order.partner_id.loan_account_id:
+                    raise UserError(_("Please set a loan account for farmer!"))
 
                 if order.picking_ids:
                     for picking in order.picking_ids:
                         try:
                             picking.sudo().button_validate()
                         except Exception as e:
-                            raise UserError(_(
-                                "Error while validating transfer %s for order %s:\n%s"
-                            ) % (picking.name, order.name, str(e)))
+                            _logger.warning(
+                                "Error while validating transfer %s for order %s: %s",
+                                picking.name, order.name, str(e)
+                            )
+                            continue
 
                 if all(picking.state == "done" for picking in order.picking_ids):
                     try:
@@ -81,13 +88,17 @@ class SaleOrder(models.Model):
                         if invoice:
                             invoice.sudo().action_post()
                     except Exception as e:
-                        raise UserError(_(
-                            "Error while creating/posting invoice for order %s:\n%s"
-                        ) % (order.name, str(e)))
+                        _logger.warning(
+                            "Error while creating/posting invoice for order %s: %s",
+                            order.name, str(e)
+                        )
+                        continue
                 else:
-                    raise UserError(_(
-                        "Order %s cannot create invoice because some transfers are not in 'Done' stage!"
-                    ) % (order.name))
+                    _logger.warning(
+                        "Order %s cannot create invoice because some transfers are not in 'Done' stage!",
+                        order.name
+                    )
+                    continue
 
         return res
 
@@ -100,7 +111,8 @@ class SaleOrder(models.Model):
 
         if self.is_producer_service and self.producer_service_type == 'loan' and self.installment_ids:
             invoice_vals.update({
-                'installment_ids': [(6, 0, self.installment_ids.ids)]
+                'installment_ids': [(6, 0, self.installment_ids.ids)],
+                'loan_account_id': self.partner_id.loan_account_id.id
             })
 
         return invoice_vals
@@ -120,6 +132,7 @@ class ProducerServiceInstallment(models.Model):
                                          store=True)
     producer_service_type = fields.Selection(related='sale_order_id.producer_service_type', store=True)
     account_move_id = fields.Many2one('account.move', string="Account Move")
+    adjustment_move_id = fields.Many2one('account.move', string="Adjustment Journal Entry")
 
 
 class AccountMove(models.Model):
@@ -129,3 +142,30 @@ class AccountMove(models.Model):
     sale_order_id = fields.Many2one('sale.order', string="Sale Order")
     is_producer_service = fields.Boolean(related='sale_order_id.is_producer_service', store=True, string="Producer Service?")
     producer_service_type = fields.Selection(related='sale_order_id.producer_service_type', store=True, string="Service Type")
+    producer_service_installment_id = fields.Many2one('producer.service.installment', string="Producer Service Installment")
+    is_adjusted_with_bill = fields.Boolean(string="Is Adjusted with Bill", default=False)
+    adjustment_move_id = fields.Many2one('account.move', string="Adjustment Journal Entry")
+    loan_account_id = fields.Many2one('account.account', string="Loan Account")
+
+    def action_post(self):
+        res = super(AccountMove, self).action_post()
+        for move in self:
+            if move.is_producer_service and move.producer_service_type == 'loan':
+                receivable_line = move.line_ids.filtered(
+                    lambda aml: aml.account_id.account_type == 'asset_receivable')[:1]
+                if receivable_line:
+                    receivable_line.sudo().write({'account_id': move.loan_account_id.id})
+
+        return res
+
+
+class AccountMoveLine(models.Model):
+    _inherit = 'account.move.line'
+
+    producer_service_installment_id = fields.Many2one('producer.service.installment', string="Producer Service Installment Reference")
+
+
+class ResPartner(models.Model):
+    _inherit = 'res.partner'
+
+    loan_account_id = fields.Many2one('account.account', string="Loan Account")
