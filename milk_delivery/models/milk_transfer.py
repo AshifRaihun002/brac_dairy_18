@@ -552,12 +552,12 @@ class MilkTransfer(models.Model):
     # chamber_rc_quantity_kg = fields.Float(string="Chamber RC Quantity (Kg)", compute='_compute_chamber_quantities_kg',
     #                                       store=True)
 
-    def _compute_chamber_lock_no(self):
-        for record in self:
-            if record.tanker_id:
-                record.chamber_fc_received_lock_no = record.tanker_id.chamber_fc_lock_no
-                record.chamber_mc_received_lock_no = record.tanker_id.chamber_mc_lock_no
-                record.chamber_rc_received_lock_no = record.tanker_id.chamber_rc_lock_no
+    # def _compute_chamber_lock_no(self):
+    #     for record in self:
+    #         if record.tanker_id:
+    #             record.chamber_fc_received_lock_no = record.tanker_id.chamber_fc_lock_no
+    #             record.chamber_mc_received_lock_no = record.tanker_id.chamber_mc_lock_no
+    #             record.chamber_rc_received_lock_no = record.tanker_id.chamber_rc_lock_no
     # def _compute_chamber_lock_no(self):
     #     for record in self:
     #         if record.tanker_id:
@@ -581,16 +581,16 @@ class MilkTransfer(models.Model):
     #         record.chamber_mc_quantity_kg = (record.chamber_mc_quantity_ltr or 0.0) * factor
     #         record.chamber_rc_quantity_kg = (record.chamber_rc_quantity_ltr or 0.0) * factor
 
-    @api.depends('chamber_fc_sended_lock_no', 'chamber_mc_sended_lock_no', 'chamber_rc_sended_lock_no')
-    def _update_chamber_lock_no(self):
-        for record in self:
-            if record.tanker_id:
-                # batch the changes into a single write call
-                record.tanker_id.write({
-                    'chamber_fc_lock_no': record.chamber_fc_sended_lock_no,
-                    'chamber_mc_lock_no': record.chamber_mc_sended_lock_no,
-                    'chamber_rc_lock_no': record.chamber_rc_sended_lock_no,
-                })
+    # @api.depends('chamber_fc_sended_lock_no', 'chamber_mc_sended_lock_no', 'chamber_rc_sended_lock_no')
+    # def _update_chamber_lock_no(self):
+    #     for record in self:
+    #         if record.tanker_id:
+    #             # batch the changes into a single write call
+    #             record.tanker_id.write({
+    #                 'chamber_fc_lock_no': record.chamber_fc_sended_lock_no,
+    #                 'chamber_mc_lock_no': record.chamber_mc_sended_lock_no,
+    #                 'chamber_rc_lock_no': record.chamber_rc_sended_lock_no,
+    #             })
     # @api.depends('chamber_fc_sended_lock_no', 'chamber_mc_sended_lock_no', 'chamber_rc_sended_lock_no')
     # def _update_chamber_lock_no(self):
     #     for record in self:

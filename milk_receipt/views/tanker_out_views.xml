@@ -5,8 +5,8 @@
         <field name="model">tanker.entry.out</field>
         <field name="arch" type="xml">
             <list string="Tanker Gate Out">
-                <field name="trip_id" />
                 <field name="vehicle_id"/>
+                <field name="trip_id" />
                 <field name="driver_name"/>
                 <field name="gate_out_datetime"/>
                 <field name="movement_type"/>

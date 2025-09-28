@@ -43,7 +43,7 @@
                 <attribute name="invisible">1</attribute>
             </xpath>
             <xpath expr="//field[@name='category_id']" position="before">
-                <field name="vehicle_code"/>
+                <field name="vehicle_code" required="1"/>
                 <field name="operating_unit_id"/>
                 <field name="op_sub_unit_id"/>
                 <field name="vehicle_group_id"/>

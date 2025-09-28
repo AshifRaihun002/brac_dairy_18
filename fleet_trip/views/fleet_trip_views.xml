@@ -122,6 +122,8 @@
                             <field name="movement_type"/>
                             <field name="distance_type"/>
                             <field name="financial_status" readonly="1"/>
+                            <field name="current_position" readonly="1"/>
+                            <field name="next_position" readonly="1"/>
                             <field name="item_type" invisible="trip_type == 'staff_transport'"/>
                             <field name="item_quantity" invisible="trip_type == 'staff_transport'"/>
                             <field name="item_value" invisible="trip_type == 'staff_transport'"/>
@@ -132,25 +134,25 @@
                         <page string="Requisitions Lines">
                             <field name="trip_requisition_ids">
                                 <list editable="bottom">
-                                    <field name="trip_sequence" widget="handle"/>
+                                    <field name="trip_sequence" widget="handle" />
                                     <field name="trip_id" readonly="1"/>
                                     <field name="requisition_id" domain="[('state', '=', 'approved')]"/>
                                     <field name="company_id"/>
                                     <field name="route_id"/>
-                                </list>
-                            </field>
-                        </page>
-                        <page string="Requisitions" invisible="trip_type != 'milk_collection'">
-                            <field name="requisition_ids">
-                                <list editable="bottom">
-                                    <field name="name"/>
-                                    <field name="company_id"/>
                                     <field name="quantity"/>
                                 </list>
                             </field>
                         </page>
-                        <page string="Trip Stops">
-                            <field name="trip_stops">
+                        <page string="Requisitions" invisible="1" >
+                            <field name="requisition_ids">
+                                <list editable="bottom">
+                                    <field name="name"/>
+                                    <field name="company_id"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Trip Stops" readonly="1">
+                            <field name="trip_stops" readonly="1">
                                 <list editable="bottom">
                                     <field name="from_company_id"/>
                                     <field name="to_company_id"/>
@@ -159,6 +161,7 @@
                                     <field name="route_id"/>
                                     <field name="area_id"/>
                                     <field name="region_id"/>
+                                    <field name="is_visited" readonly="1"/>
                                 </list>
                             </field>
                         </page>

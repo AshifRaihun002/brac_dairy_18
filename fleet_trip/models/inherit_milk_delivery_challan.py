@@ -28,6 +28,8 @@ class MilkDeliveryChallan(models.Model):
     chamber_rc_is_partially_loaded = fields.Boolean(string="Chamber RC Partially Loaded",compute='_compute_chamber_is_partially_loaded')
     chamber_rc_is_fully_loaded = fields.Boolean(string="Chamber RC Fully Loaded",compute='_compute_chamber_is_partially_loaded')
 
+
+
     @api.depends('trip_id','tanker_id','chamber_fc_quantity_ltr','tanker_id.fc_remaining','chamber_mc_quantity_ltr','tanker_id.mc_remaining','chamber_rc_quantity_ltr','tanker_id.rc_remaining')
     def _compute_chamber_is_partially_loaded(self):
         for rec in self:
@@ -96,12 +98,27 @@ class MilkDeliveryChallan(models.Model):
             out_log=log_sudo._create_trip_log(trip_id=rec.trip_id.id,company_id=rec.chilling_center_id.id,event_type='gate_out',time_stamp=rec.tanker_out_time,remarks=f'Automated Gate Out at {rec.chilling_center_id.name}')
             rec.vehicle_log_ids = [(6, 0, [in_log.id, out_log.id])]
 
+    def _update_trip_stop(self):
+        for rec in self:
+            to_stops = rec.trip_id.trip_stops.filtered(lambda x:x.to_company_id==rec.chilling_center_id)
+            from_stops = rec.trip_id.trip_stops.filtered(lambda x:x.from_company_id==rec.chilling_center_id and x.to_company_id.is_chilling_center)
+            all_stops = from_stops | to_stops
+            for stop in all_stops:
+                stop.is_visited = True
+            rec.trip_id.current_position = rec.chilling_center_id
+            if from_stops:
+                rec.trip_id.next_position = rec.from_stops[0].to_company_id
+            else:
+                rec.trip_id.next_position = False
+                rec.trip_id.state = 'awaiting_gate_in'
+
     def action_create_stock_transfer(self):
         self.ensure_one()
         res = super().action_create_stock_transfer()
         self._create_vehicle_log()
         self._update_vehicle_chamber_lock_no()
         self._update_tanker_occupancy()
+        self._update_trip_stop()
         return res
 
 

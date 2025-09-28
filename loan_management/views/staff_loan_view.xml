@@ -118,6 +118,8 @@
                             <field name="loan_period"/>
                             <field name="installment_amount" readonly="1"/>
                             <field name="total_interest" readonly="1"/>
+                            <field name="already_adjusted_amount" readonly="1"/>
+                            <field name="remaining_amount" readonly="1"/>
                         </group>
 
                         <group string="Chilling Center">
@@ -161,6 +163,8 @@
                                     <field name="staff_loan_installment_ho_move_id" readonly="1" force_save="1"
                                            optional="hide"/>
                                     <field name="staff_loan_installment_cc_move_id" readonly="1" force_save="1"
+                                           optional="hide"/>
+                                    <field name="chilling_center_id" readonly="1" force_save="1"
                                            optional="hide"/>
                                 </list>
                             </field>

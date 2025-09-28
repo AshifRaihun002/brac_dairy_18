@@ -30,6 +30,7 @@ class FleetTripExtendWizard(models.TransientModel):
             trip_lines_vals = [(0,0, {'requisition_id': req_id.id}) for req_id in self.requisition_ids]
             current_state = self.trip_id.state
             self.trip_id.write({'trip_requisition_ids': trip_lines_vals})
+            self.trip_id.trip_stops =[(5,0,0)]
             self.trip_id.action_confirm()
             self.trip_id.write({'state': current_state})
 

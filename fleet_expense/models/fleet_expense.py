@@ -25,10 +25,11 @@ class IOUAdjustment(models.Model):
     reason = fields.Text(string='Reason')
 
 
+
 class FleetIOU(models.Model):
     """ Inherits the IOU model for Fleet workflow. """
     _inherit = 'iou.request'
-
+    _rec_names_search = ['name', 'iou_remaining_amount']
     # The M2M to expense sheets is better handled via the adjustment lines.
     # We will use a computed field instead.
     settled_expense_sheet_ids = fields.Many2many(
@@ -128,6 +129,14 @@ class FleetIOU(models.Model):
             else:
                 record.iou_adjustment_amount = 0.0
                 record.iou_remaining_amount = record.requested_amount - record.returned_amount
+
+    @api.depends('name', 'iou_remaining_amount')
+    def _compute_display_name(self):
+        for record in self:
+            name_parts = [record.name or '']
+            if record.iou_remaining_amount:
+                name_parts.append(f"({record.iou_remaining_amount})")
+            record.display_name = ' '.join(name_parts)
 
     def _compute_settled_sheets(self):
         for record in self:

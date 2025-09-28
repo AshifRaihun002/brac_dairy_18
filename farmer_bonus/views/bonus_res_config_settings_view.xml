@@ -81,7 +81,7 @@
                             <div class="content-group mt16">
                                 <div class="row">
                                     <div class="col-lg-12">
-                                        <field name="collection_bonus_journal_id" domain="[('type', 'in', ('bank', 'cash', 'general'))]"/>
+                                        <field name="collection_bonus_journal_id" domain="[('type', 'in', ('bank', 'cash', 'general')), ('company_id', '=', company_id)]"/>
                                     </div>
                                 </div>
                             </div>
@@ -95,7 +95,7 @@
                                 <div class="row">
                                     <div class="col-lg-12">
                                         <field name="collection_bonus_payable_account_id"
-                                               domain="[('account_type', '=', 'liability_payable')]"/>
+                                               domain="[('account_type', '=', 'liability_payable'), ('company_ids', 'in', company_id)]"/>
                                     </div>
                                 </div>
                             </div>

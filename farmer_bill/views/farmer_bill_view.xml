@@ -4,12 +4,17 @@
         <field name="name">farmer.bill.list</field>
         <field name="model">farmer.bill</field>
         <field name="arch" type="xml">
-            <list string="Farmer Bills" duplicate="false">
+            <list string="Farmer Bills" duplicate="false" decoration-success="state == 'approved'"
+                       decoration-info="state in ('draft', 'pi_checked', 'qty_checked', 'quality_checked', 'cc_checked')"
+                       decoration-danger="state == 'cancel'">
                 <field name="name"/>
                 <field name="time_range_id"/>
                 <field name="date_start"/>
                 <field name="date_end"/>
                 <field name="chilling_center_ids" widget="many2many_tags"/>
+                <field name="state" widget="badge" decoration-success="state == 'approved'"
+                       decoration-info="state in ('draft', 'pi_checked', 'qty_checked', 'quality_checked', 'cc_checked')"
+                       decoration-danger="state == 'cancel'"/>
             </list>
         </field>
     </record>
@@ -81,6 +86,10 @@
                     <button name="button_generate_bill" type="object" string="Generate Bill"
                             invisible="state != 'cc_checked'"
                             confirm="Are you sure to generate bill?" class="btn-success" icon="fa-check"/>
+
+                    <button name="button_cancel_bill" type="object" string="Cancel Bill"
+                            invisible="state in ('approved', 'cancel')"
+                            confirm="Are you sure to cancel bill?" class="btn-danger" icon="fa-times"/>
 
                     <field name="is_lines_generated" invisible="1"/>
                     <field name="has_failed_pi" invisible="1"/>
@@ -239,6 +248,7 @@
         <field name="model">farmer.bill.line</field>
         <field name="arch" type="xml">
             <list create="false" delete="false" string="Farmer Wise Bill" duplicate="false">
+                <field name="name"/>
                 <field name="producer_id"/>
                 <field name="chilling_center_id"/>
                 <field name="cc_code" optional="hide"/>

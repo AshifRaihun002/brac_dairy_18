@@ -25,6 +25,7 @@ class FleetVehicleGroup(models.Model):
 
 class FleetVehicle(models.Model):
     _inherit = 'fleet.vehicle'
+    _rec_names_search = ['name', 'vehicle_code']
 
     image_128 = fields.Image(related='model_id.image_128', readonly=True)
     # chamber_ids = fields.One2many('vehicle.chamber', 'vehicle_id', string='Chambers')
@@ -121,6 +122,14 @@ class FleetVehicle(models.Model):
     fc_remaining = fields.Float(string='First Chamber Remaining',compute='_compute_fc_remaining')
     mc_remaining = fields.Float(string='Middle Chamber Remaining',compute='_compute_mc_remaining')
     rc_remaining = fields.Float(string='Rear Chamber Remaining',compute='_compute_rc_remaining')
+
+    @api.depends('name', 'vehicle_code')
+    def _compute_display_name(self):
+        for record in self:
+            name_parts = [record.name or '']
+            if record.vehicle_code:
+                name_parts.append(f"({record.vehicle_code})")
+            record.display_name = ' '.join(name_parts)
 
     @api.depends('fc_capacity','fc_occupied')
     def _compute_fc_remaining(self):
