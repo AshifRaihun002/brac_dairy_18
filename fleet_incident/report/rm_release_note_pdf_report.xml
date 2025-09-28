@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<odoo>
+    <data>
+        <template id="rmt_release_note_report_view">
+            <t t-call="web.html_container">
+
+            <t t-call="web.external_layout">
+                <div class="page">
+                    <div class="text-center">
+                        <h3>BRAC Dairy &amp; Food Project</h3>
+                        <p>
+                            <b>Quality Assurance Department</b>
+                        </p>
+                        <h4>
+                            <u>RMT Release Note</u>
+                        </h4>
+                    </div>
+
+                    <table class="table table-sm"
+                           style="width:100%; border:1px solid black; border-collapse: collapse;">
+                        <tr>
+                            <td style="border:1px solid black;">RMT No:</td>
+                            <td style="border:1px solid black;">41600</td>
+                            <td style="border:1px solid black;">Date:</td>
+                            <td style="border:1px solid black;"> </td>
+                            <td style="border:1px solid black;">Time:</td>
+                            <td style="border:1px solid black;"> </td>
+                            <td style="border:1px solid black;">ERP Entry</td>
+                        </tr>
+                    </table>
+
+                    <table class="table table-sm"
+                           style="width:100%; border:1px solid black; border-collapse: collapse; margin-top:5px;">
+                        <thead>
+                            <tr>
+                                <th style="border:1px solid black; width:70%;">Checking Criteria</th>
+                                <th style="border:1px solid black; text-align:center;">Status</th>
+                                <th style="border:1px solid black; text-align:center;">Yes</th>
+                                <th style="border:1px solid black; text-align:center;">No</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td style="border:1px solid black;">Has the outer side and inner side of the RMT cleaned
+                                    properly?
+                                </td>
+                                <td style="border:1px solid black;"></td>
+                                <td style="border:1px solid black;"></td>
+                                <td style="border:1px solid black;"></td>
+                            </tr>
+                            <tr>
+                                <td style="border:1px solid black;">Is the inside and outside of RMT free from
+                                    pest/Insect?
+                                </td>
+                                <td style="border:1px solid black;"></td>
+                                <td style="border:1px solid black;"></td>
+                                <td style="border:1px solid black;"></td>
+                            </tr>
+                            <tr>
+                                <td style="border:1px solid black;">Is the rubber gasket of the RMT clean and intact?
+                                </td>
+                                <td style="border:1px solid black;"></td>
+                                <td style="border:1px solid black;"></td>
+                                <td style="border:1px solid black;"></td>
+                            </tr>
+                            <tr>
+                                <td style="border:1px solid black;">Is there any rough welding inside the chambers of
+                                    RMT?
+                                </td>
+                                <td style="border:1px solid black;"></td>
+                                <td style="border:1px solid black;"></td>
+                                <td style="border:1px solid black;"></td>
+                            </tr>
+                            <tr>
+                                <td style="border:1px solid black;">Is the inside of RMT free from off flavor?</td>
+                                <td style="border:1px solid black;"></td>
+                                <td style="border:1px solid black;"></td>
+                                <td style="border:1px solid black;"></td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <table class="table table-sm"
+                           style="width:100%; border:1px solid black; border-collapse: collapse; margin-top:5px;">
+                        <tr>
+                            <td style="border:1px solid black;">Informed Person in case of deviation</td>
+                        </tr>
+                        <tr>
+                            <td style="border:1px solid black;">Corrective action</td>
+                        </tr>
+                    </table>
+
+                    <p style="margin-top:10px;">
+                        <b>Security Lock Information</b>
+                    </p>
+                    <table class="table table-sm"
+                           style="width:100%; border:1px solid black; border-collapse: collapse;">
+                        <tr>
+                            <td style="border:1px solid black;">FC</td>
+                            <td style="border:1px solid black;">MC</td>
+                            <td style="border:1px solid black;">RC</td>
+                            <td style="border:1px solid black;">DS</td>
+                        </tr>
+                        <tr>
+                            <td style="border:1px solid black;">&#160;</td>
+                            <td style="border:1px solid black;">&#160;</td>
+                            <td style="border:1px solid black;">&#160;</td>
+                            <td style="border:1px solid black;">&#160;</td>
+                        </tr>
+                    </table>
+
+                    <p style="margin-top:10px;">
+                        <b>Decision on RMT:</b>
+                        Released &#160;&#160;&#160; Hold &#160;&#160;&#160; Reject
+                    </p>
+
+                    <p style="font-size:12px; margin-top:10px;">
+                        N.B.: This release note is applicable for 24 hours from the time of checking without opening
+                        security lock of chamber
+                    </p>
+
+                    <table style="width:100%; margin-top:20px; border:0px transparent !important;">
+                        <tr>
+                            <td>Release Note Received by: _____________________ (Driver)</td>
+                            <td>Checked by: _____________________ (QAD)</td>
+                        </tr>
+                    </table>
+
+                    <p class="text-right" style="font-size:11px;">Doc. No. # F QA 53 &#160;&#160;&#160; Rev. 01</p>
+                </div>
+            </t>
+            </t>
+        </template>
+
+        <record id="paperformat_rmt_release_note" model="report.paperformat">
+            <field name="name">RMT Release Note Paperformat</field>
+            <field name="default" eval="False"/>
+            <field name="format">A4</field>
+            <field name="orientation">Portrait</field>
+            <field name="margin_top">20</field>
+            <field name="margin_bottom">15</field>
+            <field name="margin_left">10</field>
+            <field name="margin_right">10</field>
+            <field name="header_line" eval="False"/>
+            <field name="header_spacing">10</field>
+            <field name="dpi">90</field>
+        </record>
+
+        <record id="action_rmt_release_note_report" model="ir.actions.report">
+            <field name="name">RMT Release Note</field>
+            <field name="model">rmt.release.note</field>
+            <field name="report_type">qweb-pdf</field>
+            <field name="report_name">fleet_incident.rmt_release_note_report_view</field>
+            <field name="report_file">fleet_incident.rmt_release_note_report_view</field>
+            <field name="paperformat_id" ref="fleet_incident.paperformat_rmt_release_note"/>
+            <field name="binding_model_id" ref="fleet.model_fleet_vehicle"/>
+        </record>
+
+    </data>
+
+</odoo>

@@ -15,10 +15,9 @@ Long description of module's purpose
     # Check https://github.com/odoo/odoo/blob/15.0/odoo/addons/base/data/ir_module_category_data.xml
     # for the full list
     'category': 'Uncategorized',
-    'version': '18.0.0.1',
+    'version': '18.0.0.3',
     'license': 'LGPL-3',
-    # any module necessary for this one to work correctly
-    'depends': ['base', 'fleet_management', 'milk_delivery','report_xlsx'],
+    'depends': ['base', 'fleet_management', 'milk_delivery', 'report_xlsx'],
 
     # always loaded
     'data': [
@@ -29,10 +28,10 @@ Long description of module's purpose
         'views/fleet_trip_vehicle_log.xml',
         'views/inherited_hr_employee_view.xml',
         'views/res_config_setting.xml',
-
-        'wizard/extend_trip_wizard_view.xml',
-        # 'wizard/trip_summary_report_wizard_views.xml',
         'views/tanker_requisition_view.xml',
+        'wizard/extend_trip_wizard_view.xml',
+        'wizard/trip_summary_report_wizard_views.xml',
+        'wizard/extend_trip_wizard_view.xml',
 
     ],
     # only loaded in demonstration mode
