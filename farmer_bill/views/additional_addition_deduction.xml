@@ -58,6 +58,9 @@
                             <field name="deduction_type" invisible="type != 'deduction'" required="type == 'deduction'"
                                    readonly="state == 'confirmed'"/>
                             <field name="amount" readonly="state == 'confirmed'"/>
+                            <field name="adjustment_move_id" readonly="1" invisible="adjustment_move_id == False" force_save="1"/>
+                            <field name="farmer_bill_line_id" invisible="farmer_bill_line_id == False"/>
+                            <field name="farmer_bill_id" invisible="farmer_bill_line_id == False"/>
                         </group>
                     </group>
                 </sheet>

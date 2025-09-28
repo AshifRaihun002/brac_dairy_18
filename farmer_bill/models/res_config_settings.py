@@ -19,6 +19,14 @@ class ResCompany(models.Model):
     commission = fields.Float(string="Commission", default=0)
     milk_purchase_incentive = fields.Float(string="Milk Purchase Incentive", default=0)
 
+    deduction_account_id = fields.Many2one('account.account', string="Deduction Account")
+    addition_account_id = fields.Many2one('account.account', string="Addition Account")
+
+    addition_deduction_journal_id = fields.Many2one('account.journal', string="Addition/Deduction Journal")
+    producer_service_journal_id = fields.Many2one('account.journal', string="Producer Service Journal")
+    producer_service_installment_journal_id = fields.Many2one('account.journal', string="Producer Service Installment Journal")
+
+
 
 class ResConfigSettings(models.TransientModel):
     _inherit = 'res.config.settings'
@@ -45,5 +53,18 @@ class ResConfigSettings(models.TransientModel):
     commission = fields.Float(related="company_id.commission", readonly=False, string="Commission")
     milk_purchase_incentive = fields.Float(related="company_id.milk_purchase_incentive", readonly=False,
                                            string="Milk Purchase Incentive")
+
+    deduction_account_id = fields.Many2one(related="company_id.deduction_account_id", readonly=False,
+                                           string="Deduction Account")
+    addition_account_id = fields.Many2one(related="company_id.addition_account_id", readonly=False,
+                                          string="Addition Account")
+
+    addition_deduction_journal_id = fields.Many2one(related="company_id.addition_deduction_journal_id", readonly=False,
+                                          string="Addition/Deduction Journal")
+
+    producer_service_journal_id = fields.Many2one(related="company_id.producer_service_journal_id", readonly=False,
+                                          string="Producer Service Journal")
+    producer_service_installment_journal_id = fields.Many2one(related="company_id.producer_service_installment_journal_id",
+                                                              readonly=False, string="Producer Service Installment Journal")
 
 
