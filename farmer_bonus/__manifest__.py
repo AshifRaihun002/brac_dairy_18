@@ -19,7 +19,7 @@
     'company': 'Mir Info system',
     'maintainer': 'Mir Info system',
     'website': 'https://mirinfosys.com',
-    'depends': ['base', 'mail', 'milk_collection'],
+        'depends': ['base', 'mail', 'milk_collection', 'account'],
     'data': [
         'security/ir.model.access.csv',
         'data/farmer_bonus_sequence.xml',
@@ -29,6 +29,7 @@
         'views/farmer_due_views.xml',
         'views/bonus_time_range_views.xml',
         'views/bonus_res_config_settings_view.xml',
+        'views/farmer_bonus_adjustment_views.xml',
         'views/menu_views.xml',
 
     ],

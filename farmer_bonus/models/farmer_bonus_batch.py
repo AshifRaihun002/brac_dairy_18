@@ -16,7 +16,7 @@ class FarmerBonusBatch(models.Model):
     _rec_name = 'display_name'
 
     # Basic Information
-    name = fields.Char(string='Batch Name', required=True, tracking=True, default='New')
+    name = fields.Char(string='Batch Name', readonly=True, tracking=True, default='New')
     display_name = fields.Char(string='Display Name', compute='_compute_display_name', store=True)
     
     @api.model_create_multi
@@ -38,20 +38,20 @@ class FarmerBonusBatch(models.Model):
     state = fields.Selection([
         ('draft', 'Draft'),
         ('processing', 'Processing'),
+        ('confirmed', 'Confirmed'),
+        ('posted', 'Posted'),  # Approved bonuses have been posted
         ('completed', 'Completed'),
         ('cancelled', 'Cancelled')
     ], string='Status', default='draft', tracking=True, required=True)
-    
-    # Processing Configuration
-    include_non_eligible = fields.Boolean(string='Include Non-Eligible Farmers', default=False,
-                                         help="Include farmers who don't meet eligibility criteria")
-    auto_confirm_eligible = fields.Boolean(string='Auto Confirm Eligible', default=True,
-                                          help="Automatically confirm bonuses for eligible farmers")
     
     # Statistics and Smart Buttons
     total_farmers = fields.Integer(string='Total Farmers', compute='_compute_statistics', store=True)
     eligible_bonus_count = fields.Integer(string='Eligible Bonuses', compute='_compute_statistics', store=True)
     non_eligible_bonus_count = fields.Integer(string='Non-Eligible Bonuses', compute='_compute_statistics', store=True)
+    confirmed_bonus_count = fields.Integer(string='Confirmed Bonuses', compute='_compute_statistics', store=True)
+    approved_bonus_count = fields.Integer(string='Approved Bonuses', compute='_compute_statistics', store=True)
+    posted_bonus_count = fields.Integer(string='Posted Bonuses', compute='_compute_statistics', store=True)
+    paid_bonus_count = fields.Integer(string='Paid Bonuses', compute='_compute_statistics', store=True)
     total_bonus_amount = fields.Monetary(string='Total Bonus Amount', compute='_compute_statistics', 
                                         store=True, currency_field='currency_id')
     
@@ -89,7 +89,7 @@ class FarmerBonusBatch(models.Model):
             else:
                 record.display_name = record.name or 'New Batch'
 
-    @api.depends('bonus_ids', 'bonus_ids.is_eligible', 'bonus_ids.net_bonus')
+    @api.depends('bonus_ids', 'bonus_ids.is_eligible', 'bonus_ids.net_bonus', 'bonus_ids.state')
     def _compute_statistics(self):
         """Compute batch statistics"""
         for record in self:
@@ -97,6 +97,10 @@ class FarmerBonusBatch(models.Model):
             record.total_farmers = len(bonuses.mapped('farmer_id'))
             record.eligible_bonus_count = len(bonuses.filtered('is_eligible'))
             record.non_eligible_bonus_count = len(bonuses.filtered(lambda b: not b.is_eligible))
+            record.confirmed_bonus_count = len(bonuses.filtered(lambda b: b.state == 'confirmed'))
+            record.approved_bonus_count = len(bonuses.filtered(lambda b: b.state == 'approved'))
+            record.posted_bonus_count = len(bonuses.filtered(lambda b: b.state == 'posted'))
+            record.paid_bonus_count = len(bonuses.filtered(lambda b: b.state == 'paid'))
             record.total_bonus_amount = sum(bonuses.mapped('net_bonus'))
 
     @api.depends('bonus_ids', 'bonus_ids.chilling_center_id', 'bonus_ids.net_bonus', 'bonus_ids.is_eligible')
@@ -216,14 +220,10 @@ class FarmerBonusBatch(models.Model):
                     bonus = self.env['farmer.bonus'].create(bonus_data)
                     farmer_bonuses_created += 1
                     total_bonuses_created += 1
-                    
-                    # Auto-confirm if eligible and auto_confirm is enabled
-                    if self.auto_confirm_eligible and bonus.is_eligible:
-                        bonus.action_confirm()
                 
                 processing_notes.append(f"Generated {farmer_bonuses_created} bonuses for {farmer.name}")
             
-            # Update processing notes
+            # Update processing notes and move to confirmed state
             final_notes = f"Batch processed successfully.\n"
             final_notes += f"Total bonuses created: {total_bonuses_created}\n"
             final_notes += f"Monthly periods: {len(monthly_periods)}\n"
@@ -231,13 +231,13 @@ class FarmerBonusBatch(models.Model):
             final_notes += "\n".join(processing_notes)
             
             self.write({
-                'state': 'completed',
+                'state': 'processing',
                 'processing_notes': final_notes
             })
             
             # Post message in chatter
             self.message_post(
-                body=f"Batch processing completed. Generated {total_bonuses_created} bonuses for {len(farmers)} farmers across {len(monthly_periods)} monthly periods.",
+                body=f"Batch processing completed. Generated {total_bonuses_created} bonuses for {len(farmers)} farmers across {len(monthly_periods)} monthly periods. All bonuses created in draft state.",
                 message_type='notification'
             )
             
@@ -248,6 +248,60 @@ class FarmerBonusBatch(models.Model):
                 'processing_notes': f"Error during processing: {str(e)}"
             })
             raise UserError(_("Error processing batch: %s") % str(e))
+
+    def action_confirm_all_bonuses(self):
+        """Confirm all bonuses in this batch - eligible go to approved, non-eligible go to confirmed"""
+        self.ensure_one()
+        
+        if self.state != 'processing':
+            raise UserError(_("Only processing batches can have their bonuses confirmed."))
+        
+        # Get all bonuses in draft state
+        draft_bonuses = self.bonus_ids.filtered(lambda b: b.state == 'draft')
+        
+        if not draft_bonuses:
+            raise UserError(_("No bonuses found in draft state to process."))
+        
+        # Separate eligible and non-eligible bonuses
+        eligible_bonuses = draft_bonuses.filtered('is_eligible')
+        non_eligible_bonuses = draft_bonuses.filtered(lambda b: not b.is_eligible)
+        
+        # Process eligible bonuses using action_confirm (creates journal entries automatically)
+        for bonus in eligible_bonuses:
+            bonus.action_confirm()  # This will move to approved and create journal entry
+        
+        # Process non-eligible bonuses using action_confirm (moves to confirmed state)
+        for bonus in non_eligible_bonuses:
+            bonus.action_confirm()  # This will move to confirmed state for manual approval
+        
+        # Move batch to confirmed state
+        self.write({'state': 'confirmed'})
+        
+        # Post message in chatter
+        message_parts = []
+        if eligible_bonuses:
+            message_parts.append(f"Auto-approved {len(eligible_bonuses)} eligible bonuses with journal entries created")
+        if non_eligible_bonuses:
+            message_parts.append(f"Moved {len(non_eligible_bonuses)} non-eligible bonuses to confirmed status for manual review")
+        
+        message = f"Batch confirmation completed. {', '.join(message_parts)}. Batch is now confirmed and ready for payment processing."
+        
+        self.message_post(
+            body=message,
+            message_type='notification'
+        )
+        
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {
+                'title': _('Confirmation Completed'),
+                'message': f'Successfully processed {len(draft_bonuses)} bonuses from batch {self.name}',
+                'type': 'success',
+                'sticky': False,
+                'next': {'type': 'ir.actions.client', 'tag': 'reload'}
+            }
+        }
 
     def _generate_monthly_periods(self):
         """Generate monthly periods from the bonus time range"""
@@ -301,17 +355,15 @@ class FarmerBonusBatch(models.Model):
         """View eligible bonuses from this batch"""
         self.ensure_one()
         
-        domain = [
-            ('batch_id', '=', self.id),
-            ('is_eligible', '=', True)
-        ]
-        
         return {
             'name': f'Eligible Bonuses - {self.name}',
             'type': 'ir.actions.act_window',
             'res_model': 'farmer.bonus',
             'view_mode': 'list,form',
-            'domain': domain,
+            'domain': [
+                ('batch_id', '=', self.id),
+                ('is_eligible', '=', True)
+            ],
             'context': {
                 'default_batch_id': self.id,
                 'search_default_group_farmer': 1,
@@ -323,17 +375,15 @@ class FarmerBonusBatch(models.Model):
         """View non-eligible bonuses from this batch"""
         self.ensure_one()
         
-        domain = [
-            ('batch_id', '=', self.id),
-            ('is_eligible', '=', False)
-        ]
-        
         return {
             'name': f'Non-Eligible Bonuses - {self.name}',
             'type': 'ir.actions.act_window',
             'res_model': 'farmer.bonus',
             'view_mode': 'list,form',
-            'domain': domain,
+            'domain': [
+                ('batch_id', '=', self.id),
+                ('is_eligible', '=', False)
+            ],
             'context': {
                 'default_batch_id': self.id,
                 'search_default_group_farmer': 1,
@@ -373,6 +423,206 @@ class FarmerBonusBatch(models.Model):
             },
             'target': 'current',
         }
+
+    def action_view_confirmed_bonuses(self):
+        """View confirmed bonuses from this batch"""
+        self.ensure_one()
+        
+        return {
+            'name': f'Confirmed Bonuses - {self.name}',
+            'type': 'ir.actions.act_window',
+            'res_model': 'farmer.bonus',
+            'view_mode': 'list,form',
+            'domain': [
+                ('batch_id', '=', self.id),
+                ('state', '=', 'confirmed')
+            ],
+            'context': {
+                'default_batch_id': self.id,
+                'search_default_group_farmer': 1,
+            },
+            'target': 'current',
+        }
+
+    def action_view_approved_bonuses(self):
+        """View approved bonuses from this batch"""
+        self.ensure_one()
+        
+        return {
+            'name': f'Approved Bonuses - {self.name}',
+            'type': 'ir.actions.act_window',
+            'res_model': 'farmer.bonus',
+            'view_mode': 'list,form',
+            'domain': [
+                ('batch_id', '=', self.id),
+                ('state', '=', 'approved')
+            ],
+            'context': {
+                'default_batch_id': self.id,
+                'search_default_group_farmer': 1,
+            },
+            'target': 'current',
+        }
+
+    def action_view_posted_bonuses(self):
+        """View posted bonuses from this batch"""
+        self.ensure_one()
+        
+        return {
+            'name': f'Posted Bonuses - {self.name}',
+            'type': 'ir.actions.act_window',
+            'res_model': 'farmer.bonus',
+            'view_mode': 'list,form',
+            'domain': [
+                ('batch_id', '=', self.id),
+                ('state', '=', 'posted')
+            ],
+            'context': {
+                'default_batch_id': self.id,
+                'search_default_group_farmer': 1,
+            },
+            'target': 'current',
+        }
+
+    def action_view_paid_bonuses(self):
+        """View paid bonuses from this batch"""
+        self.ensure_one()
+        
+        return {
+            'name': f'Paid Bonuses - {self.name}',
+            'type': 'ir.actions.act_window',
+            'res_model': 'farmer.bonus',
+            'view_mode': 'list,form',
+            'domain': [
+                ('batch_id', '=', self.id),
+                ('state', '=', 'paid')
+            ],
+            'context': {
+                'default_batch_id': self.id,
+                'search_default_group_farmer': 1,
+            },
+            'target': 'current',
+        }
+
+    def action_post_approved_bonuses(self):
+        """Post all approved bonuses in this batch - post journal entries and move to posted"""
+        self.ensure_one()
+        
+        approved_bonuses = self.bonus_ids.filtered(lambda b: b.state == 'approved')
+        if not approved_bonuses:
+            raise UserError(_("No approved bonuses found in this batch to post journal entries for."))
+        
+        # Post all approved bonuses
+        successfully_posted = 0
+        failed_posts = []
+        
+        for bonus in approved_bonuses:
+            try:
+                bonus.action_post_journal()
+                successfully_posted += 1
+            except Exception as e:
+                failed_posts.append(f"{bonus.name}: {str(e)}")
+        
+        # Move batch to posted state
+        self.write({'state': 'posted'})
+        
+        # Post message in chatter
+        message = f"Batch journal posting completed. Successfully posted {successfully_posted} approved bonuses with journal entries posted."
+        if failed_posts:
+            message += f"\n\nFailed posts ({len(failed_posts)}):\n" + "\n".join(failed_posts)
+        
+        self.message_post(
+            body=message,
+            message_type='notification'
+        )
+        
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {
+                'title': _('Journal Posting Completed'),
+                'message': f'Successfully posted {successfully_posted} bonuses from batch {self.name}',
+                'type': 'success' if not failed_posts else 'warning',
+                'sticky': bool(failed_posts),
+                'next': {'type': 'ir.actions.client', 'tag': 'reload'}
+            }
+        }
+    
+    def action_pay_posted_bonuses(self):
+        """Pay all posted bonuses in this batch"""
+        self.ensure_one()
+        
+        posted_bonuses = self.bonus_ids.filtered(lambda b: b.state == 'posted')
+        if not posted_bonuses:
+            raise UserError(_("No posted bonuses found in this batch to pay."))
+        
+        # Mark all posted bonuses as paid
+        for bonus in posted_bonuses:
+            bonus.action_pay()
+        
+        # Move batch to completed state
+        self.write({'state': 'completed'})
+        
+        # Post message in chatter
+        self.message_post(
+            body=f"Batch payment completed. Paid {len(posted_bonuses)} posted bonuses. Total amount: {sum(posted_bonuses.mapped('net_bonus'))}. Batch is now completed.",
+            message_type='notification'
+        )
+        
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {
+                'title': _('Payment Completed'),
+                'message': f'Successfully paid {len(posted_bonuses)} bonuses from batch {self.name}',
+                'type': 'success',
+                'sticky': False,
+                'next': {'type': 'ir.actions.client', 'tag': 'reload'}
+            }
+        }
+
+    # def action_approve_all_confirmed_bonuses(self):
+    #     """Approve all confirmed bonuses in this batch (for non-eligible bonuses requiring manual approval)"""
+    #     self.ensure_one()
+    #
+    #     # Get all bonuses in confirmed state (non-eligible bonuses waiting for manual approval)
+    #     confirmed_bonuses = self.bonus_ids.filtered(lambda b: b.state == 'confirmed')
+    #
+    #     if not confirmed_bonuses:
+    #         raise UserError(_("No confirmed bonuses found in this batch to approve."))
+    #
+    #     # Process confirmed bonuses using action_approve (creates journal entries)
+    #     successfully_approved = 0
+    #     failed_approvals = []
+    #
+    #     for bonus in confirmed_bonuses:
+    #         try:
+    #             bonus.action_approve()  # This will move to approved and create journal entry
+    #             successfully_approved += 1
+    #         except Exception as e:
+    #             failed_approvals.append(f"{bonus.name}: {str(e)}")
+    #
+    #     # Post message in chatter
+    #     message = f"Manual approval completed. Successfully approved {successfully_approved} confirmed bonuses with journal entries created."
+    #     if failed_approvals:
+    #         message += f"\n\nFailed approvals ({len(failed_approvals)}):\n" + "\n".join(failed_approvals)
+    #
+    #     self.message_post(
+    #         body=message,
+    #         message_type='notification'
+    #     )
+    #
+    #     return {
+    #         'type': 'ir.actions.client',
+    #         'tag': 'display_notification',
+    #         'params': {
+    #             'title': _('Manual Approval Completed'),
+    #             'message': f'Successfully approved {successfully_approved} confirmed bonuses from batch {self.name}',
+    #             'type': 'success' if not failed_approvals else 'warning',
+    #             'sticky': bool(failed_approvals),
+    #             'next': {'type': 'ir.actions.client', 'tag': 'reload'}
+    #         }
+    #     }
 
     @api.depends('name', 'bonus_time_range_id', 'state')
     def _compute_display_name(self):

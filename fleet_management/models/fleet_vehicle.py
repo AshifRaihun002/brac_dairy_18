@@ -41,7 +41,7 @@ class FleetVehicle(models.Model):
     engine_cc = fields.Float(string='Engine CC')
     fleet_body_type = fields.Selection([
         ('covered_van', 'Covered Van'),
-        ('tanker', 'Tanker'),
+        ('tanker', 'Milk Tanker'),
         ('truck', 'Truck'),
         ('other', 'Other'),
     ], string='Body Type')

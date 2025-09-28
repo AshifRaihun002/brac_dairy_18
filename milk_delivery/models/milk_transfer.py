@@ -606,68 +606,89 @@ class MilkTransfer(models.Model):
 
     def action_cancel_stock_transfer(self):
         """Cancel/Reverse the stock transfer by creating a return picking"""
-        if not self.picking_id:
-            raise UserError("No stock transfer found to cancel for this milk transfer.")
+        returned_pickings = self.env['stock.picking']
+        for record in self:
+            if not record.picking_id:
+                raise UserError("No stock transfer found to cancel for this milk transfer.")
 
-        if self.picking_id.state not in ['done']:
-            raise UserError("Can only cancel completed stock transfers.")
+            if record.picking_id.state not in ['done']:
+                raise UserError("Can only cancel completed stock transfers.")
 
-        if self.overall_transfer_state == 'cancel':
-            raise UserError("This stock transfer has already been cancelled.")
+            if record.overall_transfer_state == 'cancel':
+                raise UserError("This stock transfer has already been cancelled.")
 
-        # Create return picking using the return wizard
-        return_wizard = self.env['stock.return.picking'].create({
-            'picking_id': self.picking_id.id,
-        })
-
-        # Get the default return lines created by the wizard
-        # return_wizard._onchange_picking_id()
-
-        # Process the return to create the return picking
-        return_action = return_wizard.action_create_returns_all()
-
-        # Get the created return picking ID from the action
-        if return_action and 'res_id' in return_action:
-            return_picking_id = return_action['res_id']
-            return_picking = self.env['stock.picking'].browse(return_picking_id)
-
-            # Validate the return picking automatically
-            if return_picking.state in ['draft', 'waiting', 'confirmed']:
-                return_picking.action_confirm()
-            if return_picking.state == 'assigned':
-                return_picking.button_validate()
-            elif return_picking.state in ['confirmed']:
-                return_picking.action_assign()
-                if return_picking.state == 'assigned':
-                    return_picking.button_validate()
-        else:
-            # Fallback: find the return picking by origin
-            return_picking = self.env['stock.picking'].search([
-                ('origin', '=', f'Return of {self.picking_id.name}')
-            ], limit=1)
-            if not return_picking:
-                raise UserError("Failed to create return picking.")
-
-        # Store return picking and update states
-        self.reverse_picking_id = return_picking.id
-        self.overall_transfer_state = 'cancel'
-        self.closing_stock_ltr = self.previous_stock_ltr
-
-        # Reset tanker requisition state if applicable
-        if self.tanker_requisition_id:
-            self.tanker_requisition_id.write({
-                'state': 'draft',
-                'has_milk_transfers': False,
+            # Create return wizard for this picking
+            return_wizard = self.env['stock.return.picking'].create({
+                'picking_id': record.picking_id.id,
             })
-            self.tanker_requisition_id._compute_transfer_stage()
-        # if self.picking_id:
-        #     self.picking_id = False
 
-        return {
-            'type': 'ir.actions.act_window',
-            'name': 'Return Transfer',
-            'res_model': 'stock.picking',
-            'res_id': return_picking.id,
-            'view_mode': 'form',
-            'target': 'current',
-        }
+            # Process the return to create the return picking
+            return_action = return_wizard.action_create_returns_all()
+
+            # Resolve the created return picking
+            return_picking = None
+            if return_action and return_action.get('res_id'):
+                return_picking = self.env['stock.picking'].browse(return_action['res_id'])
+            else:
+                # Fallback: find the return picking by origin
+                return_picking = self.env['stock.picking'].search([
+                    ('origin', '=', f'Return of {record.picking_id.name}')
+                ], limit=1)
+                if not return_picking:
+                    raise UserError("Failed to create return picking.")
+
+            # Try to confirm/assign/validate the return picking
+            if return_picking.state in ['draft', 'waiting', 'confirmed']:
+                try:
+                    return_picking.action_confirm()
+                except Exception:
+                    # some workflows might not need confirm; continue
+                    pass
+            # Ensure assignment if possible
+            try:
+                if return_picking.state in ['confirmed', 'waiting']:
+                    return_picking.action_assign()
+            except Exception:
+                pass
+            # Validate if assigned
+            if return_picking.state == 'assigned':
+                try:
+                    return_picking.button_validate()
+                except Exception:
+                    pass
+
+            # Link and update states for this record
+            record.reverse_picking_id = return_picking
+            record.overall_transfer_state = 'cancel'
+            record.closing_stock_ltr = record.previous_stock_ltr
+
+            if record.tanker_requisition_id:
+                record.tanker_requisition_id.write({
+                    'state': 'approved',
+                    'has_milk_transfers': False,
+                })
+
+            returned_pickings |= return_picking
+
+        # Prepare the return action for the user
+        if not returned_pickings:
+            raise UserError("No return pickings were created.")
+
+        if len(returned_pickings) == 1:
+            return {
+                'type': 'ir.actions.act_window',
+                'name': 'Return Transfer',
+                'res_model': 'stock.picking',
+                'res_id': returned_pickings.id,
+                'view_mode': 'form',
+                'target': 'current',
+            }
+        else:
+            return {
+                'type': 'ir.actions.act_window',
+                'name': 'Return Transfers',
+                'res_model': 'stock.picking',
+                'domain': [('id', 'in', returned_pickings.ids)],
+                'view_mode': 'list,form',
+                'target': 'current',
+            }

@@ -10,7 +10,7 @@
                 <attribute name="default_group_by">state</attribute>
             </xpath>
             <xpath expr="//kanban/progressbar" position="after">
-                <field name="state"/>
+                <field name="state" readonly="1"/>
                 <field name="bdfp_driver_id" />
             </xpath>
 
@@ -21,7 +21,7 @@
 
             <xpath expr="//field[@name='model_id']" position="after">
                 <div class="mt-1">
-                    <field name="state" widget="badge"
+                    <field name="state" widget="badge" readonly="1"
                            decoration-success="state == 'available'"
                            decoration-info="state in ('in_trip', 'awaiting_cip')"
                            decoration-warning="state in ('awaiting_gate_in', 'awaiting_gross_weight', 'awaiting_qc', 'awaiting_unloading')"/>
@@ -90,7 +90,7 @@
             </xpath>
 
             <xpath expr="//field[@name='state_id']" position="replace">
-                <field name="state" widget="statusbar" options="{'clickable': '1'}"/>
+                <field name="state" widget="statusbar" options="{'clickable': '1'}" readonly="1"/>
             </xpath>
 
 

@@ -29,6 +29,7 @@
                         string="Extend Trip"
                         type="object"
                         class="oe_highlight"
+                        invisible="state != 'in_progress'"
                         />
             </xpath>
         </field>

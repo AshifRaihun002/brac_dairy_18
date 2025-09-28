@@ -230,8 +230,8 @@ class IncidentResolveWizard(models.TransientModel):
                 self.env['trip.requisition.line'].create(new_lines_vals)
             else:
                 original_trip.action_abort_trip()
-                self.requisition_to_release_ids.milk_transfer_ids.action_cancel_stock_transfer()
-                # self.requisition_to_release_ids.milk_transfer_ids.write({'trip_id':None,'overall_transfer_state':'cancel'})
+                # self.requisition_to_release_ids.milk_transfer_ids.action_cancel_stock_transfer()
+                self.requisition_to_release_ids.milk_transfer_ids.write({'trip_id':None,'overall_transfer_state':'cancel'})
                 # self.requisition_to_release_ids.milk_transfer_ids.write({'trip_id':None,'overall_transfer_state':'cancel'})
 
         # --- Step 1: Handle the collected milk (if any) ---
@@ -269,7 +269,7 @@ class IncidentResolveWizard(models.TransientModel):
 
 
         # --- Step 4: Finalize and log ---
-        original_trip.action_abort_trip()
+        # original_trip.action_abort_trip()
         original_trip.message_post(body=_("This trip was aborted due to incident: <b>%s</b>.") % incident.name)
         incident.write({
             'state': 'resolved', 'resolution_date': fields.Datetime.now(),

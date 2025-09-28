@@ -53,7 +53,7 @@ class FleetTrip(models.Model):
         """ Cancels the trip and releases associated resources due to an incident. """
         for requisition in self.requisition_ids:
             requisition.trip_id = False
-            requisition.state = 'cancel'
+            # requisition.state = 'cancel'
         for milk_transfer in self.milk_transfer_ids:
             milk_transfer.trip_id = False
 
