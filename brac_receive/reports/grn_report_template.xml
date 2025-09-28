@@ -1,0 +1,211 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="grn_report_template">
+        <t t-call="brac_dairy_report_header.brac_dairy_common_external_layout">
+            <main>
+                <t t-foreach="docs" t-as="o">
+                    <div class="page">
+                        <div style="text-align:center;">
+                            <h3>
+                                <strong>GRN REPORT</strong>
+                            </h3>
+                            <span style="float:right;">Original Copy</span>
+                        </div>
+
+                        <!-- Header fields -->
+                        <table class="table table-borderless" style="width:100%; border: none; line-height: 0.5;">
+                            <tr>
+                                <td>
+                                    <strong>Shipment Id:</strong>
+                                    <t t-esc="o.name"/>
+                                </td>
+                                <td>
+                                    <strong>FILE NO:</strong>
+                                    <t t-esc="o.file_no"/>
+                                </td>
+                                <td>
+                                    <strong>STORE:</strong>
+                                    <t t-esc="o.location_dest_id.name"/>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <strong>Shipment Date:</strong>
+                                    <t t-esc="o.scheduled_date"/>
+                                </td>
+                                <td>
+                                    <strong>DC NO:</strong>
+                                    <t t-esc="o.dc_no"/>
+                                </td>
+                                <td>
+                                    <strong>Supplier Invoice No:</strong>
+                                    <t t-esc="o.invoice_number"/>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <strong>PO No:</strong>
+                                    <t t-esc="o.origin"/>
+                                </td>
+                                <td>
+                                    <strong>DC Date:</strong>
+                                    <t t-esc="o.dc_date"/>
+                                </td>
+                                <td>
+                                    <strong>Supplier Invoice Date:</strong>
+                                    <t t-esc="o.invoice_date"/>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <strong>PO Date:</strong>
+                                    <t t-esc="o.purchase_id.create_date"/>
+                                </td>
+                                <td>
+                                    <strong>Vehicle No:</strong>
+                                    <t t-esc="o.vehicle_number"/>
+                                </td>
+
+                                <td/>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <strong>Bill-From Vendor:</strong>
+                                    <t t-esc="o.partner_id.contact_address"/>
+                                </td>
+                                <td>
+                                    <strong>Gate Entry No:</strong>
+                                    <t t-esc="o.gate_entry_no"/>
+                                </td>
+                                <td/>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <strong>Vendor Address:</strong>
+                                    <t t-esc="o.partner_id.contact_address"/>
+                                </td>
+                                <td>
+                                    <strong>Gate Entry Date:</strong>
+                                    <t t-esc="o.gate_entry_date"/>
+                                </td>
+                                <td/>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <strong>Ship-Form Vendor:</strong>
+                                    <t t-set="delivery_children" t-value="o.partner_id.child_ids.filtered(lambda c: c.type == 'delivery')"/>
+                                    <t t-if="delivery_children" t-esc="delivery_children[0].contact_address"/>
+                                </td>
+                                <td/>
+                                <td/>
+                            </tr>
+                        </table>
+
+                        <!-- Lines -->
+                        <table style="width:100%;margin-top:15px;border-collapse:collapse;">
+                            <thead>
+                                <tr style="border:1px solid #000;">
+                                    <th style="border:1px solid #000;">SL</th>
+                                    <th style="border:1px solid #000;">QC No.</th>
+                                    <th style="border:1px solid #000;">QC Date</th>
+                                    <th style="border:1px solid #000;">Material Code</th>
+                                    <th style="border:1px solid #000;">Material Name</th>
+                                    <th style="border:1px solid #000;">UOM</th>
+                                    <th style="border:1px solid #000;">PO Qty</th>
+                                    <th style="border:1px solid #000;">Invoice Qty</th>
+                                    <th style="border:1px solid #000;">Rejected Qty</th>
+                                    <th style="border:1px solid #000;">Accepted Qty</th>
+                                    <th style="border:1px solid #000;">Unit Rate (Before Tax)</th>
+                                    <th style="border:1px solid #000;">TAX %</th>
+                                    <th style="border:1px solid #000;">VAT %</th>
+                                    <th style="border:1px solid #000;">Unit Rate (After VAT/Tax)</th>
+                                    <th style="border:1px solid #000;">Total Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-set="sl" t-value="0"/>
+                                <t t-foreach="o.move_ids_without_package" t-as="line">
+                                    <tr style="border:1px solid #000;">
+                                        <td style="border:1px solid #000;">
+                                            <t t-set="sl" t-value="sl + 1"/>
+                                            <t t-esc="sl"/>
+                                        </td>
+                                        <td style="border:1px solid #000;">
+                                            <!-- QC No: if you link quality.check to move line -->
+                                            <t t-foreach="o.check_ids" t-as="check">
+                                                <t t-esc="check.title"/>,
+                                            </t>
+                                        </td>
+                                        <td style="border:1px solid #000;">
+                                            <!--                                            <t t-esc="(line.quality_check_id and line.quality_check_id.date) or ''"/>-->
+                                        </td>
+                                        <td style="border:1px solid #000;">
+                                            <t t-esc="line.product_id.default_code"/>
+                                        </td>
+                                        <td style="border:1px solid #000;">
+                                            <t t-esc="line.product_id.name"/>
+                                        </td>
+                                        <td style="border:1px solid #000;">
+                                            <t t-esc="line.product_uom.name"/>
+                                        </td>
+                                        <td style="border:1px solid #000;">
+                                            <t t-esc="line.purchase_line_id.product_qty"/>
+                                        </td>
+                                        <td style="border:1px solid #000;">
+                                            <t t-esc="line.quantity"/>
+                                        </td>
+                                        <td style="border:1px solid #000;">0.000</td>
+                                        <td style="border:1px solid #000;">
+                                            <t t-esc="line.quantity"/>
+                                        </td>
+                                        <td style="border:1px solid #000;">
+                                            <t t-esc="line.purchase_line_id.price_unit"/>
+                                        </td>
+                                        <td style="border:1px solid #000;">included</td>
+                                        <td style="border:1px solid #000;">included</td>
+                                        <td style="border:1px solid #000;">
+                                            <t t-esc="(line.purchase_line_id.price_total / (line.quantity or 1.0))"/>
+                                        </td>
+                                        <td style="border:1px solid #000;">
+                                            <t t-esc="line.purchase_line_id.price_total"/>
+                                        </td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+
+                        <div style="text-align:right;margin-top:5px;">
+                            <strong>GRAND TOTAL:</strong>
+                            <t t-esc="sum(line.purchase_line_id.price_total for line in o.move_ids_without_package)"/>
+                        </div>
+
+                        <!-- Signatures -->
+                        <br/>
+                        <br/>
+                        <table style="width:100%;font-size:11px;">
+                            <tr>
+                                <td style="text-align:left;">
+                                    <strong>Received By</strong>
+                                    <br/>
+                                    ________________________
+                                </td>
+                                <td style="text-align:center;">
+                                    <strong>Inspected By</strong>
+                                    <br/>
+                                    ________________________
+                                </td>
+                                <td style="text-align:right;">
+                                    <strong>Approved By</strong>
+                                    <br/>
+                                    ________________________
+                                    <br/>
+                                    <span t-esc="o.date_done"/>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                </t>
+            </main>
+        </t>
+    </template>
+</odoo>

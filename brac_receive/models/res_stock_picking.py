@@ -14,10 +14,14 @@ class StockPicking(models.Model):
     vat_challan_no = fields.Char(sting='VAT Challan No.', required="picking_type_code != 'incoming'")
     invoice_number = fields.Char(sting='Invoice Number', required="picking_type_code != 'incoming'")
     invoice_date = fields.Date(sting='Invoice Date', required="picking_type_code != 'incoming'")
+    manufacturer_id = fields.Many2one('res.partner', string='Manufacturer')
+    insfaction_date = fields.Date(sting='Invoice Date', default=fields.Date.today(), required="picking_type_code != 'incoming'")
     vehicle_number = fields.Char(sting='Vehicle Number')
     way_bill_no = fields.Char(sting='Way Bill No.')
     way_bill_date = fields.Date(sting='Way Bill Date.')
     dc_no = fields.Char(sting='DC No.', required="picking_type_code != 'incoming'")
+    dc_date = fields.Date(sting='Invoice Date')
+    file_no = fields.Char(sting='File No.')
     vendor_rating = fields.Selection(
         [
             ('1', '⭐ 1 Star'),

@@ -8,12 +8,20 @@
     'author': 'Mehedi Khan',
     'maintainer': 'Mehedi Khan',
     'license': 'OPL-1',
-    'depends': ['base', 'comparative_statement'],
+    'depends': ['base', 'quality_control', 'comparative_statement', 'brac_dairy_report_header'],
     'data': [
+        'security/access_group.xml',
         'security/ir.model.access.csv',
         'security/ir.rule.xml',
+
         'views/res_stock_picking_views.xml',
-        # 'reports/report_header.xml',
+        'views/res_quality_control.xml',
+
+        'reports/qc_report_action.xml',
+        'reports/qc_report_template.xml',
+
+        'reports/grn_report_action.xml',
+        'reports/grn_report_template.xml',
     ],
     'installable': True,
     'application': True,

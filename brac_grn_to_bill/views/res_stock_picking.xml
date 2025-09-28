@@ -28,9 +28,6 @@
         </field>
     </record>
 
-    <menuitem name="Inventory" id="stock.menu_stock_root"
-              groups="stock.group_stock_manager,stock.group_stock_user,brac_grn_to_bill.group_grn_only_view"/>
-
-    <menuitem id="stock.in_picking" name="Receipts" parent="stock.menu_stock_transfers"
-              groups="stock.group_stock_manager,stock.group_stock_user,brac_grn_to_bill.group_grn_only_view"/>
+    <menuitem name="Inventory" id="stock.menu_stock_root"/>
+    <menuitem id="stock.in_picking" name="Receipts" parent="stock.menu_stock_transfers"/>
 </odoo>

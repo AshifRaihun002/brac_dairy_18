@@ -4,19 +4,19 @@ from datetime import datetime
 from odoo import api, models
 
 
-class RequestForQuotationReport(models.AbstractModel):
-    _name = 'report.comparative_statement.comparative_statement'
-    _description = 'Comparative Statement'
+class QCReport(models.AbstractModel):
+    _name = 'report.brac_receive.res_stock_picking_template'
+    _description = 'Quality Control Report'
 
     @api.model
     def _get_report_values(self, docids, data=None):
-        docs = self.env['comparative.statement'].browse(docids)
+        docs = self.env['stock.picking'].browse(docids)
 
         return {
             'doc_ids': docids,
-            'doc_model': 'comparative.statement',
+            'doc_model': 'stock.picking',
             'data': data,
-            'doc': docs,
+            'docs': docs,
             'company': self.env.user.company_id,
             'current_time': self.get_user_local_time(),
         }
