@@ -621,7 +621,7 @@ class FarmerBonus(models.Model):
         #     customer_payable_account = self.env['ir.property']._get('property_account_payable_id', 'res.partner')
         
         if not customer_payable_account:
-            raise UserError("Customer Payable Account is not configured for the farmer or as default.")
+            raise UserError("Farmer Payable Account is not configured for the farmer or as default.")
         
         return bonus_payable_account, customer_payable_account
     
@@ -746,17 +746,17 @@ class FarmerBonus(models.Model):
         if not journal:
             raise UserError("Please configure the Collection Bonus Journal for the company.")
         
-        # Prepare journal entry values
+        # Prepare journal entry values with batch-focused naming
         move_vals = {
             'journal_id': journal.id,
             'date': fields.Date.today(),
-            'ref': self._get_journal_entry_reference(),
+            'ref': f"Farmer Bonus Batch: {self.batch_id.name}",
             'company_id': self.chilling_center_id.id,
             'currency_id': self.currency_id.id,
             'line_ids': [
                 # Debit line - Customer Payable Account
                 (0, 0, {
-                    'name': f"Bonus {self.name} - {self.farmer_id.name}",
+                    'name': f"Farmer Bonus Batch: {self.batch_id.name} - {self.farmer_id.name}",
                     'account_id': customer_payable_account.id,
                     'partner_id': self.farmer_id.id,
                     'debit': self.amount_to_pay,
@@ -765,7 +765,7 @@ class FarmerBonus(models.Model):
                 }),
                 # Credit line - Collection Bonus Payable Account
                 (0, 0, {
-                    'name': f"Bonus Payable {self.name} - {self.farmer_id.name}",
+                    'name': f"Farmer Bonus Batch Payable: {self.batch_id.name} - {self.farmer_id.name}",
                     'account_id': bonus_payable_account.id,
                     'partner_id': self.farmer_id.id,
                     'debit': 0.0,
@@ -781,49 +781,84 @@ class FarmerBonus(models.Model):
         # Keep journal entry in draft state
         try:
             self.write({'move_id': move.id})
-            self.message_post(body=f"Batch journal entry {move.name} created in draft state for bonus amount {self.amount_to_pay} {self.currency_id.symbol}")
+            self.message_post(body=f"Created new batch journal entry {move.name} in draft state for farmer {self.farmer_id.name} with amount {self.amount_to_pay} {self.currency_id.symbol}")
             return move
         except Exception as e:
             move.unlink()
             raise UserError(f"Failed to create journal entry: {str(e)}")
     
     def _add_lines_to_existing_journal_entry(self, existing_move):
-        """Add new lines to existing draft journal entry for batch processing"""
+        """Add to existing draft journal entry by updating amounts (consolidating per farmer)"""
         self.ensure_one()
         
         bonus_payable_account, customer_payable_account = self._get_bonus_accounts()
         
-        # Create new lines for this bonus
-        debit_line_vals = {
-            'name': f"Bonus {self.name} - {self.farmer_id.name}",
-            'account_id': customer_payable_account.id,
-            'partner_id': self.farmer_id.id,
-            'debit': self.amount_to_pay,
-            'credit': 0.0,
-            'currency_id': self.currency_id.id,
-            'move_id': existing_move.id,
-        }
+        # Find existing lines for this farmer in the journal entry
+        existing_debit_line = existing_move.line_ids.filtered(
+            lambda line: line.partner_id == self.farmer_id and 
+                        line.account_id == customer_payable_account and 
+                        line.debit > 0
+        )
+        existing_credit_line = existing_move.line_ids.filtered(
+            lambda line: line.partner_id == self.farmer_id and 
+                        line.account_id == bonus_payable_account and 
+                        line.credit > 0
+        )
         
-        credit_line_vals = {
-            'name': f"Bonus Payable {self.name} - {self.farmer_id.name}",
-            'account_id': bonus_payable_account.id,
-            'partner_id': self.farmer_id.id,
-            'debit': 0.0,
-            'credit': self.amount_to_pay,
-            'currency_id': self.currency_id.id,
-            'move_id': existing_move.id,
-        }
-        
-        # Create the lines
-        self.env['account.move.line'].create([debit_line_vals, credit_line_vals])
-        
-        # Update reference to include this bonus
-        existing_move.ref = self._get_journal_entry_reference()
-        
-        try:
-            # Keep journal entry in draft state
+        if existing_debit_line and existing_credit_line:
+            # Update existing lines by adding the new amounts (both at once to maintain balance)
+            new_debit_amount = existing_debit_line.debit + self.amount_to_pay
+            new_credit_amount = existing_credit_line.credit + self.amount_to_pay
+            
+            # Update both lines simultaneously to avoid imbalance
+            existing_debit_line.with_context(check_move_validity=False).write({
+                'debit': new_debit_amount,
+                'name': f"Farmer Bonus Batch: {self.batch_id.name} - {self.farmer_id.name}"
+            })
+            existing_credit_line.with_context(check_move_validity=False).write({
+                'credit': new_credit_amount,
+                'name': f"Farmer Bonus Batch Payable: {self.batch_id.name} - {self.farmer_id.name}"
+            })
+            
+            # Recompute move balance after both lines are updated
+            existing_move._compute_amount()
+            
             self.write({'move_id': existing_move.id})
-            self.message_post(body=f"Added bonus lines to existing batch journal entry {existing_move.name} for amount {self.amount_to_pay} {self.currency_id.symbol} (kept in draft state)")
-            return existing_move
-        except Exception as e:
-            raise UserError(f"Failed to update journal entry: {str(e)}")
+            self.message_post(body=f"Added {self.amount_to_pay} {self.currency_id.symbol} to existing farmer lines in batch journal entry {existing_move.name} (total now: {new_debit_amount} {self.currency_id.symbol})")
+            
+        else:
+            # Create new lines for this farmer (first bonus for this farmer in this batch)
+            debit_line_vals = {
+                'name': f"Farmer Bonus Batch: {self.batch_id.name} - {self.farmer_id.name}",
+                'account_id': customer_payable_account.id,
+                'partner_id': self.farmer_id.id,
+                'debit': self.amount_to_pay,
+                'credit': 0.0,
+                'currency_id': self.currency_id.id,
+                'move_id': existing_move.id,
+            }
+            
+            credit_line_vals = {
+                'name': f"Farmer Bonus Batch Payable: {self.batch_id.name} - {self.farmer_id.name}",
+                'account_id': bonus_payable_account.id,
+                'partner_id': self.farmer_id.id,
+                'debit': 0.0,
+                'credit': self.amount_to_pay,
+                'currency_id': self.currency_id.id,
+                'move_id': existing_move.id,
+            }
+            
+            # Create the lines (both at once to maintain balance)
+            with existing_move.line_ids.env.context.update({'check_move_validity': False}):
+                self.env['account.move.line'].create([debit_line_vals, credit_line_vals])
+            
+            # Recompute move balance after lines are created
+            existing_move._compute_amount()
+            
+            self.write({'move_id': existing_move.id})
+            self.message_post(body=f"Created new farmer lines in batch journal entry {existing_move.name} for amount {self.amount_to_pay} {self.currency_id.symbol}")
+        
+        # Update journal entry reference
+        existing_move.ref = f"Farmer Bonus Batch: {self.batch_id.name}"
+        
+        return existing_move
