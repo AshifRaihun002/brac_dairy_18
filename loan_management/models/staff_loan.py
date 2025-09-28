@@ -16,8 +16,7 @@ class StaffLoan(models.Model):
     employee_id = fields.Many2one('hr.employee', string='Staff', tracking=True)
     principle_amount = fields.Float(string='Principle Amount', required=True, tracking=True)
     opening_amount = fields.Float(string='Opening Amount', tracking=True)
-    chilling_center_id = fields.Many2one('res.company', string="Chilling Center", default=lambda self: self.env.company,
-                                         domain="[('is_chilling_center', '=', True)]")
+    chilling_center_id = fields.Many2one('res.company', string="Company", default=lambda self: self.env.company)
     cc_code = fields.Char(string="CC Code", related='chilling_center_id.cc_code', store=True)
     interest_rate = fields.Float(string="Interest Rate", tracking=True)
     total_interest = fields.Float(string="Total Interest", compute="_compute_total_interest", store=True)
@@ -37,6 +36,18 @@ class StaffLoan(models.Model):
     installment_start_date = fields.Date(string="Installment Start Date", tracking=True)
     staff_installment_line_ids = fields.One2many('staff.loan.installment.line', 'staff_loan_id', string='Installment Lines')
     disbursement_move_id = fields.Many2one('account.move', string='Disbursement Journal Entry')
+    already_adjusted_amount = fields.Float(string="Already Adjusted Amount", compute="_compute_already_adjusted_amount",
+                                           store=True)
+    remaining_amount = fields.Float(string="Remaining Amount", compute="_compute_already_adjusted_amount", store=True)
+
+    @api.depends('staff_installment_line_ids.installment', 'staff_installment_line_ids.status', 'total_amount')
+    def _compute_already_adjusted_amount(self):
+        for rec in self:
+            rec.already_adjusted_amount = sum([line.installment for line in rec.staff_installment_line_ids if
+                                               line.status == 'adjusted']) if rec.staff_installment_line_ids else 0
+            rec.remaining_amount = rec.total_amount - rec.already_adjusted_amount if rec.total_amount else 0
+
+
 
     @api.depends('staff_installment_line_ids.status')
     def _compute_is_closed(self):

@@ -40,7 +40,7 @@
 
     <menuitem id="menu_form_root"
               name="Producer Management"
-              web_icon="producer_management,../static/img/icon.png"/>
+              web_icon="producer_management,/static/img/icon.png"/>
 
     <menuitem id="menu_registered_producers"
               parent="menu_form_root"

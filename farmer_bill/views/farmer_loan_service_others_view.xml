@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="farmer_loan_extended_view" model="ir.ui.view">
+        <field name="name">farmer.loan.extended.view</field>
+        <field name="model">loan.management</field>
+        <field name="inherit_id" ref="loan_management.view_loan_management_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook/page[@name='loan_installment_line']/field[@name='loan_installment_line_ids']/list/field[@name='cc_adjustment_move_id']" position="after">
+                <field name="farmer_bill_line_id" invisible="farmer_bill_line_id == False" readonly="1" force_save="1" optional="hide"/>
+                <field name="farmer_bill_id" invisible="farmer_bill_id == False" readonly="1" force_save="1" optional="hide"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="farmer_bill_account_move" model="ir.ui.view">
+        <field name="name">farmer.bill.account.move</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@id='other_tab_entry']//field[@name='company_id']" position="after">
+                <field name="farmer_bill_id" invisible="farmer_bill_id == False" readonly="1" force_save="1"/>
+                <field name="farmer_bill_line_adjustment_id" invisible="farmer_bill_line_adjustment_id == False" readonly="1" force_save="1"/>
+            </xpath>
+
+            <xpath expr="//group[@name='sale_info_group']/field[@name='invoice_user_id']" position="after">
+                <field name="farmer_bill_line_id" invisible="farmer_bill_line_id == False" readonly="1" force_save="1"/>
+                 <field name="farmer_bill_id" invisible="farmer_bill_id == False" readonly="1" force_save="1"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="producer_service_installment_account_move" model="ir.ui.view">
+            <field name="name">producer.service.installment.account.move</field>
+            <field name="model">account.move</field>
+            <field name="inherit_id" ref="milk_collection.producer_service_account_move"/>
+            <field name="arch" type="xml">
+                <xpath expr="//field[@name='installment_ids']/list/field[@name='adjustment_move_id']" position="after">
+                    <field name="farmer_bill_line_id" invisible="farmer_bill_line_id == False" readonly="1" force_save="1" optional="hide"/>
+                    <field name="farmer_bill_id" invisible="farmer_bill_id == False" readonly="1" force_save="1" optional="hide"/>
+                </xpath>
+            </field>
+    </record>
+</odoo>
+
