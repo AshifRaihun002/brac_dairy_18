@@ -3,3 +3,4 @@ from . import account_move
 from . import farmer_loan
 from . import approval
 from . import staff_loan
+from . import loan_modification
