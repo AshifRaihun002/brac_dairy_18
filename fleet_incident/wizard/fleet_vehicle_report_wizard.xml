@@ -33,12 +33,12 @@
         <field name="view_mode">form</field>
         <field name="target">new</field>
         <field name="view_id" ref="view_fleet_vehicle_report_wizard_form"/>
-        <!-- <field name="groups_id" eval="[(4, ref('your_module.group_fleet_vehicle_report'))]"/> -->
+        <!-- <field name="groups_id" eval="[(4, ref('fleet_incident.group_fleet_vehicle_report'))]"/> -->
     </record>
 
     <!-- Menu Item -->
     <menuitem id="menu_action_fleet_vehicle_report"
-              name="Fleet Vehicle Report"
+              name="Fleet Vehicle(RMT) Report"
               parent="fleet.menu_fleet_reporting"
               action="action_fleet_vehicle_report_wizard"/>
     <!-- groups="fleet_trip.group_fleet_vehicle_report" -->
