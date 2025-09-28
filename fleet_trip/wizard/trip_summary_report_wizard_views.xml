@@ -27,7 +27,7 @@
         <field name="view_mode">form</field>
         <field name="target">new</field>
         <field name="view_id" ref="view_fleet_trip_allowance_wizard_form"/>
-        <!--        <field name="groups_id" eval="[(4, ref('your_module.group_fleet_trip_allowance'))]"/>-->
+        <!--        <field name="groups_id" eval="[(4, ref('fleet_incident.group_fleet_trip_allowance'))]"/>-->
     </record>
 
     <menuitem id="menu_action_fleet_trip_allowance"

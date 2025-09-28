@@ -9,8 +9,18 @@
                 <button name="action_view_all_trips"
                         type="object"
                         class="oe_stat_button"
-                        icon="fa-road">
+                        icon="fa-road"
+                        invisible="total_trip_count == 0 or not is_driver_helper"
+                >
                     <field name="total_trip_count" widget="statinfo" string="Total Trips"/>
+                </button>
+                <button name="action_view_fuel_consumption"
+                        type="object"
+                        class="oe_stat_button"
+                        icon="fa-road"
+                        invisible="consumption_count == 0 or not is_driver_helper"
+                >
+                    <field name="consumption_count" widget="statinfo" string="Total Consumptions"/>
                 </button>
             </xpath>
 

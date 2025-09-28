@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+
 {
     'name': "Milk Receipt",
     'summary': "Milk Receipt Proccess",
@@ -19,9 +20,9 @@
     'data': [
         'security/dairy_milk_receipt_security.xml',
         'security/ir.model.access.csv',
-        # 'data/sequence_data.xml',
-        # 'views/tanker_entry_in_views.xml',
+        'data/sequence_data.xml',
         'views/menu_items.xml',
+        'views/tanker_entry_in_new.xml',
         'views/tanker_out_views.xml',
 
     ],

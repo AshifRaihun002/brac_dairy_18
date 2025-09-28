@@ -122,11 +122,12 @@ class WorkshopRequisition(models.Model):
             requisition.total_estimated_time = total_time
 
     # --- Business Logic Methods (unchanged) ---
-    @api.model
-    def create(self, vals):
-        if vals.get('name', 'New') == 'New':
-            vals['name'] = self.env['ir.sequence'].next_by_code('workshop.requisition') or 'New'
-        return super(WorkshopRequisition, self).create(vals)
+    @api.model_create_multi
+    def create(self, val_lists):
+        for vals in val_lists:
+            if vals.get('name', 'New') == 'New':
+                vals['name'] = self.env['ir.sequence'].next_by_code('workshop.sequence') or 'New'
+        return super(WorkshopRequisition, self).create(val_lists)
 
     def action_submit_for_approval(self):
         self.write({'state': 'pending'})

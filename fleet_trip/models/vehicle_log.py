@@ -7,7 +7,7 @@ class FleetVehicleLog(models.Model):
     _order = 'timestamp desc'
     _inherit = ['mail.thread', 'mail.activity.mixin']
 
-    log_id = fields.Char(string='Log ID',default ='New')
+    name = fields.Char(string='Log ID',default ='New')
     trip_id = fields.Many2one('fleet.trip', string='Trip')
     vehicle_id = fields.Many2one('fleet.vehicle', string='Vehicle',related='trip_id.vehicle_id')
     location_id = fields.Many2one('res.company', string='Location',
@@ -43,8 +43,8 @@ class FleetVehicleLog(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
-            if vals.get('log_id') == 'New':
-                vals['log_id'] = self.env['ir.sequence'].next_by_code('fleet.vehicle.log') or 'New'
+            if vals.get('name') == 'New':
+                vals['name'] = self.env['ir.sequence'].next_by_code('fleet.vehicle.log') or 'New'
         return super(FleetVehicleLog, self).create(vals_list)
 
 

@@ -89,7 +89,7 @@ class IncidentResolveWizard(models.TransientModel):
         [
             ('create_new', 'Create a new backup trip'),
             ('extend_existing', 'Add requisitions to an existing trip'),
-            ('cancel_only', 'Cancel requisitions and abort trip')
+            ('cancel_only', 'Free requisitions and abort trip')
         ],
         string="Action",
         default='create_new',
@@ -148,7 +148,10 @@ class IncidentResolveWizard(models.TransientModel):
         """
         self.ensure_one()
         original_vehicle = self.original_trip_id.vehicle_id
-        backup_vehicle = self.backup_vehicle_id
+        if self.resolution_option == 'extend_existing':
+            backup_vehicle = self.target_trip_id.vehicle_id
+        else:
+            backup_vehicle = self.backup_vehicle_id
 
         if not backup_vehicle:
             raise UserError(_("A backup vehicle must be selected to perform a milk transfer."))
@@ -182,7 +185,7 @@ class IncidentResolveWizard(models.TransientModel):
         # Apply updates to the original vehicle
         if original_updates:
             for field, change in original_updates.items():
-                original_vehicle[field] += change
+                original_vehicle[field] -= change
 
         # Apply updates to the backup vehicle
         if backup_updates:
@@ -215,6 +218,9 @@ class IncidentResolveWizard(models.TransientModel):
 
         if not self.requisition_to_release_ids and self.resolution_option != 'cancel_only':
             raise UserError(_("You must select at least one requisition to proceed."))
+        transfer_picking_states = self.requisition_to_release_ids.mapped('state')
+        if 'transferred' in transfer_picking_states and self.resolution_option != 'cancel_only' and not self.is_milk_transfer_required:
+            raise UserError(_("All milk transfer pickings must not be in 'Done' state before releasing the incident."))
 
         # --- Step 1: Release selected requisitions from the original trip ---
         # Find the trip.requisition.line records to unlink
@@ -237,6 +243,7 @@ class IncidentResolveWizard(models.TransientModel):
             # Create the new backup trip
             backup_trip = self.env['fleet.trip'].create({
                 'trip_requisition_ids': new_trip_lines,
+                'milk_transfer_ids' : self.milk_transfer_line_ids,
                 'vehicle_id': self.backup_vehicle_id.id,
                 'driver_id': self.backup_driver_id.id,
                 'start_location_id': original_trip.start_location_id.id,
@@ -259,6 +266,7 @@ class IncidentResolveWizard(models.TransientModel):
         # --- Step 3: Finalize and log everything ---
         # Abort the original trip
         original_trip.action_abort_trip()
+
         original_trip.message_post(
             body=_("This trip was aborted due to incident: <b>%s</b>. Requisitions have been moved.") % incident.name)
 

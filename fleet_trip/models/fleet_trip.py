@@ -2,10 +2,10 @@ from odoo import models, fields, api, _
 from odoo.exceptions import UserError
 
 
-class ResCompany(models.Model):
-    _inherit = 'res.company'
-
-    trip_id = fields.Many2one('fleet.route', string='Route')
+# class ResCompany(models.Model):
+#     _inherit = 'res.company'
+#
+#     trip_id = fields.Many2one('fleet.route', string='Route')
 
 
 class TripRequisitionLine(models.Model):
@@ -25,6 +25,7 @@ class TransportRequisition(models.Model):
     _inherit = 'milk.tanker.requisition'
     _description = 'Transport Requisition'
 
+    state=fields.Selection(selection_add=[('trip_created', 'Trip Created'),('trip_confirmed','Trip Confirmed')])
     trip_id = fields.Many2one('fleet.trip', string='Trip')
     route_id = fields.Many2one('fleet.route', string='Route', related='company_id.base_route_id', store=True)
     area_id = fields.Many2one('res.company', string='Area', related='company_id.area_id')
@@ -47,7 +48,7 @@ class TransportRequisition(models.Model):
             raise UserError(_("No requisitions selected."))
 
         # --- Validation ---
-        if any(self.env['trip.requisition.line'].sudo().search([('requisition_id', 'in', self.ids)], limit=1)):
+        if any(self.env['trip.requisition.line'].sudo().search([('requisition_id', 'in', self.ids),('trip_id.state', 'not in', ('aborted','cancelled'))], limit=1)):
             raise UserError(_("One or more selected requisitions are already assigned to a trip."))
         # if any(not req.route_id for req in self):
         #     raise UserError(_("All selected requisitions must have a route assigned to create a trip."))
@@ -113,16 +114,86 @@ class FleetTripStop(models.Model):
     region_id = fields.Many2one('region.region', string='Region', related='to_company_id.region_id')
 
 
-class HrEmployee(models.Model):
-    _inherit = 'hr.employee'
+class FleetVehicle(models.Model):
+    _inherit = 'fleet.vehicle'
 
-    is_driver = fields.Boolean(string="Is Driver")
+    fuel_consumption_ids = fields.One2many('fuel.consumption', 'vehicle_id', string='Fuel Consumption')
+    consumption_count = fields.Integer(string='Consumption Count', compute='_compute_consumption_count')
+
+    @api.depends('fuel_consumption_ids')
+    def _compute_consumption_count(self):
+        for record in self:
+            record.consumption_count = len(record.fuel_consumption_ids)
+
+    @api.model
+    def action_view_fuel_consumption(self):
+        """
+        This method is called by the smart button to show all fuel consumption.
+        """
+        self.ensure_one()
+
+        return {
+            'name': _('Fuel Consumption'),
+            'type': 'ir.actions.act_window',
+            'res_model': 'fuel.consumption',
+            'view_mode': 'list,form',
+            'domain': [('vehicle_id', '=', self.id)],
+            'context': {'default_vehicle_id': self.id}
+        }
+
+
+class FuelConsumption(models.Model):
+    _name = 'fuel.consumption'
+    _description = 'Fuel Consumption'
+    _order = 'id desc'
+
+    name = fields.Char(string='Name', default='New')
+    trip_id = fields.Many2one('fleet.trip', string='Trip')
+    vehicle_id = fields.Many2one('fleet.vehicle', string='Vehicle', related='trip_id.vehicle_id')
+    driver_id = fields.Many2one('hr.employee', string='Driver', related='trip_id.driver_id')
+    distance_covered = fields.Float(string='Distance Covered (KM)', related='trip_id.distance_covered')
+    run_fuel_cons = fields.Float(string='Run Fuel Consumption (Lt)')
+    ac_fuel_cons = fields.Float(string='AC Fuel Consumption (Lt)')
+    total_fuel_cons = fields.Float(string='Total Fuel Consumption (Lt)', compute='_compute_total_fuel_cons')
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get('name', 'New') == 'New':
+                vals['name'] = self.env['ir.sequence'].next_by_code('fuel.consumption') or 'New'
+
+        return super(FuelConsumption, self).create(vals_list)
+
+    @api.depends('run_fuel_cons', 'ac_fuel_cons')
+    def _compute_total_fuel_cons(self):
+        for record in self:
+            record.total_fuel_cons = record.run_fuel_cons + record.ac_fuel_cons
+
+    credit_fuel_taken = fields.Float(string='Credit Fuel Taken (Lt)')
+    cash_fuel_taken = fields.Float(string='Cash Fuel Taken (Lt)')
+    total_fuel_taken = fields.Float(string='Total Fuel Taken (Lt)', compute='_compute_total_fuel_taken')
+    total_fuel_taken_tk = fields.Float(string='Total Fuel Taken (tk)', compute='_compute_total_fuel_taken')
+
+    @api.depends('credit_fuel_taken', 'cash_fuel_taken')
+    def _compute_total_fuel_taken(self):
+        for record in self:
+            record.total_fuel_taken = record.credit_fuel_taken + record.cash_fuel_taken
+            get_param = self.env['ir.config_parameter'].sudo().get_param
+            fuel_price = float(get_param('fleet_trip.fuel_price', 102.0))
+            record.total_fuel_taken_tk = record.total_fuel_taken * fuel_price
+
+    fuel_balance = fields.Float(string='Fuel Balance', compute='_compute_fuel_balance')
+
+    @api.depends('total_fuel_taken', 'total_fuel_cons')
+    def _compute_fuel_balance(self):
+        for record in self:
+            record.fuel_balance = record.total_fuel_taken - record.total_fuel_cons
 
 
 class FleetTrip(models.Model):
     _name = 'fleet.trip'
     _description = 'Fleet Trip'
-    _order = 'starting_date desc'
+    _order = 'id desc'
     _inherit = ['mail.thread', 'mail.activity.mixin']
 
     name = fields.Char(string='Trip ID', readonly=True, default='New', copy=False)
@@ -134,11 +205,13 @@ class FleetTrip(models.Model):
         ('at_factory', 'At Factory'),
         ('in_progress', 'In Progress'),
         ('awaiting_gate_in', 'Awaiting for Gate In'),
+        ('awaiting_gate_out', 'Awaiting for Gate Out'),
         ('awaiting_gross_weight', 'Awaiting for Gross Weight'),
         ('awaiting_qc', 'Awaiting for QC'),
         ('awaiting_unloading', 'Awaiting for Unloading'),
         ('awaiting_cip', 'Awaiting for CIP'),
         ('finished', 'Finished'),
+        ('milk_receipted', 'Milk Receipted'),
         ('cancelled', 'Cancelled'),
         ('aborted', 'Aborted'),
     ], string='Status', default='draft', readonly=True, tracking=True)
@@ -201,8 +274,7 @@ class FleetTrip(models.Model):
             trip.chilling_center_ids = [(6, 0, centers.ids)]
             trip.route_ids = [(6, 0, centers.mapped('route_id').ids)]
 
-    vehicle_id = fields.Many2one('fleet.vehicle', string='Vehicle', tracking=True,
-                                 domain="[('state', '=', 'available')]")
+    vehicle_id = fields.Many2one('fleet.vehicle', string='Vehicle', tracking=True, )
 
     def _get_default_driver(self):
         return self.vehicle_id.bdfp_driver_id
@@ -211,11 +283,10 @@ class FleetTrip(models.Model):
         return self.vehicle_id.helper_id
 
     driver_id = fields.Many2one('hr.employee', string='Driver', tracking=True,
-                                domain=[('driver_designation', '=', 'driver'), ('driver_status', '=', 'available')],
-                                default=_get_default_driver)
+                                related='vehicle_id.bdfp_driver_id', store=True)
 
-    helper_id = fields.Many2one('hr.employee', string='Helper', tracking=True,
-                                domain=[('driver_designation', '=', 'helper'), ('driver_status', '=', 'available')])
+    helper_id = fields.Many2one('hr.employee', string='Helper', related='vehicle_id.helper_id', tracking=True,
+                                store=True)
     start_location_id = fields.Many2one('res.company', string='Start Point', help="Starting point of the trip")
     # route_ids = fields.Many2many('fleet.route', string='Route(s)')
     # starting_factory_id = fields.Many2one('res.company', string='Starting Factory', help="Starting factory of the trip")
@@ -233,6 +304,13 @@ class FleetTrip(models.Model):
         ('inward', 'Inward'),
         ('outward', 'Outward'),
     ], string='Movement Type', default='inward', required=True)
+
+    @api.constrains('vehicle_id', 'movement_type', 'trip_type')
+    def _check_vehicle_movement(self):
+        for trip in self:
+            if trip.movement_type == 'inward' and trip.vehicle_id.fleet_body_type != 'Tanker' and trip.trip_type != 'milk_collection':
+                raise UserError("Vehicle body type must be 'Tanker' for inward milk collection trips.")
+
     distance_type = fields.Selection([
         ('short_haul', 'Short Haul'),
         ('long_haul', 'Long Haul'),
@@ -283,6 +361,7 @@ class FleetTrip(models.Model):
     factory_gate_out_time = fields.Datetime(string='Factory Gate Out Time', readonly=True)
     trip_end_time = fields.Datetime(string='Actual Trip End Time', readonly=True)
 
+    milk_receipt_end_time = fields.Datetime(string='Milk Receipt End Time', readonly=True)
     starting_odometer = fields.Float(string='Starting Odometer', help="Odometer reading at the start of the trip.")
     ending_odometer = fields.Float(string='Ending Odometer', help="Odometer reading at the end of the trip.")
 
@@ -293,6 +372,47 @@ class FleetTrip(models.Model):
     # incident_ids = fields.One2many('fleet.trip.incident', 'trip_id', string='Incidents')
 
     distance_covered = fields.Float(string='Distance Covered', help="Distance covered during the trip.")
+    fuel_consumption_ids = fields.One2many('fuel.consumption', 'trip_id', string='Fuel Consumption')
+    fuel_consumption_count = fields.Integer(
+        compute='_compute_fuel_consumption_count',
+        string='Fuel Records'
+    )
+
+    @api.depends('fuel_consumption_ids')
+    def _compute_fuel_consumption_count(self):
+        for trip in self:
+            trip.fuel_consumption_count = len(trip.fuel_consumption_ids)
+
+    def action_view_fuel_consumption(self):
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Fuel Consumption',
+            'res_model': 'fuel.consumption',
+            'view_mode': 'list,form',
+            'domain': [('trip_id', '=', self.id)],
+            'context':{'create':False,'delete':False}
+        }
+
+    def action_create_fuel_consumption(self):
+        """
+        This action is triggered by the 'Fuel' smart button.
+        It opens the list of fuel consumption records for the current trip.
+        The context pre-fills the form with trip data when creating a new record.
+        """
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Fuel Consumption',
+            'res_model': 'fuel.consumption',
+            'view_mode': 'list,form',
+            'domain': [('trip_id', '=', self.id)],
+            'context': {
+                'default_trip_id': self.id,
+                'default_vehicle_id': self.vehicle_id.id,
+                'default_driver_id': self.driver_id.id,
+            }
+        }
 
     def _create_trip_log(self, event_type, odometer=False):
         """Helper method to create a trip log entry."""
@@ -313,16 +433,19 @@ class FleetTrip(models.Model):
         for trip in self:
             if trip.chilling_center_ids and trip.start_location_id and trip.ending_location_id:
                 chilling_center_ids = set(trip.trip_requisition_ids.mapped('company_id').ids)
-
+                for req in trip.requisition_ids:
+                    req.state = 'trip_confirmed'
                 # Find if an existing route already covers all these chilling centers
-                existing_route_found = False
+                existing_route_found = None
                 if chilling_center_ids:
-                    all_routes = route_sudo.search([])
+                    active_routes = route_sudo.search([])
+                    inactive_routes = route_sudo.search([('active','=',False)])
+                    all_routes = active_routes | inactive_routes
                     for route in all_routes:
                         route_chilling_center_ids = set(route.chilling_center_ids.mapped('id'))
 
                         if chilling_center_ids.issubset(route_chilling_center_ids):
-                            existing_route_found = True
+                            existing_route_found = route
                             break
                 if not existing_route_found and len(trip.route_ids) > 1:
                     # stops_in_order_for_route = trip.trip_requisition_ids.mapped('company_id')
@@ -350,25 +473,28 @@ class FleetTrip(models.Model):
                         trip.write({'subroute_id': new_subroute.id})
 
                 else:
-                    if trip.route_ids:
+                    if len(trip.route_ids)==1:
                         trip.write({'subroute_id': trip.route_ids[0].id})
+                    else:
+                        trip.write({'subroute_id': existing_route_found.id})
+
                 # Assuming chilling centers are intermediate stops.
                 # You may need to add sorting logic here based on the route sequence.
 
-                stops_in_order = trip.chilling_center_ids
+            stops_in_order = trip.chilling_center_ids
 
-                all_locations = [trip.start_location_id] + list(stops_in_order) + [trip.ending_location_id]
+            all_locations = [trip.start_location_id] + list(stops_in_order) + [trip.ending_location_id]
 
-                stops_vals = []
-                for i in range(len(all_locations) - 1):
-                    stops_vals.append((0, 0, {
-                        'from_company_id': all_locations[i].id,
-                        'to_company_id': all_locations[i + 1].id,
-                    }))
+            stops_vals = []
+            for i in range(len(all_locations) - 1):
+                stops_vals.append((0, 0, {
+                    'from_company_id': all_locations[i].id,
+                    'to_company_id': all_locations[i + 1].id,
+                }))
 
-                if stops_vals:
-                    # Use write to add the stops to the newly created trip
-                    trip.write({'trip_stops': stops_vals})
+            if stops_vals:
+                # Use write to add the stops to the newly created trip
+                trip.write({'trip_stops': stops_vals})
             for reqs in trip.trip_requisition_ids:
                 reqs.write({'trip_id': trip.id})
             trip.write({'state': 'confirmed'})
@@ -436,7 +562,6 @@ class FleetTrip(models.Model):
         self._create_trip_log('trip_stop')
         self.write({'state': 'finished'})
 
-
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
@@ -496,6 +621,26 @@ class HrEmployee(models.Model):
         string='Total Compensation Earned (from Unpaid Trips)'
     )
 
+    fuel_consumption_ids = fields.One2many('fuel.consumption', 'driver_id', string='Fuel Consumption')
+    consumption_count = fields.Integer(
+        compute='_compute_fuel_consumption',
+        string='Total Fuel Consumption'
+    )
+
+    def _compute_fuel_consumption(self):
+        for record in self:
+            record.consumption_count = len(record.fuel_consumption_ids)
+
+    def action_view_fuel_consumption(self):
+        return {
+            'type': 'ir.actions.act_window',
+            'res_model': 'fuel.consumption',
+            'name': 'Fuel Consumption',
+            'domain': [('driver_id', '=', self.id)],
+            'view_mode': 'tree,form',
+            'target': 'current',
+        }
+
     def _get_all_trips(self):
         """Helper method to get all trips for an employee, both as driver and helper."""
         self.ensure_one()
@@ -528,9 +673,9 @@ class HrEmployee(models.Model):
 
             # Calculate unpaid distance specifically for the employee's roles
             driver_unpaid_distance = sum(
-                sum(t.trip_stops.mapped('distance_covered')) for t in employee.driver_trip_ids if t in unpaid_trips)
+                sum(t.mapped('distance_covered')) for t in employee.driver_trip_ids if t in unpaid_trips)
             helper_unpaid_distance = sum(
-                sum(t.trip_stops.mapped('distance_covered')) for t in employee.helper_trip_ids if t in unpaid_trips)
+                sum(t.mapped('distance_covered')) for t in employee.helper_trip_ids if t in unpaid_trips)
 
             # Assign computed values to the fields
             employee.total_trip_count = len(all_trips)

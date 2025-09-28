@@ -5,6 +5,7 @@ from odoo import models
 class FleetTripAllowanceXlsx(models.AbstractModel):
     _name = 'report.fleet_trip.report_fleet_trip_allowance_xlsx'
     _inherit = 'report.report_xlsx.abstract'
+    _description = 'Fleet Trip Allowance Summary'
 
     def generate_xlsx_report(self, workbook, data, wizard):
         report_data = data.get('report_data', [])

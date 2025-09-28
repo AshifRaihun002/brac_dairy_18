@@ -17,6 +17,7 @@ class FleetTripExtendWizard(models.TransientModel):
         'milk.tanker.requisition',
         string='New Requisitions',
         required=True,
+        domain=[('state', '=', 'approved')],
         help="Select new requisitions to add to the trip."
     )
 
@@ -27,8 +28,11 @@ class FleetTripExtendWizard(models.TransientModel):
         self.ensure_one()
         if self.trip_id and self.requisition_ids:
             trip_lines_vals = [(0,0, {'requisition_id': req_id.id}) for req_id in self.requisition_ids]
+            current_state = self.trip_id.state
+            self.trip_id.write({'trip_requisition_ids': trip_lines_vals})
+            self.trip_id.action_confirm()
+            self.trip_id.write({'state': current_state})
 
-            self.trip_id.write({'trip_requisition_ids': trip_lines_vals,'state':'draft'})
             for req in self.requisition_ids:
                 req.write({'trip_id': self.trip_id.id})
             # # The (4, req_id) command adds an existing record to a Many2many field

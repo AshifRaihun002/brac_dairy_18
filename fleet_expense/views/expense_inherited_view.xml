@@ -79,7 +79,7 @@
                             string="Create Expense Sheet"
                             type="object"
                             class="oe_highlight"
-                            invisible="state in ['draft', 'cancelled'] or expense_sheet_count > 0"/>
+                            invisible="state != 'finished' or expense_sheet_count > 0"/>
                 </xpath>
 
                 <!-- Add a smart button to view the created expense sheet -->

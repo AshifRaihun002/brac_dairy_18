@@ -21,14 +21,16 @@
     'website': 'https://mirinfosys.com',
     'depends': ['base', 'mail', 'milk_collection'],
     'data': [
-        'data/farmer_bonus_sequence.xml',
         'security/ir.model.access.csv',
+        'data/farmer_bonus_sequence.xml',
         'views/farmer_bonus_views.xml',
+        'views/farmer_bonus_batch_views.xml',
         'views/farmer_holiday_views.xml',
         'views/farmer_due_views.xml',
         'views/bonus_time_range_views.xml',
-        'views/menu_views.xml',
         'views/bonus_res_config_settings_view.xml',
+        'views/menu_views.xml',
+
     ],
     'license': 'LGPL-3',
     'installable': True,

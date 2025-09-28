@@ -23,6 +23,7 @@ Long description of module's purpose
     # always loaded
     'data': [
         'security/ir.model.access.csv',
+        'data/workshop_seq.xml',
         'views/workshop_requisition_views.xml',
     ],
     # only loaded in demonstration mode

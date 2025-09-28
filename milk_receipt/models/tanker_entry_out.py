@@ -9,19 +9,21 @@ class InheritFleetTrip(models.Model):
     gate_out_id = fields.Many2one('tanker.entry.out', string='Gate Out')
 
 
-class TankerEntryOut(models.Model):
+class TankerOut(models.Model):
     _name = 'tanker.entry.out'
     _inherit = ["mail.thread", "mail.activity.mixin"]
     _description = 'Tanker Gate Out'
     _rec_name = 'vehicle_id'
     _order = 'id desc'
 
+    seq = fields.Char(string='Sequence', default='New')
+
     # Main reference to the trip
     trip_id = fields.Many2one(
         'fleet.trip',
         string='Trip Reference',
+        domain="[('state', 'in', ('draft','confirmed'))]",
         required=True,
-        domain="[('state', '=', 'awaiting_gate_out')]",
         tracking=True
     )
     movement_type = fields.Selection([
@@ -39,7 +41,7 @@ class TankerEntryOut(models.Model):
     )
 
     driver_id = fields.Many2one(
-        'res.partner',
+        'hr.employee',
         string='Driver',
         related='trip_id.driver_id',
         readonly=True,
@@ -149,6 +151,13 @@ class TankerEntryOut(models.Model):
     #         pass
     # Action methods
 
+    @api.model_create_multi
+    def create(self, val_lists):
+        for vals in val_lists:
+            if vals.get('seq', 'New') == 'New':
+                vals['seq'] = self.env['ir.sequence'].next_by_code('tanker.entry.out.sequence') or 'New'
+        return super(TankerOut, self).create(val_lists)
+
     def action_confirm_exit(self):
         self.ensure_one()
         log_sudo = self.env['fleet.vehicle.log'].sudo()
@@ -158,6 +167,10 @@ class TankerEntryOut(models.Model):
         self.log_id = in_log.id
         self.trip_id.write({'state': 'in_progress', 'trip_start_time': self.gate_out_datetime, 'gate_out_id': self.id})
         self.write({'state': 'done'})
+
+        self.vehicle_id.write({'state': 'in_trip'})
+        self.driver_id.write({'driver_status': 'in_trip'})
+        self.helper_id.write({'driver_status': 'in_trip'})
 
         # Validate record is in draft state
         # if self.state != 'draft':

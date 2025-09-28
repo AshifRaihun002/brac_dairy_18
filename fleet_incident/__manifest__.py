@@ -28,8 +28,9 @@ Long description of module's purpose
         'report/rm_release_note_pdf_report.xml',
         'views/views.xml',
         'views/inherited_views.xml',
+        'wizard/incident_resolvement.xml',
+        'views/templates.xml',
         # 'views/rmt_release_note_views.xml',
-        'wizard/incident_resolvement_view.xml',
         'wizard/fleet_vehicle_report_wizard.xml',
     ],
     # only loaded in demonstration mode

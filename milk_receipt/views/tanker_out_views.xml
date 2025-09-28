@@ -5,7 +5,7 @@
         <field name="model">tanker.entry.out</field>
         <field name="arch" type="xml">
             <list string="Tanker Gate Out">
-                <field name="trip_id"/>
+                <field name="trip_id" />
                 <field name="vehicle_id"/>
                 <field name="driver_name"/>
                 <field name="gate_out_datetime"/>
@@ -48,15 +48,23 @@
                             <field name="movement_type"/>
                         </group>
                     </group>
-                     <group string="Chilling Centers">
-                        <field name="chilling_center_ids" widget="many2many_tags" nolabel="1"/>
-                    </group>
+                    <notebook>
+                        <page string="Chilling Centers" >
+                            <field name="chilling_center_ids">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="route_id"/>
+                                    <field name="area_id"/>
+                                    <field name="region_id"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Tanker Log">
+                            <field name="log_id" readonly="1"/>
+                        </page>
+                    </notebook>
                 </sheet>
-                <div class="oe_chatter">
-                    <field name="message_follower_ids"/>
-                    <field name="activity_ids"/>
-                    <field name="message_ids"/>
-                </div>
+                <chatter/>
             </form>
         </field>
     </record>
@@ -102,10 +110,15 @@
             </p>
         </field>
     </record>
-    <menuitem id="menu_tanker_exit" name="Tanker Exit" parent="milk_receipt.menu_dairy_milk_receipt_root" sequence="20"/>
+
+    <menuitem id="menu_tanker_exit"
+              name="Tanker Exit"
+              parent="milk_receipt.menu_dairy_milk_receipt_root"
+              sequence="20"/>
+
     <menuitem id="menu_tanker_entry_out"
               name="Tanker Gate Out"
-              parent="menu_tanker_exit"
-              action="action_tanker_entry_out"
+              parent="milk_receipt.menu_tanker_exit"
+              action="milk_receipt.action_tanker_entry_out"
               sequence="20"/>
 </odoo>
