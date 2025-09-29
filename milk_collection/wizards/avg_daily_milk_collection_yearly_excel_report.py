@@ -21,7 +21,6 @@ class MilkCollectionAvgDailyReportWizard(models.TransientModel):
         if not self.from_date or not self.to_date:
             raise UserError(_("Please select From Date and To Date."))
 
-        # Build domain
         domain = [
             ('date', '>=', self.from_date),
             ('date', '<=', self.to_date)
@@ -38,7 +37,6 @@ class MilkCollectionAvgDailyReportWizard(models.TransientModel):
         if not collections:
             raise UserError(_("No milk collection data found for the selected criteria."))
 
-        # Group data: Region → Area → CC
         data = {}
         for rec in collections:
             region = rec.region_id.name or "Unknown Region"
@@ -50,15 +48,12 @@ class MilkCollectionAvgDailyReportWizard(models.TransientModel):
             data[region][area].setdefault(cc, 0)
             data[region][area][cc] += rec.total_milk_quantity
 
-        # Days count for average
         days_count = (self.to_date - self.from_date).days + 1
 
-        # Create Excel
         output = io.BytesIO()
         workbook = xlsxwriter.Workbook(output, {'in_memory': True})
         sheet = workbook.add_worksheet("Milk Collection Avg Daily")
 
-        # Define styles
         header_format = workbook.add_format({
             'bold': True,
             'bg_color': '#D3D3D3',
@@ -71,7 +66,6 @@ class MilkCollectionAvgDailyReportWizard(models.TransientModel):
         alt_row_format = workbook.add_format({'border': 1, 'align': 'left', 'valign': 'vcenter', 'bg_color': '#F9F9F9'})
         alt_num_format = workbook.add_format({'border': 1, 'align': 'right', 'valign': 'vcenter', 'bg_color': '#F9F9F9'})
 
-        # Set column widths
         sheet.set_column('A:A', 20)
         sheet.set_column('B:B', 20)
         sheet.set_column('C:C', 25)
@@ -79,13 +73,11 @@ class MilkCollectionAvgDailyReportWizard(models.TransientModel):
         sheet.set_column('E:E', 20)
         sheet.set_column('F:F', 30)
 
-        # Write headers
         row = 0
         headers = ["Region", "Area", "Chilling Center", "Average Daily (Ltr)", "Total (Ltr)", "Remarks"]
         for col, h in enumerate(headers):
             sheet.write(row, col, h, header_format)
 
-        # Fill rows with alternating colors
         for region, areas in data.items():
             for area, ccs in areas.items():
                 for cc, total_qty in ccs.items():
@@ -103,13 +95,12 @@ class MilkCollectionAvgDailyReportWizard(models.TransientModel):
                     sheet.write(row, 2, cc, txt_fmt)
                     sheet.write(row, 3, round(avg_qty, 2), num_fmt)
                     sheet.write(row, 4, total_qty, num_fmt)
-                    sheet.write(row, 5, "", txt_fmt)  # Remarks (user fills in Excel)
+                    sheet.write(row, 5, "", txt_fmt)
 
         workbook.close()
         output.seek(0)
         file_data = base64.b64encode(output.read())
 
-        # Save as attachment
         attachment = self.env['ir.attachment'].create({
             'name': f'MilkCollectionAvgDaily_{self.from_date}_{self.to_date}.xlsx',
             'type': 'binary',
