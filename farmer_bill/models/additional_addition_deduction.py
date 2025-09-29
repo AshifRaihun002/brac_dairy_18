@@ -72,17 +72,17 @@ class AdditionalAdditionDeduction(models.Model):
                 'additional_addition_deduction_id': self.id,
                 'line_ids': [
                     (0, 0, {
-                        'account_id': self.partner_id.property_account_payable_id.id if self.type == 'deduction' else self.chilling_center_id.addition_account_id.id,
-                        'partner_id': self.partner_id.id,
+                        'account_id': self.producer_id.property_account_payable_id.id if self.type == 'deduction' else self.chilling_center_id.addition_account_id.id,
+                        'partner_id': self.producer_id.id,
                         'debit': self.amount,
                         'credit': 0,
                         'company_id': self.chilling_center_id.id,
                         'name':f"Additional Addition Deduction for {self.farmer_bill_id.name} - {self.name}",
                     }),
                     (0, 0, {
-                        'account_id': self.partner_id.property_account_payable_id.id if self.type == 'addition' else self.chilling_center_id.deduction_account_id.id,
+                        'account_id': self.producer_id.property_account_payable_id.id if self.type == 'addition' else self.chilling_center_id.deduction_account_id.id,
                         'debit': 0,
-                        'partner_id': self.partner_id.id,
+                        'partner_id': self.producer_id.id,
                         'credit': self.amount,
                         'company_id': self.chilling_center_id.id,
                         'name': f"Additional Addition Deduction for {self.farmer_bill_id.name} - {self.name}",
