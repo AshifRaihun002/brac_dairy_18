@@ -18,6 +18,7 @@
                     <block title="Loan Account" name="loan_account">
                         <group>
                             <field name="loan_account_id" options="{'no_create': True, 'no_edit': True}"/>
+                            <field name="loan_journal_id" options="{'no_create': True, 'no_edit': True}"/>
                         </group>
                     </block>
                 </app>

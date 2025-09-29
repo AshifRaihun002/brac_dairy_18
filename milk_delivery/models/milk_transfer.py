@@ -47,6 +47,7 @@ class MilkTransfer(models.Model):
 
     # Stock Picking fields
     picking_id = fields.Many2one('stock.picking', string="Stock Transfer", readonly=True)
+    reverse_picking_id = fields.Many2one('stock.picking', string="Reverse Transfer", readonly=True)
     picking_state = fields.Selection(related='picking_id.state', string="Transfer Status", readonly=True)
     overall_transfer_state = fields.Selection([
         ('draft', 'Draft'),
@@ -242,16 +243,23 @@ class MilkTransfer(models.Model):
         if not self.picking_id:
             raise UserError("No stock transfer found for this milk transfer.")
 
-        # Get all related pickings (original + backorders)
+        # Get all related pickings (original + backorders + reverse if exists)
         pickings = self.picking_id
         if self.picking_id.backorder_ids:
             pickings |= self.picking_id.backorder_ids
+
+        # Add reverse picking if it exists
+        if self.reverse_picking_id:
+            pickings |= self.reverse_picking_id
 
         # Also check if this picking is itself a backorder
         if self.picking_id.backorder_id:
             original_picking = self.picking_id.backorder_id
             all_backorders = original_picking.backorder_ids
             pickings = original_picking | all_backorders
+            # Add reverse picking to backorder scenario too
+            if self.reverse_picking_id:
+                pickings |= self.reverse_picking_id
 
         if len(pickings) == 1:
             # Single picking - show form view
@@ -265,10 +273,16 @@ class MilkTransfer(models.Model):
                 'context': {'default_picking_type_code': 'internal'}
             }
         else:
-            # Multiple pickings (with backorders) - show list view
+            # Multiple pickings - show list view
+            title = 'Stock Transfers'
+            if self.reverse_picking_id:
+                title = 'Original & Reverse Transfers'
+            elif self.picking_id.backorder_ids:
+                title = 'Stock Transfers & Backorders'
+
             return {
                 'type': 'ir.actions.act_window',
-                'name': 'Stock Transfers & Backorders',
+                'name': title,
                 'res_model': 'stock.picking',
                 'domain': [('id', 'in', pickings.ids)],
                 'view_mode': 'list,form',
@@ -547,12 +561,12 @@ class MilkTransfer(models.Model):
     # chamber_rc_quantity_kg = fields.Float(string="Chamber RC Quantity (Kg)", compute='_compute_chamber_quantities_kg',
     #                                       store=True)
 
-    def _compute_chamber_lock_no(self):
-        for record in self:
-            if record.tanker_id:
-                record.chamber_fc_received_lock_no = record.tanker_id.chamber_fc_lock_no
-                record.chamber_mc_received_lock_no = record.tanker_id.chamber_mc_lock_no
-                record.chamber_rc_received_lock_no = record.tanker_id.chamber_rc_lock_no
+    # def _compute_chamber_lock_no(self):
+    #     for record in self:
+    #         if record.tanker_id:
+    #             record.chamber_fc_received_lock_no = record.tanker_id.chamber_fc_lock_no
+    #             record.chamber_mc_received_lock_no = record.tanker_id.chamber_mc_lock_no
+    #             record.chamber_rc_received_lock_no = record.tanker_id.chamber_rc_lock_no
     # def _compute_chamber_lock_no(self):
     #     for record in self:
     #         if record.tanker_id:
@@ -576,16 +590,16 @@ class MilkTransfer(models.Model):
     #         record.chamber_mc_quantity_kg = (record.chamber_mc_quantity_ltr or 0.0) * factor
     #         record.chamber_rc_quantity_kg = (record.chamber_rc_quantity_ltr or 0.0) * factor
 
-    @api.depends('chamber_fc_sended_lock_no', 'chamber_mc_sended_lock_no', 'chamber_rc_sended_lock_no')
-    def _update_chamber_lock_no(self):
-        for record in self:
-            if record.tanker_id:
-                # batch the changes into a single write call
-                record.tanker_id.write({
-                    'chamber_fc_lock_no': record.chamber_fc_sended_lock_no,
-                    'chamber_mc_lock_no': record.chamber_mc_sended_lock_no,
-                    'chamber_rc_lock_no': record.chamber_rc_sended_lock_no,
-                })
+    # @api.depends('chamber_fc_sended_lock_no', 'chamber_mc_sended_lock_no', 'chamber_rc_sended_lock_no')
+    # def _update_chamber_lock_no(self):
+    #     for record in self:
+    #         if record.tanker_id:
+    #             # batch the changes into a single write call
+    #             record.tanker_id.write({
+    #                 'chamber_fc_lock_no': record.chamber_fc_sended_lock_no,
+    #                 'chamber_mc_lock_no': record.chamber_mc_sended_lock_no,
+    #                 'chamber_rc_lock_no': record.chamber_rc_sended_lock_no,
+    #             })
     # @api.depends('chamber_fc_sended_lock_no', 'chamber_mc_sended_lock_no', 'chamber_rc_sended_lock_no')
     # def _update_chamber_lock_no(self):
     #     for record in self:
@@ -598,3 +612,92 @@ class MilkTransfer(models.Model):
     #             })
 
     remarks = fields.Text(string="Remarks")
+
+    def action_cancel_stock_transfer(self):
+        """Cancel/Reverse the stock transfer by creating a return picking"""
+        returned_pickings = self.env['stock.picking']
+        for record in self:
+            if not record.picking_id:
+                raise UserError("No stock transfer found to cancel for this milk transfer.")
+
+            if record.picking_id.state not in ['done']:
+                raise UserError("Can only cancel completed stock transfers.")
+
+            if record.overall_transfer_state == 'cancel':
+                raise UserError("This stock transfer has already been cancelled.")
+
+            # Create return wizard for this picking
+            return_wizard = self.env['stock.return.picking'].create({
+                'picking_id': record.picking_id.id,
+            })
+
+            # Process the return to create the return picking
+            return_action = return_wizard.action_create_returns_all()
+
+            # Resolve the created return picking
+            return_picking = None
+            if return_action and return_action.get('res_id'):
+                return_picking = self.env['stock.picking'].browse(return_action['res_id'])
+            else:
+                # Fallback: find the return picking by origin
+                return_picking = self.env['stock.picking'].search([
+                    ('origin', '=', f'Return of {record.picking_id.name}')
+                ], limit=1)
+                if not return_picking:
+                    raise UserError("Failed to create return picking.")
+
+            # Try to confirm/assign/validate the return picking
+            if return_picking.state in ['draft', 'waiting', 'confirmed']:
+                try:
+                    return_picking.action_confirm()
+                except Exception:
+                    # some workflows might not need confirm; continue
+                    pass
+            # Ensure assignment if possible
+            try:
+                if return_picking.state in ['confirmed', 'waiting']:
+                    return_picking.action_assign()
+            except Exception:
+                pass
+            # Validate if assigned
+            if return_picking.state == 'assigned':
+                try:
+                    return_picking.button_validate()
+                except Exception:
+                    pass
+
+            # Link and update states for this record
+            record.reverse_picking_id = return_picking
+            record.overall_transfer_state = 'cancel'
+            record.closing_stock_ltr = record.previous_stock_ltr
+
+            if record.tanker_requisition_id:
+                record.tanker_requisition_id.write({
+                    'state': 'approved',
+                    'has_milk_transfers': False,
+                })
+
+            returned_pickings |= return_picking
+
+        # Prepare the return action for the user
+        if not returned_pickings:
+            raise UserError("No return pickings were created.")
+
+        if len(returned_pickings) == 1:
+            return {
+                'type': 'ir.actions.act_window',
+                'name': 'Return Transfer',
+                'res_model': 'stock.picking',
+                'res_id': returned_pickings.id,
+                'view_mode': 'form',
+                'target': 'current',
+            }
+        else:
+            return {
+                'type': 'ir.actions.act_window',
+                'name': 'Return Transfers',
+                'res_model': 'stock.picking',
+                'domain': [('id', 'in', returned_pickings.ids)],
+                'view_mode': 'list,form',
+                'target': 'current',
+            }

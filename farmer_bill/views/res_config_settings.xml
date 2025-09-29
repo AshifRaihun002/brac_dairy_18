@@ -39,6 +39,21 @@
                             <field name="milk_purchase_incentive"/>
                         </group>
                     </block>
+
+                    <block title="Addition/Deduction Account and Journal" name="addition_deduction_account">
+                        <group>
+                            <field name="addition_deduction_journal_id" options="{'no_create': True}"/>
+                            <field name="deduction_account_id" options="{'no_create': True, 'no_create_edit': True}"/>
+                            <field name="addition_account_id" options="{'no_create': True, 'no_create_edit': True}"/>
+                        </group>
+                    </block>
+
+                    <block title="Producer Service Journal" name=" producer_service_journal">
+                        <group>
+                            <field name="producer_service_installment_journal_id" options="{'no_create': True}"/>
+                            <field name="producer_service_journal_id" options="{'no_create': True, 'no_create_edit': True}"/>
+                        </group>
+                    </block>
                 </app>
             </xpath>
         </field>
