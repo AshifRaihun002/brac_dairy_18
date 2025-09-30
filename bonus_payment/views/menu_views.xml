@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Main Menu -->
+    <menuitem id="bonus_payment_main_menu"
+              name="Bonus Payments"
+              web_icon="bonus_payment,static/description/icon.png"
+              sequence="65"/>
+
+    <!-- Payment Management Menu -->
+    <menuitem id="bonus_payment_management_menu"
+              name="Payment Management"
+              parent="bonus_payment_main_menu"
+              sequence="10"/>
+
+    <menuitem id="bonus_payment_menu"
+              name="Bonus Payments"
+              parent="bonus_payment_management_menu"
+              action="bonus_payment_action"
+              sequence="10"/>
+
+    <menuitem id="bonus_payment_line_menu"
+              name="Payment Lines"
+              parent="bonus_payment_management_menu"
+              action="bonus_payment_line_action"
+              sequence="20"/>
+
+    <!-- Quick Actions Menu -->
+    <menuitem id="bonus_payment_quick_menu"
+              name="Quick Actions"
+              parent="bonus_payment_main_menu"
+              sequence="20"/>
+
+    <!-- Draft Payments Action -->
+    <record id="bonus_payment_draft_action" model="ir.actions.act_window">
+        <field name="name">Draft Payments</field>
+        <field name="res_model">bonus.payment</field>
+        <field name="view_mode">list,form,kanban</field>
+        <field name="domain">[('state', '=', 'draft')]</field>
+        <field name="context">{'search_default_filter_draft': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No draft payments found!
+            </p>
+            <p>
+                Create a new bonus payment by selecting a posted bonus batch.
+            </p>
+        </field>
+    </record>
+
+    <!-- Confirmed Payments Action -->
+    <record id="bonus_payment_confirmed_action" model="ir.actions.act_window">
+        <field name="name">Confirmed Payments</field>
+        <field name="res_model">bonus.payment</field>
+        <field name="view_mode">list,form,kanban</field>
+        <field name="domain">[('state', '=', 'confirmed')]</field>
+        <field name="context">{'search_default_filter_confirmed': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No confirmed payments found!
+            </p>
+            <p>
+                Confirmed payments are ready to be processed.
+            </p>
+        </field>
+    </record>
+
+    <!-- Paid Payments Action -->
+    <record id="bonus_payment_paid_action" model="ir.actions.act_window">
+        <field name="name">Paid Payments</field>
+        <field name="res_model">bonus.payment</field>
+        <field name="view_mode">list,form,kanban</field>
+        <field name="domain">[('state', '=', 'paid')]</field>
+        <field name="context">{'search_default_filter_paid': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No paid payments found!
+            </p>
+            <p>
+                Paid payments have been successfully processed and reconciled.
+            </p>
+        </field>
+    </record>
+
+    <!-- Available Batches Action -->
+    <record id="bonus_batch_available_action" model="ir.actions.act_window">
+        <field name="name">Available Bonus Batches</field>
+        <field name="res_model">farmer.bonus.batch</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('state', '=', 'posted')]</field>
+        <field name="context">{'search_default_filter_posted': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No posted bonus batches available for payment!
+            </p>
+            <p>
+                Posted bonus batches are ready for payment processing.
+            </p>
+        </field>
+    </record>
+
+    <menuitem id="bonus_payment_draft_menu"
+              name="Draft Payments"
+              parent="bonus_payment_quick_menu"
+              action="bonus_payment_draft_action"
+              sequence="10"/>
+
+    <menuitem id="bonus_payment_confirmed_menu"
+              name="Ready to Pay"
+              parent="bonus_payment_quick_menu"
+              action="bonus_payment_confirmed_action"
+              sequence="20"/>
+
+    <menuitem id="bonus_payment_paid_menu"
+              name="Paid Payments"
+              parent="bonus_payment_quick_menu"
+              action="bonus_payment_paid_action"
+              sequence="30"/>
+
+    <menuitem id="bonus_batch_available_menu"
+              name="Available Batches"
+              parent="bonus_payment_quick_menu"
+              action="bonus_batch_available_action"
+              sequence="40"/>
+
+    <!-- Reports Menu -->
+    <menuitem id="bonus_payment_reports_menu"
+              name="Reports"
+              parent="bonus_payment_main_menu"
+              sequence="30"/>
+
+    <!-- Payment Summary by Batch Report -->
+    <record id="bonus_payment_batch_report_action" model="ir.actions.act_window">
+        <field name="name">Payment Summary by Batch</field>
+        <field name="res_model">bonus.payment</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'group_by': ['bonus_batch_id'], 'search_default_filter_paid': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No payment data found!
+            </p>
+            <p>
+                View payments grouped by bonus batch for reporting.
+            </p>
+        </field>
+    </record>
+
+    <!-- Payment Summary by Date Report -->
+    <record id="bonus_payment_date_report_action" model="ir.actions.act_window">
+        <field name="name">Payment Summary by Date</field>
+        <field name="res_model">bonus.payment</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'group_by': ['payment_date'], 'search_default_filter_paid': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No payment data found!
+            </p>
+            <p>
+                View payments grouped by payment date for reporting.
+            </p>
+        </field>
+    </record>
+
+    <menuitem id="bonus_payment_batch_report_menu"
+              name="By Batch"
+              parent="bonus_payment_reports_menu"
+              action="bonus_payment_batch_report_action"
+              sequence="10"/>
+
+    <menuitem id="bonus_payment_date_report_menu"
+              name="By Date"
+              parent="bonus_payment_reports_menu"
+              action="bonus_payment_date_report_action"
+              sequence="20"/>
+</odoo>

@@ -41,7 +41,6 @@
         </field>
     </record>
 
-    <!-- Menu -->
     <menuitem id="menu_cp_wise_milk_collection_report"
               name="CP Wise Milk Collection Report"
               parent="menu_reporting"

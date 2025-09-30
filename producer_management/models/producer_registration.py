@@ -93,6 +93,7 @@ class ProducerRegistration(models.Model):
     heifer = fields.Integer(string="Heifer", tracking=True, default=0)
     calf = fields.Integer(string="Calf", tracking=True, default=0)
     total_cows = fields.Integer(string="Total Cows", compute='_compute_total_cows', store=True)
+    registration_date = fields.Date(string="Registration Date", tracking=True)
 
     @api.depends('cross', 'local_cows', 'heifer', 'calf')
     def _compute_total_cows(self):

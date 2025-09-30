@@ -1,0 +1,7 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_bonus_payment_user,bonus.payment.user,model_bonus_payment,base.group_user,1,1,1,0
+access_bonus_payment_manager,bonus.payment.manager,model_bonus_payment,account.group_account_manager,1,1,1,1
+access_bonus_payment_accountant,bonus.payment.accountant,model_bonus_payment,account.group_account_user,1,1,1,0
+access_bonus_payment_line_user,bonus.payment.line.user,model_bonus_payment_line,base.group_user,1,1,1,0
+access_bonus_payment_line_manager,bonus.payment.line.manager,model_bonus_payment_line,account.group_account_manager,1,1,1,1
+access_bonus_payment_line_accountant,bonus.payment.line.accountant,model_bonus_payment_line,account.group_account_user,1,1,1,0

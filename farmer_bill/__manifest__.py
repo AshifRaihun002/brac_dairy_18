@@ -9,7 +9,7 @@
     'author': "MISL",
 
     'category': 'Uncategorized',
-    'version': '18.0.0.4',
+    'version': '18.0.0.5',
     'license': 'LGPL-3',
 
     'depends': ['base', 'mail', 'milk_collection', 'organizational_structure', 'loan_management', 'producer_management', 'farmer_bonus', 'account', 'account_accountant'],

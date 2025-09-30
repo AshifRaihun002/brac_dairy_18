@@ -1,0 +1,42 @@
+<odoo>
+    <record id="view_milk_collection_avg_daily_report_wizard" model="ir.ui.view">
+        <field name="name">milk.collection.avg.daily.report.wizard.form</field>
+        <field name="model">milk.collection.avg.daily.report.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Milk Collection Average Daily Report">
+                <sheet>
+                    <group>
+                        <field name="from_date"/>
+                        <field name="to_date"/>
+                    </group>
+                    <group>
+                        <field name="region_ids" widget="many2many_tags"/>
+                        <field name="area_ids" widget="many2many_tags"
+                               domain="[('region_id', 'in', region_ids)]"
+                               options="{'no_create': True}"/>
+                        <field name="chilling_center_ids" widget="many2many_tags"
+                               domain="[('area_id', 'in', area_ids), ('is_chilling_center', '=', True)]"
+                               options="{'no_create': True}"/>
+                    </group>
+                    <footer>
+                        <button string="Export Excel" type="object"
+                                name="action_export_excel" class="btn-primary"/>
+                        <button string="Cancel" special="cancel" class="btn-secondary"/>
+                    </footer>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_milk_collection_avg_daily_report_wizard" model="ir.actions.act_window">
+        <field name="name">Milk Collection Avg Daily Report</field>
+        <field name="res_model">milk.collection.avg.daily.report.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <menuitem id="avg_cp_daily_milk_collection_report"
+              name="Average Daily Milk Collection Report Yearly"
+              parent="menu_reporting"
+              action="action_milk_collection_avg_daily_report_wizard"/>
+</odoo>
