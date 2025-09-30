@@ -52,6 +52,11 @@ class BonusPayment(models.Model):
         string='Batch Status',
         store=True
     )
+
+    payment_type = fields.Selection([
+        ('bill', 'Bill Payment'),
+        ('bonus', 'Bonus Payment')
+    ], string='Payment Type')
     
     # Company and Currency
     company_id = fields.Many2one(
