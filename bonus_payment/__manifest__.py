@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Bonus Payment Management',
-    'version': '18.0.1.0.0',
+    'version': '18.0.1.0.1',
     'category': 'Accounting/Payment',
     'summary': 'Payment processing for farmer bonus batches with journal reconciliation',
     'description': """
@@ -30,6 +30,7 @@ Key Features:
         'base',
         'account',
         'farmer_bonus',
+        'farmer_bill'
     ],
     'data': [
         'data/sequence_data.xml',

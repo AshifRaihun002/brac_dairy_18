@@ -131,7 +131,7 @@ class BonusPaymentLine(models.Model):
         string='Payment Type',
         store=True)
 
-    company_id = fields.Many2one('res.company', related='partner_id.company_id', string='Chilling Center', store=True, readonly=True)
+    company_id = fields.Many2one('res.company', string='Chilling Center', store=True, readonly=True)
 
     @api.depends('bonus_ids')
     def _compute_bonus_info(self):

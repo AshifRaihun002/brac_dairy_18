@@ -91,8 +91,8 @@
                             invisible="not is_bill_generated or state in ('approved', 'cancel')"
                             confirm="Are you sure to approve bill?" string="Approve Bill"/>
 
-                    <button name="button_make_payment" class="btn-success" icon="fa-money" invisible="state != 'approved'"
-                            confirm="Are you sure to make payment?" string="Make Payment"/>
+<!--                    <button name="button_make_payment" class="btn-success" icon="fa-money" invisible="state != 'approved'"-->
+<!--                            confirm="Are you sure to make payment?" string="Make Payment"/>-->
 
                     <button name="button_cancel_bill" type="object" string="Cancel Bill"
                             invisible="state in ('approved', 'cancel')"

@@ -25,7 +25,6 @@ class BonusPayment(models.Model):
         default=fields.Date.context_today,
         tracking=True,
         readonly=True,
-        states={'draft': [('readonly', False)]}
     )
     
     state = fields.Selection([
@@ -39,11 +38,9 @@ class BonusPayment(models.Model):
     bonus_batch_id = fields.Many2one(
         'farmer.bonus.batch',
         string='Bonus Batch',
-        required=True,
         domain=[('state', '=', 'posted')],
         tracking=True,
         readonly=True,
-        states={'draft': [('readonly', False)]},
         help="Select a posted bonus batch to process payments"
     )
     
@@ -61,11 +58,10 @@ class BonusPayment(models.Model):
     # Company and Currency
     company_id = fields.Many2one(
         'res.company',
-        string='Company',
+        string='Payment Cost Center',
         required=True,
         default=lambda self: self.env.company,
         readonly=True,
-        states={'draft': [('readonly', False)]}
     )
     
     currency_id = fields.Many2one(
@@ -74,7 +70,6 @@ class BonusPayment(models.Model):
         required=True,
         default=lambda self: self.env.company.currency_id,
         readonly=True,
-        states={'draft': [('readonly', False)]}
     )
     
     # Payment Journal
@@ -84,7 +79,6 @@ class BonusPayment(models.Model):
         domain=[('type', 'in', ['bank', 'cash'])],
         required=True,
         readonly=True,
-        states={'draft': [('readonly', False)]},
         help="Bank or cash journal for payment processing"
     )
     
@@ -94,7 +88,6 @@ class BonusPayment(models.Model):
         'payment_id',
         string='Payment Lines',
         readonly=True,
-        states={'draft': [('readonly', False)]}
     )
     
     # Computed Fields
@@ -130,13 +123,11 @@ class BonusPayment(models.Model):
     description = fields.Text(
         string='Payment Description',
         readonly=True,
-        states={'draft': [('readonly', False)]}
     )
     
     payment_method = fields.Char(
         string='Payment Method',
         readonly=True,
-        states={'draft': [('readonly', False)]},
         help="Method used for payment (e.g., Bank Transfer, Cash, Mobile Banking)"
     )
     
