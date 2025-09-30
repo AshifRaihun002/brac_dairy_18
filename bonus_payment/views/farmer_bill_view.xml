@@ -7,7 +7,7 @@
         <field name="arch" type="xml">
             <xpath expr="//header/button[@name='button_approve_bill']" position="after">
                 <button name="button_make_payment" class="btn-success" icon="fa-money" invisible="state != 'approved'"
-                        confirm="Are you sure to make payment?" string="Make Payment"/>
+                        confirm="Are you sure to make payment?" string="Make Payment" type="object"/>
             </xpath>
         </field>
     </record>
