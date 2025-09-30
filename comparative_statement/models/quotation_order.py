@@ -102,14 +102,14 @@ class QuotationOrder(models.Model):
     price_total = fields.Float(string='Total Price', compute='_compute_price', store=True)
 
     @api.depends(
-        'qo_vender_ids','qo_vender_ids.product_qty',
+        'qo_vender_ids', 'qo_vender_ids.product_qty',
         'qo_vender_ids.price_unit', 'qo_vender_ids.price_subtotal',
         'qo_vender_ids.is_addition_cost'
     )
     def _compute_price(self):
         for rec in self:
-
-            price_total_without_additional_cost = sum(rec.qo_vender_ids.filtered(lambda x: not x.is_addition_cost).mapped('price_subtotal'))
+            price_total_without_additional_cost = sum(
+                rec.qo_vender_ids.filtered(lambda x: not x.is_addition_cost).mapped('price_subtotal'))
             rec.price_total_without_additional_cost = price_total_without_additional_cost
             additional_cost = sum(rec.qo_vender_ids.filtered(lambda x: x.is_addition_cost).mapped('price_subtotal'))
             rec.additional_cost = additional_cost
@@ -176,7 +176,6 @@ class QuotationOrder(models.Model):
         """Override write to update all_line_done based on the status of all lines."""
         res = super(QuotationOrder, self).write(vals)
         for record in self:
-            # Only update `all_line_done` if it is not already set correctly
             if all(line.cs_status == 'done' for line in record.qo_vender_ids):
                 if not record.all_line_done:  # Only update if it's not already True
                     record.all_line_done = True
@@ -443,7 +442,7 @@ class QuotationOrder(models.Model):
             'context': {
                 'default_qo_id': self.id,
                 'negotiable_lines': negotiable_lines,
-                'negotiable_lines_status': negotiable_lines_status,# Pass negotiable line IDs to the wizard
+                'negotiable_lines_status': negotiable_lines_status,  # Pass negotiable line IDs to the wizard
             },
         }
 
@@ -565,7 +564,8 @@ class QuotationOrder(models.Model):
         ], limit=1)
 
         if existing_po:
-            raise ValidationError("A Purchase Order has already been created for this Quotation Order and is not canceled.")
+            raise ValidationError(
+                "A Purchase Order has already been created for this Quotation Order and is not canceled.")
 
         # Check purchase order and update in Quotation order po count
         for rec in self:
@@ -588,7 +588,8 @@ class QuotationOrder(models.Model):
                 'default_local_currency': self.local_currency,
                 'default_currency_id': self.foreign_currency_id.id if self.purchase_process == 'foreign_purchase' else self.env.user.company_id.currency_id.id,
                 'default_quotation_order_id': self.id,
-                'default_purchase_type': self.qo_vender_ids.requisition_line_id.mapped('requisition_id')[0].purchase_type,
+                'default_purchase_type': self.qo_vender_ids.requisition_line_id.mapped('requisition_id')[
+                    0].purchase_type,
                 'default_order_line': [(0, 0, {
                     'lot_id': line.lot_id.id,
                     'requisition_line_id': line.requisition_line_id.id,
@@ -656,7 +657,7 @@ class QOLine(models.Model):
     _description = 'Quotation Order Vendor'
 
     lot_number = fields.Char(string='Lot Number')
-    lot_id = fields.Many2one('request.for.quotation.line', string='RFQ LOT', domain="""[('id', 'in', rfq_line_ids)]""")
+    lot_id = fields.Many2one('request.for.quotation.line', string='RFQ LOT')
     rfq_line_ids = fields.Binary(compute='compute_rfq_lines')
     product_id = fields.Many2one('product.product', string='Product')
     specification = fields.Text(string='Specification')

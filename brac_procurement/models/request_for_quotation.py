@@ -31,7 +31,11 @@ class RequestForQuotationLine(models.Model):
     remaining_qty = fields.Float(string='Remaining Quantity', compute='_compute_remaining_qty', store=True)
     price_unit = fields.Float(string='Unit Price')
     uom_id = fields.Many2one(comodel_name='uom.uom', string='Unit of Measure', store=True)
-    subtotal = fields.Float(string='Subtotal')
+    subtotal = fields.Float(
+        string='Subtotal',
+        compute='_compute_subtotal',
+        store=True
+    )
     remarks = fields.Text(translate=True)
     specification = fields.Text(string='Specification')
     requisition_id = fields.Many2one(comodel_name='brac.purchase.requisition', string='Purchase Requisition')
@@ -41,6 +45,14 @@ class RequestForQuotationLine(models.Model):
         comodel_name='request.for.quotation.delivery.schedule', inverse_name='rfq_line_id', string='Delivery schedule'
     )
 
+    @api.depends('pp_line_id', 'price_unit', 'product_uom_qty')
+    def _compute_subtotal(self):
+        """Compute subtotal based on condition"""
+        for line in self:
+            if line.pp_line_id:
+                line.subtotal = line.subtotal
+            else:
+                line.subtotal = line.price_unit * line.product_uom_qty
     @api.depends('deliver_schedule_ids', 'deliver_schedule_ids.delivery_qty', 'rfq_id.copy_from_requisition')
     def compute_selected_qty(self):
         for rec in self:
@@ -127,7 +139,7 @@ class RequestForQuotation(models.Model):
     _description = 'Request For Quotation'
     _order = "name desc"
 
-    name = fields.Char(string='Reference', required=True, copy=False, tracking=True, readonly=True, default='/')
+    name = fields.Char(string='Reference', tracking=True, default='/')
     lot_number = fields.Char(string='Lot Number')
     initiator = fields.Many2one(
         'res.users', string='Initiator', default=lambda self: self.env.user, auto_join=True, readonly=True
@@ -572,7 +584,8 @@ class RequestForQuotation(models.Model):
         for vals in vals_list:
             if vals.get('name', '/') == '/':
                 requested_date = datetime.today().date()
-                vals['name'] = self.env['ir.sequence'].next_by_code(self._name, requested_date) or '/'
+                company_id = vals.get('company_id') or self.env.company.id
+                vals['name'] = self.env['ir.sequence'].with_company(company_id).next_by_code('request.for.quotation', requested_date) or '/'
         return rfq
 
     def add_product_line(self):

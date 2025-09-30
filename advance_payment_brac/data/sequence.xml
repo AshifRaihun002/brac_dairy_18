@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="advance_payment_sale_sequence" model="ir.sequence">
+        <field name="name">Advance Payment Sale</field>
+        <field name="code">advance.payment.sale</field>
+        <field name="prefix">Adv-SO-%(year)s/%(month)s/</field>
+        <field name="padding">3</field>
+        <field name="company_id" eval="False"/>
+    </record>
+
+    <!--  Purchase advance Sequence -->
+    <record id="advance_pay_purchase_sequence" model="ir.sequence">
+        <field name="name">Advance Purchase</field>
+        <field name="code">advance.payment.purchase</field>
+        <field name="prefix">Adv-PO-%(year)s/%(month)s/</field>
+        <field name="padding">5</field>
+        <field name="company_id" eval="False"/>
+    </record>
+
+</odoo>
