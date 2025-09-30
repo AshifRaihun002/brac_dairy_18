@@ -124,12 +124,13 @@
                                     <field name="bonus_periods" string="Periods"/>
                                     <field name="description"/>
                                     <field name="has_journal_entries" widget="boolean_toggle" 
-                                           string="Has JE"/>
+                                           string="Has JE" optional="hide"/>
                                     <field name="state" widget="badge" 
                                            decoration-info="state == 'confirmed'"
                                            decoration-success="state == 'paid'"/>
                                     <field name="currency_id" column_invisible="1"/>
-                                    
+                                    <field name="company_id"/>
+
                                     <!-- Action buttons -->
                                     <button name="action_view_bonuses" type="object" 
                                             string="View Bonuses" icon="fa-eye" 
@@ -161,6 +162,7 @@
                                                decoration-bf="1"/>
                                         <field name="bonus_periods" string="Periods"/>
                                         <field name="currency_id" column_invisible="1"/>
+                                        <field name="company_id"/>
                                     </list>
                                 </field>
                             </group>
