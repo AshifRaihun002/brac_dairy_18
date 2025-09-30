@@ -5,3 +5,4 @@ access_bonus_payment_accountant,bonus.payment.accountant,model_bonus_payment,acc
 access_bonus_payment_line_user,bonus.payment.line.user,model_bonus_payment_line,base.group_user,1,1,1,0
 access_bonus_payment_line_manager,bonus.payment.line.manager,model_bonus_payment_line,account.group_account_manager,1,1,1,1
 access_bonus_payment_line_accountant,bonus.payment.line.accountant,model_bonus_payment_line,account.group_account_user,1,1,1,0
+access_bonus_payment_company_summary_user,bonus.payment.company.summary.user,model_bonus_payment_company_summary,base.group_user,1,1,1,1

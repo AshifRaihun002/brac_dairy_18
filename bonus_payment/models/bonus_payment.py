@@ -110,6 +110,16 @@ class BonusPayment(models.Model):
         store=True
     )
     
+    # Company Summary
+    company_summary_ids = fields.One2many(
+        'bonus.payment.company.summary',
+        'payment_id',
+        string='Company Summary',
+        compute='_compute_company_summary',
+        store=True,
+        help="Company-wise payment summary"
+    )
+    
     # Journal Entry
     move_id = fields.Many2one(
         'account.move',
@@ -157,6 +167,74 @@ class BonusPayment(models.Model):
             record.total_amount = sum(line.amount for line in record.payment_line_ids)
             record.farmer_count = len(record.payment_line_ids.mapped('partner_id'))
             record.bonus_count = len(record.payment_line_ids.mapped('bonus_ids'))
+    
+    @api.depends('payment_line_ids.company_id', 'payment_line_ids.amount', 'payment_line_ids.bonus_ids')
+    def _compute_company_summary(self):
+        """Compute company-wise payment summary"""
+        for record in self:
+            # Clear existing summary records
+            record.company_summary_ids.unlink()
+            
+            if not record.payment_line_ids:
+                continue
+                
+            # Group payment lines by company
+            company_groups = {}
+            for line in record.payment_line_ids:
+                company = line.company_id
+                if not company:
+                    continue
+                    
+                if company.id not in company_groups:
+                    company_groups[company.id] = {
+                        'company': company,
+                        'lines': [],
+                        'total_amount': 0,
+                        'farmer_count': 0,
+                        'bonus_count': 0,
+                        'total_gross_bonus': 0,
+                        'total_deductions': 0,
+                        'total_net_bonus': 0,
+                        'bonus_periods': set(),
+                    }
+                
+                company_groups[company.id]['lines'].append(line)
+                company_groups[company.id]['total_amount'] += line.amount
+                company_groups[company.id]['bonus_count'] += line.bonus_count
+                company_groups[company.id]['total_gross_bonus'] += line.total_gross_bonus
+                company_groups[company.id]['total_deductions'] += line.total_deductions
+                company_groups[company.id]['total_net_bonus'] += line.total_net_bonus
+                
+                # Add unique bonus periods
+                if line.bonus_periods:
+                    for period in line.bonus_periods.split(', '):
+                        company_groups[company.id]['bonus_periods'].add(period.strip())
+            
+            # Create summary records
+            summary_lines = []
+            for company_data in company_groups.values():
+                company = company_data['company']
+                farmer_count = len(set(line.partner_id.id for line in company_data['lines']))
+                
+                # Format periods
+                periods = sorted(company_data['bonus_periods'])
+                if len(periods) <= 3:
+                    periods_str = ', '.join(periods)
+                else:
+                    periods_str = ', '.join(periods[:3]) + f' (+{len(periods) - 3} more)'
+                
+                summary_lines.append((0, 0, {
+                    'company_id': company.id,
+                    'farmer_count': farmer_count,
+                    'bonus_count': company_data['bonus_count'],
+                    'total_amount': company_data['total_amount'],
+                    'total_gross_bonus': company_data['total_gross_bonus'],
+                    'total_deductions': company_data['total_deductions'],
+                    'total_net_bonus': company_data['total_net_bonus'],
+                    'bonus_periods': periods_str,
+                }))
+            
+            record.company_summary_ids = summary_lines
     
     @api.depends('move_id', 'payment_line_ids.bonus_ids.move_id')
     def _compute_reconciliation_info(self):
@@ -504,3 +582,91 @@ class BonusPayment(models.Model):
             'view_mode': 'list,form',
             'target': 'current',
         }
+
+
+class BonusPaymentCompanySummary(models.Model):
+    """Company-wise bonus payment summary"""
+    _name = 'bonus.payment.company.summary'
+    _description = 'Bonus Payment Company Summary'
+    _order = 'company_id'
+
+    # Basic Information
+    payment_id = fields.Many2one(
+        'bonus.payment',
+        string='Payment',
+        required=True,
+        ondelete='cascade',
+        index=True
+    )
+
+    company_id = fields.Many2one(
+        'res.company',
+        string='Chilling Center',
+        required=True,
+        help="Chilling center/company"
+    )
+
+    # Summary Statistics
+    farmer_count = fields.Integer(
+        string='Number of Farmers',
+        help="Total number of farmers from this chilling center"
+    )
+
+    bonus_count = fields.Integer(
+        string='Number of Bonuses',
+        help="Total number of bonuses from this chilling center"
+    )
+
+    # Amount Fields
+    total_amount = fields.Monetary(
+        string='Total Payment Amount',
+        currency_field='currency_id',
+        help="Total payment amount for this chilling center"
+    )
+
+    total_gross_bonus = fields.Monetary(
+        string='Total Gross Bonus',
+        currency_field='currency_id',
+        help="Total gross bonus amount before deductions"
+    )
+
+    total_deductions = fields.Monetary(
+        string='Total Deductions',
+        currency_field='currency_id',
+        help="Total deductions applied"
+    )
+
+    total_net_bonus = fields.Monetary(
+        string='Total Net Bonus',
+        currency_field='currency_id',
+        help="Total net bonus amount after deductions"
+    )
+
+    # Additional Information
+    bonus_periods = fields.Char(
+        string='Bonus Periods',
+        help="Summary of bonus periods covered"
+    )
+
+    # Related Fields
+    currency_id = fields.Many2one(
+        related='payment_id.currency_id',
+        string='Currency',
+        readonly=True
+    )
+
+    payment_date = fields.Date(
+        related='payment_id.payment_date',
+        string='Payment Date',
+        readonly=True
+    )
+
+    def name_get(self):
+        """Return meaningful names for company summary"""
+        result = []
+        for record in self:
+            name = f'{record.company_id.name} - {record.total_amount:,.2f} {record.currency_id.symbol or ""}'
+            if record.farmer_count:
+                name += f' ({record.farmer_count} farmers, {record.bonus_count} bonuses)'
+            result.append((record.id, name))
+        return result
