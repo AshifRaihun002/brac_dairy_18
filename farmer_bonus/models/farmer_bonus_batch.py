@@ -65,6 +65,9 @@ class FarmerBonusBatch(models.Model):
     total_amount_to_pay = fields.Monetary(string='Total Amount to Pay', compute='_compute_statistics', 
                                          store=True, currency_field='currency_id')
     
+    # Journal Entries Count
+    journal_entries_count = fields.Integer(string='Journal Entries', compute='_compute_statistics', store=True)
+    
     # Processing Information
     processed_date = fields.Datetime(string='Processed Date', readonly=True)
     processed_by = fields.Many2one('res.users', string='Processed By', readonly=True)
@@ -116,6 +119,10 @@ class FarmerBonusBatch(models.Model):
             record.total_bonus_amount = sum(bonuses.mapped('net_bonus'))
             record.total_gross_bonus_amount = sum(bonuses.mapped('gross_bonus'))
             record.total_amount_to_pay = sum(bonuses.mapped('amount_to_pay'))
+            
+            # Calculate journal entries count
+            journal_entries = bonuses.mapped('move_id').filtered(lambda m: m and m.id)
+            record.journal_entries_count = len(journal_entries)
 
     @api.depends('bonus_ids', 'bonus_ids.chilling_center_id', 'bonus_ids.net_bonus', 'bonus_ids.gross_bonus', 'bonus_ids.amount_to_pay', 'bonus_ids.is_eligible')
     def _compute_company_summary(self):
@@ -540,6 +547,28 @@ class FarmerBonusBatch(models.Model):
             'context': {
                 'default_batch_id': self.id,
                 'search_default_group_farmer': 1,
+            },
+            'target': 'current',
+        }
+
+    def action_view_journal_entries(self):
+        """View journal entries for bonuses in this batch"""
+        self.ensure_one()
+        
+        # Get all journal entries from bonuses in this batch
+        journal_entries = self.bonus_ids.mapped('move_id').filtered(lambda m: m and m.id)
+        
+        if not journal_entries:
+            raise UserError(_("No journal entries found for this batch."))
+        
+        return {
+            'name': f'Journal Entries - {self.name}',
+            'type': 'ir.actions.act_window',
+            'res_model': 'account.move',
+            'view_mode': 'list,form',
+            'domain': [('id', 'in', journal_entries.ids)],
+            'context': {
+                'search_default_group_by_journal': 1,
             },
             'target': 'current',
         }

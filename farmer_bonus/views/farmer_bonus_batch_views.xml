@@ -54,6 +54,11 @@
                                 invisible="state == 'draft'">
                             <field string="Posted" name="posted_bonus_count" widget="statinfo"/>
                         </button>
+                        <button name="action_view_journal_entries" type="object" 
+                                class="oe_stat_button" icon="fa-book"
+                                invisible="state == 'draft'">
+                            <field string="Journal Entries" name="journal_entries_count" widget="statinfo"/>
+                        </button>
                         <button name="action_view_paid_bonuses" type="object" 
                                 class="oe_stat_button" icon="fa-money"
                                 invisible="state == 'draft'">
