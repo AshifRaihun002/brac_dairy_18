@@ -187,44 +187,42 @@
                 <field name="state"/>
                 <field name="processed_date"/>
                 <templates>
-                    <t t-name="kanban-box">
-                        <div class="oe_kanban_global_click">
-                            <div class="oe_kanban_content">
-                                <div class="o_kanban_record_top">
-                                    <div class="o_kanban_record_headings">
-                                        <strong class="o_kanban_record_title">
-                                            <field name="name"/>
-                                        </strong>
-                                    </div>
-                                    <span class="o_kanban_record_subtitle">
-                                        <field name="bonus_time_range_id"/>
-                                    </span>
+                    <div t-name="card" class="oe_kanban_global_click">
+                        <div class="oe_kanban_content">
+                            <div class="o_kanban_record_top">
+                                <div class="o_kanban_record_headings">
+                                    <strong class="o_kanban_record_title">
+                                        <field name="name"/>
+                                    </strong>
                                 </div>
-                                <div class="o_kanban_record_body">
-                                    <div t-if="record.total_farmers.raw_value">
-                                        <i class="fa fa-users"/> 
-                                        <field name="total_farmers"/> farmers
-                                    </div>
-                                    <div t-if="record.eligible_bonus_count.raw_value">
-                                        <i class="fa fa-check-circle text-success"/> 
-                                        <field name="eligible_bonus_count"/> eligible
-                                    </div>
-                                    <div t-if="record.non_eligible_bonus_count.raw_value">
-                                        <i class="fa fa-exclamation-triangle text-warning"/> 
-                                        <field name="non_eligible_bonus_count"/> non-eligible
-                                    </div>
-                                    <div t-if="record.total_bonus_amount.raw_value">
-                                        <i class="fa fa-money"/> 
-                                        <field name="total_bonus_amount" widget="monetary"/>
-                                    </div>
-                                    <div t-if="record.processed_date.raw_value">
-                                        <i class="fa fa-clock-o"/> 
-                                        <field name="processed_date" widget="date"/>
-                                    </div>
+                                <span class="o_kanban_record_subtitle">
+                                    <field name="bonus_time_range_id"/>
+                                </span>
+                            </div>
+                            <div class="o_kanban_record_body">
+                                <div t-if="record.total_farmers.raw_value">
+                                    <i class="fa fa-users"/> 
+                                    <field name="total_farmers"/> farmers
+                                </div>
+                                <div t-if="record.eligible_bonus_count.raw_value">
+                                    <i class="fa fa-check-circle text-success"/> 
+                                    <field name="eligible_bonus_count"/> eligible
+                                </div>
+                                <div t-if="record.non_eligible_bonus_count.raw_value">
+                                    <i class="fa fa-exclamation-triangle text-warning"/> 
+                                    <field name="non_eligible_bonus_count"/> non-eligible
+                                </div>
+                                <div t-if="record.total_bonus_amount.raw_value">
+                                    <i class="fa fa-money"/> 
+                                    <field name="total_bonus_amount" widget="monetary"/>
+                                </div>
+                                <div t-if="record.processed_date.raw_value">
+                                    <i class="fa fa-clock-o"/> 
+                                    <field name="processed_date" widget="date"/>
                                 </div>
                             </div>
                         </div>
-                    </t>
+                    </div>
                 </templates>
             </kanban>
         </field>
