@@ -37,6 +37,7 @@ Key Features:
         'security/ir.model.access.csv',
         'views/bonus_payment_views.xml',
         'views/menu_views.xml',
+        'views/res_config_settings.xml',
         'views/farmer_bill_view.xml'
     ],
     'demo': [],
