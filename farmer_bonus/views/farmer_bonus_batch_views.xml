@@ -201,23 +201,23 @@
                             </div>
                             <div class="o_kanban_record_body">
                                 <div t-if="record.total_farmers.raw_value">
-                                    <i class="fa fa-users"/> 
+                                    <i class="fa fa-users" title="Total Farmers"/>
                                     <field name="total_farmers"/> farmers
                                 </div>
                                 <div t-if="record.eligible_bonus_count.raw_value">
-                                    <i class="fa fa-check-circle text-success"/> 
+                                    <i class="fa fa-check-circle text-success" title="Eligible Farmers"/>
                                     <field name="eligible_bonus_count"/> eligible
                                 </div>
                                 <div t-if="record.non_eligible_bonus_count.raw_value">
-                                    <i class="fa fa-exclamation-triangle text-warning"/> 
+                                    <i class="fa fa-exclamation-triangle text-warning" title="Non-Eligible Farmers"/>
                                     <field name="non_eligible_bonus_count"/> non-eligible
                                 </div>
                                 <div t-if="record.total_bonus_amount.raw_value">
-                                    <i class="fa fa-money"/> 
+                                    <i class="fa fa-money" title="Total Bonus Amount"/>
                                     <field name="total_bonus_amount" widget="monetary"/>
                                 </div>
                                 <div t-if="record.processed_date.raw_value">
-                                    <i class="fa fa-clock-o"/> 
+                                    <i class="fa fa-clock-o" title="Processed Date"/>
                                     <field name="processed_date" widget="date"/>
                                 </div>
                             </div>
