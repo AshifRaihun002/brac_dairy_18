@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_dispatch_sheet_wizard" model="ir.ui.view">
+        <field name="name">dispatch.sheet.wizard.form</field>
+        <field name="model">dispatch.sheet.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Dispatch Sheet Collection Report">
+                <group>
+                    <field name="date"/>
+                    <field name="shift"/>
+                </group>
+                <group>
+                    <field name="region_id"/>
+                    <field name="area_id" domain="[('region_id','=',region_id)]"/>
+                    <field name="chilling_center_id" domain="[('is_chilling_center','=',True),('area_id','=',area_id)]"/>
+                    <field name="collection_point_ids" widget="many2many_tags" domain="[('company_id','=',chilling_center_id)]"/>
+                </group>
+                <footer>
+                    <button string="Print" type="object" name="action_print_dispatch_sheet" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_dispatch_sheet_wizard" model="ir.actions.act_window">
+        <field name="name">Dispatch Sheet Collection</field>
+        <field name="res_model">dispatch.sheet.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <menuitem id="menu_dispatch_sheet_report"
+              name="Dispatch Sheet Collection"
+              parent="menu_reporting"
+              action="action_dispatch_sheet_wizard"/>
+
+    <record id="action_dispatch_sheet_report" model="ir.actions.report">
+        <field name="name">Dispatch Sheet Collection Report</field>
+        <field name="model">dispatch.sheet.wizard</field>
+        <field name="report_type">qweb-html</field>
+        <field name="report_name">milk_collection.dispatch_sheet_template</field>
+        <field name="report_file">milk_collection.dispatch_sheet_template</field>
+        <field name="print_report_name">'Dispatch Sheet - %s' % (object.date)</field>
+    </record>
+
+    <template id="dispatch_sheet_template">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="wizard">
+                <div class="page">
+                    <style>
+                        body { font-size:10px; line-height:1.2; }
+                        table { border-collapse:collapse; width:100%; font-size:9px; margin-bottom:8px; }
+                        th, td { border:1px solid #000; padding:3px; text-align:center; vertical-align:middle; }
+                        .table-header { background-color:#d9d9d9; font-weight:bold; }
+                        .signature-box { font-size:9px; text-align:center; padding:10px; }
+                    </style>
+
+                    <div style="text-align:center; margin-bottom:5px;">
+                        <h3><strong>BRAC Dairy &amp; Food Project</strong></h3>
+                        <div style="font-size:11px;">
+                            Head Office: Brac at 66 - 66, Bir Uttam A. K Khandakar Road, Mohakhali, Dhaka-1212<br/>
+                            Phn: +88 02-9844180-5550
+                        </div>
+                        <h4><strong>Dispatch Sheet Collection Report</strong></h4>
+                    </div>
+
+                    <table style="margin-bottom:10px; font-size:10px; border:0px;">
+                        <tr>
+                            <td><strong>Dispatch Date:</strong></td>
+                            <td><span t-field="wizard.date"/></td>
+                            <td><strong>Shift:</strong></td>
+                            <td><t t-esc="wizard.shift.upper()"/></td>
+                        </tr>
+                        <tr>
+                            <td><strong>CC Code:</strong></td>
+                            <td><t t-esc="wizard.chilling_center_id.id"/></td>
+                            <td><strong>CC Name:</strong></td>
+                            <td><span t-field="wizard.chilling_center_id.name"/></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Area:</strong></td>
+                            <td><span t-field="wizard.area_id.name"/></td>
+                            <td><strong>Region:</strong></td>
+                            <td><span t-field="wizard.region_id.name"/></td>
+                        </tr>
+                    </table>
+
+                    <t t-foreach="collection_points" t-as="cp_data">
+                        <h5 style="margin:5px 0;"><strong>Collection Point:</strong> <t t-esc="cp_data['cp'].name"/></h5>
+
+                        <table>
+                            <thead>
+                                <tr class="table-header">
+                                    <th>Sl No</th>
+                                    <th>Code</th>
+                                    <th>Name</th>
+                                    <th>Category</th>
+                                    <th>Qty (ltrs)</th>
+                                    <th>CLR</th>
+                                    <th>FAT (%)</th>
+                                    <th>SNF (%)</th>
+                                    <th>Rate</th>
+                                    <th>Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-set="counter" t-value="0"/>
+                                <t t-foreach="cp_data['lines']" t-as="line">
+                                    <t t-set="counter" t-value="counter + 1"/>
+                                    <tr>
+                                        <td><t t-esc="counter"/></td>
+                                        <td><t t-esc="line.producer_code"/></td>
+                                        <td><t t-esc="line.partner_id.name"/></td>
+                                        <td><t t-esc="line.partner_id.category_id.name or 'FARMER'"/></td>
+                                        <td><t t-esc="line.quantity"/></td>
+                                        <td><t t-esc="line.clr"/></td>
+                                        <td><t t-esc="line.fat"/></td>
+                                        <td><t t-esc="line.snf"/></td>
+                                        <td><t t-esc="line.rate_per_ltr"/></td>
+                                        <td><t t-esc="line.amount"/></td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                            <tfoot>
+                                <tr class="table-header">
+                                    <td colspan="4">
+                                        <strong>CP Total</strong>
+                                    </td>
+                                    <td>
+                                        <t t-esc="cp_data['total_qty']"/>
+                                    </td>
+                                    <td colspan="4"></td>
+                                    <td>
+                                        <t t-esc="cp_data['total_amount']"/>
+                                    </td>
+                                </tr>
+                                <tr class="table-header">
+                                    <td colspan="4">CC Grand Total</td>
+                                    <td>
+                                        <t t-esc="grand_qty"/>
+                                    </td>
+                                    <td colspan="4"></td>
+                                    <td>
+                                        <t t-esc="grand_amount"/>
+                                    </td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </t>
+
+                    <table style="width:100%; margin-top:20px;">
+                        <tr>
+                            <td class="signature-box">--- Signature ---<br/>Lab Assistant</td>
+                            <td class="signature-box">--- Signature ---<br/>CC Manager</td>
+                            <td class="signature-box">--- Signature ---<br/>Area Manager</td>
+                            <td class="signature-box">--- Signature ---<br/>Region Manager</td>
+                        </tr>
+                    </table>
+                </div>
+            </t>
+        </t>
+    </template>
+</odoo>

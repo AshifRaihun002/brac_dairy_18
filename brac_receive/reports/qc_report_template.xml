@@ -1,0 +1,215 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="res_stock_picking_template">
+        <t t-call="brac_dairy_report_header.brac_dairy_common_external_layout">
+            <main>
+                <t t-foreach="docs" t-as="o">
+                    <div class="page">
+                        <!-- Report Header -->
+                        <h3 class="text-center mt-2">QC REPORT</h3>
+                        <table class="table table-borderless" style="width:100%; border: none;">
+                            <tr>
+                                <td>
+                                    <b>Supplier Name:</b>
+                                    <span t-esc="o.partner_id.name"/>
+                                </td>
+                                <td>
+                                    <b>GRN No:</b>
+                                    <span t-esc="o.name"/>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <b>Manufacturer:</b>
+                                    <span t-esc="o.partner_id.name"/>
+                                </td>
+                                <td>
+                                    <b>GRN Date:</b>
+                                    <span t-esc="o.scheduled_date"/>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <b>Challan No:</b>
+                                    <span t-esc="o.vat_challan_no"/>
+                                </td>
+                                <td>
+                                    <b>Inspection Date:</b>
+                                    <span t-esc="o.date_done"/>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <b>Manufacturing Date:</b>
+                                    <span t-esc="o.manufacturer_id"/>
+                                </td>
+                                <td>
+                                    <b>Sampling Date:</b>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <b>Expiry Date:</b>
+                                    <span t-esc="o.scheduled_date"/>
+                                </td>
+                                <td>
+                                    <b>Sampling By:</b>
+                                    <span t-esc="o.user_id.name"/>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <b>Comment :
+                                        <span t-esc="o.note"/>
+                                    </b>
+                                </td>
+                            </tr>
+                        </table>
+
+                        <!-- Material Table -->
+                        <h5 class="mt16">Material Details</h5>
+                        <table class="table table-sm" style="width:100%;border:1px solid #000;">
+                            <thead>
+                                <tr>
+                                    <th>S.No</th>
+                                    <th>Material Code</th>
+                                    <th>Material Name</th>
+                                    <th>Unit</th>
+                                    <th>Specification</th>
+                                    <th>Quantity Supplied</th>
+                                    <th>Quantity Accepted</th>
+                                    <th>Quantity Rejected</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-set="l_index" t-value="1"/>
+                                <t t-foreach="o.move_ids" t-as="line">
+                                    <tr>
+                                        <td>
+                                            <span t-esc="l_index"/>
+                                            <t t-set="l_index" t-value="l_index + 1"/>
+                                        </td>
+                                        <td>
+                                            <span t-esc="line.product_id.default_code"/>
+                                        </td>
+                                        <td>
+                                            <span t-esc="line.product_id.name"/>
+                                        </td>
+                                        <td>
+                                            <span t-esc="line.product_uom.name"/>
+                                        </td>
+                                        <td>
+                                            <span t-esc="line.description_picking"/>
+                                        </td>
+                                        <td class="text-right">
+                                            <span t-esc="line.product_uom_qty"/>
+                                        </td>
+                                        <td class="text-right">
+                                            <span t-esc="line.quantity"/>
+                                        </td>
+                                        <td class="text-right">
+                                            <span t-esc="line.product_uom_qty - line.quantity"/>
+                                        </td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+
+                        <!-- QC Details Table -->
+                        <h5 class="mt16">QC DETAILS</h5>
+                        <table class="table table-sm" style="width:100%;border-collapse: collapse;" border="1">
+                            <thead>
+                                <tr>
+                                    <th style="text-align:center;" rowspan="2">S.No</th>
+                                    <th style="text-align:center;" rowspan="2">Particulars</th>
+                                    <th style="text-align:center;" rowspan="2">Standard (ID)</th>
+                                    <th style="text-align:center;" colspan="2">Acceptable Range</th>
+                                    <th style="text-align:center;" rowspan="2">Test Result</th>
+                                </tr>
+                                <tr>
+                                    <th style="text-align:center;">Acceptable Range<br/>Min
+                                    </th>
+                                    <th style="text-align:center;">Acceptable Range<br/>Max
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-set="idx" t-value="1"/>
+                                <t t-foreach="o.check_ids" t-as="qc">
+                                    <tr>
+                                        <!-- S.No -->
+                                        <td style="text-align:center;">
+                                            <span t-esc="idx"/>
+                                            <t t-set="idx" t-value="idx + 1"/>
+                                        </td>
+                                        <!-- Particulars (title/description) -->
+                                        <td>
+                                            <span t-esc="qc.title or qc.point_id.title"/>
+                                        </td>
+                                        <!-- Standard (some reference id) -->
+                                        <td style="text-align:center;">
+                                            <span t-esc="qc.point_id.norm or ''"/>
+                                            <span t-if="qc.point_id.norm" t-esc="qc.point_id.norm_unit or ''"/>
+                                        </td>
+                                        <!-- Acceptable Range Min -->
+                                        <td style="text-align:center;">
+                                            <span t-esc="qc.point_id.tolerance_min or '-'"/>
+                                        </td>
+                                        <!-- Acceptable Range Max -->
+                                        <td style="text-align:center;">
+                                            <span t-esc="qc.point_id.tolerance_max or '-'"/>
+                                        </td>
+                                        <!-- Test Result -->
+                                        <td style="text-align:center;">
+                                            <span t-if="qc.test_type_id.technical_name == 'measure'"
+                                                  t-esc="qc.measure or '-'"/>
+                                            <!-- Otherwise show pass/fail text -->
+                                            <span t-if="qc.test_type_id.technical_name != 'measure'">
+                                                <span t-if="qc.quality_state == 'pass'">OK</span>
+                                                <span t-if="qc.quality_state == 'fail'">Not OK</span>
+                                                <span t-if="qc.quality_state == 'none'">Pending</span>
+                                            </span>
+                                        </td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+
+                        <!-- Footer -->
+                        <div class="row mt16">
+                            <div class="col-6">
+                                <p>
+                                    <b>Supplier:</b>
+                                    <span t-esc="o.partner_id.name"/>
+                                </p>
+                                <p>
+                                    <b>Remarks:</b>
+                                    ok
+                                </p>
+                                <p>
+                                    <b>Tested By:</b>
+                                    <span t-esc="o.check_ids and o.check_ids[0].user_id.name or ''"/>
+                                </p>
+                            </div>
+                            <div class="col-6 text-right">
+                                <p>
+                                    <b>Received Quantity:</b>
+                                    <span t-esc="sum(o.move_ids.mapped('quantity'))"/>
+                                </p>
+                                <p>
+                                    <b>Disposition:</b>
+                                    Accepted/Rejected/Hold
+                                </p>
+                                <p>
+                                    <b>Approved By:</b>
+                                    <span t-esc="o.user_id.name or ''"/>
+                                </p>
+                            </div>
+                        </div>
+
+                    </div>
+                </t>
+            </main>
+        </t>
+    </template>
+</odoo>

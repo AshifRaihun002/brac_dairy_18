@@ -11,19 +11,23 @@
                             </div>
                         </div>
                         <div class="row d-flex justify-content-between pb-4">
-                            <div class="col-4">
+                            <div class="col-3">
                                 <p>User Department:
                                     <t t-esc="o.rfq_id.department_name.name"/>
                                 </p>
                             </div>
-                            <div class="col-4 text-end">
+                            <div class="col-3 text-end">
                                 <p>RFQ NO.:
                                     <t t-esc="o.rfq_id.name"/>
                                 </p>
                             </div>
-                            <div class="col-4 text-end">
+                            <div class="col-3 text-end">
                                 <span>Date:</span>
                                 <span t-esc="context_timestamp(datetime.datetime.now()).strftime('%d-%m-%Y')"/>
+                            </div>
+                            <div class="col-3 text-end">
+                                <span>Status:</span>
+                                <span t-esc="o.state" class="text-uppercase"/>
                             </div>
                         </div>
                         <t t-set="report_data" t-value="o.action_prepare_comparative_report_data()"/>
@@ -104,15 +108,16 @@
                                     </tr>
                                 </t>
 
+                                <t t-if="report_data['addition_cost']">
                                 <tr style="border: none;">
-                                    <td colspan="3" style="border: none;" class="text-center"><h3>Additional Cost</h3></td>
+                                    <td colspan="3" style="border: none;" class="text-center"><h5>Additional Cost</h5></td>
                                     <t t-foreach="visible" t-as="vendor">
                                         <td colspan="4" style="border: none;"/>
                                     </t>
                                     <td style="border: none;"/>
                                     <td style="border: none;"/>
                                 </tr>
-
+                                </t>
 
                                 <t t-set="ad_no" t-value="1"/>
                                 <t t-foreach="report_data['addition_cost']" t-as="product">

@@ -5,7 +5,7 @@ from odoo.exceptions import ValidationError, UserError
 class RFQOrders(models.Model):
     _inherit = 'request.for.quotation'
 
-    quotation_line_count = fields.Integer(string="Quotation Order", compute='compute_quotation_line_ids', default=0)
+    quotation_line_count = fields.Integer(string="QO Line Count", compute='compute_quotation_line_ids', default=0)
     cs_line_count = fields.Integer(string="Comparative Statement", compute='compute_cs_line_ids', default=0)
     cs_ids = fields.One2many('comparative.statement', 'rfq_id', string='CS', copy=False)
     quotation_order_ids = fields.One2many(

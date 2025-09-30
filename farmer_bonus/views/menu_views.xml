@@ -19,6 +19,20 @@
               action="farmer_bonus_action"
               sequence="10"/>
 
+    <!-- Bonus Summary Menu Item -->
+    <menuitem id="farmer_bonus_summary_menu"
+              name="Bonus Summary"
+              parent="farmer_bonus_management_menu"
+              action="farmer_bonus_summary_action"
+              sequence="15"/>
+
+    <!-- Bonus Batch Menu Item -->
+    <menuitem id="bonus_batch_menu"
+              name="Bonus Batches"
+              parent="farmer_bonus_management_menu"
+              action="action_farmer_bonus_batch"
+              sequence="20"/>
+
     <!-- Configuration Submenu -->
     <menuitem id="farmer_bonus_config_menu"
               name="Configuration"
@@ -28,14 +42,14 @@
     <!-- Bonus Time Range Menu Item -->
     <menuitem id="bonus_time_range_menu"
               name="Bonus Time Ranges"
-              parent="farmer_bonus_management_menu"
+              parent="farmer_bonus_config_menu"
               action="action_bonus_time_range"
               sequence="20"/>
 
     <!-- Farmer Holiday Menu Item -->
     <menuitem id="farmer_holiday_menu"
               name="Farmer Holidays"
-              parent="farmer_bonus_management_menu"
+              parent="farmer_bonus_config_menu"
               action="action_farmer_holiday"
               sequence="30"/>
 

@@ -12,7 +12,8 @@ class AdditionalAdditionDeduction(models.Model):
                             tracking=True)
     amount = fields.Float(string='Amount', required=True, tracking=True)
     date = fields.Date(string='Date', required=True, default=fields.Date.context_today, tracking=True)
-    farmer_bill_id = fields.Many2one('farmer.bill', string='Farmer Bill', tracking=True)
+    farmer_bill_line_id = fields.Many2one('farmer.bill.line',string="Farmer Bill Line", tracking=True)
+    farmer_bill_id = fields.Many2one('farmer.bill', string='Farmer Bill')
     is_adjusted = fields.Boolean(string='Is Adjusted', default=False)
     addition_type = fields.Selection([('ai_bill_incentive', 'AI Bill Incentive'), ('other_addition', 'Other Addition')],
                                      string='Addition Type', tracking=True)
@@ -24,6 +25,7 @@ class AdditionalAdditionDeduction(models.Model):
     cc_code = fields.Char(string='Chilling Center Code', related='chilling_center_id.cc_code', store=True)
     producer_id = fields.Many2one('res.partner', string='Producer', tracking=True)
     producer_code = fields.Char(string='Producer Code', related='producer_id.producer_code', store=True)
+    adjustment_move_id = fields.Many2one('account.move', string="Adjustment Journal Entry")
 
     def button_confirm(self):
         for record in self:
@@ -53,3 +55,40 @@ class AdditionalAdditionDeduction(models.Model):
                 raise UserError(_("You can only delete draft records!"))
 
         return super().unlink()
+
+    def action_adjust(self):
+        self.ensure_one()
+        if not self.chilling_center_id.deduction_account_id or not self.chilling_center_id.addition_account_id or not self.chilling_center_id.addition_deduction_journal_id:
+            raise UserError(_("Please configure addition and deduction journal and accounts for the chilling center!"))
+
+        if self.state == 'confirmed' and not self.adjustment_move_id:
+            move = self.env['account.move'].sudo().create({
+                'date': self.date,
+                'journal_id': self.chilling_center_id.addition_deduction_journal_id.id,
+                'ref': f"Additional Addition Deduction for {self.farmer_bill_id.name} - {self.name}",
+                'company_id': self.chilling_center_id.id,
+                'farmer_bill_line_adjustment_id': self.farmer_bill_line_id.id,
+                'farmer_bill_id': self.farmer_bill_id.id,
+                'additional_addition_deduction_id': self.id,
+                'line_ids': [
+                    (0, 0, {
+                        'account_id': self.producer_id.property_account_payable_id.id if self.type == 'deduction' else self.chilling_center_id.addition_account_id.id,
+                        'partner_id': self.producer_id.id,
+                        'debit': self.amount,
+                        'credit': 0,
+                        'company_id': self.chilling_center_id.id,
+                        'name':f"Additional Addition Deduction for {self.farmer_bill_id.name} - {self.name}",
+                    }),
+                    (0, 0, {
+                        'account_id': self.producer_id.property_account_payable_id.id if self.type == 'addition' else self.chilling_center_id.deduction_account_id.id,
+                        'debit': 0,
+                        'partner_id': self.producer_id.id,
+                        'credit': self.amount,
+                        'company_id': self.chilling_center_id.id,
+                        'name': f"Additional Addition Deduction for {self.farmer_bill_id.name} - {self.name}",
+                    }),
+                ]
+            })
+            move.sudo().action_post()
+            self.adjustment_move_id = move.id
+            self.is_adjusted = True

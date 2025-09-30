@@ -62,9 +62,6 @@
                                 <field name="replenishment_status" widget="progressbar"
                                        options="{'editable': False}"/>
                                 <field name="needs_replenishment" invisible="1"/>
-<!--                                <div t-if="record.needs_replenishment.value" class="bg-danger text-white p-1 text-center">-->
-<!--                                    <i class="fa fa-exclamation-triangle"/> Needs Replenishment-->
-<!--                                </div>-->
                             </list>
                         </field>
                     </group>
@@ -95,35 +92,4 @@
             </xpath>
         </field>
     </record>
-
-    <!-- Product Kanban View with Replenishment Status -->
-<!--    <record id="view_product_product_kanban_inherit_replenishment" model="ir.ui.view">-->
-<!--        <field name="name">product.product.kanban.inherit.replenishment</field>-->
-<!--        <field name="model">product.product</field>-->
-<!--        <field name="inherit_id" ref="stock.product_product_kanban_view"/>-->
-<!--        <field name="arch" type="xml">-->
-<!--            <xpath expr="//templates/t" position="inside">-->
-<!--                &lt;!&ndash; Global replenishment warning &ndash;&gt;-->
-<!--                <t t-if="record.needs_replenishment.value">-->
-<!--                    <div class="alert alert-danger o_kanban_inline_block" style="margin: 5px 0; padding: 5px;">-->
-<!--                        <i class="fa fa-exclamation-triangle"/> Needs Replenishment-->
-<!--                    </div>-->
-<!--                </t>-->
-
-<!--                &lt;!&ndash; Critical locations count &ndash;&gt;-->
-<!--                <t t-if="record.critical_locations.value > 0">-->
-<!--                    <div class="alert alert-warning o_kanban_inline_block" style="margin: 5px 0; padding: 5px;">-->
-<!--                        <i class="fa fa-map-marker"/> <t t-esc="record.critical_locations.value"/> Critical Locations-->
-<!--                    </div>-->
-<!--                </t>-->
-
-<!--                &lt;!&ndash; Stock info &ndash;&gt;-->
-<!--                <div class="text-muted">-->
-<!--                    Min: <t t-esc="record.reordering_min_qty.value"/> |-->
-<!--                    Max: <t t-esc="record.reordering_max_qty.value"/> |-->
-<!--                    Current: <t t-esc="record.qty_available.value"/>-->
-<!--                </div>-->
-<!--            </xpath>-->
-<!--        </field>-->
-<!--    </record>-->
 </odoo>

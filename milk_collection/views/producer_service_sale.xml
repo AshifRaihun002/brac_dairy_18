@@ -27,11 +27,57 @@
                                    decoration-info="status == 'not_adjusted'"/>
                             <field name="chilling_center_id" optional="hide"/>
                             <field name="producer_service_type" optional="hide"/>
+                            <field name="adjustment_move_id" optional="hide" readonly="1" force_save="1"/>
                         </list>
                     </field>
                 </page>
             </notebook>
         </field>
+    </record>
+
+    <record id="producer_service_account_move" model="ir.ui.view">
+        <field name="name">producer.service.account.move</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="arch" type="xml">
+            <field name="journal_id" position="after">
+                <field name="adjustment_move_id" invisible="adjustment_move_id == False" readonly="1" force_save="1"/>
+            </field>
+
+            <xpath expr="//group[@name='sale_info_group']/field[@name='invoice_user_id']" position="after">
+                <field name="sale_order_id" readonly="1" force_save="1"/>
+                <field name="is_producer_service" invisible="not is_producer_service" readonly="1" force_save="1"/>
+                <field name="producer_service_type" invisible="not is_producer_service" readonly="1" force_save="1"/>
+                <field name="is_adjusted_with_bill" invisible="is_adjusted_with_bill == False" readonly="1" force_save="1"/>
+            </xpath>
+            <xpath expr="//notebook/page[@name='invoice_tab']" position="after">
+                <page name="installment_tab" string="Installments" invisible="producer_service_type != 'loan'">
+                    <field name="installment_ids">
+                        <list editable="bottom" create="false" delete="false" edit="false">
+                            <field name="partner_id"/>
+                            <field name="date"/>
+                            <field name="amount"/>
+                            <field name="status" widget="badge" decoration-success="status == 'adjusted'"
+                                   decoration-info="status == 'not_adjusted'"/>
+                            <field name="chilling_center_id" optional="hide"/>
+                            <field name="producer_service_type" optional="hide"/>
+                            <field name="adjustment_move_id" optional="hide" readonly="1" force_save="1"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="res_partner_loan_account" model="ir.ui.view">
+            <field name="name">res.partner.loan.account</field>
+            <field name="model">res.partner</field>
+            <field name="inherit_id" ref="account.view_partner_property_form"/>
+            <field name="arch" type="xml">
+                <field name="property_account_payable_id" position="after">
+                    <field name="loan_account_id" options="{'no_create': True, 'no_create_edit': True}"/>
+                </field>
+            </field>
     </record>
 
     <record id="action_sale_producer_service" model="ir.actions.act_window">

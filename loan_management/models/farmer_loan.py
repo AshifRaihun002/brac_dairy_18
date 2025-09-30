@@ -445,7 +445,7 @@ class LoanInstallment(models.Model):
 
             if due_line.loan_management_id.loan_type == 'external':
                 if not partner_payable or not cc_current_account:
-                    raise UserError(_("Payable Account or Current Account not found!"))
+                    raise UserError(_("Producer Payable Account or Current Account not found!"))
 
                 cc_move = self.env['account.move'].sudo().create({
                     'date': due_line.date,

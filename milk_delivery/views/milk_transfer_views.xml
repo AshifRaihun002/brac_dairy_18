@@ -9,12 +9,19 @@
                 <header>
                     <button name="action_create_stock_transfer" string="Create Stock Transfer" type="object"
                             class="oe_highlight" invisible="picking_id != False"/>
+
+<!--                    <button name="action_create_stock_transfer" string="Create Stock Transfer" type="object"-->
+<!--                            class="oe_highlight" invisible=" overall_transfer_state != 'cancel'"/>-->
+
+                    <button name="action_cancel_stock_transfer" string="Cancel" type="object"
+                            class="btn-danger" invisible="picking_id == False or picking_state != 'done' or overall_transfer_state == 'cancel'"
+                            confirm="Are you sure you want to cancel/reverse this stock transfer? This will create a reverse transfer to undo the operation."/>
                     <button name="action_view_stock_transfer" string="View Stock Transfer" type="object"
-                            class="oe_highlight" invisible="picking_id == False or has_backorders == True"/>
+                            class="oe_highlight" invisible="picking_id == False or has_backorders == True or overall_transfer_state == 'cancel'"/>
                     <button name="action_view_stock_transfer" string="View All Transfers" type="object"
-                            class="oe_highlight" invisible="picking_id == False or has_backorders == False"/>
+                            class="oe_highlight" invisible="picking_id == False or has_backorders == False or overall_transfer_state == 'cancel'"/>
                     <field name="overall_transfer_state" widget="statusbar"
-                           statusbar_visible="draft,confirmed,assigned,partial,done"
+                           statusbar_visible="draft,confirmed,assigned,partial,done,cancel"
                            invisible="picking_id == False"/>
                 </header>
                 <sheet>
@@ -57,6 +64,7 @@
                             <field name="warehouse_id"/>
                             <field name="default_location_id"/>
                             <field name="picking_id" readonly="1" invisible="picking_id == False"/>
+                            <field name="reverse_picking_id" readonly="1" invisible="reverse_picking_id == False"/>
                             <field name="has_backorders" invisible="1"/>
                             <field name="backorder_count" invisible="1"/>
                         </group>
@@ -271,9 +279,15 @@
         <field name="name">milk.transfer.list</field>
         <field name="model">milk.transfer</field>
         <field name="arch" type="xml">
-            <list string="Milk Delivery" create="true" edit="true">
+            <list string="Milk Delivery" create="true" edit="true" 
+                  decoration-danger="overall_transfer_state == 'cancel'" 
+                  decoration-success="overall_transfer_state == 'done'">
                 <field name="name" string="Challan No"/>
-
+                <field name="overall_transfer_state" widget="badge"
+                       decoration-danger="overall_transfer_state == 'cancel'"
+                       decoration-success="overall_transfer_state == 'done'"/>
+                <field name="chilling_center_id" string="Chilling Center"/>
+                <field name="transfer_date"/>
             </list>
         </field>
     </record>

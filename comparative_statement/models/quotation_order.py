@@ -22,6 +22,7 @@ class QuotationEvaluationCriteria(models.Model):
 
 class TenderSubmissionCriteria(models.Model):
     _name = 'quotation.tender.submission.criteria'
+    _description = 'Quotation Tender Submission Criteria'
 
     name = fields.Char(
         string='Criteria Name'
@@ -93,7 +94,6 @@ class QuotationOrder(models.Model):
     vendor_id = fields.Many2one(
         'res.partner', string='Vendor', required=True, tracking=True, domain="[('id', 'in', available_vendor_ids)]"
     )
-
     available_vendor_ids = fields.Many2many(
         'res.partner', string='Available Vendors', compute='_compute_available_vendors'
     )
@@ -176,6 +176,7 @@ class QuotationOrder(models.Model):
         """Override write to update all_line_done based on the status of all lines."""
         res = super(QuotationOrder, self).write(vals)
         for record in self:
+            # Only update `all_line_done` if it is not already set correctly
             if all(line.cs_status == 'done' for line in record.qo_vender_ids):
                 if not record.all_line_done:  # Only update if it's not already True
                     record.all_line_done = True
@@ -442,7 +443,7 @@ class QuotationOrder(models.Model):
             'context': {
                 'default_qo_id': self.id,
                 'negotiable_lines': negotiable_lines,
-                'negotiable_lines_status': negotiable_lines_status,  # Pass negotiable line IDs to the wizard
+                'negotiable_lines_status': negotiable_lines_status,# Pass negotiable line IDs to the wizard
             },
         }
 
@@ -560,17 +561,22 @@ class QuotationOrder(models.Model):
         if not awarded_lines:
             raise ValidationError("No awarded lines available to create a Purchase Order.")
         existing_po = self.env['purchase.order'].sudo().search([
-            ('quotation_order_id', '=', self.id), ('state', 'not in', ['cancel'])
+            ('quotation_order_id', '=', self.id), ('state', 'not in', ['done', 'cancel'])
         ], limit=1)
 
         if existing_po:
-            raise ValidationError(
-                "A Purchase Order has already been created for this Quotation Order and is not canceled.")
+            raise ValidationError(_(
+                "A Purchase Order (%s) has already been created for this Quotation Order "
+                "and is not yet received or canceled."
+            ) % existing_po.name)
 
         # Check purchase order and update in Quotation order po count
         for rec in self:
             count = self.count_po_by_qo_id(self.id)
             rec.is_create_po = True if count == 0 else False
+
+        if not any(line.is_award for line in self.qo_vender_ids):
+            raise ValidationError("No awarded lines available to create a Purchase Order.")
 
         return {
             'type': 'ir.actions.act_window',
@@ -588,8 +594,7 @@ class QuotationOrder(models.Model):
                 'default_local_currency': self.local_currency,
                 'default_currency_id': self.foreign_currency_id.id if self.purchase_process == 'foreign_purchase' else self.env.user.company_id.currency_id.id,
                 'default_quotation_order_id': self.id,
-                'default_purchase_type': self.qo_vender_ids.requisition_line_id.mapped('requisition_id')[
-                    0].purchase_type,
+                'default_purchase_type': self.qo_vender_ids.requisition_line_id.mapped('requisition_id')[0].purchase_type,
                 'default_order_line': [(0, 0, {
                     'lot_id': line.lot_id.id,
                     'requisition_line_id': line.requisition_line_id.id,
@@ -654,6 +659,7 @@ class QuotationOrder(models.Model):
 
 class QOLine(models.Model):
     _name = 'quotation.line'
+    _inherit = ['mail.thread', 'mail.activity.mixin']
     _description = 'Quotation Order Vendor'
 
     lot_number = fields.Char(string='Lot Number')
@@ -685,7 +691,7 @@ class QOLine(models.Model):
     cs_status = fields.Selection(
         [
             ('draft', "Draft"), ('approval_pending', "Approval Pending"), ('done', "Approved"), ('cancel', "Rejected"),
-        ], sring='CS Status', compute='_compute_cs_status'
+        ], string='CS Status', compute='_compute_cs_status'
     )
     is_award = fields.Boolean(string="Awarded", default=False)
     is_addition_cost = fields.Boolean(string="Is Addition Service", default=False)

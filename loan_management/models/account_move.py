@@ -9,6 +9,7 @@ class AccountMove(models.Model):
     loan_installment_adjustment_id = fields.Many2one('loan.installment', string='Loan Installment')
     staff_loan_id = fields.Many2one('staff.loan', string='Staff Loan')
     staff_loan_installment_id = fields.Many2one('staff.loan.installment.line', string='Staff Loan Installment')
+    loan_modification_id = fields.Many2one('loan.modification', string='Loan Modification')
 
 
 class AccountMoveLine(models.Model):
@@ -17,3 +18,4 @@ class AccountMoveLine(models.Model):
     loan_management_id = fields.Many2one('loan.management', string='Loan Reference')
     staff_loan_id = fields.Many2one('staff.loan', string='Staff Loan')
     staff_loan_installment_id = fields.Many2one('staff.loan.installment.line', string='Staff Loan Installment')
+    loan_modification_id = fields.Many2one('loan.modification', string='Loan Modification')

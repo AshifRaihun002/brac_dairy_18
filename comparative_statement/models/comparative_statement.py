@@ -52,7 +52,7 @@ class ComparativeStatement(models.Model):
         'product.awarded.history', 'cs_id', string='Awarded History', domain="[('cs_id', '=', id)]"
     )
     recommendation_box = fields.Text(string='Recommendation Box')
-    quotation_order_ids = fields.One2many('quotation.order', 'cs_id', string='Quotation Order',
+    quotation_order_ids = fields.One2many('quotation.order', 'cs_id', string='Quotation Order IDs',
                                           domain="[('state', '=', 'done')]")
 
     def action_compare_quotation_lines(self):
@@ -438,6 +438,7 @@ class ComparativeStatement(models.Model):
 
 class CSQuotationLine(models.Model):
     _name = 'cs.line'
+    _inherit = ['mail.thread', 'mail.activity.mixin']
     _description = 'CS Quotation Line'
 
     name = fields.Char(string='Quotation ID', default=lambda self: _('New'), copy=False, readonly=True, tracking=True)
@@ -464,13 +465,13 @@ class CSQuotationLine(models.Model):
     product_qty = fields.Float(string='Qty.')
     approve_qty = fields.Float(related='qo_line.approve_qty', string='Approved quantity', store=False)
     qo_line = fields.Many2one(comodel_name='quotation.line', string="QO Line", copy=True)
-    qo_id = fields.Many2one(related='qo_line.cs_quotation_order_ids', string="RFQ Line", copy=True, store=True)
+    qo_id = fields.Many2one(related='qo_line.cs_quotation_order_ids', string="Quotation Order", copy=True, store=True)
     product_id = fields.Many2one(related='qo_line.product_id', string='Product', store=True)
     vendor_status = fields.Selection(
         selection=[('responsive', 'Responsive'), ('non_responsive', "Non-Responsive")],
         default='responsive', string='Vendor Status'
     )
-    award_status = fields.Selection(related='qo_line.cs_status', default='not_awarded', string='Award Status', store=True)
+    award_status = fields.Selection(related='qo_line.cs_status', string='Award Status', store=True)
     line_state = fields.Selection(
         selection=[('in_ptn', 'PTN'), ('not_ptn', "Not In PTN")], default='not_ptn', string='PTN Status'
     )

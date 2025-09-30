@@ -1,0 +1,46 @@
+<odoo>
+    <record id="view_milk_given_producer_count_excel_wizard_form" model="ir.ui.view">
+        <field name="name">milk.given.producer.count.excel.report.wizard.form</field>
+        <field name="model">milk.given.producer.count.excel.report.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Milk Given Producer Count Report">
+                <sheet>
+                    <group>
+                        <field name="from_date"/>
+                        <field name="to_date"/>
+                        <field name="region_ids" widget="many2many_tags"/>
+
+                        <field name="area_ids"
+                               widget="many2many_tags"
+                               domain="[('region_id', 'in', region_ids)]"
+                               options="{'no_create': True}"
+                        />
+
+                        <field name="chilling_center_ids"
+                               widget="many2many_tags"
+                               domain="[('is_chilling_center','=',True),
+                            ('region_id', 'in', region_ids), ('area_id','in', area_ids)]"
+                               options="{'no_create': True}"
+                        />
+                    </group>
+                    <footer>
+                        <button string="Export Excel" type="object" name="action_export_excel" class="btn-primary"/>
+                        <button string="Cancel" class="btn-secondary" special="cancel"/>
+                    </footer>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_milk_given_producer_count_excel_wizard" model="ir.actions.act_window">
+        <field name="name">Milk Given Producer Count Report</field>
+        <field name="res_model">milk.given.producer.count.excel.report.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <menuitem id="milk_given_producer_count_excel_wizard_report"
+              name="Milk Given Producer Count Report"
+              parent="menu_reporting"
+              action="action_milk_given_producer_count_excel_wizard"/>
+</odoo>
