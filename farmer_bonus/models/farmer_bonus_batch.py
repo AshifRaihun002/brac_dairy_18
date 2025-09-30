@@ -52,8 +52,18 @@ class FarmerBonusBatch(models.Model):
     approved_bonus_count = fields.Integer(string='Approved Bonuses', compute='_compute_statistics', store=True)
     posted_bonus_count = fields.Integer(string='Posted Bonuses', compute='_compute_statistics', store=True)
     paid_bonus_count = fields.Integer(string='Paid Bonuses', compute='_compute_statistics', store=True)
-    total_bonus_amount = fields.Monetary(string='Total Bonus Amount', compute='_compute_statistics', 
+    
+    # Amount Totals - Net Bonus (with deductions)
+    total_bonus_amount = fields.Monetary(string='Total Net Bonus Amount', compute='_compute_statistics', 
                                         store=True, currency_field='currency_id')
+    
+    # Amount Totals - Gross Bonus (without deductions)
+    total_gross_bonus_amount = fields.Monetary(string='Total Gross Bonus Amount', compute='_compute_statistics', 
+                                              store=True, currency_field='currency_id')
+    
+    # Amount Totals - Amount to Pay (actual payment)
+    total_amount_to_pay = fields.Monetary(string='Total Amount to Pay', compute='_compute_statistics', 
+                                         store=True, currency_field='currency_id')
     
     # Processing Information
     processed_date = fields.Datetime(string='Processed Date', readonly=True)
@@ -89,7 +99,7 @@ class FarmerBonusBatch(models.Model):
             else:
                 record.display_name = record.name or 'New Batch'
 
-    @api.depends('bonus_ids', 'bonus_ids.is_eligible', 'bonus_ids.net_bonus', 'bonus_ids.state')
+    @api.depends('bonus_ids', 'bonus_ids.is_eligible', 'bonus_ids.net_bonus', 'bonus_ids.gross_bonus', 'bonus_ids.amount_to_pay', 'bonus_ids.state')
     def _compute_statistics(self):
         """Compute batch statistics"""
         for record in self:
@@ -101,9 +111,13 @@ class FarmerBonusBatch(models.Model):
             record.approved_bonus_count = len(bonuses.filtered(lambda b: b.state == 'approved'))
             record.posted_bonus_count = len(bonuses.filtered(lambda b: b.state == 'posted'))
             record.paid_bonus_count = len(bonuses.filtered(lambda b: b.state == 'paid'))
+            
+            # Calculate amount totals
             record.total_bonus_amount = sum(bonuses.mapped('net_bonus'))
+            record.total_gross_bonus_amount = sum(bonuses.mapped('gross_bonus'))
+            record.total_amount_to_pay = sum(bonuses.mapped('amount_to_pay'))
 
-    @api.depends('bonus_ids', 'bonus_ids.chilling_center_id', 'bonus_ids.net_bonus', 'bonus_ids.is_eligible')
+    @api.depends('bonus_ids', 'bonus_ids.chilling_center_id', 'bonus_ids.net_bonus', 'bonus_ids.gross_bonus', 'bonus_ids.amount_to_pay', 'bonus_ids.is_eligible')
     def _compute_company_summary(self):
         """Compute company-wise bonus summary"""
         for batch in self:
@@ -127,24 +141,41 @@ class FarmerBonusBatch(models.Model):
                         'eligible_bonuses': 0,
                         'non_eligible_farmers': set(),
                         'non_eligible_bonuses': 0,
+                        # Net bonus amounts (existing)
                         'total_bonus_amount': 0,
                         'eligible_bonus_amount': 0,
                         'non_eligible_bonus_amount': 0,
+                        # Gross bonus amounts (new)
+                        'total_gross_amount': 0,
+                        'eligible_gross_amount': 0,
+                        'non_eligible_gross_amount': 0,
+                        # Amount to pay (new)
+                        'total_amount_to_pay': 0,
+                        'eligible_amount_to_pay': 0,
+                        'non_eligible_amount_to_pay': 0,
                     }
                 
                 data = company_data[company.id]
                 data['total_farmers'].add(bonus.farmer_id.id)
                 data['total_bonuses'] += 1
+                
+                # Calculate all three amount types
                 data['total_bonus_amount'] += bonus.net_bonus
+                data['total_gross_amount'] += bonus.gross_bonus
+                data['total_amount_to_pay'] += bonus.amount_to_pay
                 
                 if bonus.is_eligible:
                     data['eligible_farmers'].add(bonus.farmer_id.id)
                     data['eligible_bonuses'] += 1
                     data['eligible_bonus_amount'] += bonus.net_bonus
+                    data['eligible_gross_amount'] += bonus.gross_bonus
+                    data['eligible_amount_to_pay'] += bonus.amount_to_pay
                 else:
                     data['non_eligible_farmers'].add(bonus.farmer_id.id)
                     data['non_eligible_bonuses'] += 1
                     data['non_eligible_bonus_amount'] += bonus.net_bonus
+                    data['non_eligible_gross_amount'] += bonus.gross_bonus
+                    data['non_eligible_amount_to_pay'] += bonus.amount_to_pay
             
             # Create summary records
             summary_vals = []
@@ -158,9 +189,18 @@ class FarmerBonusBatch(models.Model):
                     'eligible_bonuses': data['eligible_bonuses'],
                     'non_eligible_farmers': len(data['non_eligible_farmers']),
                     'non_eligible_bonuses': data['non_eligible_bonuses'],
+                    # Net bonus amounts
                     'total_bonus_amount': data['total_bonus_amount'],
                     'eligible_bonus_amount': data['eligible_bonus_amount'],
                     'non_eligible_bonus_amount': data['non_eligible_bonus_amount'],
+                    # Gross bonus amounts
+                    'total_gross_amount': data['total_gross_amount'],
+                    'eligible_gross_amount': data['eligible_gross_amount'],
+                    'non_eligible_gross_amount': data['non_eligible_gross_amount'],
+                    # Amount to pay
+                    'total_amount_to_pay': data['total_amount_to_pay'],
+                    'eligible_amount_to_pay': data['eligible_amount_to_pay'],
+                    'non_eligible_amount_to_pay': data['non_eligible_amount_to_pay'],
                 }
                 summary_vals.append(vals)
             
@@ -655,10 +695,20 @@ class FarmerBonusBatchSummary(models.Model):
     eligible_bonuses = fields.Integer(string='Eligible Bonuses')
     non_eligible_bonuses = fields.Integer(string='Non-Eligible Bonuses')
     
-    # Amount Statistics
-    total_bonus_amount = fields.Monetary(string='Total Bonus Amount', currency_field='currency_id')
-    eligible_bonus_amount = fields.Monetary(string='Eligible Bonus Amount', currency_field='currency_id')
-    non_eligible_bonus_amount = fields.Monetary(string='Non-Eligible Bonus Amount', currency_field='currency_id')
+    # Amount Statistics - Net Bonus (with deductions)
+    total_bonus_amount = fields.Monetary(string='Total Net Bonus Amount', currency_field='currency_id')
+    eligible_bonus_amount = fields.Monetary(string='Eligible Net Bonus Amount', currency_field='currency_id')
+    non_eligible_bonus_amount = fields.Monetary(string='Non-Eligible Net Bonus Amount', currency_field='currency_id')
+    
+    # Amount Statistics - Gross Bonus (without deductions)
+    total_gross_amount = fields.Monetary(string='Total Gross Bonus Amount', currency_field='currency_id')
+    eligible_gross_amount = fields.Monetary(string='Eligible Gross Bonus Amount', currency_field='currency_id')
+    non_eligible_gross_amount = fields.Monetary(string='Non-Eligible Gross Bonus Amount', currency_field='currency_id')
+    
+    # Amount Statistics - Amount to Pay (actual payment)
+    total_amount_to_pay = fields.Monetary(string='Total Amount to Pay', currency_field='currency_id')
+    eligible_amount_to_pay = fields.Monetary(string='Eligible Amount to Pay', currency_field='currency_id')
+    non_eligible_amount_to_pay = fields.Monetary(string='Non-Eligible Amount to Pay', currency_field='currency_id')
     
     # Percentages
     eligible_percentage = fields.Float(string='Eligible %', compute='_compute_percentages')

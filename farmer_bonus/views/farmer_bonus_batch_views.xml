@@ -62,7 +62,20 @@
                         <button name="action_view_all_bonuses" type="object" 
                                 class="oe_stat_button" icon="fa-dollar"
                                 invisible="state == 'draft'">
-                            <field string="Total Amount" name="total_bonus_amount" widget="statinfo"/>
+                            <field string="Gross Total" name="total_gross_bonus_amount" widget="statinfo"/>
+                        </button>
+                        <button name="action_view_all_bonuses" type="object" 
+                                class="oe_stat_button" icon="fa-minus-circle"
+                                invisible="state == 'draft'">
+                            <field string="Net Total" name="total_bonus_amount" widget="statinfo"/>
+                        </button>
+                        <button name="action_view_all_bonuses" type="object" 
+                                class="oe_stat_button" icon="fa-money"
+                                invisible="state == 'draft'">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_value"><field name="total_amount_to_pay" widget="monetary"/></span>
+                                <span class="o_stat_text">Amount to Pay</span>
+                            </div>
                         </button>
                     </div>
                     
@@ -102,14 +115,23 @@
                                       decoration-warning="eligible_percentage &lt; 50" decoration-muted="total_farmers == 0">
                                     <field name="company_id"/>
                                     <field name="total_farmers"/>
-                                    <field name="currency_id" invisible="1"/>
-                                    <field name="eligible_farmers"/>
-                                    <field name="non_eligible_farmers"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="eligible_farmers" optional="show"/>
+                                    <field name="non_eligible_farmers" optional="show"/>
                                     <field name="eligible_percentage" widget="percentpie"/>
                                     <field name="total_bonuses"/>
-                                    <field name="total_bonus_amount" sum="Total Amount"/>
-                                    <field name="eligible_bonus_amount" sum="Eligible Amount"/>
-                                    <field name="non_eligible_bonus_amount" sum="Non-Eligible Amount"/>
+                                    <!-- Gross Bonus Amounts (without deductions) -->
+                                    <field name="total_gross_amount" sum="Total Gross" string="Gross Total"/>
+                                    <field name="eligible_gross_amount" sum="Eligible Gross" optional="hide" string="Eligible Gross"/>
+                                    <field name="non_eligible_gross_amount" sum="Non-Eligible Gross" optional="hide" string="Non-Eligible Gross"/>
+                                    <!-- Net Bonus Amounts (with deductions) -->
+                                    <field name="total_bonus_amount" sum="Total Net" string="Net Total"/>
+                                    <field name="eligible_bonus_amount" sum="Eligible Net" string="Eligible Net" optional="hide"/>
+                                    <field name="non_eligible_bonus_amount" sum="Non-Eligible Net" string="Non-Eligible Net" optional="hide"/>
+                                    <!-- Amount to Pay (actual payment) -->
+                                    <field name="total_amount_to_pay" sum="Total to Pay" decoration-bf="1" string="Total to Pay"/>
+                                    <field name="eligible_amount_to_pay" sum="Eligible to Pay" decoration-bf="1" string="Eligible to Pay" optional="hide"/>
+                                    <field name="non_eligible_amount_to_pay" sum="Non-Eligible to Pay" decoration-bf="1" string="Non-Eligible to Pay" optional="hide"/>
                                 </list>
                             </field>
                         </page>
@@ -124,7 +146,7 @@
                                     <field name="end_date"/>
                                     <field name="chilling_center_id"/>
                                     <field name="is_eligible"/>
-                                    <field name="currency_id" invisible="1"/>
+                                    <field name="currency_id" column_invisible="1"/>
                                     <field name="net_bonus" sum="Total Bonus"/>
                                     <field name="state" widget="badge"/>
                                 </list>
@@ -160,7 +182,9 @@
                 <field name="total_farmers"/>
                 <field name="eligible_bonus_count"/>
                 <field name="non_eligible_bonus_count"/>
-                <field name="total_bonus_amount" sum="Total"/>
+                <field name="total_gross_bonus_amount" sum="Total Gross" optional="show" string="Gross Total"/>
+                <field name="total_bonus_amount" sum="Total Net" string="Net Total"/>
+                <field name="total_amount_to_pay" sum="Total to Pay" decoration-bf="1" string="Total to Pay"/>
                 <field name="processed_date"/>
                 <field name="state" widget="badge" 
                        decoration-info="state=='draft'"
@@ -185,7 +209,9 @@
                 <field name="total_farmers"/>
                 <field name="eligible_bonus_count"/>
                 <field name="non_eligible_bonus_count"/>
+                <field name="total_gross_bonus_amount"/>
                 <field name="total_bonus_amount"/>
+                <field name="total_amount_to_pay"/>
                 <field name="state"/>
                 <field name="processed_date"/>
                 <templates>
@@ -214,9 +240,17 @@
                                     <i class="fa fa-exclamation-triangle text-warning" title="Non-Eligible Farmers"/>
                                     <field name="non_eligible_bonus_count"/> non-eligible
                                 </div>
+                                <div t-if="record.total_gross_bonus_amount.raw_value">
+                                    <i class="fa fa-calculator" title="Total Gross Bonus Amount"/>
+                                    Gross: <field name="total_gross_bonus_amount" widget="monetary"/>
+                                </div>
                                 <div t-if="record.total_bonus_amount.raw_value">
-                                    <i class="fa fa-money" title="Total Bonus Amount"/>
-                                    <field name="total_bonus_amount" widget="monetary"/>
+                                    <i class="fa fa-minus-circle" title="Total Net Bonus Amount"/>
+                                    Net: <field name="total_bonus_amount" widget="monetary"/>
+                                </div>
+                                <div t-if="record.total_amount_to_pay.raw_value">
+                                    <i class="fa fa-money" title="Total Amount to Pay"/>
+                                    <strong>To Pay: <field name="total_amount_to_pay" widget="monetary"/></strong>
                                 </div>
                                 <div t-if="record.processed_date.raw_value">
                                     <i class="fa fa-clock-o" title="Processed Date"/>
