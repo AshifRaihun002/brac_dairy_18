@@ -63,10 +63,7 @@ class TankerEntry(models.Model):
 
     )
 
-    movement_type = fields.Selection([
-        ('inward', 'Inward'),
-        ('outward', 'Outward')
-    ], string='Movement Type', related='trip_id.movement_type', store=True)
+    movement_type = fields.Selection( string='Movement Type', related='trip_id.movement_type', store=True)
 
     # Related fields from trip
     vehicle_id = fields.Many2one(

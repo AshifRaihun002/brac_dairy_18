@@ -376,7 +376,6 @@ class HrExpense(models.Model):
 
     # This field mirrors the one on the expense report.
     expense_category_type = fields.Selection(
-        [('employee', 'Employee'), ('fleet', 'Fleet')],
         string='Expense Type',
         related='sheet_id.expense_category_type',
 

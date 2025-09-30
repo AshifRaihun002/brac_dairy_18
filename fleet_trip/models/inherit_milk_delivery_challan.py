@@ -5,7 +5,7 @@ from odoo.exceptions import UserError, ValidationError
 class VehicleLogDelivery(models.Model):
     _inherit = 'fleet.vehicle.log'
 
-    delivery_id = fields.Many2one('milk.transfer', string='Trip')
+    delivery_id = fields.Many2one('milk.transfer', string='Delivery')
 
 
 class MilkDeliveryChallan(models.Model):
@@ -107,7 +107,7 @@ class MilkDeliveryChallan(models.Model):
                 stop.is_visited = True
             rec.trip_id.current_position = rec.chilling_center_id
             if from_stops:
-                rec.trip_id.next_position = rec.from_stops[0].to_company_id
+                rec.trip_id.next_position = from_stops.to_company_id
             else:
                 rec.trip_id.next_position = False
                 rec.trip_id.state = 'awaiting_gate_in'
