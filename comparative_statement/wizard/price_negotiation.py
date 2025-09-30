@@ -33,6 +33,15 @@ class PriceNegotiation(models.TransientModel):
                     _("Cannot modify the price for the product '%s' as its comparative statement status is 'done'.")
                     % qo_line_obj.product_id.display_name
                 )
+            price_history_obj = self.env['price.history'].sudo().create(
+                {
+                    'qo_id': vals.get('qo_id'),
+                    'qo_line_id': vals.get('qo_line_id'),
+                    'user': self.env.user.id,
+                    'old_price': qo_line_obj.price_unit,
+                    'new_price': vals.get('new_price')
+                }
+            )
             qo_line_obj.price_unit = vals.get('new_price')
             qo_line_obj.price_subtotal = vals.get('new_price') * qo_line_obj.product_qty
             local_currency = qo_line_obj.cs_quotation_order_ids.local_currency or 0
