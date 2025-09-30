@@ -643,7 +643,7 @@ class FarmerBonusBatchSummary(models.Model):
 
     # Basic Information
     batch_id = fields.Many2one('farmer.bonus.batch', string='Batch', required=True, ondelete='cascade')
-    company_id = fields.Many2one('res.company', string='Company/Chilling Center', required=True)
+    company_id = fields.Many2one('res.company', string='Chilling Center', required=True)
     
     # Farmer Statistics
     total_farmers = fields.Integer(string='Total Farmers')

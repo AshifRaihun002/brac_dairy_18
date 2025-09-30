@@ -96,15 +96,16 @@
                     </group>
                     
                     <notebook>
-                        <page string="Company Summary" invisible="state == 'draft'">
+                        <page string="Chilling Center Summary" invisible="state == 'draft'">
                             <field name="company_summary_ids" readonly="1">
-                                <list string="Company-wise Bonus Summary" decoration-info="eligible_percentage &gt; 80"
+                                <list string="Chilling Center-wise Bonus Summary" decoration-info="eligible_percentage &gt; 80"
                                       decoration-warning="eligible_percentage &lt; 50" decoration-muted="total_farmers == 0">
                                     <field name="company_id"/>
                                     <field name="total_farmers"/>
+                                    <field name="currency_id" invisible="1"/>
                                     <field name="eligible_farmers"/>
                                     <field name="non_eligible_farmers"/>
-                                    <field name="eligible_percentage" widget="percentage"/>
+                                    <field name="eligible_percentage" widget="percentpie"/>
                                     <field name="total_bonuses"/>
                                     <field name="total_bonus_amount" sum="Total Amount"/>
                                     <field name="eligible_bonus_amount" sum="Eligible Amount"/>
@@ -123,6 +124,7 @@
                                     <field name="end_date"/>
                                     <field name="chilling_center_id"/>
                                     <field name="is_eligible"/>
+                                    <field name="currency_id" invisible="1"/>
                                     <field name="net_bonus" sum="Total Bonus"/>
                                     <field name="state" widget="badge"/>
                                 </list>
