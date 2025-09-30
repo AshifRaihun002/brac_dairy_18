@@ -8,6 +8,7 @@ class ResCompany(models.Model):
     minimum_number_of_milk_collections = fields.Integer(string="Minimum Number of Milk Collections (Days)", default=0)
     installment_multiplier = fields.Float(string="Installment Multiplier", default=0)
     loan_account_id = fields.Many2one('account.account', string="Loan Account")
+    loan_journal_id = fields.Many2one('account.journal', string="Loan Journal")
 
 
 class ResConfigSettings(models.TransientModel):
@@ -17,3 +18,4 @@ class ResConfigSettings(models.TransientModel):
     minimum_number_of_milk_collections = fields.Integer(string="Minimum Number of Milk Collections (Days)", related='company_id.minimum_number_of_milk_collections', readonly=False)
     installment_multiplier = fields.Float(string="Installment Multiplier", related='company_id.installment_multiplier', readonly=False)
     loan_account_id = fields.Many2one('account.account', string="Loan Account", related='company_id.loan_account_id', readonly=False)
+    loan_journal_id = fields.Many2one('account.journal', string="Loan Journal", related='company_id.loan_journal_id', readonly=False)

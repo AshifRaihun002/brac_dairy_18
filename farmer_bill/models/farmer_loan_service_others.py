@@ -23,7 +23,7 @@ class LoanInstallment(models.Model):
 
         if self.loan_management_id.loan_type == 'external':
             if not partner_payable or not cc_current_account:
-                raise UserError(_("Payable Account or Current Account not found!"))
+                raise UserError(_("Producer Payable Account or Current Account not found!"))
 
             cc_move = self.env['account.move'].sudo().create({
                 'date': self.date,
@@ -58,7 +58,7 @@ class LoanInstallment(models.Model):
 
             ho_move = self.env['account.move'].sudo().create({
                 'date': self.date,
-                'journal_id': self.loan_management_id.receiving_bank_journal_id.id,
+                'journal_id': head_office.loan_journal_id.id,
                 'ref': f"Installment Adjustment for HO - {self.loan_management_id.name} - {self.name}",
                 'company_id': head_office.id,
                 'loan_installment_adjustment_id': self.id,
@@ -77,7 +77,7 @@ class LoanInstallment(models.Model):
                     (0, 0, {
                         'account_id': cc_current_account.id,
                         'debit': self.amount,
-                        'company_id': head_office.id,
+                        # 'company_id': head_office.id,
                         'credit': 0,
                         'name': f"Adjustment for Installment {self.name}",
                         'loan_management_id': self.loan_management_id.id
@@ -148,7 +148,7 @@ class ProducerServiceInstallment(models.Model):
         self.ensure_one()
 
         if self.status == 'not_adjusted':
-            if not self.company_id.producer_service_installment_journal_id:
+            if not self.chilling_center_id.producer_service_installment_journal_id:
                 raise UserError(_("Producer Service Installment Journal not found!"))
 
             if not self.partner_id.loan_account_id:
@@ -156,7 +156,7 @@ class ProducerServiceInstallment(models.Model):
 
             move = self.env['account.move'].sudo().create({
                 'date': self.date,
-                'journal_id': self.company_id.producer_service_installment_journal_id,
+                'journal_id': self.chilling_center_id.producer_service_installment_journal_id.id,
                 'ref': f"Producer Service Installment Adjustment - {self.sale_order_id.name}",
                 'company_id': self.chilling_center_id.id,
                 'producer_service_installment_id': self.id,
@@ -208,7 +208,7 @@ class AccountMove(models.Model):
                 'date': self.date,
                 'journal_id': self.company_id.producer_service_journal_id.id,
                 'ref': f"Producer Service Adjustment - {self.sale_order_id.name} - {self.farmer_bill_id.name}",
-                'company_id': self.chilling_center_id.id,
+                'company_id': self.company_id.id,
                 'farmer_bill_line_adjustment_id': self.farmer_bill_line_id.id,
                 'farmer_bill_id': self.farmer_bill_id.id,
                 'adjustment_move_id': self.id,
@@ -216,17 +216,17 @@ class AccountMove(models.Model):
                     (0, 0, {
                         'account_id': self.partner_id.property_account_payable_id.id,
                         'partner_id': self.partner_id.id,
-                        'debit': self.amount,
+                        'debit': self.amount_total,
                         'credit': 0,
-                        'company_id': self.chilling_center_id.id,
+                        'company_id': self.company_id.id,
                         'name': f"Producer Service Adjustment {self.sale_order_id.name} - {self.farmer_bill_id.name}",
                     }),
                     (0, 0, {
-                        'account_id': self.partner_id.property_account_receivable_id.id.id,
+                        'account_id': self.partner_id.property_account_receivable_id.id,
                         'debit': 0,
                         'partner_id': self.partner_id.id,
-                        'credit': self.amount,
-                        'company_id': self.chilling_center_id.id,
+                        'credit': self.amount_total,
+                        'company_id': self.company_id.id,
                         'name': f"Producer Service Adjustment {self.sale_order_id.name} - {self.farmer_bill_id.name}",
                     }),
                 ]

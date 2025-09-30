@@ -170,12 +170,14 @@ class FleetTripIncident(models.Model):
     # --- Core Fields ---
     name = fields.Char(
         string="Incident ID",
+        tracking=True,
         copy=False,
         default=lambda self: _('New')
     )
     trip_id = fields.Many2one(
         'fleet.trip',
         string="Trip",
+        tracking=True,
         ondelete='cascade',
         help="The active trip during which the incident occurred."
     )
@@ -183,28 +185,33 @@ class FleetTripIncident(models.Model):
     vehicle_id = fields.Many2one(
         related='trip_id.vehicle_id',
         string="Vehicle",
+        tracking=True,
         store=True,
     )
 
     backup_trip_id = fields.Many2one(
         'fleet.trip',
         string="Backup Trip",
+        tracking=True,
         store=True
     )
     backup_vehicle_id = fields.Many2one(
         'fleet.vehicle',
         string="Backup Vehicle",
+        tracking=True,
         store=True
     )
     driver_id = fields.Many2one(
         related='trip_id.driver_id',
         string="Driver",
+        tracking=True,
         store=True,
     )
 
     helper_id = fields.Many2one(
         related='trip_id.helper_id',
         string="Helper",
+        tracking=True,
         store=True
     )
     state = fields.Selection(
@@ -239,11 +246,13 @@ class FleetTripIncident(models.Model):
     )
     reported_time = fields.Datetime(
         string="Reported Time",
+        tracking=True,
         default=fields.Datetime.now,
         help="Automatically set to the time of creation."
     )
     location = fields.Char(
         string="Location",
+        tracking=True,
         help="Specific address or GPS coordinates where the incident occurred."
     )
     severity = fields.Selection(
@@ -260,16 +269,19 @@ class FleetTripIncident(models.Model):
     )
     description = fields.Text(
         string="Description",
+        tracking=True,
         help="A detailed description of what happened."
     )
 
     # --- Resolution Fields ---
     action_taken = fields.Text(
         string="Resolution Summary",
+        tracking=True,
         help="A final summary of the resolution steps taken."
     )
     resolution_date = fields.Datetime(
         string="Resolution Date",
+        tracking=True,
         help="The date and time the incident was marked as 'Resolved'."
     )
 

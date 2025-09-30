@@ -151,14 +151,15 @@ class FuelConsumption(models.Model):
     _name = 'fuel.consumption'
     _description = 'Fuel Consumption'
     _order = 'id desc'
+    _inherit = ['mail.thread', 'mail.activity.mixin']
 
     name = fields.Char(string='Name', default='New')
-    trip_id = fields.Many2one('fleet.trip', string='Trip')
-    vehicle_id = fields.Many2one('fleet.vehicle', string='Vehicle', related='trip_id.vehicle_id')
-    driver_id = fields.Many2one('hr.employee', string='Driver', related='trip_id.driver_id')
+    trip_id = fields.Many2one('fleet.trip', string='Trip',tracking=True)
+    vehicle_id = fields.Many2one('fleet.vehicle', string='Vehicle', related='trip_id.vehicle_id',tracking=True)
+    driver_id = fields.Many2one('hr.employee', string='Driver', related='trip_id.driver_id',tracking=True)
     distance_covered = fields.Float(string='Distance Covered (KM)', related='trip_id.distance_covered')
-    run_fuel_cons = fields.Float(string='Run Fuel Consumption (Lt)')
-    ac_fuel_cons = fields.Float(string='AC Fuel Consumption (Lt)')
+    run_fuel_cons = fields.Float(string='Run Fuel Consumption (Lt)',tracking=True)
+    ac_fuel_cons = fields.Float(string='AC Fuel Consumption (Lt)',tracking=True)
     total_fuel_cons = fields.Float(string='Total Fuel Consumption (Lt)', compute='_compute_total_fuel_cons')
 
     @api.model_create_multi
@@ -174,8 +175,22 @@ class FuelConsumption(models.Model):
         for record in self:
             record.total_fuel_cons = record.run_fuel_cons + record.ac_fuel_cons
 
-    credit_fuel_taken = fields.Float(string='Credit Fuel Taken (Lt)')
-    cash_fuel_taken = fields.Float(string='Cash Fuel Taken (Lt)')
+    credit_fuel_taken = fields.Float(string='Credit Fuel Taken (Lt)',compute='_compute_credit_fuel_taken',store=True,tracking=True)
+    cash_fuel_taken = fields.Float(string='Cash Fuel Taken (Lt)',compute='_compute_credit_fuel_taken',store=True,tracking=True)
+
+
+    @api.depends('fuel_consumption_lines.credit_fuel_taken', 'fuel_consumption_lines.cash_fuel_taken')
+    def _compute_credit_fuel_taken(self):
+        for record in self:
+            record.credit_fuel_taken = sum(record.fuel_consumption_lines.mapped('credit_fuel_taken'))
+            record.cash_fuel_taken = sum(record.fuel_consumption_lines.mapped('cash_fuel_taken'))
+
+    fuel_consumption_lines = fields.One2many(
+        'fuel.consumption.line', 'fuel_consumption_id', string='Fuel Consumption Lines')
+
+    fuel_price = fields.Float(string='Fuel Price (tk/Lt)',
+                              default=lambda self: self.env['ir.config_parameter'].sudo().get_param(
+                                  'fleet_trip.fuel_price', 102.0),tracking=True)
     total_fuel_taken = fields.Float(string='Total Fuel Taken (Lt)', compute='_compute_total_fuel_taken')
     total_fuel_taken_tk = fields.Float(string='Total Fuel Taken (tk)', compute='_compute_total_fuel_taken')
 
@@ -183,8 +198,7 @@ class FuelConsumption(models.Model):
     def _compute_total_fuel_taken(self):
         for record in self:
             record.total_fuel_taken = record.credit_fuel_taken + record.cash_fuel_taken
-            get_param = self.env['ir.config_parameter'].sudo().get_param
-            fuel_price = float(get_param('fleet_trip.fuel_price', 102.0))
+            fuel_price = record.fuel_price
             record.total_fuel_taken_tk = record.total_fuel_taken * fuel_price
 
     fuel_balance = fields.Float(string='Fuel Balance', compute='_compute_fuel_balance')
@@ -193,6 +207,18 @@ class FuelConsumption(models.Model):
     def _compute_fuel_balance(self):
         for record in self:
             record.fuel_balance = record.total_fuel_taken - record.total_fuel_cons
+
+
+class FuelConsumptionLine(models.Model):
+    _name = 'fuel.consumption.line'
+    _description = 'Fuel Consumption Line'
+    _inherit = ['mail.thread', 'mail.activity.mixin']
+
+    fuel_consumption_id = fields.Many2one('fuel.consumption', string='Fuel Consumption', ondelete='cascade')
+    fuel_pump_name = fields.Char(string='Fuel Pump Name')
+    fuel_pump_location = fields.Char(string='Fuel Pump Location')
+    credit_fuel_taken = fields.Float(string='Credit Fuel Taken (Lt)')
+    cash_fuel_taken = fields.Float(string='Cash Fuel Taken (Lt)')
 
 
 class FleetTrip(models.Model):
@@ -314,6 +340,7 @@ class FleetTrip(models.Model):
     current_position = fields.Many2one('res.company', string='Current Position',
                                        default=lambda self: self.start_location_id)
     next_position = fields.Many2one('res.company', string='Next Position')
+    total_collected = fields.Float(string='Total Collected Milk')
     # --- Trip Classification (from requirements) ---
     trip_type = fields.Selection([
         ('milk_collection', 'Milk Collection'),

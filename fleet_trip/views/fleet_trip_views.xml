@@ -57,25 +57,26 @@
                 <header>
                     <button name="action_confirm" string="Confirm" type="object" class="btn-primary"
                             invisible="state != 'draft'"/>
-<!--                    <button name="action_move_to_factory" string="Ready at Factory" type="object" class="btn-primary"-->
-<!--                            invisible="state != 'confirmed'"/>-->
-<!--                    <button name="action_gate_out" string="Confirm Gate Out" type="object" class="btn-primary"-->
-<!--                            invisible="state != 'at_factory'"-->
-<!--                            confirm="You are about to start this trip. This action cannot be undone. Do you want to proceed?"/>-->
-<!--                    <button name="action_gate_in" string="Confirm Gate In" type="object" class="btn-primary"-->
-<!--                            invisible="state != 'in_progress'"/>-->
+                    <!--                    <button name="action_move_to_factory" string="Ready at Factory" type="object" class="btn-primary"-->
+                    <!--                            invisible="state != 'confirmed'"/>-->
+                    <!--                    <button name="action_gate_out" string="Confirm Gate Out" type="object" class="btn-primary"-->
+                    <!--                            invisible="state != 'at_factory'"-->
+                    <!--                            confirm="You are about to start this trip. This action cannot be undone. Do you want to proceed?"/>-->
+                    <!--                    <button name="action_gate_in" string="Confirm Gate In" type="object" class="btn-primary"-->
+                    <!--                            invisible="state != 'in_progress'"/>-->
                     <button name="action_cancel" string="Cancel" type="object"
                             invisible="state in ['in_progress', 'finished', 'cancelled']"
                             confirm="Are you sure you want to cancel this trip?"/>
-<!--                    <button name="action_fuel_pump_in" string="Fuel Pump Entry" type="object"-->
-<!--                            invisible="state != 'in_progress'"/>-->
-<!--                    <button name="action_fuel_pump_out" string="Fuel Pump Exit" type="object"-->
-<!--                            invisible="state != 'in_progress'"/>-->
-<!--                    <button name="action_workshop_in" string="Workshop Entry" type="object"-->
-<!--                            invisible="state != 'in_progress'"/>-->
-<!--                    <button name="action_workshop_out" string="Workshop Exit" type="object"-->
-<!--                            invisible="state != 'in_progress'"/>-->
-                    <button name="action_create_fuel_consumption" string="Create Fuel Consumption" type="object" invisible="state != 'in_progress'" class="oe_highlight"/>
+                    <!--                    <button name="action_fuel_pump_in" string="Fuel Pump Entry" type="object"-->
+                    <!--                            invisible="state != 'in_progress'"/>-->
+                    <!--                    <button name="action_fuel_pump_out" string="Fuel Pump Exit" type="object"-->
+                    <!--                            invisible="state != 'in_progress'"/>-->
+                    <!--                    <button name="action_workshop_in" string="Workshop Entry" type="object"-->
+                    <!--                            invisible="state != 'in_progress'"/>-->
+                    <!--                    <button name="action_workshop_out" string="Workshop Exit" type="object"-->
+                    <!--                            invisible="state != 'in_progress'"/>-->
+                    <button name="action_create_fuel_consumption" string="Create Fuel Consumption" type="object"
+                            invisible="state != 'in_progress'" class="oe_highlight"/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,in_progress,finished"/>
                 </header>
                 <sheet>
@@ -136,7 +137,7 @@
                         <page string="Requisitions Lines">
                             <field name="trip_requisition_ids">
                                 <list editable="bottom">
-                                    <field name="trip_sequence" widget="handle" />
+                                    <field name="trip_sequence" widget="handle"/>
                                     <field name="trip_id" readonly="1"/>
                                     <field name="requisition_id" domain="[('state', '=', 'approved')]"/>
                                     <field name="company_id"/>
@@ -145,7 +146,7 @@
                                 </list>
                             </field>
                         </page>
-                        <page string="Requisitions" invisible="1" >
+                        <page string="Requisitions" invisible="1">
                             <field name="requisition_ids">
                                 <list editable="bottom">
                                     <field name="name"/>
@@ -309,6 +310,7 @@
                         <group name="intake_details" string="Intake (Liters)">
                             <field name="credit_fuel_taken"/>
                             <field name="cash_fuel_taken"/>
+                            <field name="fuel_price"/>
                             <field name="total_fuel_taken" class="oe_subtotal_footer_separator"/>
                             <field name="total_fuel_taken_tk" widget="monetary"/>
                         </group>
@@ -319,7 +321,20 @@
                         <!-- This hidden field is necessary for the monetary widget to work correctly -->
 
                     </group>
+                    <notebook>
+                        <page name="Fuel Consumption Details">
+                            <field name="fuel_consumption_lines">
+                                <list editable="bottom">
+                                    <field name="fuel_pump_name"/>
+                                    <field name="fuel_pump_location"/>
+                                    <field name="credit_fuel_taken"/>
+                                    <field name="cash_fuel_taken"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
                 </sheet>
+                <chatter/>
             </form>
         </field>
     </record>
