@@ -93,7 +93,6 @@ class QuotationOrder(models.Model):
     vendor_id = fields.Many2one(
         'res.partner', string='Vendor', required=True, tracking=True, domain="[('id', 'in', available_vendor_ids)]"
     )
-
     available_vendor_ids = fields.Many2many(
         'res.partner', string='Available Vendors', compute='_compute_available_vendors'
     )
@@ -561,11 +560,14 @@ class QuotationOrder(models.Model):
         if not awarded_lines:
             raise ValidationError("No awarded lines available to create a Purchase Order.")
         existing_po = self.env['purchase.order'].sudo().search([
-            ('quotation_order_id', '=', self.id), ('state', 'not in', ['cancel'])
+            ('quotation_order_id', '=', self.id), ('state', 'not in', ['done', 'cancel'])
         ], limit=1)
 
         if existing_po:
-            raise ValidationError("A Purchase Order has already been created for this Quotation Order and is not canceled.")
+            raise ValidationError(_(
+                "A Purchase Order (%s) has already been created for this Quotation Order "
+                "and is not yet received or canceled."
+            ) % existing_po.name)
 
         # Check purchase order and update in Quotation order po count
         for rec in self:
@@ -653,6 +655,7 @@ class QuotationOrder(models.Model):
 
 class QOLine(models.Model):
     _name = 'quotation.line'
+    _inherit = ['mail.thread', 'mail.activity.mixin']
     _description = 'Quotation Order Vendor'
 
     lot_number = fields.Char(string='Lot Number')
@@ -684,7 +687,7 @@ class QOLine(models.Model):
     cs_status = fields.Selection(
         [
             ('draft', "Draft"), ('approval_pending', "Approval Pending"), ('done', "Approved"), ('cancel', "Rejected"),
-        ], sring='CS Status', compute='_compute_cs_status'
+        ], string='CS Status', compute='_compute_cs_status'
     )
     is_award = fields.Boolean(string="Awarded", default=False)
     is_addition_cost = fields.Boolean(string="Is Addition Service", default=False)

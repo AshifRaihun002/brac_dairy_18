@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Tanker Send Back Wizard Form View -->
+    <record id="view_tanker_send_back_wizard_form" model="ir.ui.view">
+        <field name="name">tanker.send.back.wizard.form</field>
+        <field name="model">tanker.send.back.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Send Back Tanker Requisition">
+                <group>
+                    <field name="company_id" readonly="1"/>
+                    <field name="notes" placeholder="Enter reason for sending back..." required="1"/>
+                </group>
+                <footer>
+                    <button name="button_confirm_sent_back" string="Send Back" type="object" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>
+

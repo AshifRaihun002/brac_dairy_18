@@ -112,6 +112,42 @@ class PurchaseOrder(models.Model):
 
         return res
 
+    def action_rfq_send(self):
+        # Call the base implementation
+        res = super(PurchaseOrder, self).action_rfq_send()
+
+        # Replace template with your custom one
+        ctx = dict(res.get("context", {}))  # copy context to modify safely
+
+        # Replace template with your custom one
+        try:
+            template_id = self.env['ir.model.data']._xmlid_lookup(
+                'brac_procurement.inherit_email_template_purchase_done'
+            )[1]
+            ctx['default_template_id'] = template_id
+        except ValueError:
+            raise ValidationError(_("Template not found."))
+
+        # Add CC field
+        ctx['default_email_cc'] = (
+            self.company_person_id.work_email
+            if self.company_person_id and self.company_person_id.work_email
+            else False
+        )
+        res['context'] = ctx
+        return res
+
+    def action_open_gift_product_selection(self):
+        """Open a wizard to select gift products"""
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Select Gift Product',
+            'res_model': 'purchase.gift.selection.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'default_order_id': self.id}
+        }
+
     @api.depends('invoice_ids.state', 'invoice_ids.amount_residual', 'invoice_ids.amount_residual', 'amount_total')
     def _compute_payment_status(self):
         for order in self:
@@ -547,6 +583,68 @@ class PurchaseOrderLine(models.Model):
     # foreign_currency_id = fields.Many2one('res.currency', string='Foreign Currency')
     foreign_price_subtotal = fields.Float(string='Subtotal(Local)', default=0.0, compute='compute_foreign_currency',
                                           compute_sudo=True, store=True)
+    vat_and_ait = fields.Selection(
+        [('included', 'Included'), ('excluded', 'Excluded')], default='included', string='VAT & AIT'
+    )
+    is_gift = fields.Boolean(string='Is Gift', default=False)
+
+    @api.depends('product_qty', 'price_unit', 'taxes_id')
+    def _compute_amount(self):
+        """Override to make gift items have zero amount"""
+        for line in self:
+            if line.is_gift:
+                line.update({
+                    'price_subtotal': 0.0,
+                    'price_total': 0.0,
+                    'price_tax': 0.0,
+                })
+            else:
+                super(PurchaseOrderLine, line)._compute_amount()
+
+    @api.onchange('product_id')
+    def onchange_product_id(self):
+        """Automatically set price to 0 for gift products and prevent price changes"""
+        result = super(PurchaseOrderLine, self).onchange_product_id()
+        if self.product_id and self.product_id.is_gift:
+            self.price_unit = 0.0
+            self.is_gift = True
+        return result
+
+    @api.onchange('price_unit')
+    def onchange_price_unit(self):
+        """Prevent changing price for gift items"""
+        if self.is_gift and self.price_unit != 0:
+            raise UserError(_("You cannot change the price of a gift item. Price must remain 0."))
+            self.price_unit = 0.0
+
+    @api.model
+    def create(self, vals):
+        """Ensure gift items have zero price when created"""
+        if vals.get('product_id'):
+            product = self.env['product.product'].browse(vals['product_id'])
+            if product.is_gift:
+                vals.update({
+                    'price_unit': 0.0,
+                    'is_gift': True,
+                })
+        return super(PurchaseOrderLine, self).create(vals)
+
+    def write(self, vals):
+        """Prevent price changes for gift items"""
+        if 'price_unit' in vals:
+            for line in self:
+                if line.is_gift and vals['price_unit'] != 0:
+                    raise UserError(_("You cannot change the price of a gift item. Price must remain 0."))
+        return super(PurchaseOrderLine, self).write(vals)
+
+    @api.constrains("vat_and_ait", "taxes_id")
+    def _check_vat_and_ait_tax(self):
+        for line in self:
+            if line.vat_and_ait == "excluded" and not line.taxes_id:
+                raise ValidationError(_(
+                    "VAT & AIT is set to 'Excluded' for product '%s', "
+                    "but no taxes are set. Please add taxes."
+                ) % (line.product_id.display_name or "Unnamed Product"))
 
     @api.depends('price_unit', 'order_id.currency_id', 'order_id.purchase_process', 'order_id.local_currency',
                  'product_qty')

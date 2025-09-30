@@ -24,45 +24,63 @@
                 </header>
                 <sheet>
                     <div class="oe_button_box" name="button_box">
-                        <button name="action_view_all_bonuses" type="object" 
-                                class="oe_stat_button" icon="fa-users"
-                                invisible="state == 'draft'">
-                            <field string="Total Farmers" name="total_farmers" widget="statinfo"/>
-                        </button>
+<!--                        <button name="action_view_all_bonuses" type="object" -->
+<!--                                class="oe_stat_button" icon="fa-users"-->
+<!--                                invisible="state == 'draft'">-->
+<!--                            <field string="Total Farmers" name="total_farmers" widget="statinfo"/>-->
+<!--                        </button>-->
                         <button name="action_view_eligible_bonuses" type="object" 
                                 class="oe_stat_button" icon="fa-check-circle"
-                                invisible="state == 'draft'">
+                                invisible="state == 'draft' or eligible_bonus_count == 0">
                             <field string="Eligible" name="eligible_bonus_count" widget="statinfo"/>
                         </button>
                         <button name="action_view_non_eligible_bonuses" type="object" 
                                 class="oe_stat_button" icon="fa-exclamation-triangle"
-                                invisible="state == 'draft'">
+                                invisible="state == 'draft' or non_eligible_bonus_count == 0">
                             <field string="Non-Eligible" name="non_eligible_bonus_count" widget="statinfo"/>
                         </button>
-                        <button name="action_view_confirmed_bonuses" type="object" 
-                                class="oe_stat_button" icon="fa-check"
-                                invisible="state == 'draft'">
-                            <field string="Confirmed" name="confirmed_bonus_count" widget="statinfo"/>
-                        </button>
+<!--                        <button name="action_view_confirmed_bonuses" type="object" -->
+<!--                                class="oe_stat_button" icon="fa-check"-->
+<!--                                invisible="state == 'draft'">-->
+<!--                            <field string="Confirmed" name="confirmed_bonus_count" widget="statinfo"/>-->
+<!--                        </button>-->
                         <button name="action_view_approved_bonuses" type="object" 
                                 class="oe_stat_button" icon="fa-thumbs-up"
-                                invisible="state == 'draft'">
+                                invisible="state == 'draft' or approved_bonus_count == 0">
                             <field string="Approved" name="approved_bonus_count" widget="statinfo"/>
                         </button>
                         <button name="action_view_posted_bonuses" type="object" 
                                 class="oe_stat_button" icon="fa-send"
-                                invisible="state == 'draft'">
+                                invisible="state == 'draft' or posted_bonus_count == 0">
                             <field string="Posted" name="posted_bonus_count" widget="statinfo"/>
+                        </button>
+                        <button name="action_view_journal_entries" type="object" 
+                                class="oe_stat_button" icon="fa-book"
+                                invisible="state == 'draft' or journal_entries_count == 0">
+                            <field string="Journal Entries" name="journal_entries_count" widget="statinfo"/>
                         </button>
                         <button name="action_view_paid_bonuses" type="object" 
                                 class="oe_stat_button" icon="fa-money"
-                                invisible="state == 'draft'">
+                                invisible="state == 'draft' or paid_bonus_count == 0">
                             <field string="Paid" name="paid_bonus_count" widget="statinfo"/>
                         </button>
                         <button name="action_view_all_bonuses" type="object" 
                                 class="oe_stat_button" icon="fa-dollar"
-                                invisible="state == 'draft'">
-                            <field string="Total Amount" name="total_bonus_amount" widget="statinfo"/>
+                                invisible="state == 'draft' or total_gross_bonus_amount == 0">
+                            <field string="Gross Total" name="total_gross_bonus_amount" widget="statinfo"/>
+                        </button>
+                        <button name="action_view_all_bonuses" type="object" 
+                                class="oe_stat_button" icon="fa-minus-circle"
+                                invisible="state == 'draft' or total_bonus_amount == 0">
+                            <field string="Net Total" name="total_bonus_amount" widget="statinfo"/>
+                        </button>
+                        <button name="action_view_all_bonuses" type="object" 
+                                class="oe_stat_button" icon="fa-money"
+                                invisible="state == 'draft' or total_amount_to_pay == 0">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_value"><field name="total_amount_to_pay" widget="monetary"/></span>
+                                <span class="o_stat_text">Amount to Pay</span>
+                            </div>
                         </button>
                     </div>
                     
@@ -96,19 +114,29 @@
                     </group>
                     
                     <notebook>
-                        <page string="Company Summary" invisible="state == 'draft'">
+                        <page string="Chilling Center Summary" invisible="state == 'draft'">
                             <field name="company_summary_ids" readonly="1">
-                                <list string="Company-wise Bonus Summary" decoration-info="eligible_percentage &gt; 80"
+                                <list string="Chilling Center-wise Bonus Summary" decoration-info="eligible_percentage &gt; 80"
                                       decoration-warning="eligible_percentage &lt; 50" decoration-muted="total_farmers == 0">
                                     <field name="company_id"/>
                                     <field name="total_farmers"/>
-                                    <field name="eligible_farmers"/>
-                                    <field name="non_eligible_farmers"/>
-                                    <field name="eligible_percentage" widget="percentage"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="eligible_farmers" optional="show"/>
+                                    <field name="non_eligible_farmers" optional="show"/>
+                                    <field name="eligible_percentage" widget="percentpie"/>
                                     <field name="total_bonuses"/>
-                                    <field name="total_bonus_amount" sum="Total Amount"/>
-                                    <field name="eligible_bonus_amount" sum="Eligible Amount"/>
-                                    <field name="non_eligible_bonus_amount" sum="Non-Eligible Amount"/>
+                                    <!-- Gross Bonus Amounts (without deductions) -->
+                                    <field name="total_gross_amount" sum="Total Gross" string="Gross Total"/>
+                                    <field name="eligible_gross_amount" sum="Eligible Gross" optional="hide" string="Eligible Gross"/>
+                                    <field name="non_eligible_gross_amount" sum="Non-Eligible Gross" optional="hide" string="Non-Eligible Gross"/>
+                                    <!-- Net Bonus Amounts (with deductions) -->
+                                    <field name="total_bonus_amount" sum="Total Net" string="Net Total"/>
+                                    <field name="eligible_bonus_amount" sum="Eligible Net" string="Eligible Net" optional="hide"/>
+                                    <field name="non_eligible_bonus_amount" sum="Non-Eligible Net" string="Non-Eligible Net" optional="hide"/>
+                                    <!-- Amount to Pay (actual payment) -->
+                                    <field name="total_amount_to_pay" sum="Total to Pay" decoration-bf="1" string="Total to Pay"/>
+                                    <field name="eligible_amount_to_pay" sum="Eligible to Pay" decoration-bf="1" string="Eligible to Pay" optional="hide"/>
+                                    <field name="non_eligible_amount_to_pay" sum="Non-Eligible to Pay" decoration-bf="1" string="Non-Eligible to Pay" optional="hide"/>
                                 </list>
                             </field>
                         </page>
@@ -123,6 +151,7 @@
                                     <field name="end_date"/>
                                     <field name="chilling_center_id"/>
                                     <field name="is_eligible"/>
+                                    <field name="currency_id" column_invisible="1"/>
                                     <field name="net_bonus" sum="Total Bonus"/>
                                     <field name="state" widget="badge"/>
                                 </list>
@@ -158,7 +187,9 @@
                 <field name="total_farmers"/>
                 <field name="eligible_bonus_count"/>
                 <field name="non_eligible_bonus_count"/>
-                <field name="total_bonus_amount" sum="Total"/>
+                <field name="total_gross_bonus_amount" sum="Total Gross" optional="show" string="Gross Total"/>
+                <field name="total_bonus_amount" sum="Total Net" string="Net Total"/>
+                <field name="total_amount_to_pay" sum="Total to Pay" decoration-bf="1" string="Total to Pay"/>
                 <field name="processed_date"/>
                 <field name="state" widget="badge" 
                        decoration-info="state=='draft'"
@@ -183,48 +214,56 @@
                 <field name="total_farmers"/>
                 <field name="eligible_bonus_count"/>
                 <field name="non_eligible_bonus_count"/>
+                <field name="total_gross_bonus_amount"/>
                 <field name="total_bonus_amount"/>
+                <field name="total_amount_to_pay"/>
                 <field name="state"/>
                 <field name="processed_date"/>
                 <templates>
-                    <t t-name="kanban-box">
-                        <div class="oe_kanban_global_click">
-                            <div class="oe_kanban_content">
-                                <div class="o_kanban_record_top">
-                                    <div class="o_kanban_record_headings">
-                                        <strong class="o_kanban_record_title">
-                                            <field name="name"/>
-                                        </strong>
-                                    </div>
-                                    <span class="o_kanban_record_subtitle">
-                                        <field name="bonus_time_range_id"/>
-                                    </span>
+                    <div t-name="card" class="oe_kanban_global_click">
+                        <div class="oe_kanban_content">
+                            <div class="o_kanban_record_top">
+                                <div class="o_kanban_record_headings">
+                                    <strong class="o_kanban_record_title">
+                                        <field name="name"/>
+                                    </strong>
                                 </div>
-                                <div class="o_kanban_record_body">
-                                    <div t-if="record.total_farmers.raw_value">
-                                        <i class="fa fa-users"/> 
-                                        <field name="total_farmers"/> farmers
-                                    </div>
-                                    <div t-if="record.eligible_bonus_count.raw_value">
-                                        <i class="fa fa-check-circle text-success"/> 
-                                        <field name="eligible_bonus_count"/> eligible
-                                    </div>
-                                    <div t-if="record.non_eligible_bonus_count.raw_value">
-                                        <i class="fa fa-exclamation-triangle text-warning"/> 
-                                        <field name="non_eligible_bonus_count"/> non-eligible
-                                    </div>
-                                    <div t-if="record.total_bonus_amount.raw_value">
-                                        <i class="fa fa-money"/> 
-                                        <field name="total_bonus_amount" widget="monetary"/>
-                                    </div>
-                                    <div t-if="record.processed_date.raw_value">
-                                        <i class="fa fa-clock-o"/> 
-                                        <field name="processed_date" widget="date"/>
-                                    </div>
+                                <span class="o_kanban_record_subtitle">
+                                    <field name="bonus_time_range_id"/>
+                                </span>
+                            </div>
+                            <div class="o_kanban_record_body">
+                                <div t-if="record.total_farmers.raw_value">
+                                    <i class="fa fa-users" title="Total Farmers"/>
+                                    <field name="total_farmers"/> farmers
+                                </div>
+                                <div t-if="record.eligible_bonus_count.raw_value">
+                                    <i class="fa fa-check-circle text-success" title="Eligible Farmers"/>
+                                    <field name="eligible_bonus_count"/> eligible
+                                </div>
+                                <div t-if="record.non_eligible_bonus_count.raw_value">
+                                    <i class="fa fa-exclamation-triangle text-warning" title="Non-Eligible Farmers"/>
+                                    <field name="non_eligible_bonus_count"/> non-eligible
+                                </div>
+                                <div t-if="record.total_gross_bonus_amount.raw_value">
+                                    <i class="fa fa-calculator" title="Total Gross Bonus Amount"/>
+                                    Gross: <field name="total_gross_bonus_amount" widget="monetary"/>
+                                </div>
+                                <div t-if="record.total_bonus_amount.raw_value">
+                                    <i class="fa fa-minus-circle" title="Total Net Bonus Amount"/>
+                                    Net: <field name="total_bonus_amount" widget="monetary"/>
+                                </div>
+                                <div t-if="record.total_amount_to_pay.raw_value">
+                                    <i class="fa fa-money" title="Total Amount to Pay"/>
+                                    <strong>To Pay: <field name="total_amount_to_pay" widget="monetary"/></strong>
+                                </div>
+                                <div t-if="record.processed_date.raw_value">
+                                    <i class="fa fa-clock-o" title="Processed Date"/>
+                                    <field name="processed_date" widget="date"/>
                                 </div>
                             </div>
                         </div>
-                    </t>
+                    </div>
                 </templates>
             </kanban>
         </field>

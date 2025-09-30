@@ -1,3 +1,4 @@
 id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
 milk_delivery.access_milk_tanker_requisition,access_milk_tanker_requisition,milk_delivery.model_milk_tanker_requisition,base.group_user,1,1,1,1
 milk_delivery.access_milk_transfer,access_milk_transfer,milk_delivery.model_milk_transfer,base.group_user,1,1,1,1
+access_tanker_send_back_wizard,access_tanker_send_back_wizard,milk_delivery.model_tanker_send_back_wizard,base.group_user,1,1,1,1

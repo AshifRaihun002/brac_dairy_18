@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_picking_form_view" model="ir.ui.view">
+        <field name="name">stock.picking.form</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='date_done']" position="attributes">
+                <attribute name="invisible">0</attribute>
+                <attribute name="string">Receipt Date</attribute>
+            </xpath>
+
+            <xpath expr="//header" position="inside">
+                <button name="action_generate_qc_history" type="object" string="QC Done"
+                         invisible="picking_type_code != 'incoming' or qc_state in ('store_confirm','qc_done')" class="oe_highlight"/>
+            </xpath>
+            <xpath expr="//field[@name='picking_type_id']" position="before">
+                <field name="purchase_id" invisible="picking_type_code != 'incoming'" readonly="1" force_save="1"/>
+            </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page string="Vendor Rating(QC)" invisible="picking_type_code != 'incoming'">
+                    <field name="vendor_qc_rating_ids" readonly="state in ('done','cancel')">
+                        <list create="true" delete="false" edit="true" editable="bottom">
+                            <field name="criteria_id"/>
+                            <field name="score"/>
+                            <field name="comment"/>
+                        </list>
+                    </field>
+                </page>
+                <page string="Vendor Rating(Store)" invisible="picking_type_code != 'incoming'">
+                    <field name="vendor_store_rating_ids" readonly="state in ('done','cancel')">
+                        <list create="true" delete="false" edit="true" editable="bottom">
+                            <field name="criteria_id"/>
+                            <field name="score"/>
+                            <field name="comment"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+            <xpath expr="//notebook" position="before">
+                <group string="Receiving Info" invisible="picking_type_code != 'incoming'">
+                    <group>
+                        <field name="quote_id" invisible="picking_type_code != 'incoming'" readonly="1" force_save="1"/>
+                        <field name="quote_date" invisible="picking_type_code != 'incoming'" readonly="1"
+                               force_save="1"/>
+                        <field name="purchase_type" invisible="picking_type_code != 'incoming'" readonly="1"
+                               force_save="1"/>
+                        <field name="gate_entry_no" invisible="picking_type_code != 'incoming'"
+                               required="picking_type_code == 'incoming'"
+                               readonly="state in ('done','cancel')" force_save="1"/>
+                        <field name="gate_entry_date" invisible="picking_type_code != 'incoming'"
+                               required="picking_type_code == 'incoming'"
+                               readonly="state in ('done','cancel')" force_save="1"/>
+                        <field name="name_of_transporter" invisible="picking_type_code != 'incoming'"
+                               readonly="state in ('done','cancel')" force_save="1"/>
+                        <field name="transport_category" invisible="picking_type_code != 'incoming'"
+                               readonly="state in ('done','cancel')" force_save="1"/>
+                        <field name="vat_challan_no" invisible="picking_type_code != 'incoming'"
+                               required="picking_type_code == 'incoming'"
+                               readonly="state in ('done','cancel')" force_save="1"/>
+                    </group>
+                    <group>
+                        <field name="invoice_number" invisible="picking_type_code != 'incoming'"
+                               required="picking_type_code == 'incoming'"
+                               readonly="state in ('done','cancel')" force_save="1"/>
+                        <field name="invoice_date" invisible="picking_type_code != 'incoming'"
+                               required="picking_type_code == 'incoming'"
+                               readonly="state in ('done','cancel')" force_save="1"/>
+                        <field name="vehicle_number" invisible="picking_type_code != 'incoming'"
+                               readonly="state in ('done','cancel')" force_save="1"/>
+                        <field name="way_bill_no" invisible="picking_type_code != 'incoming'"
+                               readonly="state in ('done','cancel')" force_save="1"/>
+                        <field name="way_bill_date" invisible="picking_type_code != 'incoming'"
+                               readonly="state in ('done','cancel')" force_save="1"/>
+                        <field name="dc_no" invisible="picking_type_code != 'incoming'"
+                               required="picking_type_code == 'incoming'"
+                               readonly="state in ('done','cancel')" force_save="1"/>
+                        <field name="dc_date" invisible="picking_type_code != 'incoming'"
+                               readonly="state in ('done','cancel')" force_save="1"/>
+                        <field name="manufacturer_id" invisible="picking_type_code != 'incoming'"
+                               readonly="state in ('done','cancel')" force_save="1"/>
+                        <field name="insfaction_date" invisible="picking_type_code != 'incoming'"
+                               required="picking_type_code == 'incoming'"
+                               readonly="state in ('done','cancel')" force_save="1"/>
+                        <field name="file_no" invisible="picking_type_code != 'incoming'"
+                               readonly="state in ('done','cancel')" force_save="1"/>
+                    </group>
+                </group>
+            </xpath>
+
+            <xpath expr="//notebook/page[@name='operations']/field[@name='move_ids_without_package']/list/field[@name='product_id']"
+                   position="after">
+                <field name="dc_qty" required="picking_type_id.code == 'incoming'"/>
+                <field name="unit_rate" required="picking_type_id.code == 'incoming'"/>
+                <field name="product_qty" string="PO Qty" readonly="parent.picking_type_code == 'incoming'"
+                       force_save="1"/>
+                <field name="product_uom"/>
+                <field name="comment" required="picking_type_id.code == 'incoming'"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
