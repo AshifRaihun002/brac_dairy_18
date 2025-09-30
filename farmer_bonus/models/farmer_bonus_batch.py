@@ -464,25 +464,25 @@ class FarmerBonusBatch(models.Model):
             'target': 'current',
         }
 
-    def action_view_confirmed_bonuses(self):
-        """View confirmed bonuses from this batch"""
-        self.ensure_one()
-        
-        return {
-            'name': f'Confirmed Bonuses - {self.name}',
-            'type': 'ir.actions.act_window',
-            'res_model': 'farmer.bonus',
-            'view_mode': 'list,form',
-            'domain': [
-                ('batch_id', '=', self.id),
-                ('state', '=', 'confirmed')
-            ],
-            'context': {
-                'default_batch_id': self.id,
-                'search_default_group_farmer': 1,
-            },
-            'target': 'current',
-        }
+    # def action_view_confirmed_bonuses(self):
+    #     """View confirmed bonuses from this batch"""
+    #     self.ensure_one()
+    #
+    #     return {
+    #         'name': f'Confirmed Bonuses - {self.name}',
+    #         'type': 'ir.actions.act_window',
+    #         'res_model': 'farmer.bonus',
+    #         'view_mode': 'list,form',
+    #         'domain': [
+    #             ('batch_id', '=', self.id),
+    #             ('state', '=', 'confirmed')
+    #         ],
+    #         'context': {
+    #             'default_batch_id': self.id,
+    #             'search_default_group_farmer': 1,
+    #         },
+    #         'target': 'current',
+    #     }
 
     def action_view_approved_bonuses(self):
         """View approved bonuses from this batch"""
