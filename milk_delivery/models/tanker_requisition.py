@@ -191,6 +191,7 @@ class MilkTankerRequisition(models.Model):
         self._log_history(action_type='cancel', note="Requisition cancelled.")
 
     def action_send_back(self):
+        """Send Back to previous approval stage"""
         for rec in self:
             # Only allow send back from confirmed state (not from approved)
             if rec.state != 'confirmed':
@@ -213,6 +214,33 @@ class MilkTankerRequisition(models.Model):
             if current_stage == first_stage:
                 raise UserError(_("Cannot send back further. This is already the first approval stage."))
 
+        # Open the send back wizard
+        return {
+            'name': 'Send Back',
+            'type': 'ir.actions.act_window',
+            'res_model': 'tanker.send.back.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {
+                'active_model': self._name,
+                'active_id': self.id,
+            }
+        }
+
+    def action_sent_back(self, notes='', company_id=None):
+        """Actual send back logic called from wizard"""
+        for rec in self:
+            # Only allow send back from confirmed state (not from approved)
+            if rec.state != 'confirmed':
+                raise UserError(_("Only confirmed requisitions can be sent back."))
+
+            current_stage = rec.approval_stage_id
+            if not current_stage:
+                raise UserError(_("No approval stage configured."))
+
+            if rec.env.user not in current_stage.user_ids:
+                raise UserError(_("You are not allowed to send back this stage."))
+
             # Find previous stage to send back to
             previous_stage = self.env['approval.line'].search([
                 ('approval_type', '=', 'milk_tanker_requisition'),
@@ -222,12 +250,27 @@ class MilkTankerRequisition(models.Model):
 
             if previous_stage:
                 # Move to previous approval stage (keep state as 'confirmed')
+                note_text = f'Requisition sent back to stage: {previous_stage.name}'
+                if notes:
+                    note_text += f' - {notes}'
                 rec.approval_stage_id = previous_stage
-                rec._log_history(action_type='sent_back', stage_id=current_stage.id, to_stage_id=previous_stage.id,
-                                 note=f"Requisition sent back to stage: {previous_stage.name}.")
+                rec._log_history(action_type='sent_back', stage_id=current_stage.id, to_stage_id=previous_stage.id, note=note_text)
             else:
-                # This should not happen due to the check above, but just in case
-                raise UserError(_("Cannot send back further. No previous approval stage found."))
+                # If no previous stage, send back to draft state
+                # Find the first stage to allow reconfirmation
+                first_stage = rec.env['approval.line'].search([
+                    ('approval_type', '=', 'milk_tanker_requisition'),
+                    ('company_id', '=', rec.company_id.id)
+                ], order="sequence asc", limit=1)
+
+                note_text = f'Requisition sent back to draft stage'
+                if notes:
+                    note_text += f' - {notes}'
+                rec.write({
+                    'state': 'draft',
+                    'approval_stage_id': first_stage.id if first_stage else False
+                })
+                rec._log_history(action_type='sent_back', stage_id=current_stage.id, to_stage_id=first_stage.id if first_stage else None, note=note_text)
 
     def action_set_to_draft(self):
         for rec in self:
@@ -321,4 +364,3 @@ class MilkTankerRequisition(models.Model):
             'note': note,
         }
         self.env['approval.history'].create(history_vals)
-

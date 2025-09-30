@@ -32,6 +32,7 @@ class FarmerBill(models.Model):
     has_failed_pi = fields.Boolean(string="Has Failed PI", compute="_compute_has_failed_pi", store=True)
     has_failed_qty = fields.Boolean(string="Has Failed Quantity", compute="_compute_has_failed_qty", store=True)
     has_failed_quality = fields.Boolean(string="Has Failed Quality", compute="_compute_has_failed_quality", store=True)
+    is_bill_generated = fields.Boolean(string="Bill Generated", default=False)
 
     def button_cancel_bill(self):
         for rec in self:
@@ -49,9 +50,9 @@ class FarmerBill(models.Model):
         return {
             'name': _('Farmer Bill List'),
             'type': 'ir.actions.act_window',
-            'view_mode': 'list',
+            'view_mode': 'list,form',
             'res_model': 'farmer.bill.line',
-            'views': [(self.env.ref('farmer_bill.view_farmer_wise_bill').id, 'list')],
+            # 'views': [(self.env.ref('farmer_bill.view_farmer_wise_bill').id, 'list')],
             'domain': [('farmer_bill_id', '=', self.id)],
             'context': {'create': False, 'delete': False, 'edit': False},
         }
@@ -153,6 +154,7 @@ class FarmerBill(models.Model):
             line.total_addition = total_add
             line.total_deduction = total_ded
 
+        self.is_bill_generated = True
         self.message_post(body=_("Bill totals generated with detailed breakdown of additions and deductions!"))
 
     @api.depends('farmer_bill_line_ids.quality_checked')
@@ -420,13 +422,39 @@ class FarmerBill(models.Model):
         self.state = 'cc_checked'
         self.message_post(body=_("Chilling Center check passed successfully! Done by %s") % self.env.user.name)
 
+    def button_approve_bill(self):
+        self.ensure_one()
+
+        for line in self.farmer_bill_line_ids:
+            for loan in line.loan_installment_ids.filtered(lambda l: l.status == 'not_adjusted'):
+                loan._adjust_single_installment()
+
+            for service_loan in line.service_installment_ids.filtered(lambda s: s.status == 'not_adjusted'):
+                service_loan.action_adjust()
+
+            for service_cash in line.service_cash_order_ids.filtered(
+                    lambda m: not m.is_adjusted_with_bill and m.is_producer_service and m.producer_service_type == 'cash'
+            ):
+                service_cash.action_adjust_producer_service()
+
+            for add_ded in line.add_deduction_ids.filtered(lambda a: a.state == 'confirmed' and not a.is_adjusted):
+                add_ded.action_adjust()
+
+            line._create_incentive_move()
+
+        self.state = 'approved'
+        self.message_post(body=_("All adjustments have been processed for Farmer Bill %s.") % self.name)
+
+    def button_make_payment(self):
+        pass
+
 
 class FarmerBillLine(models.Model):
     _name = 'farmer.bill.line'
     _description = 'Farmer Bill Line'
 
 
-    name = fields.Char(string='Name', required=True, copy=False, readonly=True, default='New')
+    name = fields.Char(string='Reference', required=True, copy=False, readonly=True, default='New')
     farmer_bill_id = fields.Many2one('farmer.bill', string='Farmer Bill', ondelete='cascade')
     producer_id = fields.Many2one('res.partner', string='Producer', required=True,
                                   domain="[('active_status', '=', 'active')]")
@@ -463,6 +491,7 @@ class FarmerBillLine(models.Model):
     service_cash_order_ids = fields.One2many('account.move','farmer_bill_line_id', string="Service Cash Orders")
     loan_installment_ids = fields.One2many('loan.installment','farmer_bill_line_id',string="Loan Installments")
     add_deduction_ids = fields.One2many('additional.addition.deduction', 'farmer_bill_line_id', string="Additions/Deductions")
+    incentive_addition_move_id = fields.Many2one('account.move', string="Incentive Journal Entry", readonly=True)
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -522,3 +551,42 @@ class FarmerBillLine(models.Model):
             line.total_milk_qty = qty
             line.total_bonus = bonus
             line.total_amount = amt
+
+    def _create_incentive_move(self):
+        self.ensure_one()
+
+        total_incentives = (self.carrying_cost_addition or 0.0) + (self.commission_addition or 0.0) + (self.incentive_addition or 0.0)
+
+        company = self.chilling_center_id or self.env.company
+
+        if not company.addition_account_id or not company.addition_deduction_journal_id:
+            raise UserError(_("Please configure Addition Journal and Account for %s!") % company.name)
+
+        move = self.env['account.move'].sudo().create({
+            'date': self.farmer_bill_id.date or fields.Date.context_today(self),
+            'journal_id': company.addition_deduction_journal_id.id,
+            'ref': f"Farmer Incentive Additions - {self.producer_id.name} ({self.farmer_bill_id.name})",
+            'company_id': company.id,
+            'farmer_bill_id': self.farmer_bill_id.id,
+            'farmer_bill_line_adjustment_id': self.id,
+            'line_ids': [
+                (0, 0, {
+                    'account_id': self.producer_id.property_account_payable_id.id,
+                    'partner_id': self.producer_id.id,
+                    'credit': total_incentives,
+                    'debit': 0,
+                    'company_id': company.id,
+                    'name': f"Incentive additions for {self.producer_id.name}",
+                }),
+                (0, 0, {
+                    'account_id': company.addition_account_id.id,
+                    'debit': total_incentives,
+                    'credit': 0,
+                    'company_id': company.id,
+                    'name': f"Incentive additions for {self.producer_id.name}",
+                }),
+            ]
+        })
+        move.sudo().action_post()
+
+        self.incentive_addition_move_id = move.id
