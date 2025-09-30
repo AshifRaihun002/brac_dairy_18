@@ -52,7 +52,7 @@ class ComparativeStatement(models.Model):
         'product.awarded.history', 'cs_id', string='Awarded History', domain="[('cs_id', '=', id)]"
     )
     recommendation_box = fields.Text(string='Recommendation Box')
-    quotation_order_ids = fields.One2many('quotation.order', 'cs_id', string='Quotation Order',
+    quotation_order_ids = fields.One2many('quotation.order', 'cs_id', string='Quotation Order IDs',
                                           domain="[('state', '=', 'done')]")
 
     def action_compare_quotation_lines(self):
@@ -465,7 +465,7 @@ class CSQuotationLine(models.Model):
     product_qty = fields.Float(string='Qty.')
     approve_qty = fields.Float(related='qo_line.approve_qty', string='Approved quantity', store=False)
     qo_line = fields.Many2one(comodel_name='quotation.line', string="QO Line", copy=True)
-    qo_id = fields.Many2one(related='qo_line.cs_quotation_order_ids', string="RFQ Line", copy=True, store=True)
+    qo_id = fields.Many2one(related='qo_line.cs_quotation_order_ids', string="Quotation Order", copy=True, store=True)
     product_id = fields.Many2one(related='qo_line.product_id', string='Product', store=True)
     vendor_status = fields.Selection(
         selection=[('responsive', 'Responsive'), ('non_responsive', "Non-Responsive")],

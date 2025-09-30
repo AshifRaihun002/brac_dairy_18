@@ -19,7 +19,7 @@ class FrameworkAgreement(models.Model):
     company_name = fields.Many2one('res.company', string='Company Name')
     company_address = fields.Char(string='Address')
     contract_person_name = fields.Many2one('hr.employee', string='Contract Person')
-    designation = fields.Many2one('hr.job', string='Job Position')
+    designation = fields.Many2one('hr.job', string='Job Designation')
     department_name = fields.Many2one(
         'hr.department',
         string='Department',
@@ -63,7 +63,7 @@ class FrameworkAgreement(models.Model):
 
     vendor_name = fields.Many2one('res.partner', string='Vendor Name')
     vendor_address = fields.Char(string='Vendor Address')
-    vendor_contract_person = fields.Many2one('res.partner', string='Contract Person')
+    vendor_contract_person = fields.Many2one('res.partner', string='Vendor Contract Person')
     vendor_contract_person_email = fields.Char(string='Contract Person Email')
     vendor_contract_person_phone = fields.Char(string='Contract Person Phone')
 
@@ -131,9 +131,7 @@ class FrameworkAgreement(models.Model):
 
     representative_id = fields.Many2one('hr.employee', string='Company Representative')
     representative_designation_id = fields.Many2one('hr.job', string='Job Position')
-    representative_department_id = fields.Many2one(
-        'hr.department',
-        string='Department')
+    representative_department_id = fields.Many2one('hr.department', string='Representative Department')
     v_representative = fields.Char(string='Vendor representative:')
     v_designation = fields.Char(string='Job Position:')
     v_department = fields.Char(string='Department:')
@@ -521,7 +519,7 @@ class FrameworkAgreementLine(models.Model):
     )
     purchase_order_line_ids = fields.One2many('purchase.order.line', 'framework_agreement_line_id')
     total_po_qty = fields.Float(string='PO Quantity', compute='compute_total_po_qty', store=True)
-    has_foreign = fields.Boolean(string='Foreign Currency', default=False)
+    has_foreign = fields.Boolean(string='Has Foreign Currency', default=False)
     company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company, tracking=True)
 
     def unlink(self):

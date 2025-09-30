@@ -78,12 +78,14 @@
         <record id="group_vendor_bill_view_edit" model="res.groups">
             <field name="name">Vendor Bill/View and Edit</field>
             <field name="category_id" ref="module_category_vendor_bill"/>
+            <field name="implied_ids" eval="[(4, ref('brac_receive.group_vendor_bill_only_view'))]"/>
         </record>
 
         <!-- Vendor Bill Admin -->
         <record id="group_vendor_bill_admin" model="res.groups">
             <field name="name">Vendor Bill/Admin</field>
             <field name="category_id" ref="module_category_vendor_bill"/>
+            <field name="implied_ids" eval="[(4, ref('brac_receive.group_vendor_bill_view_edit'))]"/>
         </record>
 
         <!-- Vendor Bill Approve -->

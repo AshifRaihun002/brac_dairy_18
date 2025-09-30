@@ -41,7 +41,7 @@ class PurchaseOrder(models.Model):
     rfq_id = fields.Many2one('request.for.quotation', string='RFQ ID', store=True, tracking=True)
     price_history_ids = fields.One2many('purchase.order.line.price.history', 'po_id', string='Price History')
     procurement_id = fields.Many2one(
-        comodel_name='procurement.process', string='Procurement Process', ondelete='set null'
+        comodel_name='procurement.process', string='Procurement Process Ref', ondelete='set null'
     )
 
     period_type = fields.Selection([

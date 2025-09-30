@@ -21,45 +21,26 @@ class PriceNegotiation(models.TransientModel):
         readonly=False,
     )
 
-    # @api.depends('qo_line_id')
-    # def _compute_cs_status(self):
-    #     """Compute the cs_status based on the selected qo_line_id."""
-    #     for record in self:
-    #         if record.qo_line_id:
-    #             record.cs_status = record.qo_line_id.cs_status
-    #         else:
-    #             record.cs_status = False
-
-    @api.model
-    def create(self, vals):
-        """ Create a sequence for the quotation model """
-        qo_line_obj = self.env['quotation.line'].search(
-            [('id', '=', vals.get('qo_line_id')), ('cs_status', '!=', 'done')]
-        )
-        if qo_line_obj.cs_status == 'done':
-            raise ValidationError(
-                _("Cannot modify the price for the product '%s' as its comparative statement status is 'done'.")
-                % qo_line_obj.product_id.display_name
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            """ Create a sequence for the quotation model """
+            qo_line_obj = self.env['quotation.line'].sudo().search(
+                [('id', '=', vals.get('qo_line_id')), ('cs_status', '!=', 'done')]
             )
-        price_history_obj = self.env['price.history'].sudo().create(
-            {
-                'qo_id': vals.get('qo_id'),
-                'qo_line_id': vals.get('qo_line_id'),
-                'user': self.env.user.id,
-                'old_price': qo_line_obj.price_unit,
-                'new_price': vals.get('new_price')
-            }
-        )
-
-        qo_line_obj.price_unit = vals.get('new_price')
-        qo_line_obj.price_subtotal = vals.get('new_price') * qo_line_obj.product_qty
-        local_currency = qo_line_obj.cs_quotation_order_ids.local_currency or 0
-        foreign_unit_price = vals.get('new_price', 0) / local_currency if local_currency != 0 and vals.get('new_price',
-                                                                                                           0) else 0
-        qo_line_obj.foreign_price_unit = foreign_unit_price
-        qo_line_obj.foreign_price_subtotal = foreign_unit_price * qo_line_obj.product_qty
-
-        return super(PriceNegotiation, self).create(vals)
+            if qo_line_obj.cs_status == 'done':
+                raise ValidationError(
+                    _("Cannot modify the price for the product '%s' as its comparative statement status is 'done'.")
+                    % qo_line_obj.product_id.display_name
+                )
+            qo_line_obj.price_unit = vals.get('new_price')
+            qo_line_obj.price_subtotal = vals.get('new_price') * qo_line_obj.product_qty
+            local_currency = qo_line_obj.cs_quotation_order_ids.local_currency or 0
+            foreign_unit_price = vals.get('new_price', 0) / local_currency if local_currency != 0 and vals.get(
+                'new_price', 0) else 0
+            qo_line_obj.foreign_price_unit = foreign_unit_price
+            qo_line_obj.foreign_price_subtotal = foreign_unit_price * qo_line_obj.product_qty
+        return super(PriceNegotiation, self).create(vals_list)
 
     @api.onchange('qo_line_id')
     def onchange_product_qty(self):
