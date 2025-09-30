@@ -1,0 +1,20 @@
+<!-- views/gift_wizard_views.xml -->
+<odoo>
+    <record id="view_purchase_gift_selection_wizard_form" model="ir.ui.view">
+        <field name="name">purchase.gift.selection.wizard.form</field>
+        <field name="model">purchase.gift.selection.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Add Gift Product">
+                <group>
+                    <field name="order_id" invisible="1"/>
+                    <field name="gift_product_id" string="Select Gift Product" required="1"/>
+                    <field name="quantity" string="Quantity" required="1"/>
+                </group>
+                <footer>
+                    <button name="action_add_gift" string="Add Gift" type="object" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

@@ -4,59 +4,24 @@ from odoo.exceptions import UserError
 from datetime import datetime
 
 
-class AccountInvoiceCustom(models.Model):
+class ResAccountMove(models.Model):
     _inherit = 'account.move'
-    # _description = 'Account Move Modification For Brac'
 
-    invoice_approval_history_ids = fields.One2many(
-        comodel_name='invoice.approval.history',
-        inverse_name='invoice_id',
-        string="Approval History",
-        copy=True, auto_join=True)
-
-    approval_config_id = fields.Many2one(
-        'approval.config',
-        string='Approval TOA',
-        domain="[('approval_type', '=', 'invoice')]"
-    )
-
+    invoice_approval_history_ids = fields.One2many(comodel_name='invoice.approval.history', inverse_name='invoice_id', string="Approval History", copy=True, auto_join=True)
+    approval_config_id = fields.Many2one('approval.config', string='Approval TOA', domain="[('approval_type', '=', 'invoice')]")
     stage_id = fields.Many2one(
-        "approval.line",
-        "Approval Stage",
-        copy=False,
-        tracking=True,
+        "approval.line", "Approval Stage", copy=False, tracking=True,
         domain="[('config_id', '=', approval_config_id), ('config_id', '!=', False)]"
     )
-    is_user_approver = fields.Boolean(
-        string='Is User Approver',
-        compute='_compute_is_user_approver'
-    )
+    is_user_approver = fields.Boolean(string='Is User Approver', compute='_compute_is_user_approver')
     custom_conversion_rate = fields.Float(string="Conversion Rate", default=1.0)
-
     picking_ids = fields.Many2many('stock.picking', string='Pickings')
-
-    pic_count = fields.Integer(
-        string="Picking Count", compute="_compute_picking_count", store=True
-    )
+    pic_count = fields.Integer(string="Picking Count", compute="_compute_picking_count", store=True)
 
     @api.depends('picking_ids')
     def _compute_picking_count(self):
         for order in self:
             order.pic_count = len(order.picking_ids)
-
-    # @api.depends('custom_conversion_rate', 'invoice_line_ids.price_unit', 'invoice_line_ids.quantity')
-    # def _recompute_dynamic_lines(self, recompute_tax_base_amount=False):
-    #     """
-    #     Override the dynamic line recomputation to use custom_conversion_rate for price calculations.
-    #     """
-    #     for move in self:
-    #         if move.custom_conversion_rate > 0:
-    #             for line in move.invoice_line_ids:
-    #                 if line.purchase_line_id:
-    #                     # Apply the custom conversion rate
-    #                     line.price_unit = line.purchase_line_id.price_unit * move.custom_conversion_rate
-    #         # Proceed with other computations as per Odoo's standard behavior
-    #         super(AccountInvoiceCustom, move)._recompute_dynamic_lines(recompute_tax_base_amount=recompute_tax_base_amount)
 
     @api.onchange('approval_config_id')
     def onchange_approval_config_id(self):
@@ -84,19 +49,13 @@ class AccountInvoiceCustom(models.Model):
                         line.price_unit = line.price_unit * move.custom_conversion_rate
 
         # Call the base implementation for taxes and other computations
-        super(AccountInvoiceCustom, self)._recompute_dynamic_lines(recompute_tax_base_amount=recompute_tax_base_amount)
+        super(ResAccountMove, self)._recompute_dynamic_lines(recompute_tax_base_amount=recompute_tax_base_amount)
 
     @api.depends('stage_id.user_ids')
     def _compute_is_user_approver(self):
         for rec in self:
             is_erp_manager = False
             has_approval_access = self.env.user in rec.stage_id.user_ids
-
-            # Check if the current user is in the 'erp_manager' group
-            # erp_manager_group = self.env.ref('base.group_erp_manager')
-            # if erp_manager_group and self.env.user in erp_manager_group.users:
-            #     is_erp_manager = True
-
             rec.is_user_approver = has_approval_access
 
     def action_view_pickings(self):
@@ -193,6 +152,19 @@ class AccountInvoiceCustom(models.Model):
         }
 
 
+class AccountMoveLine(models.Model):
+    _inherit = 'account.move.line'
+
+    @api.depends('currency_id', 'company_id', 'move_id.date')
+    def _compute_currency_rate(self):
+        super()._compute_currency_rate()
+
+        for line in self:
+            #[TODO]
+            if line.purchase_order_id and line.purchase_order_id.local_currency>0:
+                line.currency_rate = 1/line.purchase_order_id.local_currency
+
+
 class PurchaseinvoiceApproval(models.Model):
     _name = 'invoice.approval.history'
     _rec_name = 'invoice_id'
@@ -224,25 +196,3 @@ class ApprovalLine(models.Model):
 
     approval_type = fields.Selection(selection_add=[('invoice', 'Bill')], ondelete={'invoice': 'set default'})
 
-
-class AccountMoveLine(models.Model):
-    _inherit = 'account.move.line'
-
-    @api.depends('currency_id', 'company_id', 'move_id.date')
-    def _compute_currency_rate(self):
-        super()._compute_currency_rate()
-
-        for line in self:
-            #[TODO]
-            if line.purchase_order_id and line.purchase_order_id.local_currency>0:
-                line.currency_rate = 1/line.purchase_order_id.local_currency
-                # if line.currency_id:
-                #     # line.currency_rate = self.env['res.currency']._get_conversion_rate(
-                #     #     from_currency=line.company_currency_id,
-                #     #     to_currency=line.currency_id,
-                #     #     company=line.company_id,
-                #     #     date=line.move_id.invoice_date or line.move_id.date or fields.Date.context_today(line),
-                #     # )
-                #     line.currency_rate =
-                # else:
-                #     line.currency_rate = 1

@@ -66,7 +66,6 @@
                             <field force_save="1" name="ss_approval_history_ids" readonly="1">
                                 <list create="false" delete="false" edit="true">
                                     <field name="date"/>
-                                    <!--                                        <field name="from_stage"/>-->
                                     <field name="stage_id"/>
                                     <field name="user_id"/>
                                     <field name="action_type"/>
