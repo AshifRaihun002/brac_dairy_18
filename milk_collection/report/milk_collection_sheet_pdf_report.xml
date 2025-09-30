@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_collection_sheet_report" model="ir.actions.report">
+        <field name="name">Milk Collection Sheet</field>
+        <field name="model">milk.collection</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">milk_collection.collection_sheet_template</field>
+        <field name="report_file">milk_collection.collection_sheet_template</field>
+        <field name="print_report_name">'Milk Collection Sheet - %s' % (object.name)</field>
+        <field name="binding_model_id" ref="model_milk_collection"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="collection_sheet_template">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <div class="page">
+                    <style>
+                        body { font-size: 10px; line-height: 1.2; }
+                        table { border-collapse: collapse; width: 100%; font-size: 9px; margin-bottom:8px; }
+                        th, td { border: 1px solid #000; padding: 3px; text-align: center; vertical-align: middle; }
+                        .table-header { background-color: #d9d9d9; font-weight:bold; }
+                        .signature-box { font-size:9px; text-align:center; padding:10px; }
+                    </style>
+
+                    <div style="text-align:center; margin-bottom:5px;">
+                        <h3>
+                            <strong>BRAC Dairy &amp; Food Project</strong>
+                        </h3>
+                        <div style="font-size:11px;">
+                            Head Office: Brac at 66 - 66, Bir Uttam A. K Khandakar Road, Mohakhali, Dhaka-1212
+                            <br/>
+                            Phn: +88 02-9844180-5550
+                        </div>
+                        <h4>
+                            <strong>Milk Collection Sheet</strong>
+                        </h4>
+                    </div>
+
+                    <table style="margin-bottom:10px; font-size:10px; border:0px;">
+                        <tr>
+                            <td>
+                                <strong>Dispatch Statement Date:</strong>
+                            </td>
+                            <td>
+                                <span t-field="o.date"/>
+                            </td>
+                            <td>
+                                <strong>Shift:</strong>
+                            </td>
+                            <td>
+                                <t t-esc="o.shift.upper()"/>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <strong>CC Code:</strong>
+                            </td>
+                            <td>
+                                <t t-esc="o.chilling_center_id.id"/>
+                            </td>
+                            <td>
+                                <strong>CC Name:</strong>
+                            </td>
+                            <td>
+                                <span t-field="o.chilling_center_id.name"/>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td>
+                                <strong>Area:</strong>
+                            </td>
+                            <td>
+                                <span t-field="o.area_id.name"/>
+                            </td>
+                            <td>
+                                <strong>Region:</strong>
+                            </td>
+                            <td>
+                                <span t-field="o.region_id.name"/>
+                            </td>
+                        </tr>
+                    </table>
+
+                    <table>
+                        <thead>
+                            <tr class="table-header">
+                                <th>Sl No</th>
+                                <th>Code</th>
+                                <th>Name</th>
+                                <th>Category</th>
+                                <th>Qty (ltrs)</th>
+                                <th>CLR</th>
+                                <th>FAT (%)</th>
+                                <th>SNF (%)</th>
+                                <th>Rate</th>
+                                <th>Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-set="counter" t-value="0"/>
+
+                            <t t-foreach="o.milk_collection_line_ids" t-as="line">
+                                <t t-set="counter" t-value="counter + 1"/>
+                                <tr>
+                                    <td>
+                                        <t t-esc="counter"/>
+                                    </td>
+                                    <td>
+                                        <span t-field="line.producer_code"/>
+                                    </td>
+                                    <td>
+                                        <span t-field="line.partner_id.name"/>
+                                    </td>
+                                    <td>
+                                        <t t-esc="line.partner_id.category_id.name or 'FARMER'"/>
+                                    </td>
+                                    <td>
+                                        <span t-field="line.quantity"/>
+                                    </td>
+                                    <td>
+                                        <span t-field="line.clr"/>
+                                    </td>
+                                    <td>
+                                        <span t-field="line.fat"/>
+                                    </td>
+                                    <td>
+                                        <span t-field="line.snf"/>
+                                    </td>
+                                    <td>
+                                        <span t-field="line.rate_per_ltr"/>
+                                    </td>
+                                    <td>
+                                        <span t-field="line.amount"/>
+                                    </td>
+                                </tr>
+                            </t>
+                        </tbody>
+                        <tfoot>
+                            <tr class="table-header">
+                                <td colspan="4">C.C Total</td>
+                                <td>
+                                    <span t-field="o.total_milk_quantity"/>
+                                </td>
+                                <td colspan="4"></td>
+                                <td>
+                                    <span t-field="o.total_price"/>
+                                </td>
+                            </tr>
+                        </tfoot>
+                    </table>
+
+                    <table style="width:100%; margin-top:20px;">
+                        <tr>
+                            <td class="signature-box">--- Signature ---<br/>Lab Assistant
+                            </td>
+                            <td class="signature-box">--- Signature ---<br/>CC Manager
+                            </td>
+                            <td class="signature-box">--- Signature ---<br/>Area Manager
+                            </td>
+                            <td class="signature-box">--- Signature ---<br/>Region Manager
+                            </td>
+                        </tr>
+                    </table>
+                </div>
+            </t>
+        </t>
+    </template>
+</odoo>
