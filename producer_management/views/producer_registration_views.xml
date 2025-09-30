@@ -66,6 +66,7 @@
 
                     <group string="General Information">
                         <group>
+                            <field name="registration_date" required="1"/>
                             <field name="father_husband_name"/>
                             <field name="village"/>
                             <field name="post_office"/>
