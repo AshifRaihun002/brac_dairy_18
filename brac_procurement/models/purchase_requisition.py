@@ -616,7 +616,7 @@ class PurchaseRequisition(models.Model):
     approval_history_new_ids = fields.One2many(
         'approval.history',
         'res_id',
-        string="Approval History",
+        string="Approval History New",
         domain=lambda self: [('res_model', '=', self._name), ('company_id', '=', self.company_id.id)],
     )
     approval_config_id = fields.Many2one(
