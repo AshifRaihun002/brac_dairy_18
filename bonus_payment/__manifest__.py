@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Bonus Payment Management',
-    'version': '18.0.1.0.1',
+    'version': '18.0.1.0.2',
     'category': 'Accounting/Payment',
     'summary': 'Payment processing for farmer bonus batches with journal reconciliation',
     'description': """
@@ -37,6 +37,8 @@ Key Features:
         'security/ir.model.access.csv',
         'views/bonus_payment_views.xml',
         'views/menu_views.xml',
+        'views/res_config_settings.xml',
+        'views/farmer_bill_view.xml'
     ],
     'demo': [],
     'installable': True,

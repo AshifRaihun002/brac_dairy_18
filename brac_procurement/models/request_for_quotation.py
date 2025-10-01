@@ -209,7 +209,7 @@ class RequestForQuotation(models.Model):
     ],
         string="Template Type"
     )
-    tender_doc = fields.Html(string='Tender Template', store=True)
+    tender_doc = fields.Html(string='Tender Template Docs', store=True)
     procurement_id = fields.Many2one(
         comodel_name='procurement.process', string='Procurement Process', ondelete='set null'
     )
@@ -267,7 +267,7 @@ class RequestForQuotation(models.Model):
     body = fields.Text(string='Report body')
     per_security = fields.Boolean(string='Performance Security', default=False)
     per_security_doc = fields.Html(
-        string='Performance Security Template', store=True,
+        string='Performance Security Doc', store=True,
         default="""
         <p>The successful bidder has to deposit 5% of the quoted price in the form of Pay Order/BG in favor of 
         'BRAC'. In case of failing to deliver of goods in time, performance security will be forfeited. 
