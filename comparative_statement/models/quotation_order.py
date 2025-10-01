@@ -22,6 +22,7 @@ class QuotationEvaluationCriteria(models.Model):
 
 class TenderSubmissionCriteria(models.Model):
     _name = 'quotation.tender.submission.criteria'
+    _description = 'Quotation Tender Submission Criteria'
 
     name = fields.Char(
         string='Criteria Name'
@@ -573,6 +574,9 @@ class QuotationOrder(models.Model):
         for rec in self:
             count = self.count_po_by_qo_id(self.id)
             rec.is_create_po = True if count == 0 else False
+
+        if not any(line.is_award for line in self.qo_vender_ids):
+            raise ValidationError("No awarded lines available to create a Purchase Order.")
 
         return {
             'type': 'ir.actions.act_window',
