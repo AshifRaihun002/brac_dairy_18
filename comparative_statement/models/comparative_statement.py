@@ -438,6 +438,7 @@ class ComparativeStatement(models.Model):
 
 class CSQuotationLine(models.Model):
     _name = 'cs.line'
+    _inherit = ['mail.thread', 'mail.activity.mixin']
     _description = 'CS Quotation Line'
 
     name = fields.Char(string='Quotation ID', default=lambda self: _('New'), copy=False, readonly=True, tracking=True)
@@ -470,7 +471,7 @@ class CSQuotationLine(models.Model):
         selection=[('responsive', 'Responsive'), ('non_responsive', "Non-Responsive")],
         default='responsive', string='Vendor Status'
     )
-    award_status = fields.Selection(related='qo_line.cs_status', default='not_awarded', string='Award Status', store=True)
+    award_status = fields.Selection(related='qo_line.cs_status', string='Award Status', store=True)
     line_state = fields.Selection(
         selection=[('in_ptn', 'PTN'), ('not_ptn', "Not In PTN")], default='not_ptn', string='PTN Status'
     )

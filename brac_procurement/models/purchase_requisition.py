@@ -619,9 +619,6 @@ class PurchaseRequisition(models.Model):
         string="Approval History",
         domain=lambda self: [('res_model', '=', self._name), ('company_id', '=', self.company_id.id)],
     )
-
-    # stage_domain = fields.Selection([('local', 'Local'), ('central', 'Central')])
-
     approval_config_id = fields.Many2one(
         'approval.config', string='Approval TOA',
         domain="[('approval_type', '=', 'requisition'), ('approval_subtype', '=', purchase_type), ('company_id', '=', company_id), ('approval_dept', '=', concern_dept)]"

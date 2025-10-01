@@ -10,25 +10,26 @@
                 </div>
                 <div class="col-7 text-center">
                     <h2>
-                        <span t-field="doc.company_id.name"/>
+                        <span t-field="docs.company_id.name"/>
                     </h2>
                     <strong>Head Office:</strong>
-                    <span t-field="doc.company_id.street"/>,<span t-field="doc.company_id.street2"/>,
-                    <span t-field="doc.company_id.country_id.name"/>,
-                    <span t-field="doc.company_id.zip"/>
-                    <span t-field="doc.company_id.phone"/>
+                    <span t-field="docs.company_id.street"/>,<span t-field="docs.company_id.street2"/>,
+                    <span t-field="docs.company_id.country_id.name"/>,
+                    <span t-field="docs.company_id.zip"/>
+                    <span t-field="docs.company_id.phone"/>
                     <br/>
                     <strong>Factory:</strong>
-                    <span t-field="doc.company_id.factory_address.street"/>,
-                    <span t-field="doc.company_id.factory_address.phone"/>
+                    <span t-field="docs.company_id.factory_address.street"/>,
+                    <span t-field="docs.company_id.factory_address.phone"/>
                 </div>
                 <div class="col-3 text-center">
-                    <img t-if="doc.name" class="float-right"
+                    <img t-if="docs.name" class="float-right"
                          style="width:300px;height:40px;"
                          t-att-src="'report/barcode/?barcode_type=%s&amp;value=%s&amp;
-                                                                width=%s&amp;height=%s'%('EAN13',doc.name,265,80)"/>
+                                                                width=%s&amp;height=%s'%('EAN13',docs.name,265,80)"/>
                     <br/>
-                    <span t-field="doc.name"/>
+                    <span t-field="docs.name"/><br/>
+                    <span t-field="docs.state"/>
                 </div>
             </div>
         </div>
@@ -71,7 +72,7 @@
     </template>
 
     <template id="brac_dairy_common_external_layout">
-        <t t-if="not o" t-set="o" t-value="doc"/>
+        <t t-if="not o" t-set="o" t-value="docs and docs[0] or False"/>
 
         <t t-if="not company">
             <!-- Multicompany -->

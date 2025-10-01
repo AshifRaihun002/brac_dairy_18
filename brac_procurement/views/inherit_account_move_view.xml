@@ -49,22 +49,12 @@
                 </attribute>
             </xpath>
             <xpath expr="//button[@name='button_draft']" position="attributes">
-                <attribute name="groups">
-                    account.group_account_manager
-                </attribute>
+                <attribute name="groups">account.group_account_manager</attribute>
             </xpath>
-            <!-- Add a field for current approval stage in the header -->
             <!-- Add a button to trigger the invoice approval process -->
             <header>
                 <field invisible="move_type != 'in_invoice'" name="stage_id" widget="statusbar"/>
             </header>
-            <!--            <xpath expr="//sheet/header/button[@name='action_post']" position="before">-->
-            <!--                <button name="approve_invoice"-->
-            <!--                        type="object"-->
-            <!--                        string="Approve Invoice"-->
-            <!--                        class="oe_highlight"-->
-            <!--                        attrs="{'invisible': [('state', '!=', 'draft')]}"/>-->
-            <!--            </xpath>-->
             <xpath expr="//header/button[@name='action_post']" position="before">
                 <!-- Approve button -->
                 <button class="oe_highlight"
@@ -106,9 +96,4 @@
         <field name="context">{'default_approval_type': 'invoice','default_has_employee_id': 1}</field>
         <field name="domain">[('approval_type', '=', 'invoice')]</field>
     </record>
-    <!--    <menuitem id="menu_inv_approval_config" name="Invoice Approval Config"-->
-    <!--              parent="purchase.menu_purchase_config"-->
-    <!--              action="action_invoice_approval" sequence="16"/>-->
-    <!--    <menuitem id="menu_invoice_approval_config" name="Invoice Approval Config" parent="brac_procurement.menu_procurement"-->
-    <!--              action="action_invoice_approval" sequence="70"/>-->
 </odoo>

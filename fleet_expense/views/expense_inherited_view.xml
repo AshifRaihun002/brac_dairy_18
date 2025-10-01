@@ -79,7 +79,7 @@
                             string="Create Expense Sheet"
                             type="object"
                             class="oe_highlight"
-                            invisible="state != 'finished' or expense_sheet_count > 0"/>
+                            invisible="state not in ('awaiting_gross_weight','awaiting_qc') or expense_sheet_count > 0"/>
                 </xpath>
 
                 <!-- Add a smart button to view the created expense sheet -->

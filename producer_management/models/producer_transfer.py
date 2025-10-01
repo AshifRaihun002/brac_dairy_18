@@ -186,6 +186,32 @@ class ProducerTransfer(models.Model):
             if rec.env.user not in current_stage.user_ids:
                 raise UserError("You are not allowed to send back at this stage.")
 
+        # Open the send back wizard
+        return {
+            'name': 'Send Back',
+            'type': 'ir.actions.act_window',
+            'res_model': 'producer.send.back.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {
+                'active_model': self._name,
+                'active_id': self.id,
+            }
+        }
+
+    def action_sent_back(self, notes='', company_id=None):
+        """Actual send back logic called from wizard"""
+        for rec in self:
+            if rec.state not in ['confirmed', 'approved']:
+                raise UserError("Only confirmed or approved records can be sent back.")
+
+            current_stage = rec.approval_stage_id
+            if not current_stage:
+                raise UserError("No approval stage configured for this operation.")
+
+            if rec.env.user not in current_stage.user_ids:
+                raise UserError("You are not allowed to send back at this stage.")
+
             # Find previous stage
             previous_stage = rec.env['approval.line'].sudo().search([
                 ('approval_type', '=', 'pt'),
@@ -194,16 +220,27 @@ class ProducerTransfer(models.Model):
 
             if previous_stage:
                 # Move to previous approval stage
-                rec._log_approval_history(current_stage, previous_stage, note='Sent back for revision')
+                note_text = f'Sent back for revision'
+                if notes:
+                    note_text += f': {notes}'
+                rec._log_approval_history(current_stage, previous_stage, note=note_text)
                 rec.write({
                     'approval_stage_id': previous_stage.id,
                     'state': 'confirmed'
                 })
             else:
                 # If no previous stage, send back to draft state
-                rec._log_approval_history(current_stage, None, note='Sent back to draft stage')
+                # Find the first stage to allow resubmission
+                first_stage = rec.env['approval.line'].sudo().search([
+                    ('approval_type', '=', 'pt'),
+                ], order='sequence asc', limit=1)
+
+                note_text = f'Sent back to draft stage'
+                if notes:
+                    note_text += f': {notes}'
+                rec._log_approval_history(current_stage, None, note=note_text)
                 rec.write({
-                    'approval_stage_id': False,
+                    'approval_stage_id': first_stage.id if first_stage else False,
                     'state': 'draft'
                 })
 
