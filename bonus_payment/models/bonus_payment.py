@@ -312,6 +312,7 @@ class BonusPayment(models.Model):
             lines.append((0, 0, {
                 'sequence': sequence,
                 'partner_id': farmer.id,
+                'company_id': farmer.company_id.id if farmer.company_id else False,
                 'amount': farmer_data['total_amount'],
                 'description': f'Bonus payment for {period_str} - {len(bonuses)} bonuses',
                 'bonus_ids': [(6, 0, bonuses.ids)],
