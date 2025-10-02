@@ -33,5 +33,5 @@ class ProducerApprovalHistory(models.Model):
         copy=False,
         ondelete='cascade'
     )
-    company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company)
+    company_id = fields.Many2one('res.company', string='Chilling Center', default=lambda self: self.env.company)
     note = fields.Text(string='Note')

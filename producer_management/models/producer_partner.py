@@ -112,7 +112,7 @@ class ResPartner(models.Model):
     bkash_attachment = fields.Binary(string="Bkash Attachment")
     registration_id = fields.Many2one(comodel_name='producer.registration', string="Registration Reference", copy=False)
     producer_code = fields.Char(string="Producer Code", tracking=True)
-    chilling_center_producer_code = fields.Char(string="Chilling Center Producer Code", tracking=True)
+    chilling_center_producer_code = fields.Char(string="Legacy ID", tracking=True)
     cross = fields.Integer (string="Cross", tracking=True, default=0)
     local_cows = fields.Integer (string="Local Cows", tracking=True, default=0)
     heifer = fields.Integer (string="Heifer", tracking=True, default=0)

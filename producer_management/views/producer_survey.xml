@@ -4,13 +4,15 @@
         <field name="name">producer.survey.list</field>
         <field name="model">producer.survey</field>
         <field name="arch" type="xml">
-            <list string="Producer Surveys">
+            <list string="Producer Surveys" duplicate="false">
                 <field name="name"/>
+                <field name="date"/>
                 <field name="society_manager_name"/>
                 <field name="chilling_center_id"/>
                 <field name="chilling_center_code"/>
                 <field name="area_id"/>
                 <field name="region_id"/>
+                <field name="has_active_registration" widget="boolean_toggle" string="Registration Active"/>
             </list>
         </field>
     </record>
@@ -19,7 +21,7 @@
         <field name="name">producer.survey.form</field>
         <field name="model">producer.survey</field>
         <field name="arch" type="xml">
-            <form string="Producer Survey">
+            <form string="Producer Survey" duplicate="false">
                 <header>
                     <button name="action_create_registration" type="object" string="Create Registration"
                             class="btn-info" icon="fa-user" confirm="Are you sure want to create Producer Registration?"
@@ -47,6 +49,7 @@
 
                     <group>
                         <group>
+                            <field name="date"/>
                             <field name="society_manager_name"/>
                             <field name="village"/>
                             <field name="chilling_center_id" options="{'no_create': True, 'no_create_edit': True}"/>

@@ -6,6 +6,7 @@ class ProducerSurvey(models.Model):
     _name = 'producer.survey'
     _inherit = ['mail.thread', 'mail.activity.mixin', 'image.mixin']
     _description = 'Producer Survey'
+    _order = 'date desc, id desc'
 
     name = fields.Char(string="Survey Reference", required=True, tracking=True, copy=False, readonly=True,
                        default="New")
@@ -26,6 +27,7 @@ class ProducerSurvey(models.Model):
 
     has_active_registration = fields.Boolean(string="Has Active Registration",
                                              compute="_compute_has_active_registration", store=True, default=False)
+    date = fields.Date(string="Survey Date", default=fields.Date.context_today, tracking=True)
 
     @api.depends('producer_registration_ids.state')
     def _compute_has_active_registration(self):
@@ -81,6 +83,13 @@ class ProducerSurvey(models.Model):
                 'default_survey_id': self.id,
             }
         }
+
+    def unlink(self):
+        for rec in self:
+            if rec.has_active_registration or not self.env.user.has_group('base.group_erp_manager'):
+                raise UserError(_("Cannot delete survey with active registration or you are not allowed to delete!"))
+
+        return super(ProducerSurvey, self).unlink()
 
 
 class ProducerSurveyLine(models.Model):
