@@ -6,7 +6,7 @@ class ProducerRegistration(models.Model):
     _name = "producer.registration"
     _description = "Producer Registration"
     _inherit = ["mail.thread", "mail.activity.mixin"]
-    _order = "name"
+    _order = "id desc"
 
     name = fields.Char(string="Reference", required=True, copy=False, readonly=True, default="New")
     producer_name = fields.Char(string="Name", required=True)
@@ -95,30 +95,66 @@ class ProducerRegistration(models.Model):
     total_cows = fields.Integer(string="Total Cows", compute='_compute_total_cows', store=True)
     registration_date = fields.Date(string="Registration Date", tracking=True)
 
+    @api.constrains('mobile_number')
+    def _check_mobile_number(self):
+        for record in self:
+            if record.mobile_number:
+                if not record.mobile_number.isdigit():
+                    raise UserError(_("Mobile number must contain only digits!"))
+                if len(record.mobile_number) != 11:
+                    raise UserError(_("Mobile number must be exactly 11 digits long!"))
+
+                existing = self.sudo().search([
+                    ('mobile_number', '=', record.mobile_number),
+                    ('id', '!=', record.id)
+                ], limit=1)
+                if existing:
+                    raise UserError(_("This mobile number is already registered with another producer!"))
+
+    @api.constrains('nid_number')
+    def _check_nid_number(self):
+        for record in self:
+            if record.nid_number:
+                if not record.nid_number.isdigit():
+                    raise UserError(_("NID number must contain only digits!"))
+                if len(record.nid_number) not in (10, 13, 17):
+                    raise UserError(_("NID number must be 10, 13, or 17 digits long!"))
+
     @api.depends('cross', 'local_cows', 'heifer', 'calf')
     def _compute_total_cows(self):
         for record in self:
             record.total_cows = record.cross + record.local_cows + record.heifer + record.calf
 
+    # def action_sent_back(self, notes='', company_id=None):
+    #     self.ensure_one()
+    #     current_stage = self.approval_stage_id
+    #
+    #     first_stage = self.env['approval.line'].sudo().search([
+    #         ('config_id.approval_type', '=', self.producer_type),
+    #         ('sequence', '<', current_stage.sequence),
+    #         ('company_id', '=', company_id or self.company_id.id),
+    #     ], order='sequence asc', limit=1)
+    #
+    #     if not first_stage:
+    #         raise UserError(_("This is the first stage, you cannot send it back further!"))
+    #
+    #     if first_stage and self.env.user in current_stage.user_ids:
+    #         self._log_approval_history(current_stage, first_stage, note=notes)
+    #         self.approval_stage_id = first_stage.id
+    #         self.state = 'in_progress'
+    #     else:
+    #         raise UserError(_("You are not allowed to send this record back to the first stage!"))
+
     def action_sent_back(self, notes='', company_id=None):
         self.ensure_one()
         current_stage = self.approval_stage_id
 
-        first_stage = self.env['approval.line'].sudo().search([
-            ('config_id.approval_type', '=', self.producer_type),
-            ('sequence', '<', current_stage.sequence),
-            ('company_id', '=', company_id or self.company_id.id),
-        ], order='sequence asc', limit=1)
-
-        if not first_stage:
-            raise UserError(_("This is the first stage, you cannot send it back further!"))
-
-        if first_stage and self.env.user in current_stage.user_ids:
-            self._log_approval_history(current_stage, first_stage, note=notes)
-            self.approval_stage_id = first_stage.id
-            self.state = 'in_progress'
+        if current_stage and self.env.user in current_stage.user_ids:
+            self._log_approval_history(current_stage, None, note=notes)
+            self.approval_stage_id = False
+            self.state = 'draft'
         else:
-            raise UserError(_("You are not allowed to send this record back to the first stage!"))
+            raise UserError(_("You are not allowed to send this record back to draft!"))
 
     def button_sent_back(self):
         return {
@@ -186,6 +222,14 @@ class ProducerRegistration(models.Model):
     def action_confirm(self):
         for rec in self:
             if rec.state == 'draft':
+                first_stage = self.env['approval.line'].sudo().search(
+                    [('approval_type', '=', rec.producer_type), ('company_id', '=', rec.company_id.id)],
+                    order="sequence asc", limit=1)
+                if not first_stage:
+                    raise UserError(_("No approval stage found!"))
+
+                rec.approval_stage_id = first_stage.id
+
                 rec.state = 'confirmed'
             else:
                 raise UserError("Only draft records can be confirmed.")
@@ -291,4 +335,12 @@ class ProducerRegistration(models.Model):
                     'state': 'approved',
                 })
                 rec.sudo()._create_partner_from_registration()
+
+
+    def unlink(self):
+        for rec in self:
+            if rec.state != 'draft':
+                raise UserError("Only draft records can be deleted!")
+
+        return super(ProducerRegistration, self).unlink()
 

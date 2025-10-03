@@ -63,7 +63,7 @@
 
     <menuitem id="menu_model_farmer"
               parent="menu_registered_producers"
-              name="Approved Model Farmers"
+              name="Model Farmers"
               action="action_approved_model_farmers"
               sequence="3"
     />

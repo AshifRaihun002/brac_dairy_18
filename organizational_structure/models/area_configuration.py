@@ -17,6 +17,23 @@ class ResCompany(models.Model):
     area_id = fields.Many2one('area.area', string="Area")
     region_id = fields.Many2one('region.region', string="Region", related='area_id.region_id', store=True)
 
+    @api.constrains('is_chilling_center', 'cc_code')
+    def _check_cc_code_required_unique(self):
+        for rec in self:
+            if rec.is_chilling_center:
+                if not rec.cc_code:
+                    raise UserError("Chilling Center Code is required for Chilling Center!")
+
+                duplicate = self.sudo().search([
+                    ('id', '!=', rec.id),
+                    ('is_chilling_center', '=', True),
+                    ('cc_code', '=', rec.cc_code)
+                ], limit=1)
+                if duplicate:
+                    raise UserError(
+                        "Chilling Center Code '%s' is already used by another chilling center!" % rec.cc_code
+                    )
+
     @api.depends('area_ids')
     def _compute_area_count(self):
         for record in self:
@@ -60,6 +77,11 @@ class RegionRegion(models.Model):
     area_ids = fields.One2many('area.area', 'region_id', string="Areas")
     area_count = fields.Integer(string="Area Count", compute="_compute_area_count", store=True)
 
+    _sql_constraints = [
+        ('unique_region_name', 'unique(name)',
+         'Region name must be unique!')
+    ]
+
     @api.depends('area_ids')
     def _compute_area_count(self):
         for record in self:
@@ -92,6 +114,11 @@ class AreaArea(models.Model):
     region_id = fields.Many2one('region.region', string="Region", required=True)
     chilling_center_ids = fields.One2many('res.company', 'area_id', string="Chilling Centers")
     cc_count = fields.Integer(string="Chilling Center Count", compute="_compute_cc_count", store=True)
+
+    _sql_constraints = [
+        ('unique_area_name', 'unique(name)',
+         'Area name must be unique!')
+    ]
 
     @api.depends('chilling_center_ids')
     def _compute_cc_count(self):
