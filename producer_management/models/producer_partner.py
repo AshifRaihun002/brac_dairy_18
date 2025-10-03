@@ -118,20 +118,31 @@ class ResPartner(models.Model):
     heifer = fields.Integer (string="Heifer", tracking=True, default=0)
     calf = fields.Integer (string="Calf", tracking=True, default=0)
     total_cows = fields.Integer (string="Total Cows", compute='_compute_total_cows', store=True)
+    update_cattle_info = fields.Boolean(string="Update Cattle Info", default=False, compute='_compute_update_cattle_info')
+
+    @api.depends_context('uid')
+    def _compute_update_cattle_info(self):
+        for record in self:
+            record.update_cattle_info = self.env.user.has_group(
+                "producer_management.group_update_cattle_info"
+            )
 
     @api.depends('cross', 'local_cows', 'heifer', 'calf')
     def _compute_total_cows(self):
         for record in self:
             record.total_cows = record.cross + record.local_cows + record.heifer + record.calf
 
-    @api.constrains('producer_code')
-    def _check_producer_code(self):
+    @api.constrains('chilling_center_producer_code', 'company_id')
+    def _check_chilling_center_producer_code(self):
         for record in self:
-            if record.producer_code:
-                existing_record = self.sudo().search(
-                    [('producer_code', '=', record.producer_code), ('id', '!=', record.id)])
+            if record.chilling_center_producer_code and record.company_id:
+                existing_record = self.sudo().search([
+                    ('chilling_center_producer_code', '=', record.chilling_center_producer_code),
+                    ('company_id', '=', record.company_id.id),
+                    ('id', '!=', record.id)
+                ], limit=1)
                 if existing_record:
-                    raise UserError(_("Producer code must be unique!"))
+                    raise UserError(_("Producer code must be unique within the same company!"))
 
     @api.model_create_multi
     def create(self, vals_list):

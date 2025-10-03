@@ -69,7 +69,7 @@
                         <group>
                             <field name="registration_date" required="1" readonly="state in ('approved', 'cancel')"/>
                             <field name="father_husband_name" readonly="state in ('approved', 'cancel')"/>
-                            <field name="village" readonly="state in ('approved', 'cancel')" required="1"/>
+                            <field name="village" readonly="state in ('approved', 'cancel') or survey_id != False" required="1"/>
                             <field name="post_office" readonly="state in ('approved', 'cancel')" required="1"/>
                             <field name="upazila_id" options="{'no_create': True, 'no_create_edit': True}"
                                    readonly="state in ('approved', 'cancel')" required="1"/>

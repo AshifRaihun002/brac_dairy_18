@@ -51,7 +51,7 @@
                         <group>
                             <field name="date"/>
                             <field name="society_manager_name"/>
-                            <field name="village"/>
+                            <field name="village" required="1"/>
                             <field name="chilling_center_id" options="{'no_create': True, 'no_create_edit': True}"/>
                             <field name="chilling_center_code" readonly="1"/>
                             <field name="area_id" readonly="1"/>

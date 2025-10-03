@@ -6,7 +6,7 @@ class ProducerRegistration(models.Model):
     _name = "producer.registration"
     _description = "Producer Registration"
     _inherit = ["mail.thread", "mail.activity.mixin"]
-    _order = "name"
+    _order = "id desc"
 
     name = fields.Char(string="Reference", required=True, copy=False, readonly=True, default="New")
     producer_name = fields.Char(string="Name", required=True)
