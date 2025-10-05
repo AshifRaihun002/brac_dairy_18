@@ -131,7 +131,7 @@ class BonusPaymentLine(models.Model):
         string='Payment Type',
         store=True)
 
-    company_id = fields.Many2one('res.company', related='partner_id.company_id', string='Chilling Center', store=True, readonly=True)
+    company_id = fields.Many2one('res.company', string='Chilling Center', store=True, readonly=True)
 
     @api.depends('bonus_ids')
     def _compute_bonus_info(self):
@@ -235,18 +235,23 @@ class BonusPaymentLine(models.Model):
 
                 self.description = f'Bonus payment for {period_str} - {len(self.bonus_ids)} bonuses'
 
-    def name_get(self):
-        """Return meaningful names for payment lines"""
-        result = []
+    display_name = fields.Char(
+        string='Display Name',
+        compute='_compute_display_name',
+        store=True
+    )
+
+    @api.depends('partner_id', 'amount', 'currency_id', 'bonus_count')
+    def _compute_display_name(self):
+        """Compute meaningful display names for payment lines"""
         for record in self:
             if record.partner_id:
                 name = f'{record.partner_id.name} - {record.amount:,.2f} {record.currency_id.symbol or ""}'
                 if record.bonus_count:
                     name += f' ({record.bonus_count} bonuses)'
-                result.append((record.id, name))
+                record.display_name = name
             else:
-                result.append((record.id, f'Payment Line {record.id}'))
-        return result
+                record.display_name = f'Payment Line {record.id}'
 
     def action_view_bonuses(self):
         """View related bonus records"""

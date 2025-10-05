@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="advance_to_third_party_form" model="ir.ui.view">
+        <field name="name">advance.third.party.form</field>
+        <field name="model">advance.third.party</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <field name="schedule_generated" invisible="1"/>
+
+                    <button name="button_generate_adjustment_schedule" string="Generate Adjustment Schedule"
+                            type="object" class="btn-outline-info"
+                            invisible="state not in ('approved', 'paid', 'cancel') or schedule_generated == True"/>
+
+                    <button name="button_register_payment" string="Register Payment" type="object" class="btn-success"
+                            invisible="state != 'approved'"/>
+
+                    <!--                    <button name="button_approve" string="Approve" type="object" class="btn-outline-success"-->
+                    <!--                            invisible="state != 'confirm'"/>-->
+
+                    <button name="action_approve_stage" type="object" string="Approve"
+                            class="btn-success" invisible="state in ('approved', 'paid', 'cancel')"/>
+
+                    <button name="button_sent_back" type="object" string="Sent Back" class="btn-info"
+                            invisible="state in ('approved', 'paid', 'cancel')"/>
+
+                    <button name="button_cancel" string="Cancel" type="object" class="btn-danger"
+                            invisible="state != 'cancel'" confirm="Are you sure want to Cancel?"/>
+
+                    <field name="state" widget="statusbar"/>
+
+                    <field name="approval_stage_id" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_payment_moves" type="object" class="oe_stat_button"
+                                icon="fa-money"
+                                invisible="payment_count == 0">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_value">
+                                    <field name="payment_count"/>
+                                </span>
+                                <span class="o_stat_text">Payment / Adjustment</span>
+                            </div>
+                        </button>
+                    </div>
+
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name"/>
+                        </h1>
+                    </div>
+
+                    <group>
+                        <group string="General Information">
+                            <field name="company_id" options="{'no_create_edit': True, 'no_create':True}"
+                                   readonly="state in ('approved', 'paid', 'cancel')"/>
+                            <field name="partner_id" readonly="state in ('approved', 'paid', 'cancel')"
+                                   options="{'no_create_edit': True, 'no_create':True}"/>
+                            <field name="date" readonly="state in ('approved', 'paid', 'cancel')"/>
+<!--                            <field name="bull_station_id" readonly="state in ('approved', 'paid', 'cancel')"/>-->
+<!--                            <field name="analytic_account_id" readonly="state in ('approved', 'paid', 'cancel')"/>-->
+                            <field name="opening_amount" readonly="state in ('approved', 'paid', 'cancel')"/>
+                            <field name="already_adjusted_month" readonly="state in ('approved', 'paid', 'cancel')"/>
+                            <field name="total_month" readonly="state in ('approved', 'paid', 'cancel')"/>
+                            <field name="total_amount" readonly="state in ('approved', 'paid', 'cancel')"/>
+                            <field name="paid_amount" readonly="1" force_save="1"/>
+                            <field name="due_payment"/>
+                            <field name="monthly_adjustment"/>
+                            <field name="total_adjusted"/>
+                            <field name="total_remaining"/>
+                            <field name="total_month_adjusted"/>
+                            <field name="total_month_remaining"/>
+                            <field name="adjustment_start_date"/>
+<!--                            <field name="lease_land_id" readonly="1"/>-->
+<!--                            <field name="land_quantity" readonly="1"/>-->
+<!--                            <field name="payment_schedule_id" readonly="1"/>-->
+                        </group>
+
+                        <group string="Accounting Information">
+                            <field name="journal_id" options="{'no_create_edit': True, 'no_create':True}"/>
+                            <field name="debit_account_id" options="{'no_create_edit': True, 'no_create':True}"/>
+                            <field name="expense_account_id" options="{'no_create_edit': True, 'no_create':True}"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page name="adjustment_tab" string="Adjustment Lines">
+                            <field name="adjustment_line_ids" readonly="1">
+                                <list editable="bottom" decoration-success="status == 'adjusted'"
+                                      decoration-info="status == 'due'">
+                                    <field name="name"/>
+                                    <field name="date"/>
+                                    <field name="amount"/>
+                                    <field name="status"/>
+                                    <!--                                    <button name="auto_adjust_due_lines" string="Adjust" type="object" class="btn-success"-->
+                                    <!--                                            invisible="status == 'adjusted'"/>-->
+                                </list>
+                            </field>
+                        </page>
+
+                        <page name="Approval History" string="Approval History">
+                            <field name="attp_approval_history_ids" readonly="1">
+                                <list>
+                                    <field name="date"/>
+                                    <field name="from_stage_id"/>
+                                    <field name="to_stage_id"/>
+                                    <field name="user_id"/>
+                                    <field name="notes"/>
+                                    <field name="company_id"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids"/>
+                    <field name="activity_ids"/>
+                    <field name="message_ids"/>
+                </div>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_advance_to_third_party_list" model="ir.ui.view">
+        <field name="name">advance.third.party.list</field>
+        <field name="model">advance.third.party</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="date"/>
+                <field name="total_month"/>
+                <field name="total_amount"/>
+                <field name="paid_amount"/>
+                <field name="due_payment"/>
+                <field name="monthly_adjustment"/>
+                <field name="total_adjusted"/>
+                <field name="total_remaining"/>
+                <field name="total_month_adjusted"/>
+                <field name="total_month_remaining"/>
+                <field name="adjustment_start_date"/>
+<!--                <field name="lease_land_id"/>-->
+<!--                <field name="land_quantity"/>-->
+<!--                <field name="leasing_period"/>-->
+            </list>
+        </field>
+    </record>
+
+    <record id="action_advance_to_third_party" model="ir.actions.act_window">
+        <field name="name">Advance To Third Party</field>
+        <field name="type">ir.actions.act_window</field>
+        <field name="res_model">advance.third.party</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem id="advance_to_third_party"
+              name="Advance To Third Party"
+              parent="account_accountant.menu_accounting"
+              action="action_advance_to_third_party"
+              sequence="21"/>
+</odoo>

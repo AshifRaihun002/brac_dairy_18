@@ -41,7 +41,7 @@ class PurchaseOrder(models.Model):
     rfq_id = fields.Many2one('request.for.quotation', string='RFQ ID', store=True, tracking=True)
     price_history_ids = fields.One2many('purchase.order.line.price.history', 'po_id', string='Price History')
     procurement_id = fields.Many2one(
-        comodel_name='procurement.process', string='Procurement Process', ondelete='set null'
+        comodel_name='procurement.process', string='Procurement Process Ref', ondelete='set null'
     )
 
     period_type = fields.Selection([
@@ -617,17 +617,17 @@ class PurchaseOrderLine(models.Model):
             raise UserError(_("You cannot change the price of a gift item. Price must remain 0."))
             self.price_unit = 0.0
 
-    @api.model
-    def create(self, vals):
-        """Ensure gift items have zero price when created"""
-        if vals.get('product_id'):
-            product = self.env['product.product'].browse(vals['product_id'])
-            if product.is_gift:
-                vals.update({
-                    'price_unit': 0.0,
-                    'is_gift': True,
-                })
-        return super(PurchaseOrderLine, self).create(vals)
+    # @api.model
+    # def create(self, vals):
+    #     """Ensure gift items have zero price when created"""
+    #     if vals.get('product_id'):
+    #         product = self.env['product.product'].browse(vals['product_id'])
+    #         if product.is_gift:
+    #             vals.update({
+    #                 'price_unit': 0.0,
+    #                 'is_gift': True,
+    #             })
+    #     return super(PurchaseOrderLine, self).create(vals)
 
     def write(self, vals):
         """Prevent price changes for gift items"""
@@ -693,7 +693,7 @@ class PurchaseOrderLine(models.Model):
     @api.constrains('requisition_line_id', 'price_unit', 'product_qty', 'price_subtotal')
     def _check_requisition_amount(self):
         for rec in self:
-            if not rec.requisition_line_id:
+            if not rec.requisition_line_id and rec.quotation_line_id:
                 continue
 
             po_unit_price = rec.price_unit
@@ -724,6 +724,13 @@ class PurchaseOrderLine(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
+            if vals.get('product_id'):
+                product = self.env['product.product'].browse(vals['product_id'])
+                if product.is_gift:
+                    vals.update({
+                        'price_unit': 0.0,
+                        'is_gift': True,
+                    })
             self._check_po_quantity()
         return super().create(vals_list)
 
@@ -734,7 +741,7 @@ class PurchaseOrderLine(models.Model):
         """
         for po_line in self:
             # Only validate if requisition line is linked
-            if not po_line.requisition_line_id:
+            if not po_line.requisition_line_id and po_line.quotation_line_id:
                 continue
 
             if po_line.product_uom != po_line.requisition_line_id.uom_id:

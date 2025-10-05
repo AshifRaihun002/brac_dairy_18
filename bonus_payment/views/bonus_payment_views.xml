@@ -52,6 +52,12 @@
                                 context="{'search_default_filter_paid': 1}">
                             <field name="farmer_count" widget="statinfo" string="Farmers"/>
                         </button>
+
+                        <button name="action_view_payment_moves" type="object"
+                                class="oe_stat_button" icon="fa-money"
+                                invisible="payment_move_count == 0">
+                            <field name="payment_move_count" widget="statinfo" string="Payment Journal Entries"/>
+                        </button>
                     </div>
                     
                     <!-- Payment Status Alert -->
@@ -75,10 +81,17 @@
                         <group>
                             <field name="bonus_batch_id" readonly="state != 'draft'" 
                                    options="{'no_create': True, 'no_create_edit': True}"
-                                   widget="selection"/>
+                                   widget="selection" invisible="payment_type != 'bonus'"/>
                             <field name="batch_state" readonly="1" widget="badge"
                                    decoration-success="batch_state == 'posted'"
-                                   decoration-info="batch_state == 'completed'"/>
+                                   decoration-info="batch_state == 'completed'"
+                                   invisible="payment_type != 'bonus'"/>
+
+                            <field name="bill_id" readonly="1"
+                                   options="{'no_create': True, 'no_create_edit': True}"
+                                   widget="selection" invisible="payment_type != 'bill'"
+                                   force_save="1"/>
+
                             <field name="payment_date" readonly="state != 'draft'"/>
                         </group>
                         <group>
@@ -103,7 +116,7 @@
                         </group>
                         <group>
                             <field name="farmer_count" readonly="1"/>
-                            <field name="bonus_count" readonly="1"/>
+                            <field name="bonus_count" readonly="1" invisible="payment_type != 'bonus'"/>
                             <field name="reconciled_entries_count" readonly="1" 
                                    invisible="reconciled_entries_count == 0"/>
                         </group>
@@ -163,6 +176,30 @@
                                         <field name="bonus_periods" string="Periods"/>
                                         <field name="currency_id" column_invisible="1"/>
                                         <field name="company_id"/>
+                                    </list>
+                                </field>
+                            </group>
+                        </page>
+                        
+                        <page string="Company Summary" name="company_summary">
+                            <group string="Bonus Summary by Chilling Center">
+                                <field name="company_summary_ids" readonly="1" nolabel="1">
+                                    <list string="Company Bonus Summary" create="false" delete="false">
+                                        <field name="company_id" string="Chilling Center"/>
+                                        <field name="farmer_count" string="Farmers"/>
+                                        <field name="bonus_count" string="Bonuses"/>
+                                        <field name="total_gross_bonus" string="Gross Amount" 
+                                               sum="Total Gross" widget="monetary"/>
+                                        <field name="total_deductions" string="Deductions" 
+                                               sum="Total Deductions" widget="monetary"/>
+                                        <field name="total_net_bonus" string="Net Amount" 
+                                               sum="Total Net" widget="monetary"/>
+                                        <field name="total_amount" string="Payment Amount" 
+                                               sum="Total Payment" widget="monetary" 
+                                               decoration-bf="1"/>
+                                        <field name="bonus_periods" string="Periods"/>
+                                        <field name="currency_id" column_invisible="1"/>
+                                        <field name="payment_date" optional="show"/>
                                     </list>
                                 </field>
                             </group>

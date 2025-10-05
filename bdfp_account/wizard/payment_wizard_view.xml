@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="payment_wizard_view_form" model="ir.ui.view">
+        <field name="name">payment.wizard.view.form</field>
+        <field name="model">payment.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="attp_id"/>
+                    <field name="payment_journal_id" options="{'no_create_edit': True, 'no_create':True}"/>
+                    <field name="payment_date"/>
+                    <field name="due_amount"/>
+                    <field name="amount"/>
+                </group>
+                <footer>
+                    <button name="button_register_payment"
+                            string="Register Payment" type="object"
+                            class="btn-success"
+                            confirm="Are you sure want to register payment?"/>
+                    <button string="Cancel" class="btn-danger" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

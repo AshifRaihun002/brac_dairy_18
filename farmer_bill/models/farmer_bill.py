@@ -25,7 +25,7 @@ class FarmerBill(models.Model):
     farmer_bill_line_ids = fields.One2many('farmer.bill.line', 'farmer_bill_id', string='Farmer Bill Lines')
     state = fields.Selection([('draft', 'Draft'), ('pi_checked', 'PI Checked'), ('qty_checked', 'Quantity Checked'),
                               ('quality_checked', 'Quality Checked'), ('cc_checked', 'CC Checked'), ('approved', 'Ready for Payment'),
-                              ('cancel', 'Cancelled')],
+                              ('paid', 'Paid'), ('cancel', 'Cancelled')],
                              string='Status', default='draft', tracking=True)
 
     is_lines_generated = fields.Boolean(string='Lines Generated', default=False)
@@ -445,8 +445,8 @@ class FarmerBill(models.Model):
         self.state = 'approved'
         self.message_post(body=_("All adjustments have been processed for Farmer Bill %s.") % self.name)
 
-    def button_make_payment(self):
-        pass
+    # def button_make_payment(self):
+    #     pass
 
 
 class FarmerBillLine(models.Model):

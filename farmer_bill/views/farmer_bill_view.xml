@@ -91,8 +91,8 @@
                             invisible="not is_bill_generated or state in ('approved', 'cancel')"
                             confirm="Are you sure to approve bill?" string="Approve Bill"/>
 
-                    <button name="button_make_payment" class="btn-success" icon="fa-money" invisible="state != 'approved'"
-                            confirm="Are you sure to make payment?" string="Make Payment"/>
+<!--                    <button name="button_make_payment" class="btn-success" icon="fa-money" invisible="state != 'approved'"-->
+<!--                            confirm="Are you sure to make payment?" string="Make Payment"/>-->
 
                     <button name="button_cancel_bill" type="object" string="Cancel Bill"
                             invisible="state in ('approved', 'cancel')"
@@ -176,6 +176,76 @@
                         }
 
                         .button-85:hover:after {
+                        background: #000; /* black background */
+                        }
+
+                        .button-86 {
+<!--                        padding: 0.6em 2em;-->
+                        border: none;
+                        outline: none;
+                        color: #000; /* black text */
+                        background: transparent; /* background handled by :after */
+                        cursor: pointer;
+                        position: relative;
+                        z-index: 0;
+                        border-radius: 10px;
+                        user-select: none;
+                        -webkit-user-select: none;
+                        touch-action: manipulation;
+                        transition: all 0.3s ease;
+                        }
+
+                        .button-86:before {
+                        content: "";
+                        background: linear-gradient(
+                        45deg,
+                        #002bff, /* green */
+                        #7a00ff, /* cyan */
+                        #ff00c8, /* blue */
+                        #00ffd5, /* purple */
+                        #002bff, /* magenta */
+                        #48ff00 /* loop back to green */
+                        );
+                        position: absolute;
+                        top: -2px;
+                        left: -2px;
+                        background-size: 400%;
+                        z-index: -2;
+                        filter: blur(5px);
+                        opacity: 0.7;
+                        width: calc(100% + 4px);
+                        height: calc(100% + 4px);
+                        animation: glowing-button-85 20s linear infinite;
+                        border-radius: 10px;
+                        transition: all 0.3s ease;
+                        }
+
+                        @keyframes glowing-.button-86 {
+                        0% { background-position: 0 0; }
+                        50% { background-position: 400% 0; }
+                        100% { background-position: 0 0; }
+                        }
+
+                        .button-86:after {
+                        content: "";
+                        position: absolute;
+                        width: 100%;
+                        height: 100%;
+                        background: #fff; /* default white */
+                        left: 0;
+                        top: 0;
+                        border-radius: 10px;
+                        z-index: -1;
+                        transition: background 0.3s ease;
+                        }
+
+                        /* Hover styles */
+                        .button-86:hover {
+                        color: #fff; /* white text */
+                        transform: scale(1.05); /* slight zoom for emphasis */
+                        }
+
+                        .button-86:hover:after {
                         background: #000; /* black background */
                         }
                     </style>
