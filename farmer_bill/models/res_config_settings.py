@@ -19,12 +19,12 @@ class ResCompany(models.Model):
     commission = fields.Float(string="Commission", default=0)
     milk_purchase_incentive = fields.Float(string="Milk Purchase Incentive", default=0)
 
-    deduction_account_id = fields.Many2one('account.account', string="Deduction Account")
-    addition_account_id = fields.Many2one('account.account', string="Addition Account")
+    deduction_account_id = fields.Many2one('account.account', string="Deduction Account", check_company=True)
+    addition_account_id = fields.Many2one('account.account', string="Addition Account", check_company=True)
 
-    addition_deduction_journal_id = fields.Many2one('account.journal', string="Addition/Deduction Journal")
-    producer_service_journal_id = fields.Many2one('account.journal', string="Producer Service Journal")
-    producer_service_installment_journal_id = fields.Many2one('account.journal', string="Producer Service Installment Journal")
+    addition_deduction_journal_id = fields.Many2one('account.journal', string="Addition/Deduction Journal", check_company=True)
+    producer_service_journal_id = fields.Many2one('account.journal', string="Producer Service Journal", check_company=True)
+    producer_service_installment_journal_id = fields.Many2one('account.journal', string="Producer Service Installment Journal", check_company=True)
 
 
 
@@ -55,16 +55,16 @@ class ResConfigSettings(models.TransientModel):
                                            string="Milk Purchase Incentive")
 
     deduction_account_id = fields.Many2one(related="company_id.deduction_account_id", readonly=False,
-                                           string="Deduction Account")
+                                           string="Deduction Account", check_company=True)
     addition_account_id = fields.Many2one(related="company_id.addition_account_id", readonly=False,
-                                          string="Addition Account")
+                                          string="Addition Account", check_company=True)
 
     addition_deduction_journal_id = fields.Many2one(related="company_id.addition_deduction_journal_id", readonly=False,
-                                          string="Addition/Deduction Journal")
+                                          string="Addition/Deduction Journal", check_company=True)
 
     producer_service_journal_id = fields.Many2one(related="company_id.producer_service_journal_id", readonly=False,
-                                          string="Producer Service Journal")
+                                          string="Producer Service Journal", check_company=True)
     producer_service_installment_journal_id = fields.Many2one(related="company_id.producer_service_installment_journal_id",
-                                                              readonly=False, string="Producer Service Installment Journal")
+                                                              readonly=False, string="Producer Service Installment Journal", check_company=True)
 
 

@@ -8,6 +8,10 @@ class StockPicking(models.Model):
     _inherit = 'stock.picking'
 
     indent_id = fields.Many2one('indent.process', string='Indent Process')
+    indent_priority = fields.Selection(
+        [('low', 'Low'), ('normal', 'Normal'), ('high', 'High'), ('urgent', 'Urgent')
+         ], string='Indent Priority', default='low', tracking=True
+    )
 
     def button_validate(self):
         for picking in self:

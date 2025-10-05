@@ -12,7 +12,7 @@ Long description of module's purpose
     'website': "https://www.mirinfosys.com",
 
     'category': 'Uncategorized',
-    'version': '18.0.1.1.1',
+    'version': '18.0.1.1.2',
 
     # any module necessary for this one to work correctly
     'depends': ['base', 'portal'],

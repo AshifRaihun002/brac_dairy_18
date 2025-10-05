@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!-- SRN User Group -->
+
+        <record id="module_category_po_service" model="ir.module.category">
+            <field name="name">Purchase Service(SRN)</field>
+            <field name="description">Module for Service Receive.</field>
+            <field name="sequence" eval="10"/>
+        </record>
+
+        <record id="group_srn_user" model="res.groups">
+            <field name="name">SRN User</field>
+            <field name="category_id" ref="brac_service_receive.module_category_po_service"/>
+            <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+            <field name="users" eval="[(4, ref('base.group_erp_manager'))]"/>
+        </record>
+
+        <!-- SRN Manager Group -->
+        <record id="group_srn_manager" model="res.groups">
+            <field name="name">SRN Manager</field>
+            <field name="category_id" ref="brac_service_receive.module_category_po_service"/>
+            <field name="implied_ids" eval="[
+                (4, ref('group_srn_user')),
+                (4, ref('purchase.group_purchase_manager'))
+            ]"/>
+            <field name="users" eval="[(4, ref('base.group_erp_manager'))]"/>
+        </record>
+
+        <!-- SRN Approver Group -->
+        <record id="group_srn_approver" model="res.groups">
+            <field name="name">SRN Approver</field>
+            <field name="category_id" ref="brac_service_receive.module_category_po_service"/>
+            <field name="implied_ids" eval="[(4, ref('group_srn_user'))]"/>
+            <field name="users" eval="[(4, ref('base.group_erp_manager'))]"/>
+        </record>
+    </data>
+</odoo>

@@ -17,6 +17,7 @@ class FleetTripAllowanceWizard(models.TransientModel):
     driver_ids = fields.Many2many(
         'hr.employee',
         string='Drivers',
+        tracking=True,
         domain=[('is_driver_helper', '=', True), ('driver_status', '=', 'available')],
         required=True
     )

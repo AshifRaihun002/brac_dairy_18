@@ -36,7 +36,7 @@ class LoanManagement(models.Model):
                                           default='not_eligible', tracking=True)
     is_eligibility_checked = fields.Boolean(string="Is Eligibility Checked", default=False)
     loan_period = fields.Float(string="Loan Period (In Months)", tracking=True)
-    receiving_bank_journal_id = fields.Many2one('account.journal', string='Journal',
+    receiving_bank_journal_id = fields.Many2one('account.journal', string='Journal', check_company=True,
                                                 domain="[('type', 'in', ('bank', 'cash'))]")
     payment_move_id = fields.Many2one('account.move', string='Payment Journal Entry')
     disburse_date = fields.Date(string="Disburse Date", tracking=True)

@@ -58,11 +58,24 @@
         </field>
     </record>
 
+    <record id="view_res_company_list_inherit" model="ir.ui.view">
+        <field name="name">res.company.list.inherit.org</field>
+        <field name="model">res.company</field>
+        <field name="inherit_id" ref="base.view_company_tree"/>
+        <field name="arch" type="xml">
+            <field name="partner_id" position="after">
+                <field name="cc_code" optional="hide"/>
+                <field name="area_id" optional="hide"/>
+                <field name="region_id" optional="hide"/>
+            </field>
+        </field>
+    </record>
+
     <record id="view_region_tree" model="ir.ui.view">
         <field name="name">region.region.list</field>
         <field name="model">region.region</field>
         <field name="arch" type="xml">
-            <list string="Regions">
+            <list string="Regions" duplicate="false">
                 <field name="name"/>
                 <field name="company_id"/>
             </list>
@@ -73,7 +86,7 @@
         <field name="name">region.region.form</field>
         <field name="model">region.region</field>
         <field name="arch" type="xml">
-            <form string="Region">
+            <form string="Region" duplicate="false">
                 <sheet>
                     <div class="oe_button_box" name="button_box">
                         <button name="action_view_area"
@@ -105,7 +118,7 @@
         <field name="name">area.area.list</field>
         <field name="model">area.area</field>
         <field name="arch" type="xml">
-            <list string="Areas">
+            <list string="Areas" duplicate="false">
                 <field name="name"/>
                 <field name="region_id"/>
                 <field name="company_id"/>
@@ -117,7 +130,7 @@
         <field name="name">area.area.form</field>
         <field name="model">area.area</field>
         <field name="arch" type="xml">
-            <form string="Area">
+            <form string="Area" duplicate="false">
                 <sheet>
                     <div class="oe_button_box" name="button_box">
                         <button name="action_view_cc"
@@ -198,35 +211,41 @@
     <menuitem id="menu_organizational_structure_root"
               name="Organizational Structure"
               web_icon="organizational_structure,static/description/img/organization.png"
-              sequence="10"/>
+              sequence="10"
+              groups="organizational_structure.group_organizational_structure"/>
 
     <menuitem id="menu_head_office"
               name="Head Office"
               parent="organizational_structure.menu_organizational_structure_root"
               action="action_head_office"
-              sequence="10"/>
+              sequence="10"
+              groups="organizational_structure.group_head_office"/>
 
     <menuitem id="menu_region"
               name="Region"
               parent="organizational_structure.menu_organizational_structure_root"
               action="action_region"
-              sequence="20"/>
+              sequence="20"
+              groups="organizational_structure.group_region"/>
 
     <menuitem id="menu_area"
               name="Area"
               parent="organizational_structure.menu_organizational_structure_root"
               action="action_area"
-              sequence="30"/>
+              sequence="30"
+              groups="organizational_structure.group_area"/>
 
     <menuitem id="menu_chilling_center"
               name="Chilling Center"
               parent="organizational_structure.menu_organizational_structure_root"
               action="action_chilling_center"
-              sequence="40"/>
+              sequence="40"
+              groups="organizational_structure.group_chilling_center"/>
 
     <menuitem id="menu_collection_point"
               name="Collection Point"
               parent="organizational_structure.menu_organizational_structure_root"
               action="action_collection_point"
-              sequence="50"/>
+              sequence="50"
+              groups="organizational_structure.group_collection_point"/>
 </odoo>

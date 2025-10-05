@@ -9,13 +9,14 @@
     'author': "MISL",
 
     'category': 'Uncategorized',
-    'version': '18.0.0.2',
+    'version': '18.0.0.3',
     'license': 'LGPL-3',
 
     'depends': ['base', 'mail', 'portal', 'stock', 'contacts'],
 
     'data': [
         'data/data_localization.xml',
+        'security/security_groups.xml',
         'security/ir.model.access.csv',
         'views/district_view.xml',
         'views/bank_views.xml',

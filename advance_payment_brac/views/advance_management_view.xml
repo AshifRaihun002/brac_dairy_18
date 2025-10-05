@@ -1,0 +1,245 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="advance_management_view_pasha" model="ir.ui.view">
+        <field name="name">Sale Advance Form</field>
+        <field name="model">pasha.advance.management</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="button_approve_advance" type="object"
+                            confirm="Are you sure you want to approve?"
+                            string="Approve" class="btn-outline-success"
+                            invisible="state != 'draft'" groups="advance_payment_brac.sale_advance_approver"/>
+
+                    <button name="button_post_journal_entry" type="object" string="Post Journal Entry"
+                            invisible="state != 'approved'" class="btn-success" icon="fa-check"
+                            groups="advance_payment_brac.sale_advance_journal"/>
+
+                    <button name="button_cancel_advance" type="object" string="Cancel" class="btn-outline-danger"
+                            invisible="state == 'post'"/>
+                    <button name="button_return_so_advance" type="object" string="Return Sale Advance"
+                            class="btn-outline-warning"
+                            invisible="state != 'post' or advance_type != 'sales'"/>
+
+                    <button name="button_return_po_advance" type="object" string="Return Purchase Advance"
+                            class="btn-outline-warning"
+                            invisible="state != 'post' or advance_type != 'purchase'"/>
+
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_account_move" type="object"
+                                groups="advance_payment_brac.sale_advance_journal"
+                                class="oe_stat_button" icon="fa-money" invisible="account_move_id == False">
+                            <div class="o_stat_info">
+                                <span class="o_stat_text">
+                                    Journal Entry
+                                </span>
+                            </div>
+                        </button>
+
+                        <!--   Reverse SO  Journal smart views -->
+
+                        <button name="action_view_reverse_account_move" type="object"
+                                groups="advance_payment_brac.sale_advance_journal"
+                                class="oe_stat_button text-warning bg-secondary" icon="fa-money"
+                                invisible="account_reverse_move_id == False">
+                            <div class="o_stat_info">
+                                <span class="o_stat_text">
+                                    Reverse Journal Entry
+                                </span>
+                            </div>
+                        </button>
+
+                        <!--   Reverse PO (Local/Foreign)  Journal smart views -->
+                        <button name="action_view_po_reverse_account_move" type="object"
+                                groups="advance_payment_brac.sale_advance_journal"
+                                class="oe_stat_button text-warning bg-secondary" icon="fa-money"
+                                invisible="account_po_reverse_move_id == False">
+                            <div class="o_stat_info">
+                                <span class="o_stat_text">
+                                    Reverse PO Journal Entry
+                                </span>
+                            </div>
+                        </button>
+                    </div>
+
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group string="General Information">
+                            <field name="advance_type" invisible="1"/>
+                            <field name="account_reverse_move_id"
+                                   string="Reverse SO Account Id" invisible="1"
+                                   options="{'no_create_edit': True, 'no_create':True, 'no_edit':True}"/>
+                            <field name="account_po_reverse_move_id"
+                                   string="Reverse PO Account Id" invisible="1"
+                                   options="{'no_create_edit': True, 'no_create':True, 'no_edit':True}"/>
+
+                            <field name="partner_id" readonly="state in ('post', 'adjusted', 'cancel')"
+                                   string="Customer" invisible="advance_type != 'sales'"
+                                   options="{'no_create_edit': True, 'no_create':True, 'no_edit':True}"/>
+
+                            <field name="partner_id" readonly="state in ('post', 'adjusted', 'cancel')"
+                                   string="Vendor" invisible="advance_type != 'purchase'"
+                                   domain="[('is_vendor', '=', True)]"
+                                   options="{'no_create_edit': True, 'no_create':True, 'no_edit':True}"/>
+
+                            <field name="sale_order_id" readonly="state in ('post', 'adjusted', 'cancel')"
+                                   invisible="advance_type != 'sales'"
+                                   options="{'no_create_edit': True, 'no_create':True, 'no_edit':True}"/>
+                            <field name="purchase_order_id" readonly="state in ('post', 'adjusted', 'cancel')"
+                                   invisible="advance_type != 'purchase'"
+                                   options="{'no_create_edit': True, 'no_create':True, 'no_edit':True}"/>
+
+                            <!--  for lc operations-->
+                            <field name="purchase_process" readonly="1" force_save="1"
+                                   invisible="advance_type != 'purchase' or purchase_process != 'foreign_purchase'"
+                                   options="{'no_create_edit': True, 'no_create':True, 'no_edit':True}"/>
+                            <field name="local_currency"
+                                   invisible="purchase_process != 'foreign_purchase'"
+                                   readonly="1"
+                                   force_save="1"/>
+                            <field name="po_amount_foreign_total"
+                                   invisible="purchase_process != 'foreign_purchase'"
+                                   readonly="1"
+                                   force_save="1"/>
+                            <!--  for lc operations (ends)-->
+
+                            <field name="sale_order_total" readonly="1" force_save="1"
+                                   invisible="advance_type != 'sales'"/>
+                            <field name="purchase_order_total" readonly="1" force_save="1"
+                                   invisible="advance_type != 'purchase'"/>
+                            <field name="date_of_advance" readonly="state in ('post', 'adjusted', 'cancel')"/>
+
+                            <field name="account_id" readonly="state in ('post', 'adjusted', 'cancel')"
+                                   domain="[('account_type', '=', 'asset_receivable')]"
+                                   invisible="advance_type != 'sales'"/>
+
+                            <field name="account_id" readonly="state in ('post', 'adjusted', 'cancel')"
+                                   domain="[('account_type', '=', 'liability_payable')]"
+                                   invisible="advance_type != 'purchase'"/>
+
+                            <field name="journal_id" readonly="state in ('post', 'adjusted', 'cancel')"
+                                   string="Receiving Journal" invisible="advance_type != 'sales'"
+                                   options="{'no_create_edit': True, 'no_create':True, 'no_edit':True}"/>
+
+                            <field name="journal_id" readonly="state in ('post', 'adjusted', 'cancel')"
+                                   string="Payment Journal" invisible="advance_type != 'purchase'"
+                                   options="{'no_create_edit': True, 'no_create':True, 'no_edit':True}"/>
+                            <field name="company_id" readonly="1" force_save="1"/>
+                        </group>
+                        <group string="Advance Information">
+                            <field name="advance_amount_from_foreign"
+                                   invisible="purchase_process != 'foreign_purchase'" force_save="1"/>
+
+                            <field name="advance_amount" string="Advance Amount"
+                                   readonly="state in ('post', 'adjusted', 'cancel')"
+                                   invisible="purchase_process == 'foreign_purchase'"/>
+                            <field name="advance_amount" string="Advance Amount(Foreign)"
+                                   readonly="state in ('post', 'adjusted', 'cancel')"
+                                   invisible="purchase_process != 'foreign_purchase'"/>
+                            <field name="adjusted_amount" readonly="1" force_save="1"/>
+                            <field name="note" readonly="state in ('post', 'adjusted', 'cancel')"/>
+
+                            <!--   for lc operations(below)-->
+                            <field name="currency_id" groups="base.group_multi_currency"
+                                   force_save="1" readonly="1" invisible="1"/>
+
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page string="Adjustment History">
+                            <field name="advance_adjustment_history_line_ids" readonly="1">
+                                <list>
+                                    <field name="adjustment_date" width="25"/>
+                                    <field name="adjustment_amount" width="25"/>
+                                    <field name="invoice_id" string="Invoice"
+                                           column_invisible="parent.advance_type != 'sales'" width="25"/>
+                                    <field name="invoice_id" string="Bill"
+                                           column_invisible="parent.advance_type != 'purchase'" width="25"/>
+                                    <field name="sale_order_id" string="Sale Order"
+                                           column_invisible="parent.advance_type != 'sales'" width="25"/>
+                                    <field name="purchase_order_id" string="Purchase Order"
+                                           column_invisible="parent.advance_type != 'purchase'" width="25"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="advance_management_view_list" model="ir.ui.view">
+        <field name="name">Sale Advance List</field>
+        <field name="model">pasha.advance.management</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="sale_order_id" invisible="advance_type != 'sales'"/>
+                <field name="purchase_order_id" invisible="advance_type != 'purchase'"/>
+                <field name="date_of_advance"/>
+                <field name="account_id"/>
+                <field name="journal_id"/>
+                <field name="advance_amount"/>
+                <field name="adjusted_amount"/>
+                <field name="company_id"/>
+                <field name="state"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="advance_management_act_window" model="ir.actions.act_window">
+        <field name="name">Sale Advance</field>
+        <field name="res_model">pasha.advance.management</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_ids"
+               eval="[(5, 0, 0),
+                          (0, 0, {'view_mode': 'list', 'view_id': ref('advance_management_view_list')}),
+                          (0, 0, {'view_mode': 'form', 'view_id': ref('advance_management_view_pasha')}),
+                          ]"/>
+        <field name="domain">[('advance_type', '=', 'sales')]</field>
+        <field name="context">
+            {
+            'default_advance_type': 'sales',
+            }
+        </field>
+    </record>
+
+    <record id="purchase_advance_management_act_window" model="ir.actions.act_window">
+        <field name="name">Purchase Advance</field>
+        <field name="res_model">pasha.advance.management</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_ids"
+               eval="[(5, 0, 0),
+                          (0, 0, {'view_mode': 'list', 'view_id': ref('advance_management_view_list')}),
+                          (0, 0, {'view_mode': 'form', 'view_id': ref('advance_management_view_pasha')}),
+                          ]"/>
+        <field name="domain">[('advance_type', '=', 'purchase')]</field>
+        <field name="context">
+            {
+            'default_advance_type': 'purchase',
+            }
+        </field>
+    </record>
+
+    <menuitem id="advance_management_main_menu"
+              name="Sale Advance"
+              action="advance_management_act_window"
+              parent="account.menu_finance_receivables"
+              sequence="15"/>
+
+    <menuitem id="purchase_advance_management_main_menu"
+              name="Purchase Advance"
+              action="purchase_advance_management_act_window"
+              parent="account.menu_finance_payables"
+              sequence="15"/>
+</odoo>

@@ -9,12 +9,18 @@
     'author': "MISL",
 
     'category': 'Uncategorized',
-    'version': '18.0.0.1',
+    'version': '18.0.0.6',
     'license': 'LGPL-3',
 
-    'depends': ['base', 'mail', 'account', 'account_accountant'],
+    'depends': ['base', 'mail', 'account', 'accountant'],
 
     'data': [
+        'data/sequence.xml',
+        'security/ir.model.access.csv',
         'views/res_config_settings_view.xml',
+        'views/advance_to_third_party.xml',
+        'views/account_move_view.xml',
+        'wizard/payment_wizard_view.xml',
+        'wizard/sent_back_wizard_view.xml',
     ],
 }

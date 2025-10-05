@@ -121,6 +121,7 @@ class IndentProcess(models.Model):
                 'product_id': line.product_id.id,
                 'product_uom_qty': qty_to_transfer,
                 'product_uom': line.product_id.uom_id.id,
+                'unit_rate': line.unit_price,
                 'location_id': self.warehouse_id.lot_stock_id.id if self.warehouse_id else False,
                 'location_dest_id': self.location_id.id,
             }))
