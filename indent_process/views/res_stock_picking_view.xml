@@ -6,10 +6,17 @@
         <field name="inherit_id" ref="stock.view_picking_form"/>
         <field name="arch" type="xml">
             <xpath expr="//field[@name='origin']" position="after">
-                <field invisible="picking_type_code != 'incoming'" name="indent_id" readonly="1" force_save="1"/>
+                <field name="indent_id" readonly="1" force_save="1"/>
+                <field name="priority" invisible="not indent_id" readonly="state in ('done', 'cancel')" force_save="1"/>
+            </xpath>
+            <xpath expr="//field[@name='location_id']" position="attributes">
+                <attribute name="invisible">0</attribute>
+            </xpath>
+            <xpath expr="//field[@name='location_dest_id']" position="attributes">
+                <attribute name="invisible">0</attribute>
             </xpath>
             <xpath expr="//page[@name='operations']/field[@name='move_ids_without_package']/list/field[@name='company_id']" position="after">
-                <field name="indent_id" column_invisible="1"/>
+                <field name="indent_id" column_invisible="1" force_save="1"/>
             </xpath>
         </field>
     </record>
