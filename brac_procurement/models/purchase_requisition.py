@@ -45,6 +45,7 @@ class PurchaseRequisitionLine(models.Model):
     process_id = fields.Many2one('procurement.process')
     pro_state = fields.Selection(
         related='process_id.state',
+        string="Process State",
         store=True,
         readonly=True
     )
