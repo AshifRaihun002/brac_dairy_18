@@ -54,7 +54,7 @@
                     </header>
                     <sheet force_save="1" readonly="state == 'done'">
                         <group readonly="state in ('done', 'cancel', 'closed')">
-                            <field name="name"/>
+                            <field name="name" required="1" readonly="1" force_save="1"/>
                             <field name="initiator"/>
                             <field invisible="1" name="is_review"/>
                             <field force_save="1" name="purchase_type" readonly="true" widget="radio"/>
@@ -67,8 +67,8 @@
                             <field name="req_ids" widget="many2many_tags"/>
                         </group>
                         <group readonly="state in ('done', 'cancel', 'closed')">
-                            <field name="requisition_date" readonly="true"/>
-                            <field force_save="1" name="procurement_method" readonly="true"/>
+                            <field name="requisition_date" readonly="0"/>
+                            <field force_save="1" name="procurement_method" readonly="False"/>
                             <field name="company_id" readonly="0" force_save="1"/>
                             <field name="res_person"/>
                         </group>
@@ -88,16 +88,16 @@
                                         <field column_invisible="True" name="rfq_id"/>
                                         <field force_save="1" name="lot_number" readonly="1"/>
                                         <!--                                        <field column_invisible="1" name="budget_code"/>-->
-                                        <field force_save="1" name="product_id" readonly="1"/>
+                                        <field force_save="1" name="product_id" readonly="0"/>
                                         <field force_save="1" name="specification"
                                                readonly="parent.state in ('draft','done','close','cancel') or parent.is_review != True"/>
-                                        <field force_save="1" name="product_uom_qty" readonly="1"/>
+                                        <field force_save="1" name="product_uom_qty" readonly="0"/>
                                         <field force_save="1" name="selected_qty" optional="hide" readonly="1"/>
                                         <field force_save="1" name="remaining_qty" optional="hide" readonly="1"/>
-                                        <field force_save="1" name="price_unit" readonly="1"/>
-                                        <field force_save="1" name="uom_id" readonly="1"/>
-                                        <field force_save="1" name="remarks" readonly="1"/>
-                                        <field force_save="1" name="subtotal" readonly="1"/>
+                                        <field force_save="1" name="price_unit" readonly="0"/>
+                                        <field force_save="1" name="uom_id" readonly="0"/>
+                                        <field force_save="1" name="remarks" readonly="0"/>
+                                        <field force_save="1" name="subtotal" readonly="0"/>
                                         <field force_save="1" name="requisition_id" readonly="1"/>
                                         <field column_invisible="1" name="requisition_line_id"/>
                                         <field column_invisible="True" name="state"/>
@@ -158,8 +158,8 @@
                                 </field>
                             </page>
                             <page string="Vendors" name="vendor_tab">
-                                <field name="vendor_assignment_ids" mode="tree,form">
-                                    <list string="Assigned Vendors">
+                                <field name="vendor_assignment_ids">
+                                    <list editable="bottom" string="Assigned Vendors">
                                         <field name="vendor_id"/>
                                         <field name="contact_person"/>
                                         <field name="email"/>

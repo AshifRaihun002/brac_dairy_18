@@ -39,8 +39,8 @@
         <record id="seq_request_for_quotation" model="ir.sequence">
             <field name="name">Request for Quotation</field>
             <field name="code">request.for.quotation</field>
-            <field name="prefix">RFQ/%(year)s/%(month)s/</field> <!-- Prefix in the desired format: REQ-MONTH-YEAR- -->
-            <field name="padding">5</field>  <!-- Sequence padding (e.g., 00001 for UNIQUE part) -->
+            <field name="prefix">RFQ/%(year)s/%(month)s/</field>
+            <field name="padding">5</field>
             <field name="company_id" eval="False"/>
         </record>
 
@@ -94,7 +94,7 @@
         </function>
 
         <record id="purchase.seq_purchase_order" model="ir.sequence">
-            <field name="prefix">BRAC/AI/%(year)s/PO-</field>
+            <field name="prefix">BRAC/DA/%(year)s/PO-</field>
         </record>
 
     </data>

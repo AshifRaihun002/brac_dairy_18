@@ -102,14 +102,14 @@ class QuotationOrder(models.Model):
     price_total = fields.Float(string='Total Price', compute='_compute_price', store=True)
 
     @api.depends(
-        'qo_vender_ids','qo_vender_ids.product_qty',
+        'qo_vender_ids', 'qo_vender_ids.product_qty',
         'qo_vender_ids.price_unit', 'qo_vender_ids.price_subtotal',
         'qo_vender_ids.is_addition_cost'
     )
     def _compute_price(self):
         for rec in self:
-
-            price_total_without_additional_cost = sum(rec.qo_vender_ids.filtered(lambda x: not x.is_addition_cost).mapped('price_subtotal'))
+            price_total_without_additional_cost = sum(
+                rec.qo_vender_ids.filtered(lambda x: not x.is_addition_cost).mapped('price_subtotal'))
             rec.price_total_without_additional_cost = price_total_without_additional_cost
             additional_cost = sum(rec.qo_vender_ids.filtered(lambda x: x.is_addition_cost).mapped('price_subtotal'))
             rec.additional_cost = additional_cost
@@ -663,7 +663,7 @@ class QOLine(models.Model):
     _description = 'Quotation Order Vendor'
 
     lot_number = fields.Char(string='Lot Number')
-    lot_id = fields.Many2one('request.for.quotation.line', string='RFQ LOT', domain="""[('id', 'in', rfq_line_ids)]""")
+    lot_id = fields.Many2one('request.for.quotation.line', string='RFQ LOT')
     rfq_line_ids = fields.Binary(compute='compute_rfq_lines')
     product_id = fields.Many2one('product.product', string='Product')
     specification = fields.Text(string='Specification')

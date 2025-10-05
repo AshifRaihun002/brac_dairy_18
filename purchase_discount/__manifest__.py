@@ -10,9 +10,11 @@
     """,
     'author': 'MISL',
     'website': 'https://www.yourcompany.com',
-    'depends': ['purchase'],
+    'depends': ['purchase','brac_procurement'],
     'data': [
+        'security/ir.model.access.csv',
         'views/purchase_order_discount.xml',
+        'views/direct_purchase_limit.xml',
     ],
     'installable': True,
     'application': False,
