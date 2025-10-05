@@ -169,11 +169,12 @@ class PurchaseOrder(models.Model):
 
     @api.constrains('amount_total', 'procurement_method')
     def _check_direct_purchase_limit(self):
-        """Validate direct purchase limit on save/confirm - Only for purchase orders"""
-        # Filter only purchase.order records
-        purchase_orders = self.filtered(lambda order: order._name == 'purchase.order')
+        """Validate direct purchase limit on save/confirm - Only when active model is purchase.order"""
+        # Check if the active model in context is purchase.order
+        if self.env.context.get('active_model') != 'purchase.order':
+            return  # Skip if not in purchase order context
 
-        for order in purchase_orders:
+        for order in self:
             if order.procurement_method == 'direct_purchase':
                 limit = self.env['direct.purchase.config'].get_direct_purchase_limit()
                 if order.amount_total > limit:
