@@ -25,7 +25,7 @@ class LoanModification(models.Model):
     already_adjusted_amount = fields.Float(string="Already Adjusted Amount", compute="_compute_already_adjusted_amount", store=True)
     remaining_amount = fields.Float(string="Remaining Amount", compute="_compute_already_adjusted_amount", store=True)
     account_move_ids = fields.One2many('account.move', 'loan_modification_id', string='Journal Entries')
-    account_move_count = fields.Integer(compute='compute_account_move_count', string='Journal Entries', store=True)
+    account_move_count = fields.Integer(compute='compute_account_move_count', string='Number of Journal Entries', store=True)
 
     @api.depends('account_move_ids')
     def compute_account_move_count(self):

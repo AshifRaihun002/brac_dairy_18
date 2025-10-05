@@ -25,10 +25,9 @@ class StaffLoan(models.Model):
     state = fields.Selection(
         [('draft', 'Draft'), ('confirm', 'Confirm'), ('disburse', 'Disbursed'),
          ('cancel', 'Cancel')], default='draft', tracking=True, string="Status")
-    journal_id = fields.Many2one('account.journal', string="Journal", domain="[('type', 'in', ('bank', 'cash'))]",
-                                 tracking=True, check_company=True)
-    interest_account_id = fields.Many2one('account.account', string="Interest Income Account", tracking=True, check_company=True)
-    advance_account_id = fields.Many2one('account.account', string="Advance Staff Loan Account", tracking=True, check_company=True)
+    journal_id = fields.Many2one('account.journal', string="Journal", domain="[('type', 'in', ('bank', 'cash')), '|', ('company_id', '=', False), ('company_id', '=', chilling_center_id)]", tracking=True)
+    interest_account_id = fields.Many2one('account.account', string="Interest Income Account", tracking=True, domain="[('company_ids', 'in', chilling_center_id)]")
+    advance_account_id = fields.Many2one('account.account', string="Advance Staff Loan Account", tracking=True, domain="[('company_ids', 'in', chilling_center_id)]")
     notes = fields.Html(string="Description")
     installment_amount = fields.Float(string="Installment Amount", compute="_compute_installment_amount", store=True)
     is_closed = fields.Boolean(string="Is Closed", compute="_compute_is_closed", store=True)
