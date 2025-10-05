@@ -19,3 +19,9 @@ class ResConfigSettings(models.TransientModel):
         config_parameter='fleet_trip.helper_per_km_compensation',
         help="The amount to be paid to helpers per kilometer for completed trips."
     )
+
+    fuel_price = fields.Float(
+        string='Fuel Price per Litre',
+        config_parameter='fleet_trip.fuel_price',
+        help="The price of fuel per litre for completed trips."
+    )

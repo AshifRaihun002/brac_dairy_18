@@ -1,9 +1,9 @@
 id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
 access_tanker_entry_in_user,tanker.entry.in,model_tanker_entry_in,base.group_user,1,1,1,1
-access_tanker_compartment_line_user,tanker.entry.compartment.line,model_tanker_entry_compartment_line,base.group_user,1,1,1,1
 
 access_tanker_entry_in_security_officer,tanker.entry.in security officer,model_tanker_entry_in,group_security_officer,1,1,1,0
 access_tanker_entry_in_shift_manager,tanker.entry.in shift manager,model_tanker_entry_in,group_shift_manager,1,1,0,0
 access_tanker_entry_in_manager,tanker.entry.in manager,model_tanker_entry_in,group_dairy_manager,1,1,1,1
-access_tanker_compartment_line_security,tanker.entry.compartment.line security,model_tanker_entry_compartment_line,group_security_officer,1,1,1,0
-access_tanker_compartment_line_manager,tanker.entry.compartment.line manager,model_tanker_entry_compartment_line,group_dairy_manager,1,1,1,1
+milk_receipt.access_tanker_entry_out,access_tanker_entry_out,milk_receipt.model_tanker_entry_out,base.group_user,1,1,1,1
+milk_receipt.access_weight_management,access_weight_management,milk_receipt.model_weight_management,base.group_user,1,1,1,1
+milk_receipt.access_weight_log_line,access_weight_log_line,milk_receipt.model_weight_log_line,base.group_user,1,1,1,1

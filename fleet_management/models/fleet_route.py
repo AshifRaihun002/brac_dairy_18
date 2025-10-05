@@ -126,7 +126,8 @@ class FleetRoute(models.Model):
                 if route.active:
                     for cc in all_companies:
                         cc.route_id = route.id
-                route.chilling_center_ids = [(6, 0, all_companies.ids)]
+                ccs = all_companies.filtered(lambda x: x.is_chilling_center)
+                route.chilling_center_ids = [(6, 0, ccs.ids)]
 
     @api.depends('stop_ids.sequence', 'stop_ids.distance_covered', 'stop_ids.time_elapsed')
     def _compute_route_details(self):

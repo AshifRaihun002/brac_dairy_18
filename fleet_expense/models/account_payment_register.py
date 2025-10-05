@@ -136,16 +136,18 @@ class AccountPaymentRegister(models.TransientModel):
         amount_to_settle_iou =total_settle_amount
         for iou in ious:
             if amount_to_settle_iou >= iou.iou_remaining_amount:
-                iou_adjustment_vals = self._create_iou_adjustment_vals(expense_sheet,iou, iou.iou_remaining_amount,
-                                                                       f'Settling expense {expense_sheet.name}')
-                amount_to_settle_iou -= iou.iou_remaining_amount
-                self.env['iou.adjustment'].sudo().create(iou_adjustment_vals)
-                iou.write({'state': 'settled'})
+                if amount_to_settle_iou != 0:
+                    iou_adjustment_vals = self._create_iou_adjustment_vals(expense_sheet,iou, iou.iou_remaining_amount,
+                                                                           f'Settling expense {expense_sheet.name}')
+                    amount_to_settle_iou -= iou.iou_remaining_amount
+                    self.env['iou.adjustment'].sudo().create(iou_adjustment_vals)
+                    iou.write({'state': 'settled'})
             elif amount_to_settle_iou < iou.iou_remaining_amount:
-                iou_adjustment_vals = self._create_iou_adjustment_vals(expense_sheet,iou, amount_to_settle_iou,
+                if amount_to_settle_iou != 0:
+                    iou_adjustment_vals = self._create_iou_adjustment_vals(expense_sheet,iou, amount_to_settle_iou,
                                                                        f'Settling expense {expense_sheet.name}')
-                self.env['iou.adjustment'].sudo().create(iou_adjustment_vals)
-                amount_to_settle_iou = 0
+                    self.env['iou.adjustment'].sudo().create(iou_adjustment_vals)
+                    amount_to_settle_iou = 0
             else:
                 raise UserError(_("Amount to settle IOU is greater than IOU remaining amount"))
 

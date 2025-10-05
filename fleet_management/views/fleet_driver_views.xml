@@ -56,7 +56,7 @@
             </xpath>
 
             <xpath expr="//notebook" position="inside">
-                <page string="BDFP Information" name="bdfp_info"
+                <page string="Driver/Helper Info" name="bdfp_info"
                       invisible="not is_driver_helper">
                     <group>
                         <group string="Personal Information">

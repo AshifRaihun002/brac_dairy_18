@@ -28,7 +28,7 @@
                                 class="oe_stat_button"
                                 icon="fa-smile-o"
                                 invisible="account_move_count == 0">
-                            <field name="account_move_count" widget="statinfo" string="Journal Entries"/>
+                            <field name="account_move_count" widget="statinfo" string="Total Journal Entries"/>
                         </button>
                     </div>
 

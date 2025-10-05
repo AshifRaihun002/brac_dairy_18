@@ -25,11 +25,12 @@ class FleetVehicleGroup(models.Model):
 
 class FleetVehicle(models.Model):
     _inherit = 'fleet.vehicle'
+    _rec_names_search = ['name', 'vehicle_code']
 
     image_128 = fields.Image(related='model_id.image_128', readonly=True)
     # chamber_ids = fields.One2many('vehicle.chamber', 'vehicle_id', string='Chambers')
     helper_id = fields.Many2one('hr.employee', string='Helper')
-    bdfp_driver_id = fields.Many2one('hr.employee', string='Driver')
+    bdfp_driver_id = fields.Many2one('hr.employee', string='Driver.')
     vehicle_code = fields.Char(string='Vehicle Code')
     operating_unit_id = fields.Many2one('operating.unit', string='Operating Unit')
     op_sub_unit_id = fields.Many2one('operating.unit', string='Op Sub-Unit')
@@ -41,7 +42,7 @@ class FleetVehicle(models.Model):
     engine_cc = fields.Float(string='Engine CC')
     fleet_body_type = fields.Selection([
         ('covered_van', 'Covered Van'),
-        ('tanker', 'Tanker'),
+        ('tanker', 'Milk Tanker'),
         ('truck', 'Truck'),
         ('other', 'Other'),
     ], string='Body Type')
@@ -49,7 +50,13 @@ class FleetVehicle(models.Model):
         ('ac', 'AC'),
         ('non_ac', 'Non-AC'),
     ], string='AC Status')
-    capacity = fields.Float(string='Capacity (Kg/Ltr/Persn)')
+    capacity = fields.Float(string='Capacity (Kg/Ltr/Persn)',compute='_compute_capacity')
+
+    @api.depends('fc_capacity','mc_capacity','rc_capacity')
+    def _compute_capacity(self):
+        for vehicle in self:
+            vehicle.capacity = vehicle.fc_capacity + vehicle.mc_capacity + vehicle.rc_capacity
+
     capacity_unit = fields.Selection([
         ('kg', 'Kg'),
         ('ltr', 'Liter'),
@@ -86,6 +93,10 @@ class FleetVehicle(models.Model):
     state = fields.Selection([
         ('available', 'Ready for Trip'),
         ('in_trip', 'In Trip'),
+        ('awaiting_gross_weight', 'Awaiting for Gross Weight'),
+        ('awaiting_qc', 'Awaiting for QC'),
+        ('awaiting_unloading', 'Awaiting for Unloading'),
+        ('awaiting_cip', 'Awaiting for CIP'),
         ('unavailable', 'Unavailable')
     ], string='Status', default='available')
     # trip_state = fields.Selection([
@@ -111,6 +122,14 @@ class FleetVehicle(models.Model):
     fc_remaining = fields.Float(string='First Chamber Remaining',compute='_compute_fc_remaining')
     mc_remaining = fields.Float(string='Middle Chamber Remaining',compute='_compute_mc_remaining')
     rc_remaining = fields.Float(string='Rear Chamber Remaining',compute='_compute_rc_remaining')
+
+    @api.depends('name', 'vehicle_code')
+    def _compute_display_name(self):
+        for record in self:
+            name_parts = [record.name or '']
+            if record.vehicle_code:
+                name_parts.append(f"({record.vehicle_code})")
+            record.display_name = ' '.join(name_parts)
 
     @api.depends('fc_capacity','fc_occupied')
     def _compute_fc_remaining(self):
