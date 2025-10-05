@@ -16,7 +16,7 @@ class RequestForQuotationReport(models.AbstractModel):
             'doc_ids': docids,
             'doc_model': 'comparative.statement',
             'data': data,
-            'doc': docs,
+            'docs': docs,
             'company': self.env.user.company_id,
             'current_time': self.get_user_local_time(),
         }
