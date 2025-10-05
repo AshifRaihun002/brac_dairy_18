@@ -26,10 +26,7 @@ class TankerOut(models.Model):
         required=True,
         tracking=True
     )
-    movement_type = fields.Selection([
-        ('inward', 'Inward'),
-        ('outward', 'Outward')
-    ], string='Movement Type', related='trip_id.movement_type', store=True)
+    movement_type = fields.Selection( string='Movement Type', related='trip_id.movement_type', store=True)
 
     # Related fields from trip
     vehicle_id = fields.Many2one(
@@ -162,8 +159,8 @@ class TankerOut(models.Model):
         self.ensure_one()
         log_sudo = self.env['fleet.vehicle.log'].sudo()
         in_log = log_sudo._create_trip_log(trip_id=self.trip_id.id, company_id=self.env.company.id,
-                                           event_type='gate_in', time_stamp=self.gate_out_datetime,
-                                           remarks=f'Automated Gate In at {self.env.company.name}')
+                                           event_type='gate_out', time_stamp=self.gate_out_datetime,
+                                           remarks=f'Automated Gate Out at {self.env.company.name}')
         self.log_id = in_log.id
         self.trip_id.write({'state': 'in_progress', 'trip_start_time': self.gate_out_datetime, 'gate_out_id': self.id})
         self.write({'state': 'done'})

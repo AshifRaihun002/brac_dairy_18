@@ -55,7 +55,7 @@ class HrEmployee(models.Model):
         ('driving_license', 'Driving License'),
         ('passport', 'Passport'),
     ], string='Identification Type', default='driving_license')
-    identification_no = fields.Char(string='Identification No')
+    identification_no = fields.Char(string='Identification No.')
     issue_date = fields.Date(string='Issue Date')
     expiry_date = fields.Date(string='Expiry Date')
 

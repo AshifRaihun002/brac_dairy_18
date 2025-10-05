@@ -30,7 +30,7 @@ class FleetVehicle(models.Model):
     image_128 = fields.Image(related='model_id.image_128', readonly=True)
     # chamber_ids = fields.One2many('vehicle.chamber', 'vehicle_id', string='Chambers')
     helper_id = fields.Many2one('hr.employee', string='Helper')
-    bdfp_driver_id = fields.Many2one('hr.employee', string='Driver')
+    bdfp_driver_id = fields.Many2one('hr.employee', string='Driver.')
     vehicle_code = fields.Char(string='Vehicle Code')
     operating_unit_id = fields.Many2one('operating.unit', string='Operating Unit')
     op_sub_unit_id = fields.Many2one('operating.unit', string='Op Sub-Unit')

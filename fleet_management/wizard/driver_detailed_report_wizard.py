@@ -13,12 +13,12 @@ class FleetDriverDetailedReportWizard(models.TransientModel):
 
     vehicle_id = fields.Many2one('fleet.vehicle', string="Vehicle")
     driver_id = fields.Many2one(
-        'hr.employee', string='Driver', tracking=True,
+        'hr.employee', string='Driver',
         domain=[('driver_designation', '=', 'driver'), ('driver_status', '=', 'available')],
         default=_get_default_driver
     )
     helper_id = fields.Many2one(
-        'hr.employee', string='Helper', tracking=True,
+        'hr.employee', string='Helper',
         domain=[('driver_designation', '=', 'helper'), ('driver_status', '=', 'available')]
     )
     company_id = fields.Many2one(

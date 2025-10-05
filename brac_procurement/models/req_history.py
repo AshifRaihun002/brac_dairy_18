@@ -16,16 +16,12 @@ class ApprovalHistory(models.Model):
             ('authorized', 'Authorized'),
             ('sent_back', 'Sent Back'),
             ('reset_to_draft', 'Review')
-        ],
-        required=True
+        ], required=True
     )
     requisition_id = fields.Many2one(
-        comodel_name='brac.purchase.requisition',
-        string="Requisition Reference",
-        required=True,
-        ondelete='cascade',
-        index=True,
-        copy=False)
+        comodel_name='brac.purchase.requisition', string="Requisition Reference",
+        required=True, ondelete='cascade', index=True, copy=False
+    )
     note = fields.Text('Note', translate=True)
 
 

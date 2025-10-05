@@ -33,7 +33,6 @@ Long description of module's purpose
         'report/driver_activity_log_report_action.xml',
         'wizard/extend_trip_wizard_view.xml',
         'wizard/trip_summary_report_wizard_views.xml',
-        'wizard/extend_trip_wizard_view.xml',
 
     ],
     # only loaded in demonstration mode

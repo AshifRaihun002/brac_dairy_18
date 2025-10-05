@@ -1,0 +1,42 @@
+<odoo>
+    <record id="action_fat_based_filtration_report_wizard" model="ir.actions.act_window">
+        <field name="name">Fat Based Filtration Report</field>
+        <field name="res_model">milk.collection.fat_based.report.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <record id="view_fat_based_filtration_report_wizard_form" model="ir.ui.view">
+        <field name="name">fat.based.filtration.report.wizard.form</field>
+        <field name="model">milk.collection.fat_based.report.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Fat Based Filtration Report">
+                <group>
+                    <field name="from_date"/>
+                    <field name="to_date"/>
+                </group>
+                <group>
+                    <field name="fat_from"/>
+                    <field name="fat_to"/>
+                </group>
+                <group>
+                    <field name="cc_ids" widget="many2many_tags"/>
+                </group>
+                <footer>
+                    <button string="Generate Report"
+                            type="object"
+                            name="action_generate_report"
+                            class="btn-primary"/>
+                    <button string="Cancel"
+                            class="btn-secondary"
+                            special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <menuitem id="menu_fat_based_filtration_report"
+              name="Fat Based Filtration Report"
+              parent="menu_reporting"
+              action="action_fat_based_filtration_report_wizard"/>
+</odoo>

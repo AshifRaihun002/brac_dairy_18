@@ -1,0 +1,135 @@
+from odoo import api, fields, models, _
+from odoo.exceptions import ValidationError
+
+
+class StockPicking(models.Model):
+    _inherit = 'stock.picking'
+
+    quote_id = fields.Many2one(related='purchase_id.quotation_order_id', store=True)
+    quote_date = fields.Datetime(related='quote_id.create_date', string='Quote Date', store=True)
+    purchase_type = fields.Selection(related='purchase_id.purchase_type', store=True)
+    gate_entry_no = fields.Char(string='Gate Entry No.', default='')
+    gate_entry_date = fields.Date(string='Gate Entry Date', default=fields.Date.today())
+    name_of_transporter = fields.Char(string='Name of the Transporter')
+    transport_category = fields.Many2one('transport.category', string='Transport Category')
+    vat_challan_no = fields.Char(string='VAT Challan No.', default='')
+    invoice_number = fields.Char(string='Invoice Number', default='')
+    invoice_date = fields.Date(string='Invoice Date', default=fields.Date.today())
+    manufacturer_id = fields.Many2one('res.partner', string='Manufacturer')
+    insfaction_date = fields.Date(string='Inspection Date', default=fields.Date.today())
+    vehicle_number = fields.Char(string='Vehicle Number')
+    way_bill_no = fields.Char(string='Way Bill No.')
+    way_bill_date = fields.Date(string='Way Bill Date.')
+    dc_no = fields.Char(string='DC No.', default='')
+    dc_date = fields.Date(string='DC Date')
+    file_no = fields.Char(string='File No.')
+    vendor_qc_rating_ids = fields.One2many(
+        'stock.picking.qc.rating', 'picking_id', string='Vendor Rating(QC)',
+    )
+    vendor_store_rating_ids = fields.One2many(
+        'stock.picking.store.rating', 'picking_id', string='Vendor Rating(Store)'
+    )
+
+    @api.model
+    def default_get(self, field_list):
+        res = super().default_get(field_list)
+
+        company_id = self.env.company.id
+
+        # --- Store Criteria ---
+        store_criteria = self.env['vendor.criteria.rating'].search([
+            ('type', '=', 'store'),
+            ('company_id', '=', company_id)
+        ])
+        res['vendor_store_rating_ids'] = [
+            (0, 0, {
+                'criteria_id': crit.id,
+                'score': 0.0,
+                'comment': '',
+                'company_id': company_id,
+            }) for crit in store_criteria
+        ]
+
+        # --- QC Criteria ---
+        qc_criteria = self.env['vendor.criteria.rating'].search([
+            ('type', '=', 'quality'),
+            ('company_id', '=', company_id)
+        ])
+        res['vendor_qc_rating_ids'] = [
+            (0, 0, {
+                'criteria_id': crit.id,
+                'score': 0.0,
+                'comment': '',
+                'company_id': company_id,
+            }) for crit in qc_criteria
+        ]
+
+        return res
+
+    def action_generate_qc_history(self):
+        """Delete existing QC history and rebuild from quality.check records."""
+        for picking in self:
+            if any(qc.quality_state=='none' for qc in picking.check_ids):
+                raise ValidationError(_("All Quality Checks must be completed."))
+            lines = []
+            # gather fail qty per product from quality.check (lowest or sum)
+            fail_by_product = {}
+            for qc in picking.check_ids:
+                if qc.product_id:
+                    # here you can implement your "lowest" or "sum" rule
+                    fail_by_product.setdefault(qc.product_id.id, []).append(qc)
+
+            # build history records (not written to DB, just for view)
+            for product_id, qcs in fail_by_product.items():
+                # for demo: take min fail qty = 1 per check; adjust as per your model
+                fail_qty = sum(qc.qty_line for qc in qcs if qc.quality_state == 'fail')
+                # get picking qty for that product
+                picking_qty = sum(picking.move_ids_without_package.filtered(
+                    lambda m: m.product_id.id == product_id).mapped('quantity'))
+                pass_qty = picking_qty - fail_qty
+
+                lines.append((0, 0, {
+                    'product_id': product_id,
+                    'fail_quantity': fail_qty,
+                    'pass_quantity': pass_qty,
+                    'hold_quantity': 0.0,
+                }))
+
+            # picking.qc_history_ids = lines
+            picking.write({'qc_history_ids': lines,
+                           'qc_state': 'qc_done'})
+
+        return True
+
+class StockPickingQCRating(models.Model):
+    _name = 'stock.picking.qc.rating'
+    _description = 'Stock Picking QC Rating'
+
+    picking_id = fields.Many2one('stock.picking', string='Picking')
+    score = fields.Float(string='Score')
+    company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company)
+    criteria_id = fields.Many2one('vendor.criteria.rating', string='Criteria',
+                                  domain="[('type', '=', 'quality'), ('company_id', '=', company_id)]")
+    comment = fields.Text(string='Comment')
+
+
+class StockPickingStoreRating(models.Model):
+    _name = 'stock.picking.store.rating'
+    _description = 'Stock Picking Store Rating'
+
+    picking_id = fields.Many2one('stock.picking', string='Picking')
+    score = fields.Float(string='Score')
+    company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company)
+    criteria_id = fields.Many2one('vendor.criteria.rating', string='Criteria',
+                                  domain="[('type', '=', 'store'), ('company_id', '=', company_id)]")
+    comment = fields.Text(string='Comment')
+
+
+class TransportCategory(models.Model):
+    _name = 'transport.category'
+    _description = 'Transport Category'
+
+    name = fields.Char(string='Name')
+    company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company)
+
+

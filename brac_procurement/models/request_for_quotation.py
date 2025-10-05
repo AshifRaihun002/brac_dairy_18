@@ -81,12 +81,7 @@ class RequestForQuotationDeliverySchedule(models.Model):
     _description = 'Request For Quotation Delivery Schedule'
 
     rfq_id = fields.Many2one(
-        comodel_name='request.for.quotation',
-        string="RFQ Reference",
-        required=True,
-        ondelete='cascade',
-        index=True,
-        copy=False
+        comodel_name='request.for.quotation', string="RFQ Reference", required=True, index=True, copy=False
     )
     rfq_line_id = fields.Many2one('request.for.quotation.line', string='Request For Quotation Line')
     product_id = fields.Many2one('product.product', string='Product', required=True, ondelete='restrict')
@@ -112,14 +107,6 @@ class RequestForQuotationDeliverySchedule(models.Model):
                     'The delivery quantity (%s) for product %s exceeds the available quantity (%s) in the RFQ line.'
                 ) % (schedule.delivery_qty, schedule.product_id.name, rfq_line.product_uom_qty))
 
-    # @api.depends('product_id')
-    # def _compute_uom_id(self):
-    #     for line in self:
-    #         if line.product_id:
-    #             line.uom_id = line.product_id.uom_id.id
-    #         else:
-    #             line.uom_id = False
-
 
 class RequestForQuotation(models.Model):
     _name = 'request.for.quotation'
@@ -136,18 +123,13 @@ class RequestForQuotation(models.Model):
         [
             ('local', 'BS Own Purchase'),
             ('central', 'Via Supply Chain')
-        ],
-        string='Purchase Type', default='local', required=True
+        ], string='Purchase Type', default='local', required=True
     )
     department_name = fields.Many2one(
         'hr.department', string='Department', default=lambda self: self.env.user.department_id.id
     )
-    requisition_date = fields.Date(
-        string='Requisition Date', required=True, help='Requisition Date.'
-    )
-    req_ids = fields.Many2many(
-        'brac.purchase.requisition', string='Purchase Requisition', readonly=True
-    )
+    requisition_date = fields.Date(string='Requisition Date', required=True, help='Requisition Date.')
+    req_ids = fields.Many2many('brac.purchase.requisition', string='Purchase Requisition', readonly=True)
 
     state = fields.Selection(
         [
@@ -156,18 +138,17 @@ class RequestForQuotation(models.Model):
             ('done', "Approved"),
             ('closed', 'Closed'),
             ('cancel', "Cancel"),
-        ],
-        default='draft', string="State", tracking=True, required=True, readonly=True
+        ], default='draft', string="State", tracking=True, required=True, readonly=True
     )
-    procurement_method = fields.Selection([
-        ('quotation_method', 'Quotation Method'),
-        ('framework_purchase', 'Framework Purchase'),
-        ('direct_purchase', 'Direct Purchase'),
-        ('ltm', 'LTM'),
-        ('dp-ss', 'DP-SS'),
-        ('otm', 'OTM'),
-    ],
-        string='Procurement Method', tracking=True, required=True, default='quotation_method'
+    procurement_method = fields.Selection(
+        [
+            ('quotation_method', 'Quotation Method'),
+            ('framework_purchase', 'Framework Purchase'),
+            ('direct_purchase', 'Direct Purchase'),
+            ('ltm', 'LTM'),
+            ('dp-ss', 'DP-SS'),
+            ('otm', 'OTM'),
+        ], string='Procurement Method', tracking=True, required=True, default='quotation_method'
     )
     remarks = fields.Text(translate=True)
     company_id = fields.Many2one(
@@ -228,7 +209,7 @@ class RequestForQuotation(models.Model):
     ],
         string="Template Type"
     )
-    tender_doc = fields.Html(string='Tender Template', store=True)
+    tender_doc = fields.Html(string='Tender Template Docs', store=True)
     procurement_id = fields.Many2one(
         comodel_name='procurement.process', string='Procurement Process', ondelete='set null'
     )
@@ -286,7 +267,7 @@ class RequestForQuotation(models.Model):
     body = fields.Text(string='Report body')
     per_security = fields.Boolean(string='Performance Security', default=False)
     per_security_doc = fields.Html(
-        string='Performance Security Template', store=True,
+        string='Performance Security Doc', store=True,
         default="""
         <p>The successful bidder has to deposit 5% of the quoted price in the form of Pay Order/BG in favor of 
         'BRAC'. In case of failing to deliver of goods in time, performance security will be forfeited. 

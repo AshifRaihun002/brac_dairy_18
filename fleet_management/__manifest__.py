@@ -24,7 +24,6 @@
         'views/fleet_vehicle_views.xml',
         'views/fleet_driver_views.xml',
         'views/fleet_route_views.xml',
-        'views/fleet_iou_views.xml',
         'wizard/driver_detailed_report_wizard_views.xml',
         'wizard/vehicle_fuel_consume_wizard_views.xml',
     ],

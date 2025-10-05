@@ -130,7 +130,6 @@ class FleetVehicle(models.Model):
         for record in self:
             record.consumption_count = len(record.fuel_consumption_ids)
 
-    @api.model
     def action_view_fuel_consumption(self):
         """
         This method is called by the smart button to show all fuel consumption.
@@ -317,7 +316,7 @@ class FleetTrip(models.Model):
     @api.constrains('vehicle_id')
     def _check_vehicle(self):
         for trip in self:
-            if trip.state in ['draft', 'confirmed', 'awaiting_gate_out', 'awaiting_gate_in', 'in_progress']:
+            if trip.state in ['confirmed', 'awaiting_gate_out', 'awaiting_gate_in', 'in_progress']:
                 other_trip_state = trip.vehicle_id.trip_ids.filtered(lambda x: x.state in trip.state)
                 if other_trip_state:
                     raise UserError(f"Vehicle is already in {trip.state}.")

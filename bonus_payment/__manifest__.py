@@ -1,0 +1,48 @@
+# -*- coding: utf-8 -*-
+{
+    'name': 'Bonus Payment Management',
+    'version': '18.0.1.0.2',
+    'category': 'Accounting/Payment',
+    'summary': 'Payment processing for farmer bonus batches with journal reconciliation',
+    'description': """
+Bonus Payment Management
+========================
+
+This module provides specialized payment processing for farmer bonus batches with:
+- Direct integration with farmer bonus batch system
+- Automatic journal entry reconciliation
+- Farmer-grouped payment processing
+- State synchronization between bonuses and payments
+- Comprehensive audit trail
+
+Key Features:
+- Select posted bonus batches for payment
+- Automatic loading of farmers and amounts
+- Journal entry reconciliation instead of duplication
+- Batch completion tracking
+- Payment validation and error handling
+- Multi-farmer payment processing
+- Accounting integration with proper reconciliation
+    """,
+    'author': 'BRAC Dairy',
+    'website': 'https://www.brac.net',
+    'depends': [
+        'base',
+        'account',
+        'farmer_bonus',
+        'farmer_bill'
+    ],
+    'data': [
+        'data/sequence_data.xml',
+        'security/ir.model.access.csv',
+        'views/bonus_payment_views.xml',
+        'views/menu_views.xml',
+        'views/res_config_settings.xml',
+        'views/farmer_bill_view.xml'
+    ],
+    'demo': [],
+    'installable': True,
+    'auto_install': False,
+    'application': True,
+    'license': 'LGPL-3',
+}

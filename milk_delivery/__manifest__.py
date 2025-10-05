@@ -1,28 +1,19 @@
-# -*- coding: utf-8 -*-
 {
-    'name': "Milk Delivery",
-
-    'summary': "Requisition for tanker",
-
+    'name': 'Milk Delivery',
+    'version': '18.0.1.0.0',
+    'category': 'Operations',
+    'summary': 'Milk Tanker Requisition and Transfer Management',
     'description': """
-The chilling center user will raise a requisition for a milk tanker, which will be sent to the Area 
-Manager for approval.
+        Manage milk tanker requisitions and transfers with approval workflow.
     """,
-
-    'author': "Mir Info System",
-
-    # Categories can be used to filter modules in modules listing
-    # Check https://github.com/odoo/odoo/blob/15.0/odoo/addons/base/data/ir_module_category_data.xml
-    # for the full list
-    'category': 'Uncategorized',
-    'version': '18.0.0.1.2',
-    'license': 'LGPL-3',
-    'application': True,
-
-    # any module necessary for this one to work correctly
-    'depends': ['product', 'contacts', 'nm_approval', 'fleet', 'stock', 'base'],
-
-    # always loaded
+    'author': 'BRAC Dairy',
+    'depends': [
+        'base',
+        'mail',
+        'uom',
+        'product',
+        'producer_management'  # For approval.line and approval.history models
+    ],
     'data': [
         'security/ir.model.access.csv',
         'data/tank_requisition_sequence.xml',
@@ -32,6 +23,9 @@ Manager for approval.
         'views/milk_transfer_views.xml',
         'views/res_config_settings.xml',
         'report/print_challan_report_pdf.xml',
+'views/tanker_send_back_wizard_views.xml',
         # 'report/milk_transfer_report.xml',
     ],
+    'installable': True,
+    'auto_install': False,
 }

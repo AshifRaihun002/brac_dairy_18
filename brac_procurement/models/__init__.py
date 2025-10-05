@@ -19,7 +19,7 @@ from . import supplier_custom_fields
 from . import account_move_custom
 from . import stock_picking_inherite
 from . import procurement_plan
-from . import stock_picking
+from . import stock_move
 from . import product_template
 from . import replenishment_schedule
 from . import repeat_purchase_config

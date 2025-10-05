@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="view_farmer_bill_form_payment" model="ir.ui.view">
+        <field name="name">farmer.bill.form.payment</field>
+        <field name="model">farmer.bill</field>
+        <field name="inherit_id" ref="farmer_bill.view_farmer_bill_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[@name='button_approve_bill']" position="after">
+                <button name="button_make_payment" class="btn-success" icon="fa-money" invisible="state != 'approved'"
+                        confirm="Are you sure to make payment?" string="Make Payment" type="object"/>
+            </xpath>
+
+            <div name="button_box" position="inside">
+                <button name="action_view_farmer_payment" type="object" string="Payment" invisible="payment_id == False"
+                        class="button-86" icon="fa-money"/>
+                <field name="payment_id" invisible="1"/>
+            </div>
+        </field>
+    </record>
+</odoo>

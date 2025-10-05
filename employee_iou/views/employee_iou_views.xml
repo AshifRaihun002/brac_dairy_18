@@ -38,7 +38,7 @@
                             <field name="payment_journal_id"
                                    readonly="state != 'approved'"/>
                             <field name="requested_amount" readonly="state != 'draft'"/>
-                            <field name="disbursement_date" required="state != 'approved'"/>
+                            <field name="disbursement_date" required="state == 'approved'"/>
                             <field name="related_journal_entry_id" readonly="1"/>
 
                         </group>

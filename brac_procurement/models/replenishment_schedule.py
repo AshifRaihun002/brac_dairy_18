@@ -67,17 +67,13 @@ class StockWarehouseOrderpoint(models.Model):
 class ProductProduct(models.Model):
     _inherit = 'product.product'
 
-    needs_replenishment = fields.Boolean(
-        string='Needs Replenishment',
-        compute='_compute_needs_replenishment',
-        store=True
-    )
+    needs_replenishment = fields.Boolean(string='Needs Replenishment', compute='_compute_needs_replenishment', store=True)
 
     critical_locations = fields.Integer(
-        string='Critical Locations',
-        compute='_compute_critical_locations',
-        help='Number of locations where stock is below minimum'
+        string='Critical Locations', compute='_compute_critical_locations', help='Number of locations where stock is below minimum'
     )
+
+    is_gift = fields.Boolean(string='Is Gift Product', related='product_tmpl_id.is_gift', store=True)
 
     @api.depends('qty_available', 'reordering_min_qty')
     def _compute_needs_replenishment(self):

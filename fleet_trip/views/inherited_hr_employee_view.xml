@@ -17,7 +17,7 @@
                 <button name="action_view_fuel_consumption"
                         type="object"
                         class="oe_stat_button"
-                        icon="fa-road"
+                        icon="fa-tint"
                         invisible="consumption_count == 0 or not is_driver_helper"
                 >
                     <field name="consumption_count" widget="statinfo" string="Total Consumptions"/>
