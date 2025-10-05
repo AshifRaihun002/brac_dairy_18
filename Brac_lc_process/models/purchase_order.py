@@ -385,7 +385,7 @@ class CurrencyRateInherited(models.Model):
         # If from stock.picking, try to get PO via picking > move_lines > purchase_line_id > order_id
         elif self.env.context.get('active_model') == 'stock.picking':
             picking = self.env['stock.picking'].browse(self.env.context.get('active_id'))
-            po = picking.mapped('move_lines.purchase_line_id.order_id')[:1]
+            po = picking.mapped('move_ids.purchase_line_id.order_id')[:1]
 
         # If from Letter of Credit, resolve related PO
         elif self.env.context.get('active_model') == 'letter.credit':

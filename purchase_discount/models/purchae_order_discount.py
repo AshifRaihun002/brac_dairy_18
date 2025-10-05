@@ -57,80 +57,148 @@ class PurchaseOrder(models.Model):
 
     @api.depends('order_line.price_total', 'discount_type', 'discount_amount', 'discount_percentage')
     def _amount_all(self):
-        """Override to include discount calculations"""
-        super()._amount_all()
-        for order in self:
-            if order.state in ['draft', 'sent']:
-                order._calculate_and_distribute_discount()
+        """Compute total amounts, excluding discount creation logic."""
+        super(PurchaseOrder, self)._amount_all()
 
+    # def _calculate_and_distribute_discount(self):
+    #     """Calculate discount and distribute or add global discount line"""
+    #     discount_lines = self.order_line.filtered(lambda l: l.is_global_discount_line)
+    #     if discount_lines:
+    #         discount_lines.unlink()
+    #
+    #     if self.discount_type == 'fixed' and self.discount_amount:
+    #         total_before_discount = self.amount_before_discount
+    #         total_discount = min(self.discount_amount, total_before_discount)
+    #         if total_before_discount > 0:
+    #             for line in self.order_line:
+    #                 if not line.is_global_discount_line:
+    #                     line_subtotal = line.product_qty * line.price_unit
+    #                     if line_subtotal > 0:
+    #                         line_proportion = line_subtotal / total_before_discount
+    #                         line_discount_amount = total_discount * line_proportion
+    #                         line.discount = (line_discount_amount / line_subtotal) * 100
+    #                     else:
+    #                         line.discount = 0.0
+    #         else:
+    #             for line in self.order_line:
+    #                 line.discount = 0.0
+    #
+    #     elif self.discount_type == 'percentage' and self.discount_percentage:
+    #         discount_rate = min(self.discount_percentage, 100)
+    #         for line in self.order_line:
+    #             if not line.is_global_discount_line:
+    #                 line.discount = discount_rate
+    #
+    #     elif self.discount_type == 'global' and self.discount_amount:
+    #         discount_product = self._get_discount_product()
+    #         discount_value = -abs(self.discount_amount)
+    #
+    #         if self.id:
+    #             # ✅ Order exists in DB → safe to use create()
+    #             self.env['purchase.order.line'].create({
+    #                 'order_id': self.id,
+    #                 'product_id': discount_product.id,
+    #                 'name': _('Global Discount'),
+    #                 'product_qty': 1,
+    #                 'product_uom': discount_product.uom_id.id,
+    #                 'price_unit': discount_value,
+    #                 'is_global_discount_line': True,
+    #             })
+    #         else:
+    #             # ⚡ Order not saved yet (onchange) → use .new()
+    #             new_line = self.order_line.new({
+    #                 'product_id': discount_product.id,
+    #                 'name': _('Global Discount'),
+    #                 'product_qty': 1,
+    #                 'product_uom': discount_product.uom_id.id,
+    #                 'price_unit': discount_value,
+    #                 'is_global_discount_line': True,
+    #             })
+    #             self.order_line += new_line
+    #
+    #     else:
+    #         for line in self.order_line:
+    #             if not line.is_global_discount_line:
+    #                 line.discount = 0.0
     def _calculate_and_distribute_discount(self):
-        """Calculate discount and distribute or add global discount line"""
-        discount_lines = self.order_line.filtered(lambda l: l.is_global_discount_line)
-        if discount_lines:
-            discount_lines.unlink()
+        """Calculate and apply discounts (fixed, percentage, global) safely."""
+        for order in self:
+            # Find any existing discount line
+            discount_line = order.order_line.filtered(lambda l: l.is_global_discount_line)
 
-        if self.discount_type == 'fixed' and self.discount_amount:
-            total_before_discount = self.amount_before_discount
-            total_discount = min(self.discount_amount, total_before_discount)
-            if total_before_discount > 0:
-                for line in self.order_line:
+            if order.discount_type == 'fixed' and order.discount_amount:
+                total_before_discount = order.amount_before_discount
+                total_discount = min(order.discount_amount, total_before_discount)
+                if total_before_discount > 0:
+                    for line in order.order_line:
+                        if not line.is_global_discount_line:
+                            line_subtotal = line.product_qty * line.price_unit
+                            if line_subtotal > 0:
+                                proportion = line_subtotal / total_before_discount
+                                discount_value = total_discount * proportion
+                                line.discount = (discount_value / line_subtotal) * 100
+                            else:
+                                line.discount = 0.0
+                else:
+                    for line in order.order_line:
+                        line.discount = 0.0
+
+                # Remove global discount line if exists
+                if discount_line:
+                    discount_line.unlink()
+
+            elif order.discount_type == 'percentage' and order.discount_percentage:
+                discount_rate = min(order.discount_percentage, 100)
+                for line in order.order_line:
                     if not line.is_global_discount_line:
-                        line_subtotal = line.product_qty * line.price_unit
-                        if line_subtotal > 0:
-                            line_proportion = line_subtotal / total_before_discount
-                            line_discount_amount = total_discount * line_proportion
-                            line.discount = (line_discount_amount / line_subtotal) * 100
-                        else:
-                            line.discount = 0.0
+                        line.discount = discount_rate
+
+                # Remove global discount line if exists
+                if discount_line:
+                    discount_line.unlink()
+
+            elif order.discount_type == 'global' and order.discount_amount:
+                discount_product = order._get_discount_product()
+                discount_value = -abs(order.discount_amount)
+
+                if discount_line:
+                    # ✅ Update existing global discount line
+                    discount_line.write({'price_unit': discount_value})
+                else:
+                    # ✅ Create new one if not already present
+                    if order.id:
+                        order.env['purchase.order.line'].create({
+                            'order_id': order.id,
+                            'product_id': discount_product.id,
+                            'name': _('Global Discount'),
+                            'product_qty': 1,
+                            'product_uom': discount_product.uom_id.id,
+                            'price_unit': discount_value,
+                            'is_global_discount_line': True,
+                        })
+                    else:
+                        new_line = order.order_line.new({
+                            'product_id': discount_product.id,
+                            'name': _('Global Discount'),
+                            'product_qty': 1,
+                            'product_uom': discount_product.uom_id.id,
+                            'price_unit': discount_value,
+                            'is_global_discount_line': True,
+                        })
+                        order.order_line += new_line
+
             else:
-                for line in self.order_line:
-                    line.discount = 0.0
-
-        elif self.discount_type == 'percentage' and self.discount_percentage:
-            discount_rate = min(self.discount_percentage, 100)
-            for line in self.order_line:
-                if not line.is_global_discount_line:
-                    line.discount = discount_rate
-
-        elif self.discount_type == 'global' and self.discount_amount:
-            discount_product = self._get_discount_product()
-            discount_value = -abs(self.discount_amount)
-
-            if self.id:
-                # ✅ Order exists in DB → safe to use create()
-                self.env['purchase.order.line'].create({
-                    'order_id': self.id,
-                    'product_id': discount_product.id,
-                    'name': _('Global Discount'),
-                    'product_qty': 1,
-                    'product_uom': discount_product.uom_id.id,
-                    'price_unit': discount_value,
-                    'is_global_discount_line': True,
-                })
-            else:
-                # ⚡ Order not saved yet (onchange) → use .new()
-                new_line = self.order_line.new({
-                    'product_id': discount_product.id,
-                    'name': _('Global Discount'),
-                    'product_qty': 1,
-                    'product_uom': discount_product.uom_id.id,
-                    'price_unit': discount_value,
-                    'is_global_discount_line': True,
-                })
-                self.order_line += new_line
-
-        else:
-            for line in self.order_line:
-                if not line.is_global_discount_line:
-                    line.discount = 0.0
+                # No discount type selected → reset everything
+                for line in order.order_line:
+                    if not line.is_global_discount_line:
+                        line.discount = 0.0
+                if discount_line:
+                    discount_line.unlink()
 
     def action_apply_discount(self):
         """Manual method to apply discount"""
         self._calculate_and_distribute_discount()
-        return {
-            'type': 'ir.actions.client',
-            'tag': 'reload',
-        }
+
 
     # @api.onchange('discount_type', 'discount_amount', 'discount_percentage')
     # def onchange_discount(self):
@@ -147,25 +215,6 @@ class PurchaseOrder(models.Model):
                 order.is_direct_purchase_limit_exceeded = order.amount_total > limit
             else:
                 order.is_direct_purchase_limit_exceeded = False
-
-    # @api.onchange('order_line', 'procurement_method', 'partner_id')
-    # def _onchange_check_direct_purchase_limit(self):
-    #     """Show warning when direct purchase total exceeds limit"""
-    #     for order in self:
-    #         if order.procurement_method == 'direct_purchase' and order.amount_total > 0:
-    #             limit = self.env['direct.purchase.config'].get_direct_purchase_limit()
-    #
-    #             if order.amount_total > limit:
-    #                 return {
-    #                     'warning': {
-    #                         'title': _("Direct Purchase Limit Exceeded!"),
-    #                         'message': _(
-    #                             "The total amount (%s %.2f) exceeds the direct purchase limit (%s %.2f).\n"
-    #                             "Please review the order or change the procurement method."
-    #                         ) % (order.currency_id.symbol, order.amount_total,
-    #                              order.currency_id.symbol, limit)
-    #                     }
-    #                 }
 
     @api.constrains('amount_total', 'procurement_method')
     def _check_direct_purchase_limit(self):

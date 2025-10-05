@@ -767,7 +767,7 @@ class QOLine(models.Model):
 
     def _compute_display_name(self):
         for rec in self:
-            rec.display_name = f"{rec.lot_id.lot_number} - {rec.product_id.name}"
+            rec.display_name = f"{rec.lot_id.lot_number} - {rec.product_id.name}" if rec.lot_id.lot_number else f"{{rec.lot_id.product_id.name}}"
 
     @api.depends('rfq_id')
     def compute_rfq_lines(self):
