@@ -158,8 +158,8 @@
                                 </field>
                             </page>
                             <page string="Vendors" name="vendor_tab">
-                                <field name="vendor_assignment_ids" mode="tree,form">
-                                    <list string="Assigned Vendors">
+                                <field name="vendor_assignment_ids">
+                                    <list editable="bottom" string="Assigned Vendors">
                                         <field name="vendor_id"/>
                                         <field name="contact_person"/>
                                         <field name="email"/>

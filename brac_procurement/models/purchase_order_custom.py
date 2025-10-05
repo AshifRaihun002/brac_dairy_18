@@ -698,9 +698,8 @@ class PurchaseOrderLine(models.Model):
 
             po_unit_price = rec.price_unit
             req_unit_price = rec.requisition_line_id.price_unit
-
-            # if rec.price_unit > rec.requisition_line_id.price_unit:
-
+            if not (po_unit_price and req_unit_price):
+                continue
             # compare po_unit_price and req_unit_price if po_unit_price > req_unit_price
             compare_value = float_compare(po_unit_price, req_unit_price, precision_digits=2)
             # if rec.requisition_line_id and utils.compare_po_and_req_unit_price(po_unit_price, req_unit_price):
