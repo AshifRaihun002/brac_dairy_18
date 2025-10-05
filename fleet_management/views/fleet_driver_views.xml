@@ -60,6 +60,7 @@
                       invisible="not is_driver_helper">
                     <group>
                         <group string="Personal Information">
+                            <field name="driver_joining_date"/>
                             <field name="party_code"/>
                             <field name="party_father_name"/>
                             <field name="contact_information"/>
