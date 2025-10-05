@@ -17,16 +17,7 @@ class PurchaseOrder(models.Model):
         string="LC Count", compute="_compute_lc_count", store=True
     )
 
-    purchase_process = fields.Selection(
-        [
-            ('local_purchase', 'Local'),
-            ('foreign_purchase', 'Foreign')
-        ],
-        string='Currency Type',
-        default='local_purchase',
-        required=True
-    )
-    local_currency = fields.Float(string="Conversion Rate", default=0.0, tracking=True)
+    # local_currency = fields.Float(string="Conversion Rate", default=0.0, tracking=True)
 
     @api.constrains('currency_id')
     def currency_id_need_to_change_for_foreign_currency(self):
@@ -179,10 +170,12 @@ class PurchaseOrderLine(models.Model):
 
     # requisition_line_id = fields.Many2one('brac.purchase.requisition.line', string='Requisition Line id', readonly=True, tracking=True)
 
-    foreign_currency = fields.Float(string='Unit Rate(Local)', default=0.0, compute='compute_foreign_currency',compute_sudo=True,
-                                    store=False)
+    foreign_currency = fields.Float(
+        string='Unit Rate(Local)', default=0.0, compute='compute_foreign_currency', store=True, compute_sudo=True
+    )
     # foreign_currency_id = fields.Many2one('res.currency', string='Foreign Currency')
-    foreign_price_subtotal = fields.Float(string='Subtotal(Local)', default=0.0, compute='compute_foreign_currency', compute_sudo=True)
+    foreign_price_subtotal = fields.Float(string='Subtotal(Local)', default=0.0, compute='compute_foreign_currency',
+                                          compute_sudo=True, store=True)
 
 
     @api.depends('price_unit', 'order_id.currency_id', 'order_id.purchase_process', 'order_id.local_currency',
@@ -318,40 +311,7 @@ class AccountPaymentInherit(models.Model):
 
     custom_currency_rate = fields.Float(string="Custom Conversion Rate", default=1.0)
 
-    # def _prepare_move_line_default_vals(self, write_off_line_vals=None, force_balance=None):
-    #     """
-    #     Override the method to apply custom logic after calling the super method.
-    #     """
-    #     self.ensure_one()
-    #
-    #     # Call the super method
-    #     line_vals_list = super(AccountPaymentInherit, self)._prepare_move_line_default_vals(write_off_line_vals,
-    #                                                                                         force_balance)
-    #     account_move_line_id = self.env.context.get('active_id', )
-    #     if not account_move_line_id:
-    #         return line_vals_list
-    #
-    #     account_move_obj = self.env['account.move'].browse(account_move_line_id)
-    #     # account_move = account_move_line_obj
-    #
-    #     for line_vals in line_vals_list:
-    #         if account_move_obj.move_type == 'in_invoice' and account_move_obj.line_ids.purchase_line_id.order_id.purchase_process == 'foreign_purchase':
-    #
-    #             if account_move_obj.custom_conversion_rate != 1.0 and self.currency_id != self.company_id.currency_id:
-    #                 if (abs(line_vals['amount_currency']) not in [0.0, line_vals['debit']] and abs(
-    #                         line_vals['amount_currency']) not in [0.0, line_vals['credit']]):
-    #                     if line_vals['debit'] > 0.0:
-    #                         line_vals['debit'] = abs(
-    #                             line_vals['amount_currency']) * account_move_obj.custom_conversion_rate
-    #                     if line_vals['credit'] > 0.0:
-    #                         line_vals['credit'] = abs(
-    #                             line_vals['amount_currency']) * account_move_obj.custom_conversion_rate
-    #                 else:
-    #                     line_vals[
-    #                         'debit'] *= account_move_obj.custom_conversion_rate  # line_vals['debit'] = line_vals['debit']*account_move_obj.custom_conversion_rate
-    #                     line_vals['credit'] *= account_move_obj.custom_conversion_rate
-    #
-    #     return line_vals_list
+
 
     def _prepare_move_line_default_vals(self, write_off_line_vals=None, force_balance=None):
         """
