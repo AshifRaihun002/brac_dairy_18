@@ -148,32 +148,29 @@ class PurchaseOrder(models.Model):
             else:
                 order.is_direct_purchase_limit_exceeded = False
 
-    @api.onchange('order_line', 'procurement_method', 'partner_id')
-    def _onchange_check_direct_purchase_limit(self):
-        """Show warning when direct purchase total exceeds limit"""
-        for order in self:
-            if order.procurement_method == 'direct_purchase' and order.amount_total > 0:
-                limit = self.env['direct.purchase.config'].get_direct_purchase_limit()
-
-                if order.amount_total > limit:
-                    return {
-                        'warning': {
-                            'title': _("Direct Purchase Limit Exceeded!"),
-                            'message': _(
-                                "The total amount (%s %.2f) exceeds the direct purchase limit (%s %.2f).\n"
-                                "Please review the order or change the procurement method."
-                            ) % (order.currency_id.symbol, order.amount_total,
-                                 order.currency_id.symbol, limit)
-                        }
-                    }
+    # @api.onchange('order_line', 'procurement_method', 'partner_id')
+    # def _onchange_check_direct_purchase_limit(self):
+    #     """Show warning when direct purchase total exceeds limit"""
+    #     for order in self:
+    #         if order.procurement_method == 'direct_purchase' and order.amount_total > 0:
+    #             limit = self.env['direct.purchase.config'].get_direct_purchase_limit()
+    #
+    #             if order.amount_total > limit:
+    #                 return {
+    #                     'warning': {
+    #                         'title': _("Direct Purchase Limit Exceeded!"),
+    #                         'message': _(
+    #                             "The total amount (%s %.2f) exceeds the direct purchase limit (%s %.2f).\n"
+    #                             "Please review the order or change the procurement method."
+    #                         ) % (order.currency_id.symbol, order.amount_total,
+    #                              order.currency_id.symbol, limit)
+    #                     }
+    #                 }
 
     @api.constrains('amount_total', 'procurement_method')
     def _check_direct_purchase_limit(self):
         """Validate direct purchase limit on save/confirm - Only when active model is purchase.order"""
         # Check if the active model in context is purchase.order
-        if self.env.context.get('active_model') != 'purchase.order':
-            return  # Skip if not in purchase order context
-
         for order in self:
             if order.procurement_method == 'direct_purchase':
                 limit = self.env['direct.purchase.config'].get_direct_purchase_limit()
