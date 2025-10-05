@@ -132,11 +132,11 @@ class PurchaseOrder(models.Model):
             'tag': 'reload',
         }
 
-    @api.onchange('discount_type', 'discount_amount', 'discount_percentage')
-    def onchange_discount(self):
-        """Automatically apply discount when values change"""
-        if self.state in ['draft', 'sent']:
-            self._calculate_and_distribute_discount()
+    # @api.onchange('discount_type', 'discount_amount', 'discount_percentage')
+    # def onchange_discount(self):
+    #     """Automatically apply discount when values change"""
+    #     if self.state in ['draft', 'sent']:
+    #         self._calculate_and_distribute_discount()
 
     @api.depends('amount_total', 'procurement_method')
     def _compute_direct_purchase_limit(self):
@@ -169,8 +169,11 @@ class PurchaseOrder(models.Model):
 
     @api.constrains('amount_total', 'procurement_method')
     def _check_direct_purchase_limit(self):
-        """Validate direct purchase limit on save/confirm"""
-        for order in self:
+        """Validate direct purchase limit on save/confirm - Only for purchase orders"""
+        # Filter only purchase.order records
+        purchase_orders = self.filtered(lambda order: order._name == 'purchase.order')
+
+        for order in purchase_orders:
             if order.procurement_method == 'direct_purchase':
                 limit = self.env['direct.purchase.config'].get_direct_purchase_limit()
                 if order.amount_total > limit:
