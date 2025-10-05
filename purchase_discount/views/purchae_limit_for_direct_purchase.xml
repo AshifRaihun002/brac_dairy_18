@@ -25,7 +25,7 @@
             <!-- Add limit info near procurement method -->
             <xpath expr="//field[@name='procurement_method']" position="after">
                 <div class="o_row" invisible="procurement_method != 'direct_purchase'">
-                    <label string="Direct Purchase Limit:"/>
+                    <label for="procurement_method" string="Direct Purchase Limit:" class="o_form_label"/>
                     <span class="text-muted">
                         <field name="direct_purchase_limit_display" nolabel="1" readonly="1"/>
                     </span>
