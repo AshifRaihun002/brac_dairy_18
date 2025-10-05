@@ -38,6 +38,24 @@ class StaffLoan(models.Model):
     already_adjusted_amount = fields.Float(string="Already Adjusted Amount", compute="_compute_already_adjusted_amount",
                                            store=True)
     remaining_amount = fields.Float(string="Remaining Amount", compute="_compute_already_adjusted_amount", store=True)
+    staff_loan_move_ids = fields.One2many('account.move', 'staff_loan_id', string='Loan Journal Entries')
+    staff_loan_move_count = fields.Integer(string='Journal Entry Count', compute='compute_staff_loan_move_count', store=True)
+
+    @api.depends('staff_loan_move_ids')
+    def compute_staff_loan_move_count(self):
+        for rec in self:
+            rec.staff_loan_move_count = len(rec.staff_loan_move_ids) if rec.staff_loan_move_ids else 0
+
+    def action_view_staff_loan_move(self):
+        self.ensure_one()
+        return {
+            'name': _('Journal Entries'),
+            'view_mode': 'list,form',
+            'res_model': 'account.move',
+            'type': 'ir.actions.act_window',
+            'domain': [('id', 'in', self.staff_loan_move_ids.ids)],
+            'context': {'create': False, 'delete': False, 'edit': False}
+        }
 
     @api.depends('staff_installment_line_ids.installment', 'staff_installment_line_ids.status', 'total_amount')
     def _compute_already_adjusted_amount(self):
