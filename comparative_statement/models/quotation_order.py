@@ -597,6 +597,7 @@ class QuotationOrder(models.Model):
                 'default_purchase_type': self.qo_vender_ids.requisition_line_id.mapped('requisition_id')[0].purchase_type,
                 'default_order_line': [(0, 0, {
                     'lot_id': line.lot_id.id,
+                    'is_addition_cost': line.is_addition_cost if line.is_addition_cost else False,
                     'requisition_line_id': line.requisition_line_id.id,
                     'product_id': line.product_id.id,
                     'product_qty': line.approve_qty,
