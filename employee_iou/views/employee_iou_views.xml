@@ -38,7 +38,7 @@
                             <field name="payment_journal_id"
                                    readonly="state != 'approved'"/>
                             <field name="requested_amount" readonly="state != 'draft'"/>
-                            <field name="disbursement_date" required="state != 'approved'"/>
+                            <field name="disbursement_date" required="state == 'approved'"/>
                             <field name="related_journal_entry_id" readonly="1"/>
 
                         </group>
@@ -128,7 +128,7 @@
     <menuitem
             id="menu_iou_request_root"
             name="IOU Management"
-            sequence="30"/>
+            sequence="30" web_icon="employee_iou,static/description/icon.png"/>
 
     <menuitem
             id="menu_iou_request"

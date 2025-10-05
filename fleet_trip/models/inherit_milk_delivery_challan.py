@@ -5,7 +5,7 @@ from odoo.exceptions import UserError, ValidationError
 class VehicleLogDelivery(models.Model):
     _inherit = 'fleet.vehicle.log'
 
-    delivery_id = fields.Many2one('milk.transfer', string='Trip')
+    delivery_id = fields.Many2one('milk.transfer', string='Delivery')
 
 
 class MilkDeliveryChallan(models.Model):
@@ -15,12 +15,42 @@ class MilkDeliveryChallan(models.Model):
     trip_id = fields.Many2one('fleet.trip', string='Trip',related = 'tanker_requisition_id.trip_id',store=True)
     tanker_id = fields.Many2one('fleet.vehicle', string="Tanker",related='trip_id.vehicle_id',store=True)
     driver_id = fields.Many2one('hr.employee', string="Driver",related='tanker_id.bdfp_driver_id',store=True)
-    chamber_fc_received_lock_no = fields.Char(string="Chamber FC Lock No", compute='_compute_chamber_lock_no',store=True
-                                              )
-    chamber_mc_received_lock_no = fields.Char(string="Chamber MC Lock No", compute='_compute_chamber_lock_no',store=True
-                                              )
-    chamber_rc_received_lock_no = fields.Char(string="Chamber RC Lock No", compute='_compute_chamber_lock_no',store=True
-                                              )
+    chamber_fc_received_lock_no = fields.Char(string="Chamber FC Lock No", compute='_compute_chamber_lock_no',store=True)
+    chamber_mc_received_lock_no = fields.Char(string="Chamber MC Lock No", compute='_compute_chamber_lock_no',store=True)
+    chamber_rc_received_lock_no = fields.Char(string="Chamber RC Lock No", compute='_compute_chamber_lock_no',store=True)
+    chamber_fc_remaining_quantity_ltr = fields.Float(string="Chamber FC Remaining Quantity (ltr)",compute='_compute_chamber_is_partially_loaded')
+    chamber_fc_is_partially_loaded = fields.Boolean(string="Chamber FC Partially Loaded",compute='_compute_chamber_is_partially_loaded')
+    chamber_fc_is_fully_loaded = fields.Boolean(string="Chamber FC Fully Loaded",compute='_compute_chamber_is_partially_loaded')
+    chamber_mc_remaining_quantity_ltr = fields.Float(string="Chamber MC Remaining Quantity (ltr)",compute='_compute_chamber_is_partially_loaded')
+    chamber_mc_is_partially_loaded = fields.Boolean(string="Chamber MC Partially Loaded",compute='_compute_chamber_is_partially_loaded')
+    chamber_mc_is_fully_loaded = fields.Boolean(string="Chamber MC Fully Loaded",compute='_compute_chamber_is_partially_loaded')
+    chamber_rc_remaining_quantity_ltr = fields.Float(string="Chamber RC Remaining Quantity (ltr)",compute='_compute_chamber_is_partially_loaded')
+    chamber_rc_is_partially_loaded = fields.Boolean(string="Chamber RC Partially Loaded",compute='_compute_chamber_is_partially_loaded')
+    chamber_rc_is_fully_loaded = fields.Boolean(string="Chamber RC Fully Loaded",compute='_compute_chamber_is_partially_loaded')
+
+
+
+    @api.depends('trip_id','tanker_id','chamber_fc_quantity_ltr','tanker_id.fc_remaining','chamber_mc_quantity_ltr','tanker_id.mc_remaining','chamber_rc_quantity_ltr','tanker_id.rc_remaining')
+    def _compute_chamber_is_partially_loaded(self):
+        for rec in self:
+            rec.chamber_fc_remaining_quantity_ltr = rec.tanker_id.fc_remaining
+            rec.chamber_mc_remaining_quantity_ltr = rec.tanker_id.mc_remaining
+            rec.chamber_rc_remaining_quantity_ltr = rec.tanker_id.rc_remaining
+            # if rec.tanker_id and  rec.chamber_fc_quantity_ltr+rec.chamber_fc_remaining_quantity_ltr>rec.tanker_id.fc_capacity:
+            #     raise ValidationError(_("FC Occupancy Exceeded"))
+            # if rec.tanker_id and rec.chamber_mc_quantity_ltr+rec.chamber_mc_remaining_quantity_ltr>rec.tanker_id.mc_capacity:
+            #     raise ValidationError(_("MC Occupancy Exceeded"))
+            # if rec.tanker_id and rec.chamber_rc_quantity_ltr+rec.chamber_rc_remaining_quantity_ltr>rec.tanker_id.rc_capacity:
+            #     raise ValidationError(_("RC Occupancy Exceeded"))
+
+            rec.chamber_fc_is_partially_loaded = rec.chamber_fc_quantity_ltr<rec.chamber_fc_remaining_quantity_ltr
+            rec.chamber_fc_is_fully_loaded = rec.chamber_fc_quantity_ltr==rec.chamber_fc_remaining_quantity_ltr or rec.chamber_fc_remaining_quantity_ltr==0
+            rec.chamber_mc_is_partially_loaded = rec.chamber_mc_quantity_ltr<rec.chamber_mc_remaining_quantity_ltr
+            rec.chamber_mc_is_fully_loaded = rec.chamber_mc_quantity_ltr==rec.chamber_mc_remaining_quantity_ltr or rec.chamber_mc_remaining_quantity_ltr==0
+            rec.chamber_rc_is_partially_loaded = rec.chamber_rc_quantity_ltr<rec.chamber_rc_remaining_quantity_ltr
+            rec.chamber_rc_is_fully_loaded = rec.chamber_rc_quantity_ltr==rec.chamber_rc_remaining_quantity_ltr or rec.chamber_rc_remaining_quantity_ltr==0
+
+
     @api.depends('tanker_id','tanker_id.fc_current_lock_number','tanker_id.mc_current_lock_number','tanker_id.rc_current_lock_number')
     def _compute_chamber_lock_no(self):
         for record in self:
@@ -45,6 +75,12 @@ class MilkDeliveryChallan(models.Model):
                 record.tanker_id.fc_current_lock_number = record.chamber_fc_sended_lock_no
                 record.tanker_id.mc_current_lock_number = record.chamber_mc_sended_lock_no
                 record.tanker_id.rc_current_lock_number = record.chamber_rc_sended_lock_no
+                if not record.chamber_fc_sended_lock_no:
+                    record.tanker_id.fc_current_lock_number=record.chamber_fc_received_lock_no
+                if not record.chamber_mc_sended_lock_no:
+                    record.tanker_id.mc_current_lock_number=record.chamber_mc_received_lock_no
+                if not record.chamber_rc_sended_lock_no:
+                    record.tanker_id.rc_current_lock_number=record.chamber_rc_received_lock_no
 
 
     @api.depends('chamber_fc_quantity_ltr','chamber_mc_quantity_ltr','chamber_rc_quantity_ltr')
@@ -68,12 +104,27 @@ class MilkDeliveryChallan(models.Model):
             out_log=log_sudo._create_trip_log(trip_id=rec.trip_id.id,company_id=rec.chilling_center_id.id,event_type='gate_out',time_stamp=rec.tanker_out_time,remarks=f'Automated Gate Out at {rec.chilling_center_id.name}')
             rec.vehicle_log_ids = [(6, 0, [in_log.id, out_log.id])]
 
+    def _update_trip_stop(self):
+        for rec in self:
+            to_stops = rec.trip_id.trip_stops.filtered(lambda x:x.to_company_id==rec.chilling_center_id)
+            from_stops = rec.trip_id.trip_stops.filtered(lambda x:x.from_company_id==rec.chilling_center_id and x.to_company_id.is_chilling_center)
+            all_stops = from_stops | to_stops
+            for stop in all_stops:
+                stop.is_visited = True
+            rec.trip_id.current_position = rec.chilling_center_id
+            if from_stops:
+                rec.trip_id.next_position = from_stops.to_company_id
+            else:
+                rec.trip_id.next_position = False
+                rec.trip_id.state = 'awaiting_gate_in'
+
     def action_create_stock_transfer(self):
         self.ensure_one()
         res = super().action_create_stock_transfer()
         self._create_vehicle_log()
         self._update_vehicle_chamber_lock_no()
         self._update_tanker_occupancy()
+        self._update_trip_stop()
         return res
 
 

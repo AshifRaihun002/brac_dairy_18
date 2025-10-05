@@ -25,8 +25,8 @@
                     <button name="action_resolve_incident_wizard"
                             string="Resolve Incident"
                             type="object"
-                            class="oe_highlight"/>
-                    <button name="action_start_progress" string="Start Progress" type="object"/>
+                            class="oe_highlight" invisible="state != 'in_progress' or severity != 'critical'"/>
+                    <button name="action_start_progress" string="Start Progress" type="object" invisible="state != 'reported'"/>
                     <field name="state" widget="statusbar" statusbar_visible="reported,in_progress,resolved"/>
                 </header>
                 <sheet>
@@ -35,20 +35,20 @@
                     </div>
                     <group>
                         <group string="Core Information">
-                            <field name="trip_id"/>
-                            <field name="vehicle_id"/>
-                            <field name="driver_id"/>
-                            <field name="helper_id"/>
+                            <field name="trip_id" domain="[('state','=','in_progress')]"/>
+                            <field name="vehicle_id" readonly="1"/>
+                            <field name="driver_id" readonly="1"/>
+                            <field name="helper_id" readonly="1"/>
                         </group>
                         <group string="Incident Details">
                             <field name="reported_time"/>
                             <field name="location"/>
-                            <field name="severity"/>
+                            <field name="severity" required="1"/>
                         </group>
                     </group>
                     <group string="Description">
                         <field name="reason" nolabel="1" placeholder="Reason for the incident..."/>
-                        <field name="description" nolabel="1" placeholder="Detailed description of what happened..."/>
+                        <field name="description" required="1" nolabel="1" placeholder="Detailed description of what happened..."/>
                     </group>
                     <group string="Resolution Details" invisible="state != 'resolved'">
                          <field name="action_taken"/>

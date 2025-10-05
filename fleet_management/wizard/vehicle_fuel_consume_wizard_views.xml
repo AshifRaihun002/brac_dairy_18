@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_fleet_vehicle_report_wizard_form" model="ir.ui.view">
+        <field name="name">vehicle.consume.balance.report.wizard.form</field>
+        <field name="model">vehicle.consume.balance.report.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Fuel Consumption and Balance Report">
+                <sheet>
+                    <group>
+                        <field name="date_from"/>
+                        <field name="date_to"/>
+                        <field name="driver_id"/>
+                        <field name="vehicle_id"/>
+                    </group>
+                    <footer>
+                        <button name="action_download_fuel_consumption_xlsx" string="Download Fuel Consumption Report XLSX" type="object" class="btn-outline-success"/>
+                        <button string="Cancel" special="cancel" class="btn-secondary"/>
+                    </footer>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+
+    <record id="action_fleet_vehicle_report_wizard" model="ir.actions.act_window">
+        <field name="name">Fuel Consumption Report</field>
+        <field name="res_model">vehicle.consume.balance.report.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="view_id" ref="view_fleet_vehicle_report_wizard_form"/>
+    </record>
+
+
+    <menuitem id="menu_fleet_vehicle_report_wizard"
+              name="Fuel Consumption Report"
+              parent="fleet.menu_fleet_reporting"
+              action="action_fleet_vehicle_report_wizard"
+              sequence="20"/>
+
+
+    <record id="action_fleet_vehicle_report_xlsx" model="ir.actions.report">
+        <field name="name">Fuel Consumption XLSX</field>
+        <field name="model">vehicle.consume.balance.report.wizard</field>
+        <field name="report_type">xlsx</field>
+        <field name="report_name">fleet_management.fleet_vehicle_report_xlsx</field>
+        <field name="report_file">fuel_consumption_balance</field>
+    </record>
+</odoo>

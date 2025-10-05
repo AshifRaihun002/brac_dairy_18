@@ -10,8 +10,8 @@
                 <attribute name="default_group_by">state</attribute>
             </xpath>
             <xpath expr="//kanban/progressbar" position="after">
-                <field name="state"/>
-                <field name="bdfp_driver_id"/>
+                <field name="state" readonly="1"/>
+                <field name="bdfp_driver_id" />
             </xpath>
 
             <xpath expr="//field[@name='driver_id']" position="replace">
@@ -21,7 +21,7 @@
 
             <xpath expr="//field[@name='model_id']" position="after">
                 <div class="mt-1">
-                    <field name="state" widget="badge"
+                    <field name="state" widget="badge" readonly="1"
                            decoration-success="state == 'available'"
                            decoration-info="state in ('in_trip', 'awaiting_cip')"
                            decoration-warning="state in ('awaiting_gate_in', 'awaiting_gross_weight', 'awaiting_qc', 'awaiting_unloading')"/>
@@ -36,14 +36,14 @@
         <field name="inherit_id" ref="fleet.fleet_vehicle_view_form"/>
         <field name="arch" type="xml">
             <xpath expr="//field[@name='driver_id']" position="after">
-                <field name="bdfp_driver_id"/>
-                <field name="helper_id"/>
+                <field name="bdfp_driver_id" domain="[('driver_designation','=','driver')]"/>
+                <field name="helper_id" domain="[('driver_designation','=','helper')]"/>
             </xpath>
             <xpath expr="//field[@name='driver_id']" position="attributes">
                 <attribute name="invisible">1</attribute>
             </xpath>
             <xpath expr="//field[@name='category_id']" position="before">
-                <field name="vehicle_code"/>
+                <field name="vehicle_code" required="1"/>
                 <field name="operating_unit_id"/>
                 <field name="op_sub_unit_id"/>
                 <field name="vehicle_group_id"/>
@@ -90,7 +90,7 @@
             </xpath>
 
             <xpath expr="//field[@name='state_id']" position="replace">
-                <field name="state" widget="statusbar" options="{'clickable': '1'}"/>
+                <field name="state" widget="statusbar" options="{'clickable': '1'}" readonly="1"/>
             </xpath>
 
 

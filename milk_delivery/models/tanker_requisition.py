@@ -72,6 +72,8 @@ class MilkTankerRequisition(models.Model):
             ('confirmed', 'Confirmed'),
             ('approved', 'Approved'),
             ('transferred', 'Transferred'),
+            ('trip_confirmed', 'Trip Confirmed'),
+            ('trip_started', 'Trip Started'),
             ('cancel', 'Cancelled'),
         ],
         string="Status",
@@ -289,7 +291,7 @@ class MilkTankerRequisition(models.Model):
     def action_create_milk_transfer(self):
         """Create a milk transfer from approved requisition"""
         for rec in self:
-            if rec.state != 'approved':
+            if rec.state not in ('approved','trip_confirmed'):
                 raise UserError(_("Only approved requisitions can create milk transfers."))
 
             # if not rec.tanker_id:
