@@ -9,7 +9,7 @@
     'author': "MISL",
 
     'category': 'Uncategorized',
-    'version': '18.0.0.5',
+    'version': '18.0.0.6',
     'license': 'LGPL-3',
 
     'depends': ['base', 'mail', 'account', 'accountant'],
