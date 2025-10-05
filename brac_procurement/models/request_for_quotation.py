@@ -61,7 +61,7 @@ class RequestForQuotationLine(models.Model):
 
     def _compute_display_name(self):
         for rec in self:
-            rec.display_name = f"{rec.lot_number} - {rec.product_id.name}"
+            rec.display_name = f"{rec.lot_number} - {rec.product_id.name}" if rec.lot_number else rec.rfq_id.name
 
     @api.depends('product_uom_qty', 'selected_qty')
     def _compute_remaining_qty(self):
