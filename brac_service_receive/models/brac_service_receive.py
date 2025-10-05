@@ -68,11 +68,21 @@ class ServiceReceiptNote(models.Model):
         for srn in self:
             srn.total_amount = sum(line.quantity * line.unit_price for line in srn.line_ids)
 
-    @api.model
-    def create(self, vals):
-        if vals.get('name', 'New') == 'New':
-            vals['name'] = self.env['ir.sequence'].next_by_code('service.receipt.note') or 'New'
-        return super().create(vals)
+    # @api.model
+    # def create(self, vals):
+    #     if vals.get('name', 'New') == 'New':
+    #         vals['name'] = self.env['ir.sequence'].next_by_code('service.receipt.note') or 'New'
+    #     return super().create(vals)
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get('name', 'New') == 'New':
+                company_id = vals.get('company_id') or self.env.company.id
+                vals['name'] = self.env['ir.sequence'].with_company(company_id).next_by_code('service.receipt.note',) or 'New'
+
+        # Call super() after processing vals_list
+        return super(ServiceReceiptNote, self).create(vals_list)
 
     def action_confirm(self):
         for srn in self:

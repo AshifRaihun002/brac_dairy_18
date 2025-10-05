@@ -2,7 +2,7 @@
     <record id="seq_fleet_trip" model="ir.sequence">
         <field name="name">FLeet Trip Sequence</field>
         <field name="code">fleet.trip</field>
-        <field name="prefix">Trip-</field>
+        <field name="prefix">Trip/%(year)s/%(month)s/</field>
         <field name="padding">5</field>
         <field name="company_id" eval="False"/>
     </record>
@@ -10,6 +10,13 @@
         <field name="name">FLeet Vehicle Sequence</field>
         <field name="code">fleet.vehicle.log</field>
         <field name="prefix">Ve-Log-</field>
+        <field name="padding">5</field>
+        <field name="company_id" eval="False"/>
+    </record>
+    <record id="seq_fleet_fuel_consumption" model="ir.sequence">
+        <field name="name">Fuel Consumption Sequence</field>
+        <field name="code">fuel.consumption</field>
+        <field name="prefix">F-Csm/%(year)s/%(month)s/</field>
         <field name="padding">5</field>
         <field name="company_id" eval="False"/>
     </record>

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Wizard Form -->
+    <record id="view_fleet_vehicle_report_wizard_form" model="ir.ui.view">
+        <field name="name">fleet.vehicle.report.wizard.form</field>
+        <field name="model">fleet.vehicle.report.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Fleet Vehicle Report">
+                <sheet>
+                    <group>
+                        <field name="include_all"/>
+                        <field name="operating_unit_id"
+                               invisible="include_all"/>
+                        <field name="vehicle_group_id"
+                               invisible="include_all"/>
+                    </group>
+                    <footer>
+                        <button name="action_print_xlsx"
+                                string="Print Vehicle(RMT) Excel-Report"
+                                type="object"
+                                class="btn-primary"/>
+                        <button string="Cancel" class="btn-secondary" special="cancel"/>
+                    </footer>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Action -->
+    <record id="action_fleet_vehicle_report_wizard" model="ir.actions.act_window">
+        <field name="name">Fleet Vehicle Report</field>
+        <field name="res_model">fleet.vehicle.report.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="view_id" ref="view_fleet_vehicle_report_wizard_form"/>
+        <!-- <field name="groups_id" eval="[(4, ref('fleet_incident.group_fleet_vehicle_report'))]"/> -->
+    </record>
+
+    <!-- Menu Item -->
+    <menuitem id="menu_action_fleet_vehicle_report"
+              name="Fleet Vehicle(RMT) Report"
+              parent="fleet.menu_fleet_reporting"
+              action="action_fleet_vehicle_report_wizard"/>
+    <!-- groups="fleet_trip.group_fleet_vehicle_report" -->
+
+    <!-- Report Action -->
+    <record id="report_fleet_vehicle_xlsx_action" model="ir.actions.report">
+        <field name="name">Fleet Vehicle XLSX</field>
+        <field name="model">fleet.vehicle.report.wizard</field>
+        <field name="report_type">xlsx</field>
+        <field name="report_name">fleet_incident.fleet_vehicle_xlsx</field>
+        <field name="report_file">fleet_vehicle_report</field>
+    </record>
+</odoo>

@@ -22,7 +22,6 @@ class FleetTrip(models.Model):
     created_from_incident_id = fields.Many2one(
         'fleet.trip.incident',
         string="Created from Incident",
-        readonly=True,
         copy=False
     )
 
@@ -52,7 +51,23 @@ class FleetTrip(models.Model):
 
     def action_abort_trip(self):
         """ Cancels the trip and releases associated resources due to an incident. """
+        for requisition in self.requisition_ids:
+            requisition.trip_id = False
+            # requisition.state = 'cancel'
+        for milk_transfer in self.milk_transfer_ids:
+            milk_transfer.trip_id = False
+
+
+        self.trip_requisition_ids.unlink()
+        self.trip_stops.unlink()
+        self.subroute_id.unlink()
+
         self.write({'state': 'aborted'})
+        self.milk_transfer_ids = [(5, 0, 0)]
+        self.requisition_ids = [(5, 0, 0)]
+        self.chilling_center_ids = [(5, 0, 0)]
+        self.trip_stops = [(5, 0, 0)]
+
         # Release resources if they were allocated
         for trip in self:
             trip._create_trip_log('aborted')
@@ -155,14 +170,14 @@ class FleetTripIncident(models.Model):
     # --- Core Fields ---
     name = fields.Char(
         string="Incident ID",
-        required=True,
+        tracking=True,
         copy=False,
         default=lambda self: _('New')
     )
     trip_id = fields.Many2one(
         'fleet.trip',
         string="Trip",
-        required=True,
+        tracking=True,
         ondelete='cascade',
         help="The active trip during which the incident occurred."
     )
@@ -170,28 +185,33 @@ class FleetTripIncident(models.Model):
     vehicle_id = fields.Many2one(
         related='trip_id.vehicle_id',
         string="Vehicle",
+        tracking=True,
         store=True,
     )
 
     backup_trip_id = fields.Many2one(
         'fleet.trip',
         string="Backup Trip",
+        tracking=True,
         store=True
     )
     backup_vehicle_id = fields.Many2one(
         'fleet.vehicle',
         string="Backup Vehicle",
+        tracking=True,
         store=True
     )
     driver_id = fields.Many2one(
         related='trip_id.driver_id',
         string="Driver",
+        tracking=True,
         store=True,
     )
 
     helper_id = fields.Many2one(
         related='trip_id.helper_id',
         string="Helper",
+        tracking=True,
         store=True
     )
     state = fields.Selection(
@@ -226,11 +246,13 @@ class FleetTripIncident(models.Model):
     )
     reported_time = fields.Datetime(
         string="Reported Time",
+        tracking=True,
         default=fields.Datetime.now,
         help="Automatically set to the time of creation."
     )
     location = fields.Char(
         string="Location",
+        tracking=True,
         help="Specific address or GPS coordinates where the incident occurred."
     )
     severity = fields.Selection(
@@ -241,22 +263,25 @@ class FleetTripIncident(models.Model):
             ('critical', 'Critical'),
         ],
         string="Severity",
+        default='low',
         tracking=True,
         help="The assessed severity level of the incident."
     )
     description = fields.Text(
         string="Description",
-        required=True,
+        tracking=True,
         help="A detailed description of what happened."
     )
 
     # --- Resolution Fields ---
     action_taken = fields.Text(
         string="Resolution Summary",
+        tracking=True,
         help="A final summary of the resolution steps taken."
     )
     resolution_date = fields.Datetime(
         string="Resolution Date",
+        tracking=True,
         help="The date and time the incident was marked as 'Resolved'."
     )
 
@@ -268,7 +293,7 @@ class FleetTripIncident(models.Model):
         """
         for vals in val_list:
             if vals.get('name', _('New')) == _('New'):
-                vals['name'] = self.env['ir.sequence'].next_by_code('fleet.trip.incident') or _('New')
+                vals['name'] = self.env['ir.sequence'].next_by_code('fleet.incident') or _('New')
         result = super(FleetTripIncident, self).create(val_list)
         return result
 
@@ -291,9 +316,7 @@ class FleetTripIncident(models.Model):
 
         # Pass the available requisitions from the trip to the wizard
         all_requisitions = self.trip_id.trip_requisition_ids.mapped('requisition_id')
-        available_requisitions = all_requisitions.filtered(
-            lambda r: r.state != 'transferred'  # Assuming the field is 'state' and value is 'transferred'
-        )
+        available_requisitions = all_requisitions
 
         return {
             'type': 'ir.actions.act_window',

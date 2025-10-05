@@ -99,6 +99,17 @@
                             invisible="not is_closed"/>
                     <field name="is_closed" invisible="1"/>
 
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_staff_loan_move"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-file-text-o"
+                                invisible="staff_loan_move_count == 0">
+                            <field name="staff_loan_move_count" widget="statinfo"
+                                   string="Journal Entries"/>
+                        </button>
+                    </div>
+
                     <div class="oe_title">
                         <label for="name"/>
                         <h1>

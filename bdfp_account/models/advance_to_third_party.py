@@ -147,11 +147,12 @@ class AdvanceToThirdParty(models.Model):
         for record in self:
             record.payment_count = len(record.account_move_ids)
 
-    @api.model
-    def create(self, values):
-        sequence = self.env["ir.sequence"].next_by_code("advance.third.party")
-        values['name'] = sequence
-        return super(AdvanceToThirdParty, self).create(values)
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            vals["name"] = self.env["ir.sequence"].next_by_code("advance.third.party") or _("New")
+
+        return super().create(vals_list)
 
     def button_generate_adjustment_schedule(self):
         self.ensure_one()

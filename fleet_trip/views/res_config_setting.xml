@@ -12,6 +12,7 @@
                         <group>
                             <field name="driver_per_km_compensation" widget="float"/>
                             <field name="helper_per_km_compensation" widget="float"/>
+                            <field name="fuel_price" widget="float"/>
                         </group>
                     </block>
                 </app>

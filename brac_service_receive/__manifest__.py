@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 
 {
-    "name": "BRAC Sales Advance Management",
-    "summary": "Sales Advance Management",
+    "name": "BRAC Service Management",
+    "summary": "Service Service Management",
     "description": """BRAC Service""",
     "author": "MISL",
     "website": "https://www.mirinfosys.com",

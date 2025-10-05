@@ -70,7 +70,7 @@
                         </group>
                     </group>
                     <notebook>
-                        <page string="Requisitions">
+                        <page string="Tanker Requisitions">
                             <field name="requisition_ids">
                                 <list>
                                     <field name="name"/>

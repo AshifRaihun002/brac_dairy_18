@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_fleet_incident_resolve_wizard_form" model="ir.ui.view">
+        <field name="name">fleet.incident.resolve.wizard.form</field>
+        <field name="model">fleet.incident.resolve.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Resolve Incident">
+                <group>
+                    <field name="incident_id"/>
+                    <field name="original_trip_id"/>
+                    <field name="resolution_notes" nolabel="1" placeholder="Describe the resolution..."/>
+                </group>
+
+                <group string="Affected Requisitions">
+                    <field name="requisition_to_release_ids" nolabel="1" widget="many2many_tags"
+                           placeholder="Select all requisitions from the original trip..."/>
+                </group>
+
+                <notebook>
+                    <page string="Uncollected Requisitions">
+                        <div class="alert alert-info" role="alert">
+                            The following requisitions have not yet been collected. Choose how to reschedule them.
+                        </div>
+                        <group>
+<!--                            <field name="uncollected_requisition_ids" nolabel="1" readonly="1">-->
+                            <field name="requisition_to_release_ids" nolabel="1" readonly="1">
+                                <list>
+                                    <field name="name"/>
+                                </list>
+                            </field>
+                            <separator string="Action for Uncollected Requisitions"/>
+                            <field name="resolution_option" widget="radio"/>
+                        </group>
+<!--                        <group invisible="resolution_option != 'extend_existing'">-->
+<!--                            <field name="target_trip_id" options="{'no_create': True, 'no_open': True}"/>-->
+<!--                        </group>-->
+<!--                        <group invisible="resolution_option == 'cancel_only'">-->
+<!--                            <field name="backup_vehicle_id" options="{'no_create': True, 'no_open': True}"/>-->
+<!--                            <field name="backup_driver_id" options="{'no_create': True, 'no_open': True}"/>-->
+<!--                        </group>-->
+
+
+                    </page>
+
+                    <page string="Collected Milk" invisible=" 1">
+                        <div class="alert alert-info" role="alert">
+                            The following requisitions have already been collected. Please choose what to do with the
+                            milk in the tanker.
+                        </div>
+                        <group>
+                            <field name="transferred_requisition_ids" nolabel="1" readonly="1">
+                                <list>
+                                    <field name="name"/>
+                                </list>
+                            </field>
+
+                            <separator string="Action for Collected Milk"/>
+                            <field name="milk_action" widget="radio"/>
+                        </group>
+
+<!--                        <div invisible="milk_action != 'transfer'">-->
+                        <div invisible="1">
+                            <separator string="Vehicle Status"/>
+                            <group>
+                                <group string="Original Vehicle Milk Levels">
+                                    <field name="original_vehicle_fc_occupied"/>
+                                    <field name="original_vehicle_mc_occupied"/>
+                                    <field name="original_vehicle_rc_occupied"/>
+                                </group>
+                                <group string="Backup Vehicle Available Capacity">
+                                    <field name="backup_vehicle_fc_remaining"/>
+                                    <field name="backup_vehicle_mc_remaining"/>
+                                    <field name="backup_vehicle_rc_remaining"/>
+                                </group>
+                            </group>
+                            <separator string="Define Transfers"/>
+                            <field name="milk_transfer_line_ids">
+                                <list editable="bottom">
+                                    <field name="from_chamber"/>
+                                    <field name="quantity_to_transfer" sum="Total Transferred"/>
+                                    <field name="to_chamber"/>
+                                </list>
+                            </field>
+                        </div>
+                    </page>
+
+                </notebook>
+
+                <footer>
+                    <button name="action_confirm_resolution" string="Confirm Resolution" type="object"
+                            class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>
