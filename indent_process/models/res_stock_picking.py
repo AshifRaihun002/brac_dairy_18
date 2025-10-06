@@ -8,9 +8,12 @@ class StockPicking(models.Model):
     _inherit = 'stock.picking'
 
     indent_id = fields.Many2one('indent.process', string='Indent Process')
-    indent_priority = fields.Selection(
-        [('low', 'Low'), ('normal', 'Normal'), ('high', 'High'), ('urgent', 'Urgent')
-         ], string='Indent Priority', default='low', tracking=True
+    priority = fields.Selection(
+        selection_add=[
+            ('1', 'Low'),
+            ('2', 'High'),
+            ('3', 'Urgent'),
+        ], ondelete={'1': 'set default', '2': 'set default', '3': 'set default'}
     )
 
     def button_validate(self):

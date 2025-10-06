@@ -603,7 +603,7 @@ class QuotationOrder(models.Model):
                     'product_qty': line.approve_qty,
                     'product_uom': line.unit_of_measure.id,
                     'price_unit': line.price_unit if self.purchase_process == 'local_purchase' else line.foreign_price_unit,
-                    'foreign_price_subtotal': line.foreign_price_subtotal,
+                    # 'foreign_price_subtotal': line.foreign_price_subtotal,
                     'name': line.specification,
                     'quotation_line_id': line.id,
                 }) for line in self.qo_vender_ids if line.is_award or line.is_addition_cost],
