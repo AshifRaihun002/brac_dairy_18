@@ -76,7 +76,7 @@
                     <!--                    <button name="action_workshop_out" string="Workshop Exit" type="object"-->
                     <!--                            invisible="state != 'in_progress'"/>-->
                     <button name="action_create_fuel_consumption" string="Create Fuel Consumption" type="object"
-                            invisible="state != 'in_progress'" class="oe_highlight"/>
+                            invisible="state not in  ('in_progress','awaiting_gate_in','awaiting_gross_weight','awaiting_qc')" class="oe_highlight"/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,in_progress,finished"/>
                 </header>
                 <sheet>
@@ -117,6 +117,7 @@
                             <field name="trip_start_time"/>
                             <field name="factory_gate_out_time"/>
                             <field name="trip_end_time"/>
+                            <field name="trip_duration_time"/>
                             <field name="ending_odometer" readonly="state != 'in_progress'"/>
                         </group>
                         <group id="group_right">
