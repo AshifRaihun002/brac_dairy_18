@@ -77,7 +77,7 @@ class PurchaseOrder(models.Model):
     body = fields.Text(string="Message body", help="Report body")
     copy_from_rfq = fields.Boolean(string="Same As RFQ", default=False, tracking=True)
     # is_foreign = fields.Boolean(string='Foreign Purchase/Vendor', default=False, tracking=True)
-    local_currency = fields.Float(string="Conversion Rate", default=0.0, tracking=True)
+    local_currency = fields.Float(string="Conversion Rate", default=1.0, tracking=True)
     payment_status = fields.Selection(
         [('unpaid', 'Unpaid'), ('partially_paid', 'Partially Paid'), ('paid', 'Paid')],
         string='Payment Status', compute='_compute_payment_status', store=False

@@ -53,7 +53,11 @@ class ComparativeStatement(models.Model):
     )
     recommendation_box = fields.Text(string='Recommendation Box')
     quotation_order_ids = fields.One2many(
-        'quotation.order', 'cs_id', string='Quotation Order IDs', domain="[('state', '=', 'done')]", copy=True
+        'quotation.order',
+        'cs_id',
+        string='Quotation Order IDs',
+        domain=[('state', '=', 'done')],
+        copy=True
     )
 
     def copy(self, default=None):
@@ -79,7 +83,7 @@ class ComparativeStatement(models.Model):
             "view_mode": "list",
             "res_model": "quotation.line",
             "views": [(view_id, "list")],
-            "domain": [("id", "in", qo_line_ids), ("is_addition_cost", "=", False)],
+            "domain": [("id", "in", qo_line_ids), ("is_addition_cost", "=", False),('cs_quotation_order_ids.state','=','done')],
             "context": ctx,
         }
 

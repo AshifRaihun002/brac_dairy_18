@@ -31,10 +31,12 @@ class RFQOrders(models.Model):
                 [('rfq_id', '=', self.id)]
             )
 
-    def prepare_cs_product_lines(self, rfq):
+    def prepare_cs_product_lines(self, rfq, quotations_ids):
         """Prepare the product lines for the Comparative Statement."""
         cs_product_lines = []
         for quotation in rfq.quotation_order_ids:
+            if quotation.state != 'done':
+                continue
             cs_product_lines.extend((0, 0, {
                 'vendor_id': qol.qo_partner_id.id,
                 'partner_ref': quotation.partner_ref,
@@ -74,7 +76,7 @@ class RFQOrders(models.Model):
                 raise UserError(_("No approved quotations available for generating a Comparative Statement."))
 
             # Prepare product lines for Comparative Statement
-            cs_product_lines = self.prepare_cs_product_lines(rfq)
+            cs_product_lines = self.prepare_cs_product_lines(rfq, approved_quotations)
             if not cs_product_lines:
                 raise UserError(_("No product lines available for generating a Comparative Statement."))
 
