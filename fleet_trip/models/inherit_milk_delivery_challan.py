@@ -75,6 +75,12 @@ class MilkDeliveryChallan(models.Model):
                 record.tanker_id.fc_current_lock_number = record.chamber_fc_sended_lock_no
                 record.tanker_id.mc_current_lock_number = record.chamber_mc_sended_lock_no
                 record.tanker_id.rc_current_lock_number = record.chamber_rc_sended_lock_no
+                if not record.chamber_fc_sended_lock_no:
+                    record.tanker_id.fc_current_lock_number=record.chamber_fc_received_lock_no
+                if not record.chamber_mc_sended_lock_no:
+                    record.tanker_id.mc_current_lock_number=record.chamber_mc_received_lock_no
+                if not record.chamber_rc_sended_lock_no:
+                    record.tanker_id.rc_current_lock_number=record.chamber_rc_received_lock_no
 
 
     @api.depends('chamber_fc_quantity_ltr','chamber_mc_quantity_ltr','chamber_rc_quantity_ltr')

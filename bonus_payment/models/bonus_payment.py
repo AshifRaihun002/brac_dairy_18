@@ -403,7 +403,6 @@ class BonusPayment(models.Model):
         self.message_post(body=_('Payment confirmed. %s.') % self.bonus_batch_id.name if self.bonus_batch_id else '')
 
     def action_pay(self):
-        """Process the payment and reconcile with bonus/bill journal entries"""
         self.ensure_one()
 
         if self.state != 'confirmed':
@@ -412,178 +411,189 @@ class BonusPayment(models.Model):
         if not self.journal_id:
             raise UserError(_('Please select a journal for the payment!'))
 
-        if self.payment_type == 'bonus':
-            self._create_payment_journal_entry()
-            self._reconcile_bonus_entries()
-            self._update_bonus_records()
-            self._check_batch_completion()
-            self.state = 'paid'
-            self.reconciled = True
-            self.message_post(
-                body=_('Bonus Payment processed successfully. %d bonuses updated to paid status.') % self.bonus_count
-            )
-            return
+        # if self.payment_type == 'bonus':
+        #     self._create_payment_journal_entry()
+        #     self._reconcile_bonus_entries()
+        #     self._update_bonus_records()
+        #     self._check_batch_completion()
+        #     self.state = 'paid'
+        #     self.reconciled = True
+        #     self.message_post(
+        #         body=_('Bonus Payment processed successfully. %d bonuses updated to paid status.') % self.bonus_count
+        #     )
+        #     return
 
-        if self.payment_type == 'bill':
-            if not self.payment_line_ids:
-                raise UserError(_("No payment lines found!"))
+        # if self.payment_type == 'bill':
+        if not self.payment_line_ids:
+            raise UserError(_("No payment lines found!"))
 
-            companies = {}
-            for line in self.payment_line_ids:
-                comp = line.company_id
-                if not comp:
-                    raise UserError(_("Missing company on payment line for farmer %s") % line.partner_id.name)
-                if comp.id not in companies:
-                    companies[comp.id] = {
-                        "company": comp,
-                        "total": 0.0,
-                        "lines": []
-                    }
-                companies[comp.id]["total"] += line.amount
-                companies[comp.id]["lines"].append(line)
+        companies = {}
+        for line in self.payment_line_ids:
+            comp = line.company_id
+            if not comp:
+                raise UserError(_("Missing company on payment line for farmer %s") % line.partner_id.name)
+            if comp.id not in companies:
+                companies[comp.id] = {
+                    "company": comp,
+                    "total": 0.0,
+                    "lines": []
+                }
+            companies[comp.id]["total"] += line.amount
+            companies[comp.id]["lines"].append(line)
 
-            head_office = self.env['res.company'].sudo().search([('is_head_office', '=', True)], limit=1)
-            if not head_office or not head_office.current_account_id:
-                raise UserError(_("Please configure Head Office and its current account!"))
+        head_office = self.env['res.company'].sudo().search([('is_head_office', '=', True)], limit=1)
+        if not head_office or not head_office.current_account_id:
+            raise UserError(_("Please configure Head Office and its current account!"))
 
-            main_company = self.company_id
-            main_journal = self.journal_id
-            move_vals = {
-                "journal_id": main_journal.id,
-                "date": self.payment_date,
-                "ref": f"Bill Payment {self.name} for {main_company.name}",
-                "company_id": main_company.id,
-                "move_type": "entry",
-                "line_ids": [],
-                'farmer_payment_id': self.id
-            }
+        main_company = self.company_id
+        main_journal = self.journal_id
+        move_vals = {
+            "journal_id": main_journal.id,
+            "date": self.payment_date,
+            "ref": f"Bill Payment {self.name} for {main_company.name}",
+            "company_id": main_company.id,
+            "move_type": "entry",
+            "line_ids": [],
+            'farmer_payment_id': self.id
+        }
 
-            total_transfer_to_HO = 0.0
-            for comp_id, data in companies.items():
-                comp = data["company"]
-                total_amt = data["total"]
+        total_transfer_to_HO = 0.0
 
-                if comp.id == main_company.id:
-                    move_vals["line_ids"].append((0, 0, {
-                        "account_id": main_journal.default_account_id.id,
-                        "credit": total_amt,
-                        "debit": 0,
-                        "company_id": main_company.id,
-                        "name": f"Payment to farmers of {comp.name}",
-                        'farmer_payment_id': self.id
-                    }))
-                    for pline in data["lines"]:
-                        move_vals["line_ids"].append((0, 0, {
-                            "account_id": pline.partner_id.property_account_payable_id.id,
-                            "partner_id": pline.partner_id.id,
-                            "debit": pline.amount,
-                            "credit": 0,
-                            "company_id": main_company.id,
-                            "name": f"Bill payment to {pline.partner_id.name}",
-                            'farmer_payment_id': self.id
-                        }))
-                else:
-                    total_transfer_to_HO += total_amt
+        for comp_id, data in companies.items():
+            comp = data["company"]
+            total_amt = data["total"]
 
-            if total_transfer_to_HO:
-                move_vals["line_ids"].append((0, 0, {
-                    "account_id": head_office.current_account_id.id,
-                    "debit": total_transfer_to_HO,
-                    "credit": 0,
-                    "company_id": main_company.id,
-                    "name": f"Transfer to Head Office for other companies",
-                    'farmer_payment_id': self.id
-                }))
+            if comp.id == main_company.id:
                 move_vals["line_ids"].append((0, 0, {
                     "account_id": main_journal.default_account_id.id,
-                    "credit": total_transfer_to_HO,
+                    "credit": total_amt,
                     "debit": 0,
                     "company_id": main_company.id,
-                    "name": f"Payment out for other companies",
+                    "name": f"Payment to farmers of {comp.name}",
                     'farmer_payment_id': self.id
                 }))
-
-            main_move = self.env["account.move"].sudo().create(move_vals)
-            main_move.action_post()
-
-            for comp_id, data in companies.items():
-                comp = data["company"]
-                if comp.id == main_company.id:
-                    continue
-
-                if not comp.current_account_id:
-                    raise UserError(_("Please configure current account for %s") % comp.name)
-
-                comp_move_vals = {
-                    "journal_id": comp.farmer_bill_journal_id.id,
-                    "date": self.payment_date,
-                    "ref": f"Bill Payment {self.name} ({comp.name})",
-                    "company_id": comp.id,
-                    "move_type": "entry",
-                    'farmer_payment_id': self.id,
-                    "line_ids": [],
-                }
-
-                comp_move_vals["line_ids"].append((0, 0, {
-                    "account_id": head_office.current_account_id.id,
-                    "credit": data["total"],
-                    "debit": 0,
-                    "company_id": comp.id,
-                    "name": f"Transfer from Head Office",
-                    'farmer_payment_id': self.id
-                }))
-
                 for pline in data["lines"]:
-                    comp_move_vals["line_ids"].append((0, 0, {
+                    move_vals["line_ids"].append((0, 0, {
                         "account_id": pline.partner_id.property_account_payable_id.id,
                         "partner_id": pline.partner_id.id,
                         "debit": pline.amount,
                         "credit": 0,
-                        "company_id": comp.id,
+                        "company_id": main_company.id,
                         "name": f"Bill payment to {pline.partner_id.name}",
                         'farmer_payment_id': self.id
                     }))
+            else:
+                total_transfer_to_HO += total_amt
 
-                comp_move = self.env["account.move"].sudo().create(comp_move_vals)
-                comp_move.action_post()
+        if total_transfer_to_HO:
+            move_vals["line_ids"].append((0, 0, {
+                "account_id": head_office.current_account_id.id,
+                "debit": total_transfer_to_HO,
+                "credit": 0,
+                "company_id": main_company.id,
+                "name": f"Transfer to Head Office for other companies",
+                'farmer_payment_id': self.id
+            }))
+            move_vals["line_ids"].append((0, 0, {
+                "account_id": main_journal.default_account_id.id,
+                "credit": total_transfer_to_HO,
+                "debit": 0,
+                "company_id": main_company.id,
+                "name": f"Payment out for other companies",
+                'farmer_payment_id': self.id
+            }))
 
-            ho_move_vals = {
-                "journal_id": head_office.farmer_bill_journal_id.id,
+        main_move = self.env["account.move"].sudo().create(move_vals)
+        main_move.action_post()
+
+        for comp_id, data in companies.items():
+            comp = data["company"]
+            if comp.id == main_company.id:
+                continue
+
+            if not comp.current_account_id:
+                raise UserError(_("Please configure current account for %s") % comp.name)
+
+            comp_move_vals = {
+                "journal_id": comp.farmer_bill_journal_id.id,
                 "date": self.payment_date,
-                "ref": f"Head Office settlement {self.name}",
-                "company_id": head_office.id,
+                "ref": f"Bill Payment {self.name} ({comp.name})",
+                "company_id": comp.id,
                 "move_type": "entry",
                 'farmer_payment_id': self.id,
                 "line_ids": [],
             }
 
-            for comp_id, data in companies.items():
-                comp = data["company"]
-                if comp.id == main_company.id:
-                    ho_move_vals["line_ids"].append((0, 0, {
-                        "account_id": comp.current_account_id.id,
-                        "credit": sum([d["total"] for cid, d in companies.items() if cid != main_company.id]),
-                        "debit": 0,
-                        "company_id": head_office.id,
-                        "name": f"Settlement with {comp.name}",
-                        'farmer_payment_id': self.id
-                    }))
-                else:
-                    ho_move_vals["line_ids"].append((0, 0, {
-                        "account_id": comp.current_account_id.id,
-                        "debit": data["total"],
-                        "credit": 0,
-                        "company_id": head_office.id,
-                        "name": f"Settlement with {comp.name}",
-                        'farmer_payment_id': self.id
-                    }))
+            comp_move_vals["line_ids"].append((0, 0, {
+                "account_id": head_office.current_account_id.id,
+                "credit": data["total"],
+                "debit": 0,
+                "company_id": comp.id,
+                "name": f"Transfer from Head Office",
+                'farmer_payment_id': self.id
+            }))
 
-            ho_move = self.env["account.move"].sudo().create(ho_move_vals)
-            ho_move.action_post()
+            for pline in data["lines"]:
+                comp_move_vals["line_ids"].append((0, 0, {
+                    "account_id": pline.partner_id.property_account_payable_id.id,
+                    "partner_id": pline.partner_id.id,
+                    "debit": pline.amount,
+                    "credit": 0,
+                    "company_id": comp.id,
+                    "name": f"Bill payment to {pline.partner_id.name}",
+                    'farmer_payment_id': self.id
+                }))
 
-            self.state = "paid"
+            comp_move = self.env["account.move"].sudo().create(comp_move_vals)
+            comp_move.action_post()
+
+        ho_move_vals = {
+            "journal_id": head_office.farmer_bill_journal_id.id,
+            "date": self.payment_date,
+            "ref": f"Head Office settlement {self.name}",
+            "company_id": head_office.id,
+            "move_type": "entry",
+            'farmer_payment_id': self.id,
+            "line_ids": [],
+        }
+
+        for comp_id, data in companies.items():
+            comp = data["company"]
+            if comp.id == main_company.id:
+                ho_move_vals["line_ids"].append((0, 0, {
+                    "account_id": comp.current_account_id.id,
+                    "credit": sum([d["total"] for cid, d in companies.items() if cid != main_company.id]),
+                    "debit": 0,
+                    "company_id": head_office.id,
+                    "name": f"Settlement with {comp.name}",
+                    'farmer_payment_id': self.id
+                }))
+            else:
+                ho_move_vals["line_ids"].append((0, 0, {
+                    "account_id": comp.current_account_id.id,
+                    "debit": data["total"],
+                    "credit": 0,
+                    "company_id": head_office.id,
+                    "name": f"Settlement with {comp.name}",
+                    'farmer_payment_id': self.id
+                }))
+
+        ho_move = self.env["account.move"].sudo().create(ho_move_vals)
+        ho_move.action_post()
+
+        if self.payment_type == 'bill' and self.bill_id:
             self.bill_id.state = "paid"
             self.message_post(body=_("Bill Payment processed successfully for %s") % self.name)
+
+        if self.payment_type == 'bonus' and self.bonus_batch_id:
+            self._update_bonus_records()
+            self._check_batch_completion()
+            self.reconciled = True
+            self.message_post(
+                body=_('Bonus Payment processed successfully. %d bonuses updated to paid status.') % self.bonus_count
+            )
+
+        self.state = "paid"
 
     def _create_payment_journal_entry(self):
         """Create the payment journal entry"""
@@ -849,10 +859,16 @@ class BonusPaymentCompanySummary(models.Model):
                 name += f' ({record.farmer_count} farmers, {record.bonus_count} bonuses)'
             result.append((record.id, name))
         return result
+
+
 class AccountMove(models.Model):
     _inherit = 'account.move'
 
     farmer_payment_id = fields.Many2one('bonus.payment', string='Payment')
+    farmer_payment_type = fields.Selection([
+        ('bill', 'Bill Payment'),
+        ('bonus', 'Bonus Payment')
+    ], string='Payment Type', related='farmer_payment_id.payment_type', store=True)
 
 
 class AccountMoveLine(models.Model):

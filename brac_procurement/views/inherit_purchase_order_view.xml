@@ -132,11 +132,11 @@
             </xpath>
             <xpath expr="//field[@name='order_line']/list/field[@name='price_unit']" position="after">
                 <!--                <field name="local_currency_id" readonly="1" force_save="1" column_invisible="parent.purchase_process == 'local_purchase'"/>-->
-                <field column_invisible="parent.purchase_process == 'local_purchase'" force_save="1"
-                       name="foreign_currency" optional="show" readonly="1"/>
+<!--                <field column_invisible="parent.purchase_process == 'local_purchase'" force_save="1"-->
+<!--                       name="foreign_currency" optional="show" readonly="1"/>-->
                 <!--                <field name="foreign_currency_id" readonly="1" force_save="1" column_invisible="parent.purchase_process == 'local_purchase'"/>-->
-                <field column_invisible="parent.purchase_process == 'local_purchase'" force_save="1"
-                       name="foreign_price_subtotal" optional="show" readonly="1"/>
+<!--                <field column_invisible="parent.purchase_process == 'local_purchase'" force_save="1"-->
+<!--                       name="foreign_price_subtotal" optional="show" readonly="1"/>-->
                 <field name="vat_and_ait" readonly="state in ('done','cancel','purchase')"/>
                 <field name="is_gift" invisible="1"/>
             </xpath>
@@ -237,8 +237,8 @@
         <field name="arch" type="xml">
             <!-- Insert custom_conversion_rate after the amount field -->
             <xpath expr="//field[@name='amount']" position="after">
-                <field force_save="1" invisible="payment_type != 'outbound'" name="custom_conversion_rate"
-                       options="{'precision': 6}" readonly="1" widget="float"/>
+<!--                <field force_save="1" invisible="payment_type != 'outbound'" name="custom_conversion_rate"-->
+<!--                       options="{'precision': 6}" readonly="1" widget="float"/>-->
             </xpath>
             <xpath expr="//group[@name='group2']//field[@name='currency_id']" position="attributes">
                 <attribute name="readonly">payment_type == 'outbound'</attribute>
@@ -249,17 +249,17 @@
         </field>
     </record>
 
-    <record id="view_account_payment_form_inherit" model="ir.ui.view">
-        <field name="name">account.payment.form.inherit</field>
-        <field name="model">account.payment</field>
-        <field name="inherit_id" ref="account.view_account_payment_form"/>
-        <field name="arch" type="xml">
-            <!-- Add the custom_currency_rate field in the payment details section -->
-            <xpath expr="//group[@name='group1']" position="inside">
-                <field force_save="1" invisible="payment_type != 'outbound'" name="custom_currency_rate" readonly="1"/>
-            </xpath>
-        </field>
-    </record>
+<!--    <record id="view_account_payment_form_inherit" model="ir.ui.view">-->
+<!--        <field name="name">account.payment.form.inherit</field>-->
+<!--        <field name="model">account.payment</field>-->
+<!--        <field name="inherit_id" ref="account.view_account_payment_form"/>-->
+<!--        <field name="arch" type="xml">-->
+<!--            &lt;!&ndash; Add the custom_currency_rate field in the payment details section &ndash;&gt;-->
+<!--            <xpath expr="//group[@name='group1']" position="inside">-->
+<!--                <field force_save="1" invisible="payment_type != 'outbound'" name="custom_currency_rate" readonly="1"/>-->
+<!--            </xpath>-->
+<!--        </field>-->
+<!--    </record>-->
 
     <!-- Added group on Receipt Button -->
     <record id="purchase_order_view_form_inherit_custom" model="ir.ui.view">

@@ -1,0 +1,7 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_service_receipt_note_user,service.receipt.note.user,brac_service_receive.model_service_receipt_note,group_srn_user,1,1,1,0
+access_service_receipt_note_manager,service.receipt.note.manager,brac_service_receive.model_service_receipt_note,group_srn_manager,1,1,1,1
+access_service_receipt_note_approver,service.receipt.note.approver,brac_service_receive.model_service_receipt_note,group_srn_approver,1,1,1,0
+access_service_receipt_line_user,service.receipt.line.user,brac_service_receive.model_service_receipt_line,group_srn_user,1,1,1,0
+access_service_receipt_line_manager,service.receipt.line.manager,brac_service_receive.model_service_receipt_line,group_srn_manager,1,1,1,1
+access_service_receipt_line_approver,service.receipt.line.approver,brac_service_receive.model_service_receipt_line,group_srn_approver,1,1,1,0

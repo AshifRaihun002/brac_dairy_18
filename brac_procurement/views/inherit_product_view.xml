@@ -68,7 +68,7 @@
 
                     <!-- Info when no critical locations -->
                     <group string="Stock Status" invisible="critical_locations !=0">
-                        <div class="alert alert-success">
+                        <div class="alert alert-success" role="alert">
                             <i class="fa fa-check-circle mr-2"/>
                             <span>All locations have sufficient stock levels.</span>
                         </div>

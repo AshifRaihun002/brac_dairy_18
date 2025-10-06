@@ -12,7 +12,7 @@
                         <field name="discount_type" widget="radio"/>
                         <group invisible="discount_type == 'no_discount'">
                             <field name="discount_amount"
-                                   invisible="discount_type != 'fixed'"
+                                   invisible="discount_type not in ('fixed','global')"
                                    string="Discount Amount"/>
                             <field name="discount_percentage"
                                    invisible="discount_type != 'percentage'"

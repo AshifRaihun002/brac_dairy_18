@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="category_organizational_structure" model="ir.module.category">
+        <field name="name">Organizational Structure</field>
+    </record>
+
+    <record id="group_organizational_structure" model="res.groups">
+        <field name="name">Organizational Structure</field>
+        <field name="category_id" ref="category_organizational_structure"/>
+    </record>
+
+    <record id="group_head_office" model="res.groups">
+        <field name="name">Head Office</field>
+        <field name="category_id" ref="category_organizational_structure"/>
+    </record>
+
+
+    <record id="group_region" model="res.groups">
+        <field name="name">Region</field>
+        <field name="category_id" ref="category_organizational_structure"/>
+    </record>
+
+    <record id="group_area" model="res.groups">
+        <field name="name">Area</field>
+        <field name="category_id" ref="category_organizational_structure"/>
+    </record>
+
+    <record id="group_chilling_center" model="res.groups">
+        <field name="name">Chilling Center</field>
+        <field name="category_id" ref="category_organizational_structure"/>
+    </record>
+
+    <record id="group_collection_point" model="res.groups">
+        <field name="name">Collection Point</field>
+        <field name="category_id" ref="category_organizational_structure"/>
+    </record>
+</odoo>

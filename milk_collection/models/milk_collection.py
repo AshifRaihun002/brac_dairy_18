@@ -36,7 +36,7 @@ class MilkCollection(models.Model):
     volume_consumption_line_ids = fields.One2many('milk.volume.chemical.consumption.line', 'collection_id',
                                                   string="Volume Consumption Lines")
     stock_picking_ids = fields.One2many('stock.picking', 'milk_collection_id', string="Transfers")
-    warehouse_id = fields.Many2one('stock.warehouse', string="Collection Stock", tracking=True,
+    warehouse_id = fields.Many2one('stock.warehouse', string="Collection Stock (Point)", tracking=True,
                                    domain="[('company_id', '=', chilling_center_id)]")
     picking_count = fields.Integer(string="Picking Count", compute="_compute_picking_count", store=True)
     account_move_ids = fields.One2many('account.move', 'milk_collection_id', string="Collection Journal Entries")

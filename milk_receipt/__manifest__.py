@@ -24,6 +24,8 @@
         'views/menu_items.xml',
         'views/tanker_entry_in_new.xml',
         'views/tanker_out_views.xml',
+        'views/weight_management_view.xml',
+        'views/res_config_views.xml',
 
     ],
     'installable': True,

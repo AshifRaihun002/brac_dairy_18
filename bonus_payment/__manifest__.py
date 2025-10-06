@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
 {
-    'name': 'Bonus Payment Management',
-    'version': '18.0.1.0.2',
+    'name': 'Farmer Payment Management',
+    'version': '18.0.1.0.3',
     'category': 'Accounting/Payment',
-    'summary': 'Payment processing for farmer bonus batches with journal reconciliation',
+    'summary': 'Payment processing for farmer bonus and Bill batches with journal reconciliation',
     'description': """
 Bonus Payment Management
 ========================
@@ -24,8 +24,8 @@ Key Features:
 - Multi-farmer payment processing
 - Accounting integration with proper reconciliation
     """,
-    'author': 'BRAC Dairy',
-    'website': 'https://www.brac.net',
+    'author': 'MISL',
+    'website': 'https://www.mirinfosys.com',
     'depends': [
         'base',
         'account',

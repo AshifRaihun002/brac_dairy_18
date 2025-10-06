@@ -41,7 +41,7 @@
                        options="{'no_quick_create': True}"/>
             </xpath>
 
-            <xpath expr="//sheet/notebook/page[@name='internal_notes']" position="after">
+            <xpath expr="//sheet/notebook/page[@name='contact_addresses']" position="before">
                 <page string="Producer Information" name="producer_info_page"
                       invisible="not is_farmer and not is_society_manager">
                     <group>
@@ -62,11 +62,12 @@
                       invisible="not is_farmer and not is_society_manager">
                     <group>
                         <group string="Cows">
-                                <field name="cross"/>
-                                <field name="local_cows"/>
-                                <field name="heifer"/>
-                                <field name="calf"/>
-                                <field name="total_cows"/>
+                            <field name="cross" readonly="update_cattle_info == False"/>
+                            <field name="local_cows" readonly="update_cattle_info == False"/>
+                            <field name="heifer" readonly="update_cattle_info == False"/>
+                            <field name="calf" readonly="update_cattle_info == False"/>
+                            <field name="total_cows"/>
+                            <field name="update_cattle_info" invisible="1"/>
                         </group>
 
                         <group string="Production Information">

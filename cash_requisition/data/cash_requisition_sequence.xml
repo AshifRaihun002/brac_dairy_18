@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- Sequence for Cash Requisition -->
+        <record id="sequence_cash_requisition" model="ir.sequence">
+            <field name="name">Cash Requisition Sequence</field>
+            <field name="code">cash.requisition</field>
+            <field name="prefix">CR/</field>
+            <field name="padding">5</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
+        <!-- Sequence for Bulk Cash Requisition -->
+        <record id="sequence_bulk_cash_requisition" model="ir.sequence">
+            <field name="name">Bulk Cash Requisition Sequence</field>
+            <field name="code">bulk.cash.requisition</field>
+            <field name="prefix">BCR/</field>
+            <field name="padding">5</field>
+            <field name="company_id" eval="False"/>
+        </record>
+    </data>
+</odoo>
