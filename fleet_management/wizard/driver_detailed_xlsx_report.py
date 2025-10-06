@@ -1,0 +1,64 @@
+from odoo import models
+
+class FleetTripReportXlsx(models.AbstractModel):
+    _name = 'report.fleet_management.fleet_driver_detailed_report_xlsx'
+    _inherit = 'report.report_xlsx.abstract'
+    _description = 'Fleet Drive Detailed Report XLSX'
+
+    def generate_xlsx_report(self, workbook, data, trips):
+        # if not trips:
+        trips = self.env['hr.employee'].browse(data.get('trip_ids', []))
+
+        header_format = workbook.add_format({
+            'bold': True, 'align': 'center', 'valign': 'vcenter',
+            'border': 1, 'bg_color': '#D9D9D9'
+        })
+        text_format = workbook.add_format({'border': 1, 'align': 'left'})
+        center_format = workbook.add_format({'border': 1, 'align': 'center'})
+        number_format = workbook.add_format({'border': 1, 'align': 'right', 'num_format': '#,##0.00'})
+        date_format = workbook.add_format({'border': 1, 'align': 'center', 'num_format': 'dd-mm-yyyy'})
+
+        sheet = workbook.add_worksheet("Fleet Trip Report")
+        sheet.freeze_panes(2, 0)
+
+        # Headers for all 42 columns
+        headers = [
+            "S.L", "PIN", "Name Of Driver", "Driver Status", "Father's Name", "Issue Date", "Expiry Date", "Driver/Helper",
+            "Driver Designation", "Address", "Contact Information", "Bank Name", "Branch Name", "Bank Account No",
+            "Identification Type", "Identification No", "License Category"
+        ]
+
+        sheet.write_row(1, 0, headers, header_format)
+
+        row = 2
+        sl_no = 1
+        for trip in trips:
+            vals = [
+                int(sl_no),
+                trip.pin or '',
+                trip.name or '',
+                trip.driver_status or '',
+                trip.party_father_name or '',
+                trip.issue_date or '',
+                trip.expiry_date or '',
+                trip.is_driver_helper or '',
+                trip.driver_designation or '',
+                trip.address or '',
+                trip.contact_information or '',
+                trip.bank_name or '',
+                trip.bank_account_no or '',
+                trip.identification_type or '',
+                trip.identification_no or '',
+                trip.license_category or '',
+            ]
+        #
+            for col, val in enumerate(vals):
+                if isinstance(val, (float, int)):
+                    sheet.write(row, col, val, number_format)
+                elif hasattr(val, 'strftime'):  # date/datetime check
+                    sheet.write(row, col, val, date_format)
+                else:
+                    sheet.write(row, col, val, text_format)
+
+            row += 1
+            sl_no += 1

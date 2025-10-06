@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="tanker_entry_in_view_form" model="ir.ui.view">
+        <field name="name">tanker.entry.in.form</field>
+        <field name="model">tanker.entry.in</field>
+        <field name="arch" type="xml">
+            <form string="Tanker Gate Entry">
+                <header>
+                    <button name="action_confirm" string="Confirm" type="object" class="oe_highlight"
+                            invisible="state != 'draft'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,confirm,rejected"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="seq" readonly="1"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="trip_id" domain="[('state', 'in', ('in_progress','awaiting_gate_in'))]" options="{'no_create': True, 'no_open': False}"/>
+                            <field name="vehicle_id"/>
+                            <field name="driver_id"/>
+                            <field name="helper_id"/>
+                        </group>
+                        <group>
+                            <field name="gate_entry_datetime"/>
+                            <field name="receiving_dairy" readonly="1"/>
+                            <field name="movement_type" readonly="1"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page string="Seal Information &amp; Checks">
+                            <group>
+                                <group string="Expected Seal Numbers">
+                                    <field name="fc_lock_no" readonly="1"/>
+                                    <field name="mc_lock_no" readonly="1"/>
+                                    <field name="rc_lock_no" readonly="1"/>
+                                    <field name="outlet_seal_no" readonly="1"/>
+                                </group>
+                                <group string="Seal Verification">
+                                    <field name="fc_seal_ok"/>
+                                    <field name="mc_seal_ok"/>
+                                    <field name="rc_seal_ok"/>
+                                    <field name="outlet_seal_ok"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Chilling Centers">
+                            <field name="chilling_centers" readonly="1">
+                                <list editable="bottom">
+                                    <field name="name"/>
+                                    <field name="phone"/>
+                                    <field name="city"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Milk Delivery Challans">
+                            <field name="milk_transfer_ids" readonly="1">
+                                <list editable="bottom" create="false">
+                                    <field name="name"/>
+                                    <field name="milk_receiving_date"/>
+                                    <field name="chilling_center_id"/>
+                                    <field name="chilling_center_qty_ltr"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Tanker Log">
+                            <field name="log_id" readonly="1"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="tanker_entry_in_view_list" model="ir.ui.view">
+        <field name="name">tanker.entry.in.list</field>
+        <field name="model">tanker.entry.in</field>
+        <field name="arch" type="xml">
+            <list string="Tanker Entries">
+                <field name="seq"/>
+                <field name="trip_id"/>
+                <field name="vehicle_id"/>
+                <field name="driver_id"/>
+                <field name="gate_entry_datetime"/>
+                <field name="state"/>
+            </list>
+        </field>
+    </record>
+
+</odoo>

@@ -35,7 +35,7 @@
                             type="object"
                             string="Create Milk Transfer"
                             class="btn-warning"
-                            invisible="state != 'approved' or has_milk_transfers"/>
+                            invisible="has_milk_transfers or state not in ('approved','trip_confirmed')"/>
 
 
                     <field name="approval_stage_id"
@@ -75,7 +75,7 @@
                             <div name="quantity_uom">
                                 <field name="quantity" class="oe_inline" readonly="state != 'draft'"/>
                                 <span name="uom_span">
-                                    
+
                                     <field name="uom_id"
                                            class="oe_inline ps-2"
                                            style="max-width:136px"

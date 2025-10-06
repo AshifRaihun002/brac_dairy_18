@@ -11,7 +11,6 @@ class PurchaseGiftSelectionWizard(models.TransientModel):
     gift_product_id = fields.Many2one(
         'product.product',
         string='Gift Product',
-        domain="[('is_gift', '=', True)]",
         required=True
     )
     quantity = fields.Float(string='Quantity', default=1.0)
@@ -19,9 +18,6 @@ class PurchaseGiftSelectionWizard(models.TransientModel):
     def action_add_gift(self):
         """Add the selected gift product to the purchase order"""
         self.ensure_one()
-
-        if not self.gift_product_id.is_gift:
-            raise UserError(_("Selected product is not marked as a gift product."))
 
         # Create the gift order line
         self.env['purchase.order.line'].create({

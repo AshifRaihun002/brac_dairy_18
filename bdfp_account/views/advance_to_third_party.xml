@@ -15,9 +15,6 @@
                     <button name="button_register_payment" string="Register Payment" type="object" class="btn-success"
                             invisible="state != 'approved'"/>
 
-                    <!--                    <button name="button_approve" string="Approve" type="object" class="btn-outline-success"-->
-                    <!--                            invisible="state != 'confirm'"/>-->
-
                     <button name="action_approve_stage" type="object" string="Approve"
                             class="btn-success" invisible="state in ('approved', 'paid', 'cancel')"/>
 
@@ -54,7 +51,7 @@
                     <group>
                         <group string="General Information">
                             <field name="company_id" options="{'no_create_edit': True, 'no_create':True}"
-                                   readonly="state in ('approved', 'paid', 'cancel')"/>
+                                   readonly="1" force_save="1"/>
                             <field name="partner_id" readonly="state in ('approved', 'paid', 'cancel')"
                                    options="{'no_create_edit': True, 'no_create':True}"/>
                             <field name="date" readonly="state in ('approved', 'paid', 'cancel')"/>
@@ -113,11 +110,7 @@
                         </page>
                     </notebook>
                 </sheet>
-                <div class="oe_chatter">
-                    <field name="message_follower_ids"/>
-                    <field name="activity_ids"/>
-                    <field name="message_ids"/>
-                </div>
+                <chatter/>
             </form>
         </field>
     </record>
@@ -157,7 +150,7 @@
 
     <menuitem id="advance_to_third_party"
               name="Advance To Third Party"
-              parent="account_accountant.menu_accounting"
+              parent="accountant.menu_accounting"
               action="action_advance_to_third_party"
               sequence="21"/>
 </odoo>

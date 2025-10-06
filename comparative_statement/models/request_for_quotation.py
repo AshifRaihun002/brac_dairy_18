@@ -148,7 +148,7 @@ class RFQOrders(models.Model):
                     'unit_of_measure': line.uom_id.id,
                     'price_unit': 0.0,
                     'price_subtotal': 0.0,
-                    'requisition_line_id': line.requisition_line_id.id
+                    'requisition_line_id': line.requisition_line_id.id if line.requisition_line_id else None,
                 }) for line in self.line_ids]
             }
         }

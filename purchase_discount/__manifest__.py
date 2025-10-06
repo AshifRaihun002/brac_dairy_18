@@ -1,6 +1,6 @@
 {
     'name': 'Purchase Order Discount',
-    'version': '18.0.1.0.0',
+    'version': '18.0.1.0.2',
     'category': 'Purchases',
     'summary': 'Add discount functionality to purchase orders',
     'description': """
@@ -10,9 +10,12 @@
     """,
     'author': 'MISL',
     'website': 'https://www.yourcompany.com',
-    'depends': ['purchase'],
+    'depends': ["purchase","brac_procurement"],
     'data': [
+        'security/ir.model.access.csv',
         'views/purchase_order_discount.xml',
+        'views/direct_purchase_limit.xml',
+        'views/purchae_limit_for_direct_purchase.xml',
     ],
     'installable': True,
     'application': False,

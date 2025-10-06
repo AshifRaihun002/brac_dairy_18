@@ -31,7 +31,11 @@ class RequestForQuotationLine(models.Model):
     remaining_qty = fields.Float(string='Remaining Quantity', compute='_compute_remaining_qty', store=True)
     price_unit = fields.Float(string='Unit Price')
     uom_id = fields.Many2one(comodel_name='uom.uom', string='Unit of Measure', store=True)
-    subtotal = fields.Float(string='Subtotal')
+    subtotal = fields.Float(
+        string='Subtotal',
+        compute='_compute_subtotal',
+        store=True
+    )
     remarks = fields.Text(translate=True)
     specification = fields.Text(string='Specification')
     requisition_id = fields.Many2one(comodel_name='brac.purchase.requisition', string='Purchase Requisition')
@@ -41,6 +45,15 @@ class RequestForQuotationLine(models.Model):
         comodel_name='request.for.quotation.delivery.schedule', inverse_name='rfq_line_id', string='Delivery schedule'
     )
 
+    @api.depends('pp_line_id', 'price_unit', 'product_uom_qty')
+    def _compute_subtotal(self):
+        """Compute subtotal based on condition"""
+        for line in self:
+            if line.pp_line_id:
+                line.subtotal = line.subtotal
+            else:
+                line.subtotal = line.price_unit * line.product_uom_qty
+
     @api.depends('deliver_schedule_ids', 'deliver_schedule_ids.delivery_qty', 'rfq_id.copy_from_requisition')
     def compute_selected_qty(self):
         for rec in self:
@@ -48,7 +61,7 @@ class RequestForQuotationLine(models.Model):
 
     def _compute_display_name(self):
         for rec in self:
-            rec.display_name = f"{rec.lot_number} - {rec.product_id.name}"
+            rec.display_name = f"{rec.lot_number} - {rec.product_id.name}" if rec.lot_number else rec.rfq_id.name
 
     @api.depends('product_uom_qty', 'selected_qty')
     def _compute_remaining_qty(self):
@@ -114,7 +127,7 @@ class RequestForQuotation(models.Model):
     _description = 'Request For Quotation'
     _order = "name desc"
 
-    name = fields.Char(string='Reference', required=True, copy=False, tracking=True, readonly=True, default='/')
+    name = fields.Char(string='Reference', tracking=True, default='/')
     lot_number = fields.Char(string='Lot Number')
     initiator = fields.Many2one(
         'res.users', string='Initiator', default=lambda self: self.env.user, auto_join=True, readonly=True
@@ -282,7 +295,8 @@ class RequestForQuotation(models.Model):
     )
 
     vendor_assignment_id = fields.Many2one(
-        'res.partner', string="Selected Assigned Vendor", domain="[('id', 'in', assigned_vendor_ids), ('is_vendor', '=', True)]",
+        'res.partner', string="Selected Assigned Vendor",
+        domain="[('id', 'in', assigned_vendor_ids), ('is_vendor', '=', True)]",
     )
     assigned_vendor_ids = fields.Many2many(
         'res.partner',
@@ -414,8 +428,8 @@ class RequestForQuotation(models.Model):
             company_emails += [c.email for c in self.company_id.child_ids if c.email]
 
         # ✅ Vendor emails
-        vendor_emails_to = []   # actual recipients (To)
-        vendor_ids = []         # partners for chatter logging
+        vendor_emails_to = []  # actual recipients (To)
+        vendor_ids = []  # partners for chatter logging
         vendor_emails_to_selected = []
 
         if self.vendor_assignment_id and self.vendor_assignment_id.email:
@@ -432,11 +446,12 @@ class RequestForQuotation(models.Model):
         compose_ctx = {
             'default_model': 'request.for.quotation',
             # 'default_res_ids': self.ids,
+            # 'default_res_ids': self.ids,
             'default_use_template': bool(template),
             'default_template_id': template.id,
             'default_composition_mode': 'comment',
             'default_partner_ids': vendor_ids,
-            'default_email_to': ','.join(vendor_emails_to_selected),       # Vendors in TO
+            'default_email_to': ','.join(vendor_emails_to_selected),  # Vendors in TO
             'default_email_cc': ','.join(responsible_emails + company_emails),  # Responsible + Company
             # 'default_email_bcc': ','.join(vendor_emails_bcc),     # Optional if you want hidden BCC
             'mark_rfq_as_sent': True,
@@ -480,7 +495,8 @@ class RequestForQuotation(models.Model):
     def onchange_approval_config_id(self):
         for rec in self:
             if rec.approval_config_id:
-                rec.stage_id = self.env["approval.line"].search([('config_id', '=', rec.approval_config_id.id)],limit=1).id
+                rec.stage_id = self.env["approval.line"].search([('config_id', '=', rec.approval_config_id.id)],
+                                                                limit=1).id
 
     @api.onchange('terms_condition_id')
     def update_description(self):
@@ -549,12 +565,15 @@ class RequestForQuotation(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        rfq = super(RequestForQuotation, self).create(vals_list)
         for vals in vals_list:
             if vals.get('name', '/') == '/':
                 requested_date = datetime.today().date()
-                vals['name'] = self.env['ir.sequence'].next_by_code(self._name, requested_date) or '/'
-        return rfq
+                company_id = vals.get('company_id') or self.env.company.id
+                vals['name'] = self.env['ir.sequence'].with_company(company_id).next_by_code('request.for.quotation',
+                                                                                             requested_date) or '/'
+
+        # Call super() after processing vals_list
+        return super(RequestForQuotation, self).create(vals_list)
 
     def add_product_line(self):
         self.line_ids.create({
@@ -775,7 +794,7 @@ class RequestForQuotation(models.Model):
                         <td>{line.rfq_line_id.lot_number}</td>
                         <td>{line.product_id.name}</td>
                         <td>{line.delivery_qty}</td>
-                        <td>{line.receive_date+timedelta(hours=6)}</td>
+                        <td>{line.receive_date + timedelta(hours=6)}</td>
                         <td>
                         {line.delivery_place.company_id.name}, {line.delivery_place.partner_id.street}.
                         {line.assign_person.name}, Mobile No.: {line.assign_person.mobile_phone}
@@ -978,6 +997,7 @@ class RfqVendorAssignment(models.Model):
          'UNIQUE(rfq_id, vendor_id)',
          'Vendor already assigned to this RFQ!')
     ]
+
 
 class MailTemplate(models.Model):
     _inherit = 'mail.template'

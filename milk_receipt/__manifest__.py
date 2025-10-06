@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+
 {
     'name': "Milk Receipt",
     'summary': "Milk Receipt Proccess",
@@ -13,17 +14,20 @@
     'license': 'LGPL-3',
 
     # any module necessary for this one to work correctly
-    'depends': ['product','stock', 'contacts', 'nm_approval', 'fleet', 'fleet_trip', ],
+    'depends': ['product', 'stock', 'contacts', 'nm_approval', 'fleet', 'fleet_trip', ],
 
     # always loaded
     'data': [
         'security/dairy_milk_receipt_security.xml',
         'security/ir.model.access.csv',
-        # 'data/sequence_data.xml',
-        'views/tanker_entry_views.xml',
+        'data/sequence_data.xml',
         'views/menu_items.xml',
+        'views/tanker_entry_in_new.xml',
+        'views/tanker_out_views.xml',
+        'views/weight_management_view.xml',
+        'views/res_config_views.xml',
+
     ],
     'installable': True,
     'application': True,
 }
-

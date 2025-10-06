@@ -60,7 +60,7 @@
                                       delete="false" editable="bottom">
                                     <field force_save="1" name="rfq_id" readonly="1" column_invisible="1"/>
                                     <field name="qo_id" readonly="1" force_save="1" column_invisible="1"/>
-                                    <field name="qo_line" force_save="1"/>
+                                    <field name="qo_line" column_invisible="1"/>
                                     <field name="rfq_line_id" readonly="1" column_invisible="1" force_save="1"/>
                                     <field name="product_id" readonly="1" force_save="1"/>
                                     <field force_save="1" name="vendor_id" readonly="1" widget="many2one_avatar_user"/>
