@@ -348,23 +348,24 @@ class MilkTransfer(models.Model):
         default=lambda self: self.env.company
     )
 
-    warehouse_id = fields.Many2one('stock.warehouse', string="Destination Warehouse",
-                                   domain="[('company_id', '=', chilling_center_id)]",
-                                   default=lambda self: self._get_default_warehouse())
+    warehouse_id = fields.Many2one('stock.warehouse', string="Source Warehouse",
+                                   domain="[('company_id', '=', chilling_center_id)]", readonly=False,
+                                   compute='_get_default_warehouse', store=True)
 
     default_location_id = fields.Many2one('stock.location', string="Source Location",
                                           compute='_compute_default_location', store=True)
 
-    @api.model
+    @api.depends('chilling_center_id')
     def _get_default_warehouse(self):
         """Get default warehouse for the current company"""
-        warehouse = self.env['stock.warehouse'].search([
-            ('company_id', '=', self.env.company.id)
-        ], limit=1)
-        if not warehouse:
-            # Fallback to any warehouse if none found for current company
-            warehouse = self.env['stock.warehouse'].search([], limit=1)
-        return warehouse
+        for record in self:
+            warehouse = self.env['stock.warehouse'].search([
+                ('company_id', '=', record.chilling_center_id.id)
+            ], limit=1)
+            if not warehouse:
+                # Fallback to any warehouse if none found for selected company
+                warehouse = self.env['stock.warehouse'].search([], limit=1)
+            record.warehouse_id = warehouse
 
     @api.depends('warehouse_id')
     def _compute_default_location(self):
