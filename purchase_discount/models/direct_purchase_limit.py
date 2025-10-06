@@ -25,4 +25,6 @@ class DirectPurchaseConfig(models.Model):
             ('company_id', '=', self.env.company.id),
             ('is_active', '=', True)
         ], limit=1)
-        return config.direct_purchase_limit if config else 50000.0
+        # Return the limit if config exists, otherwise return False
+        return config.direct_purchase_limit if config else False
+

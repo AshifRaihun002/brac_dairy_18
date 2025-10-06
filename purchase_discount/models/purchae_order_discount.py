@@ -212,18 +212,19 @@ class PurchaseOrder(models.Model):
         for order in self:
             if order.procurement_method == 'direct_purchase':
                 limit = self.env['direct.purchase.config'].get_direct_purchase_limit()
-                order.is_direct_purchase_limit_exceeded = order.amount_total > limit
+                # Only check if limit exists (config is active), otherwise no limit exceeded
+                order.is_direct_purchase_limit_exceeded = limit and order.amount_total > limit
             else:
                 order.is_direct_purchase_limit_exceeded = False
 
     @api.constrains('amount_total', 'procurement_method')
     def _check_direct_purchase_limit(self):
         """Validate direct purchase limit on save/confirm - Only when active model is purchase.order"""
-        # Check if the active model in context is purchase.order
         for order in self:
             if order.procurement_method == 'direct_purchase':
                 limit = self.env['direct.purchase.config'].get_direct_purchase_limit()
-                if order.amount_total > limit:
+                # Only check limit if a valid limit exists (config is found and active)
+                if limit and order.amount_total > limit:
                     raise ValidationError(_(
                         "Direct Purchase total amount (%s %.2f) exceeds the configured limit (%s %.2f).\n"
                         "Please reduce the amount or change procurement method."
