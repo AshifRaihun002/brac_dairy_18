@@ -20,7 +20,7 @@ class ComparativeStatement(models.Model):
     name = fields.Char(string='Comparative Statement ID', default=lambda self: _('New'), readonly=True)
     request_by_id = fields.Many2one('res.users', string="Request By", default=lambda self: self.env.user)
     date = fields.Date(string='Create Date', default=_default_example_date, store=True)
-    quotation_ids = fields.One2many('cs.line', 'cs_id', string='Quotation Order')
+    quotation_ids = fields.One2many('cs.line', 'cs_id', string='Quotation Order', copy=True)
     lowest_price_ref = fields.Char(string='Lowest Price Ref')
     rfq_id = fields.Many2one('request.for.quotation', string='Request For Quotation')
     rfq_line_id = fields.Many2one('request.for.quotation.line', string='RFQ LOT')
@@ -52,8 +52,12 @@ class ComparativeStatement(models.Model):
         'product.awarded.history', 'cs_id', string='Awarded History', domain="[('cs_id', '=', id)]"
     )
     recommendation_box = fields.Text(string='Recommendation Box')
-    quotation_order_ids = fields.One2many('quotation.order', 'cs_id', string='Quotation Order IDs',
-                                          domain="[('state', '=', 'done')]")
+    quotation_order_ids = fields.One2many(
+        'quotation.order', 'cs_id', string='Quotation Order IDs', domain="[('state', '=', 'done')]", copy=True
+    )
+
+    def copy(self, default=None):
+        raise UserError(_('Duplicate Comparative Statement is not allowed'))
 
     def action_compare_quotation_lines(self):
         qo_line_ids = []
@@ -275,8 +279,6 @@ class ComparativeStatement(models.Model):
             if has_next_stage and self.env.user in record.stage_id.user_ids:
                 record.is_pnt_show = True  # Show PTN button if applicable
 
-                # Add validation when PTN button is shown
-
             if next_stage and self.env.user in record.stage_id.user_ids:
                 # Move to the next stage and mark state as approval_pending
                 record.write({'stage_id': next_stage.id, 'state': 'approval_pending'})
@@ -287,7 +289,10 @@ class ComparativeStatement(models.Model):
             elif next_stage and self.env.user not in next_stage.user_ids:
                 raise UserError(_("You are not allowed to approve this stage."))
             elif record.state == 'approval_pending':
-                record.write({'state': 'done'})
+                if record.awarded_history_ids:
+                    record.write({'state': 'done'})
+                else:
+                    raise ValidationError(_("No Awarded Data Found"))
             else:
                 raise ValidationError(_("No Approval Remaining"))
 
