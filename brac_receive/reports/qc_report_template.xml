@@ -7,7 +7,7 @@
                     <div class="page">
                         <!-- Report Header -->
                         <h3 class="text-center mt-2">QC REPORT</h3>
-                        <table class="table table-borderless" style="width:100%; border: none;">
+                        <table class="table table-borderless" style="width:100%; border: none; line-height: 0.5;">
                             <tr>
                                 <td>
                                     <b>Supplier Name:</b>
@@ -41,7 +41,7 @@
                             <tr>
                                 <td>
                                     <b>Manufacturing Date:</b>
-                                    <span t-esc="o.manufacturer_id"/>
+                                    <span t-esc="o.insfaction_date"/>
                                 </td>
                                 <td>
                                     <b>Sampling Date:</b>

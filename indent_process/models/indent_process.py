@@ -100,7 +100,7 @@ class IndentProcess(models.Model):
         picking_vals = {
             'origin': self.name,
             'indent_id': self.id,
-            'user_id': self.responsible_person.user_id.id,
+            'user_id': self.responsible_person.user_partner_id.id,
             'location_id': self.location_id.id or (self.warehouse_id.lot_stock_id.id if self.warehouse_id else False),
             'location_dest_id': self.warehouse_id.lot_stock_id.id if self.warehouse_id else False,
             'picking_type_id': self.warehouse_id.int_type_id.id if self.warehouse_id and self.warehouse_id.int_type_id else False,
