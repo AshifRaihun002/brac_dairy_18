@@ -24,7 +24,8 @@ class IndentProcess(models.Model):
     indent_ref = fields.Char(string='Indent Reference', tracking=True)
     indent_line_ids = fields.One2many('indent.line', 'indent_id', string='Indent Lines', tracking=True)
     approval_config_id = fields.Many2one(
-        'approval.config', string='Approval', tracking=True, domain="[('approval_type', '=', 'in_pr'), ('company_id', '=', company_id)]"
+        'approval.config', string='Approval', tracking=True, compute='_compute_indent_approval_config', store=False,
+        domain="[('approval_type', '=', 'in_pr'), ('company_id', '=', company_id)]"
     )
     stage_id = fields.Many2one(
         "approval.line", string="Approval Stage", copy=False, tracking=True,
@@ -38,6 +39,12 @@ class IndentProcess(models.Model):
     responsible_person = fields.Many2one('hr.employee', string='Responsible Person', tracking=True)
     priority = fields.Selection([('low', 'Low'), ('normal', 'Normal'), ('high', 'High'), ('urgent', 'Urgent')], string='Priority', default='low', tracking=True)
     note = fields.Html(string='Note')
+
+    def action_confirm(self):
+        for rec in self:
+            if not self.indent_line_ids:
+                raise ValidationError(_("No Products Added to the Indent. Please Add Products to Proceed."))
+            rec.write({'state': 'approval_pending'})
 
     def action_generate_purchase_requisition(self):
         """Generate Purchase Requisition from Indent Process lines."""
@@ -222,13 +229,15 @@ class IndentProcess(models.Model):
             raise ValidationError(_("No Approval Config found. Please configure approval stages first."))
 
         current_stage_sequence = self.get_current_stage_sequence()
-        user_dept = self.env.user.employee_id
+        current_user_id = self.env.user.employee_id
+        req_user_manager_id = self.requesting_user_id.parent_id
+        req_department_id = self.requesting_department_id
 
-        if user_dept != self.requesting_department_id.manager_id:
+        if current_user_id != req_department_id.manager_id or current_user_id != req_user_manager_id:
             raise UserError(_(
-                "You are not allowed to approve this stage. "
-                "Only the %s department manager can approve."
-            ) % user_dept.name)
+                "You are not allowed to approve this stage."
+                " Only the %s department manager can approve and Requisitioner manager can approve."
+            ) %req_department_id.name)
 
         # Find next stage
         next_stage = self.stage_id.get_next_stage(self.approval_config_id.id, current_stage_sequence, self.company_id.id)
@@ -257,6 +266,19 @@ class IndentProcess(models.Model):
                 ('config_id', '=', rec.approval_config_id.id)
             ], limit=1).id
 
+    @api.depends('company_id')
+    def _compute_indent_approval_config(self):
+        for record in self:
+            approval_config = self.env["approval.config"].search([
+                ('approval_type', '=', 'in_pr'),
+                ('company_id', '=', record.company_id.id)
+            ], limit=1)
+
+            if approval_config:
+                record.approval_config_id = approval_config
+            else:
+                raise UserError(_("No Approval Config found. Please configure indent approval stages first."))
+
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
@@ -278,6 +300,8 @@ class IndentLine(models.Model):
     quantity = fields.Float(string='Quantity', default=1.0, tracking=True)
     product_uom = fields.Many2one(related='product_id.uom_id.category_id', string='Unit', tracking=True)
     unit_price = fields.Float(string='Avg Unit Price', compute='_compute_available_quantity', tracking=True)
+    remaining_qty = fields.Float(string='Remaining Qty', tracking=True)
+    transferred_qty = fields.Float(string='Transferred Qty', tracking=True)
     on_hand_qty = fields.Float(string='Available Qty', compute="_get_on_hand_qty", store=True)
     remarks = fields.Text(string='Remarks', tracking=True)
 

@@ -38,11 +38,12 @@ class ComparativeStatement(models.Model):
         'approval.history', 'res_id', string="Approval History",
         domain=lambda self: [('res_model', '=', self._name), ('company_id', '=', self.company_id.id)],
     )
-    approval_config_id = fields.Many2one('approval.config', string='Approval TOA', domain="[('approval_type', '=', 'cs')]")
-
+    approval_config_id = fields.Many2one(
+        'approval.config', string='Approval TOA', domain="[('approval_type', '=', 'cs'), ('company_id', '=', company_id)]"
+    )
     stage_id = fields.Many2one(
-        "approval.line", "Approval Stage",
-        domain="[('config_id', '=', approval_config_id), ('config_id', '!=', False)]", copy=False, tracking=True,
+        "approval.line", "Approval Stage", copy=False, tracking=True,
+        domain="[('config_id', '=', approval_config_id), ('config_id', '!=', False)]",
     )
     user_can_approve = fields.Boolean("Can Approve", default=False, compute="_compute_user_requisition_can_approve")
     is_user_approver = fields.Boolean(string='Is User Approver', compute='_compute_is_user_approver')

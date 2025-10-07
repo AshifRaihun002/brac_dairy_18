@@ -45,12 +45,14 @@
         <field name="arch" type="xml">
             <form string="Indent">
                 <header>
-                    <button class="oe_highlight" invisible="state in ('approved', 'cancel')" name="approve_indent" string="Approve" type="object"/>
-                    <button class="btn-warning" name="send_back_indent" string="Send Back" type="object" invisible="state in ('cancel')"/>
+                    <button class="oe_highlight" invisible="state not in ('draft')" name="action_confirm" string="Confirm" type="object"/>
+                    <button class="oe_highlight" invisible="state in ('draft', 'approved', 'cancel')" name="approve_indent" string="Approve" type="object"/>
+                    <button class="btn-warning" name="send_back_indent" string="Send Back" type="object"
+                            invisible="state in ('draft', 'approved', 'cancel')" confirm="Are you sure you want to send back this indent?"/>
                     <button class="btn-success" name="create_transfer" invisible="state not in ('approved')" string="Create Transfer" type="object"/>
                     <button name="action_generate_purchase_requisition" type="object" string="Generate Purchase Requisition"
                             class="btn-primary" invisible="state not in ('approved')"/>
-                    <button class="btn-danger" name="action_cancel" string="Cancel" type="object" invisible="state in ('approved', 'cancel')"/>
+                    <button class="btn-danger" name="action_cancel" string="Cancel" type="object" invisible="state in ('cancel')" confirm="Are you sure you want to cancel this indent?"/>
                     <field name="state" statusbar_visible="draft,approval_pending,approved" widget="statusbar"/>
                     <field name="stage_id" widget="statusbar"/>
                 </header>
@@ -109,6 +111,8 @@
                                     <field name="quantity" required="1" readonly="parent.state in ('approved', 'cancel')" force_save="1"/>
                                     <field name="product_uom" required="1" readonly="parent.state in ('approved', 'cancel')" force_save="1"/>
                                     <field name="unit_price" readonly="parent.state in ('approved', 'cancel')" force_save="1"/>
+                                    <field name="remaining_qty" readonly="parent.state in ('approved', 'cancel')" force_save="1"/>
+                                    <field name="transferred_qty" readonly="parent.state in ('approved', 'cancel')" force_save="1"/>
                                     <field name="on_hand_qty" readonly="parent.state in ('approved', 'cancel')" force_save="1"/>
                                     <field name="remarks" readonly="parent.state in ('approved', 'cancel')" force_save="1"/>
                                     <button class="oe_highlight mx-auto" name="action_open_quants"
