@@ -481,7 +481,31 @@ class MilkTransfer(models.Model):
 
     transfer_date = fields.Date(string="Date", required=True, default=fields.Date.context_today)
 
-    chilling_center_qty_ltr = fields.Float(string="Chilling Center Qty (ltr)")
+    chilling_center_qty_ltr = fields.Float(
+        string="Chilling Center Qty (ltr)",
+        compute='_compute_chilling_center_qty_ltr',
+        store=True
+    )
+
+    @api.depends('chamber_fc_quantity_ltr', 'chamber_mc_quantity_ltr', 'chamber_rc_quantity_ltr')
+    def _compute_chilling_center_qty_ltr(self):
+        for record in self:
+            record.chilling_center_qty_ltr = (
+                (record.chamber_fc_quantity_ltr or 0.0)
+                + (record.chamber_mc_quantity_ltr or 0.0)
+                + (record.chamber_rc_quantity_ltr or 0.0)
+            )
+    # todo:  will be enabled if chilling_center_qty_ltr will be readable
+    # @api.constrains('chilling_center_qty_ltr', 'chamber_fc_quantity_ltr', 'chamber_mc_quantity_ltr', 'chamber_rc_quantity_ltr')
+    # def _check_chilling_center_qty_ltr(self):
+    #     for record in self:
+    #         chamber_sum = (
+    #             (record.chamber_fc_quantity_ltr or 0.0)
+    #             + (record.chamber_mc_quantity_ltr or 0.0)
+    #             + (record.chamber_rc_quantity_ltr or 0.0)
+    #         )
+    #         if record.chilling_center_qty_ltr and abs(record.chilling_center_qty_ltr - chamber_sum) > 0.01:
+    #             raise UserError("Chilling Center Qty (ltr) must be equal to the sum of Chamber FC, MC, and RC quantities.")
     chilling_center_qty_kg = fields.Float(string="Chilling Center Qty (Kg)", compute='_compute_chilling_center_qty_kg',
                                           store=True)
 

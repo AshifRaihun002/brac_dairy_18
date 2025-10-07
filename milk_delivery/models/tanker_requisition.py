@@ -136,7 +136,7 @@ class MilkTankerRequisition(models.Model):
 
         return super().create(vals_list)
 
-    @api.onchange('company_id')
+    @api.depends('company_id')
     def _compute_transfer_stage(self):
         for rec in self:
             if rec.company_id:

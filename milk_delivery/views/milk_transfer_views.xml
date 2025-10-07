@@ -74,13 +74,13 @@
                         </group>
 
                         <group string="Quantity Information" name="quantity_info">
-                            <label for="requisition_qty"/>
-                            <div name="quantity_uom">
+                            <label for="requisition_qty" invisible="not requisition_qty"/>
+                            <div name="quantity_uom" invisible="not requisition_qty">
                                 <field name="requisition_qty" class="oe_inline" style="max-width:100px" readonly="True"/>
                                 <span name="uom_span">
 
                                     <field name="requisition_uom_id"
-                                           class="oe_inline"
+                                           class="oe_inline ps-2"
                                            style="max-width:60px"
                                            options="{'no_create': True}"
                                            readonly="True"
