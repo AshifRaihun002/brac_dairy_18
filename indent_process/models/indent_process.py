@@ -48,7 +48,7 @@ class IndentProcess(models.Model):
                     pr_lines_vals.append((0, 0, {
                         'product_id': line.product_id.id,
                         'specification': line.product_specification or '',
-                        'product_uom_qty': line.quantity if line.quantity < line.on_hand_qty else line.on_hand_qty,
+                        'product_uom_qty': line.quantity - line.on_hand_qty if line.quantity < line.on_hand_qty else line.on_hand_qty,
                         'uom_id': line.product_id.uom_id.id,
                         'price_unit': line.unit_price or 0.0,
                         'remarks': line.remarks or '',

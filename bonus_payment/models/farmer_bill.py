@@ -19,42 +19,52 @@ class FarmerBill(models.Model):
         }
 
     def button_make_payment(self):
-        self.ensure_one()
+        if not self:
+            raise UserError(_("No bills selected."))
 
-        if self.payment_id and self.payment_id.state != 'cancelled':
-            raise UserError(_("Please cancel the existing payment first. Then create new Payment!"))
+        for bill in self:
+            if bill.state != 'approved':
+                raise UserError(_("Bill %s is not ready for Payment!" % bill.name))
+
+            if bill.payment_id and bill.payment_id.state != 'cancelled':
+                raise UserError(_(
+                    "Bill %s already has a payment (%s). Cancel it first."
+                ) % (bill.name, bill.payment_id.name))
 
         payment_lines = []
         seq = 1
-        for line in self.farmer_bill_line_ids:
-            if line.net_payable <= 0:
-                continue
+        for bill in self:
+            for line in bill.farmer_bill_line_ids:
+                if line.net_payable <= 0:
+                    continue
 
-            payment_lines.append((0, 0, {
-                'sequence': seq,
-                'partner_id': line.producer_id.id,
-                'company_id': line.chilling_center_id.id,
-                'amount': line.net_payable,
-                'description': f'Bill Payment for {self.name} - {line.producer_id.name}'
-            }))
-            seq += 1
+                payment_lines.append((0, 0, {
+                    'sequence': seq,
+                    'partner_id': line.producer_id.id,
+                    'company_id': line.chilling_center_id.id,
+                    'amount': line.net_payable,
+                    'bill_id': bill.id,
+                    'description': f'Bill Payment for {bill.name} - {line.producer_id.name}'
+                }))
+                seq += 1
 
         if not payment_lines:
-            raise UserError(_("No payable lines found for this bill."))
+            raise UserError(_("No payable lines found for the selected bills!"))
+
+        all_centers = self.mapped("chilling_center_ids").ids
 
         payment = self.env['bonus.payment'].sudo().create({
             'payment_type': 'bill',
             'payment_date': fields.Date.context_today(self),
             'company_id': self.env.company.id,
             'currency_id': self.env.company.currency_id.id,
-            'description': f'Bill Payment generated from Farmer Bill {self.name}',
+            'description': f'Bill Payment generated for ',
             'payment_line_ids': payment_lines,
-            'bill_id': self.id,
+            'bill_ids': [(6, 0, self.ids)],
+            'company_ids': [(6, 0, all_centers)]
         })
 
-        self.payment_id = payment.id
-
-        self.sudo().message_post(body=_("Bill payment %s created successfully!") % payment.name)
+        self.write({'payment_id': payment.id})
 
         return {
             'name': _('Bill Payment'),

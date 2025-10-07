@@ -40,7 +40,7 @@
 
                     <field name="approval_stage_id"
                            widget="statusbar"
-                           domain="[('approval_type','=','milk_tanker_requisition'),('company_id','=',current_company_id)]"/>
+                           domain="[('approval_type','=','milk_tanker_requisition'),('company_id','=', company_id)]"/>
 
                     <field name="state"
                            widget="statusbar"
@@ -80,10 +80,7 @@
                                            class="oe_inline ps-2"
                                            style="max-width:136px"
                                            options="{'no_create': True}"
-                                           on_change="1"
-                                           can_create="True"
-                                           can_write="True"
-                                           readonly="state != 'draft'"/>
+                                           />
                                 </span>
                             </div>
                         </group>

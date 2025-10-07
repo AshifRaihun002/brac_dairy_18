@@ -24,11 +24,11 @@
                 </header>
                 <sheet>
                     <div class="oe_button_box" name="button_box">
-<!--                        <button name="action_view_all_bonuses" type="object" -->
-<!--                                class="oe_stat_button" icon="fa-users"-->
-<!--                                invisible="state == 'draft'">-->
-<!--                            <field string="Total Farmers" name="total_farmers" widget="statinfo"/>-->
-<!--                        </button>-->
+                        <button name="action_view_all_bonuses" type="object"
+                                class="oe_stat_button" icon="fa-users"
+                                invisible="state == 'draft'">
+                            <field string="Total Farmers" name="total_farmers" widget="statinfo"/>
+                        </button>
                         <button name="action_view_eligible_bonuses" type="object" 
                                 class="oe_stat_button" icon="fa-check-circle"
                                 invisible="state == 'draft' or eligible_bonus_count == 0">

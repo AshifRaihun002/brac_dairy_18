@@ -152,8 +152,11 @@ class MilkTransfer(models.Model):
             raise UserError("Stock transfer already created for this milk transfer.")
 
         # Calculate total quantity
-        total_quantity = (self.chamber_fc_quantity_ltr or 0) + (self.chamber_mc_quantity_ltr or 0) + (
-                self.chamber_rc_quantity_ltr or 0)
+        total_quantity = (
+            (self.chamber_fc_quantity_ltr or 0)
+            + (self.chamber_mc_quantity_ltr or 0)
+            + (self.chamber_rc_quantity_ltr or 0)
+        )
         total_quantity_in_kg = total_quantity * (self.chilling_center_id.litre_to_kg_factor or 1.027)
 
         if total_quantity <= 0:
@@ -166,13 +169,22 @@ class MilkTransfer(models.Model):
             raise UserError(
                 "Milk product not found. Please create a milk product with default code 'MILK' or name containing 'milk'.")
 
+        # Determine which UOM to use and the quantity
+        kg_uom = self.env.ref('uom.product_uom_kgm', raise_if_not_found=False)
+        if kg_uom and milk_product.uom_id and milk_product.uom_id.id == kg_uom.id:
+            # Product is measured in kg → use kg quantity
+            move_qty = total_quantity_in_kg
+            move_uom = kg_uom.id
+        else:
+            # Product is measured in litre → use litre quantity
+            move_qty = total_quantity
+            move_uom = milk_product.uom_id.id if milk_product.uom_id else False
+
         # Get source and destination locations
-        # Source: warehouse lot stock location
         source_location = self.default_location_id if self.warehouse_id else None
         if not source_location:
             raise UserError("Please select a warehouse or configure the warehouse stock location.")
 
-        # Destination: milk transit location from company settings
         dest_location = self.chilling_center_id.milk_transit_location_id
         if not dest_location:
             raise UserError("Please configure Milk Transit Location in the company settings.")
@@ -180,14 +192,12 @@ class MilkTransfer(models.Model):
         # Get internal transfer picking type for the warehouse
         picking_type = self.warehouse_id.int_type_id if self.warehouse_id else None
         if not picking_type:
-            # Fallback to any internal picking type for the warehouse
             picking_type = self.env['stock.picking.type'].search([
                 ('code', '=', 'internal'),
                 ('warehouse_id', '=', self.warehouse_id.id if self.warehouse_id else False)
             ], limit=1)
 
         if not picking_type:
-            # Last fallback to any internal picking type
             picking_type = self.env['stock.picking.type'].search([('code', '=', 'internal')], limit=1)
 
         if not picking_type:
@@ -199,7 +209,7 @@ class MilkTransfer(models.Model):
             'location_id': source_location.id,
             'location_dest_id': dest_location.id,
             'origin': self.name,
-            'move_type': 'direct',  # Direct transfer
+            'move_type': 'direct',
         }
 
         picking = self.env['stock.picking'].create(picking_vals)
@@ -208,8 +218,8 @@ class MilkTransfer(models.Model):
         move_vals = {
             'name': f'Milk Transfer - {self.name}',
             'product_id': milk_product.id,
-            'product_uom_qty': total_quantity_in_kg,
-            'product_uom': milk_product.uom_id.id,
+            'product_uom_qty': move_qty,
+            'product_uom': move_uom,
             'picking_id': picking.id,
             'location_id': source_location.id,
             'location_dest_id': dest_location.id,
@@ -348,23 +358,24 @@ class MilkTransfer(models.Model):
         default=lambda self: self.env.company
     )
 
-    warehouse_id = fields.Many2one('stock.warehouse', string="Destination Warehouse",
-                                   domain="[('company_id', '=', chilling_center_id)]",
-                                   default=lambda self: self._get_default_warehouse())
+    warehouse_id = fields.Many2one('stock.warehouse', string="Source Warehouse",
+                                   domain="[('company_id', '=', chilling_center_id)]", readonly=False,
+                                   compute='_get_default_warehouse', store=True)
 
     default_location_id = fields.Many2one('stock.location', string="Source Location",
                                           compute='_compute_default_location', store=True)
 
-    @api.model
+    @api.depends('chilling_center_id')
     def _get_default_warehouse(self):
         """Get default warehouse for the current company"""
-        warehouse = self.env['stock.warehouse'].search([
-            ('company_id', '=', self.env.company.id)
-        ], limit=1)
-        if not warehouse:
-            # Fallback to any warehouse if none found for current company
-            warehouse = self.env['stock.warehouse'].search([], limit=1)
-        return warehouse
+        for record in self:
+            warehouse = self.env['stock.warehouse'].search([
+                ('company_id', '=', record.chilling_center_id.id)
+            ], limit=1)
+            if not warehouse:
+                # Fallback to any warehouse if none found for selected company
+                warehouse = self.env['stock.warehouse'].search([], limit=1)
+            record.warehouse_id = warehouse
 
     @api.depends('warehouse_id')
     def _compute_default_location(self):
@@ -376,6 +387,8 @@ class MilkTransfer(models.Model):
                 record.default_location_id = False
 
     tanker_requisition_id = fields.Many2one('milk.tanker.requisition', string="Tanker Requisition")
+    requisition_qty = fields.Float(string="Requisition Qty")
+    requisition_uom_id = fields.Many2one('uom.uom', string="Requisition UoM")
     # tanker_id = fields.Many2one('fleet.vehicle', string="Tanker", required=True)
     # driver_id = fields.Many2one('res.partner', string="Driver", required=True)
     tanker_in_time = fields.Datetime(string="Tanker In Time", required=True)
@@ -468,7 +481,31 @@ class MilkTransfer(models.Model):
 
     transfer_date = fields.Date(string="Date", required=True, default=fields.Date.context_today)
 
-    chilling_center_qty_ltr = fields.Float(string="Chilling Center Qty (ltr)")
+    chilling_center_qty_ltr = fields.Float(
+        string="Chilling Center Qty (ltr)",
+        compute='_compute_chilling_center_qty_ltr',
+        store=True
+    )
+
+    @api.depends('chamber_fc_quantity_ltr', 'chamber_mc_quantity_ltr', 'chamber_rc_quantity_ltr')
+    def _compute_chilling_center_qty_ltr(self):
+        for record in self:
+            record.chilling_center_qty_ltr = (
+                (record.chamber_fc_quantity_ltr or 0.0)
+                + (record.chamber_mc_quantity_ltr or 0.0)
+                + (record.chamber_rc_quantity_ltr or 0.0)
+            )
+    # todo:  will be enabled if chilling_center_qty_ltr will be readable
+    # @api.constrains('chilling_center_qty_ltr', 'chamber_fc_quantity_ltr', 'chamber_mc_quantity_ltr', 'chamber_rc_quantity_ltr')
+    # def _check_chilling_center_qty_ltr(self):
+    #     for record in self:
+    #         chamber_sum = (
+    #             (record.chamber_fc_quantity_ltr or 0.0)
+    #             + (record.chamber_mc_quantity_ltr or 0.0)
+    #             + (record.chamber_rc_quantity_ltr or 0.0)
+    #         )
+    #         if record.chilling_center_qty_ltr and abs(record.chilling_center_qty_ltr - chamber_sum) > 0.01:
+    #             raise UserError("Chilling Center Qty (ltr) must be equal to the sum of Chamber FC, MC, and RC quantities.")
     chilling_center_qty_kg = fields.Float(string="Chilling Center Qty (Kg)", compute='_compute_chilling_center_qty_kg',
                                           store=True)
 
@@ -500,7 +537,6 @@ class MilkTransfer(models.Model):
     morning_shift_qty_ltr = fields.Float(string="Morning Shift Qty (ltr)")
     evening_shift_qty_ltr = fields.Float(string="Evening Shift Qty (ltr)")
     previous_stock_kg = fields.Float(string="Previous Stock (Kg)", compute='_compute_previous_stock_kg', store=True)
-
     @api.depends('default_location_id', 'chilling_center_id.litre_to_kg_factor')
     def _compute_previous_stock_kg(self):
         """Compute previous stock (in Kg) of the milk product in the default location.
