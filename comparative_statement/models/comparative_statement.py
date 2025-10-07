@@ -404,6 +404,10 @@ class ComparativeStatement(models.Model):
                     if qo_line.approve_qty
                     else qo_line.product_qty * qo_line.price_unit
                 )
+                quoted_product_price = self.env['price.history'].search([
+                    ('qo_id', '=', qo_id.id),
+                    ('qo_line_id', '=', qo_line.id)
+                ], order='id asc', limit=1)
                 quoted_price = qo_line.lot_id.price_unit if qo_line.lot_id else 0
 
                 if qo_line.is_addition_cost:
@@ -420,7 +424,7 @@ class ComparativeStatement(models.Model):
 
                 product_info["vendors"].append({
                     "vendor": vendor_name,
-                    "quoted_price": quoted_price,
+                    "quoted_price": quoted_product_price.old_price,
                     "negotiated_price": qo_line.price_unit,
                     "price_subtotal": price_subtotal
                 })
