@@ -140,12 +140,15 @@
                                         <field name="lot_number"/>
                                         <!--                                        <field column_invisible="1" name="budget_code"/>-->
                                         <field name="product_id"/>
-                                        <field name="pp_id"/>
+                                        <field name="pp_id" optional="hide"/>
                                         <field name="specification"/>
                                         <field name="uom_id"/>
                                         <field name="product_uom_qty"/>
                                         <field name="price_unit"/>
                                         <field name="last_po_id" force_save="1"/>
+                                        <field name="fa_order_id" force_save="1" readonly="1" column_invisible="parent.fa_order_id == False" optional="hide"/>
+                                        <field name="fa_line_id" force_save="1" readonly="1" column_invisible="parent.fa_order_id == False" optional="hide"/>
+                                        <field name="fa_unit_price" readonly="1" force_save="1" column_invisible="parent.fa_order_id == False"/>
                                         <field name="po_unit_price" force_save="1"/>
                                         <field name="last_po_qty" force_save="1"/>
                                         <field name="is_repeat_purchase"/>
