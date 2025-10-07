@@ -387,6 +387,12 @@ class ProcurementProcess(models.Model):
         'framework.agreement',
         string="FA Order No",
     )
+    fa_vendor_name = fields.Char(
+        string='FA Vendor',
+        related='fa_order_id.vendor_name.name',
+        readonly=False,
+        state=True
+    )
     single_so_order_id = fields.Many2one(
         'single.source.req',
         string='Single Source Order',
@@ -840,6 +846,8 @@ class ProcurementProcess(models.Model):
 
             # Prepare PO line values
             line_vals = {
+                'requisition_id': line.requisition_id.id,
+                'requisition_line_id': line.requisition_line_id.id,
                 'product_id': line.product_id.id,
                 'product_qty': line.product_uom_qty,
                 'price_unit': line.fa_unit_price,

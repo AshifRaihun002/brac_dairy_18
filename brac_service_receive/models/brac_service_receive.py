@@ -37,6 +37,13 @@ class ServiceReceiptNote(models.Model):
         string='Responsible',
         default=lambda self: self.env.user
     )
+
+    # New field for completion type
+    completion_type = fields.Selection([
+        ('quantity', 'Quantity'),
+        ('percentage', 'Percentage')
+    ], string='Completion Type', default='quantity', required=True, tracking=True)
+
     state = fields.Selection([
         ('draft', 'Draft'),
         ('received', 'Received'),
@@ -63,25 +70,28 @@ class ServiceReceiptNote(models.Model):
         store=True
     )
 
-    @api.depends('line_ids.quantity', 'line_ids.unit_price')
+    @api.depends('line_ids.quantity', 'line_ids.unit_price', 'line_ids.completion_percentage',
+                 'line_ids.purchase_line_id.price_subtotal', 'completion_type')
     def _compute_total_amount(self):
         for srn in self:
-            srn.total_amount = sum(line.quantity * line.unit_price for line in srn.line_ids)
-
-    # @api.model
-    # def create(self, vals):
-    #     if vals.get('name', 'New') == 'New':
-    #         vals['name'] = self.env['ir.sequence'].next_by_code('service.receipt.note') or 'New'
-    #     return super().create(vals)
+            total = 0.0
+            for line in srn.line_ids:
+                if srn.completion_type == 'quantity':
+                    total += line.quantity * line.unit_price
+                else:  # percentage
+                    if line.purchase_line_id and line.completion_percentage > 0:
+                        # Calculate based on percentage of PO line subtotal
+                        po_line_total = line.purchase_line_id.price_subtotal
+                        total += (po_line_total * line.completion_percentage) / 100.0
+            srn.total_amount = total
 
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
             if vals.get('name', 'New') == 'New':
                 company_id = vals.get('company_id') or self.env.company.id
-                vals['name'] = self.env['ir.sequence'].with_company(company_id).next_by_code('service.receipt.note',) or 'New'
-
-        # Call super() after processing vals_list
+                vals['name'] = self.env['ir.sequence'].with_company(company_id).next_by_code(
+                    'service.receipt.note', ) or 'New'
         return super(ServiceReceiptNote, self).create(vals_list)
 
     def action_confirm(self):
@@ -141,6 +151,13 @@ class ServiceReceiptLine(models.Model):
         string='Purchase Order Line'
     )
 
+    # New fields for percentage completion
+    completion_percentage = fields.Float(
+        string='Completion Percentage',
+        default=0.0,
+        tracking=True
+    )
+
     # Computed fields
     subtotal = fields.Float(
         string='Subtotal',
@@ -148,7 +165,60 @@ class ServiceReceiptLine(models.Model):
         store=True
     )
 
-    @api.depends('quantity', 'unit_price')
+    # Field to show PO line subtotal for reference
+    po_line_subtotal = fields.Float(
+        string='PO Line Subtotal',
+        compute='_compute_po_line_subtotal',
+        store=True
+    )
+
+    @api.depends('purchase_line_id', 'purchase_line_id.price_subtotal')
+    def _compute_po_line_subtotal(self):
+        for line in self:
+            if line.purchase_line_id:
+                line.po_line_subtotal = line.purchase_line_id.price_subtotal
+            else:
+                line.po_line_subtotal = 0.0
+
+    @api.depends('quantity', 'unit_price', 'completion_percentage', 'purchase_line_id.price_subtotal',
+                 'srn_id.completion_type')
     def _compute_subtotal(self):
         for line in self:
-            line.subtotal = line.quantity * line.unit_price
+            if line.srn_id.completion_type == 'quantity':
+                # Standard calculation: quantity * unit_price
+                line.subtotal = line.quantity * line.unit_price
+            else:
+                # Percentage calculation: (PO line subtotal * percentage) / 100
+                if line.purchase_line_id and line.completion_percentage > 0:
+                    po_line_total = line.purchase_line_id.price_subtotal
+                    line.subtotal = (po_line_total * line.completion_percentage) / 100.0
+                else:
+                    line.subtotal = 0.0
+
+    # Constraints
+    @api.constrains('completion_percentage')
+    def _check_completion_percentage(self):
+        for line in self:
+            if line.srn_id.completion_type == 'percentage':
+                if line.completion_percentage < 0 or line.completion_percentage > 100:
+                    raise ValidationError(_("Completion percentage must be between 0 and 100."))
+
+    # Onchange methods
+    @api.onchange('purchase_line_id')
+    def _onchange_purchase_line_id(self):
+        """Auto-fill product and unit price when PO line is selected"""
+        for line in self:
+            if line.purchase_line_id:
+                line.product_id = line.purchase_line_id.product_id
+                line.unit_price = line.purchase_line_id.price_unit
+                line.description = line.purchase_line_id.name
+
+    @api.onchange('completion_percentage')
+    def _onchange_completion_percentage(self):
+        """Update quantity when percentage changes (for percentage type)"""
+        for line in self:
+            if line.srn_id.completion_type == 'percentage' and line.purchase_line_id:
+                # You can set quantity based on percentage if needed
+                # For example: if PO line quantity is 100 and percentage is 50%, set quantity to 50
+                if line.purchase_line_id.product_qty > 0:
+                    line.quantity = (line.purchase_line_id.product_qty * line.completion_percentage) / 100.0
