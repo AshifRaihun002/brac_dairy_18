@@ -149,7 +149,7 @@
                                            decoration-info="state == 'confirmed'"
                                            decoration-success="state == 'paid'"/>
                                     <field name="currency_id" column_invisible="1"/>
-                                    <field name="company_id"/>
+                                    <field name="company_id" force_save="1"/>
                                     <field name="bill_id" readonly="1" force_save="1" optional="hide"/>
                                     <!-- Critical: Include bonus_ids to prevent data loss on save -->
                                     <field name="bonus_ids" column_invisible="1" force_save="1"/>
