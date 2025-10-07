@@ -155,7 +155,7 @@
                                         </t>
                                         <td class="text-center"/>
                                         <td class="text-center">
-                                            <t t-esc="', '.join(product['recomment_vendors'])"/>
+<!--                                            <t t-esc="', '.join(product['recomment_vendors'])"/>-->
                                         </td>
                                     </tr>
                                 </t>
