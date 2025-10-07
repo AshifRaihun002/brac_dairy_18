@@ -53,7 +53,7 @@ class BonusPayment(models.Model):
     payment_type = fields.Selection([
         ('bill', 'Bill Payment'),
         ('bonus', 'Bonus Payment')
-    ], string='Payment Type')
+    ], string='Payment Type', default='bonus')
     
     # Company and Currency
     company_id = fields.Many2one(
