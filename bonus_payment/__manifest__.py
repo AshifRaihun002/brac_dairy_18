@@ -28,6 +28,7 @@ Key Features:
     'website': 'https://www.mirinfosys.com',
     'depends': [
         'base',
+        'mail',
         'account',
         'farmer_bonus',
         'farmer_bill'
