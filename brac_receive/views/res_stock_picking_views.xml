@@ -92,10 +92,10 @@
                    position="after">
                 <field name="dc_qty" column_invisible="parent.picking_type_code != 'incoming'"/>
                 <field name="unit_rate" column_invisible="parent.picking_type_code != 'incoming'" force_save="1"/>
-                <field name="product_qty" string="PO Qty" readonly="parent.picking_type_code == 'incoming'"
-                       force_save="1"/>
-                <field name="product_uom"/>
-                <field name="comment" required="picking_type_id.code == 'incoming'"/>
+<!--                <field name="product_qty" string="PO Qty" readonly="parent.picking_type_code == 'incoming'"-->
+<!--                       column_invisible="parent.picking_type_code != 'incoming'" force_save="1"/>-->
+<!--                <field name="product_uom"/>-->
+                <field name="comment" column_invisible="parent.picking_type_code != 'incoming'" required="picking_type_id.code == 'incoming'"/>
             </xpath>
         </field>
     </record>
