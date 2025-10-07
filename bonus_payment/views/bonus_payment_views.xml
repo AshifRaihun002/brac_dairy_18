@@ -89,8 +89,16 @@
 
                             <field name="bill_id" readonly="1"
                                    options="{'no_create': True, 'no_create_edit': True}"
-                                   widget="selection" invisible="payment_type != 'bill'"
+                                   widget="selection" invisible="1"
                                    force_save="1"/>
+
+                            <field name="bill_ids" readonly="1"
+                                   options="{'no_create': True, 'no_create_edit': True}"
+                                   widget="many2many_tags" invisible="payment_type != 'bill'"
+                                   force_save="1"/>
+
+                            <field name="company_ids" readonly="1" force_save="1" widget="many2many_tags"
+                                   options="{'no_create': True, 'no_create_edit': True}"/>
 
                             <field name="payment_date" readonly="state != 'draft'"/>
                         </group>
@@ -143,6 +151,7 @@
                                            decoration-success="state == 'paid'"/>
                                     <field name="currency_id" column_invisible="1"/>
                                     <field name="company_id"/>
+                                    <field name="bill_id" readonly="1" force_save="1" optional="hide"/>
 
                                     <!-- Action buttons -->
                                     <button name="action_view_bonuses" type="object" 
