@@ -113,12 +113,12 @@
                             <field name="route_ids" widget="many2many_tags"/>
                             <field name="subroute_id" readonly="1"/>
                             <field name="ending_date" string="Planned End Time"/>
-                            <field name="starting_odometer" readonly="state not in ['confirmed', 'at_factory']"/>
+                            <field name="starting_odometer" required="state in ['confirmed', 'awaiting_gate_out']" readonly="state not in ['awaiting_gate_out']"/>
                             <field name="trip_start_time"/>
                             <field name="factory_gate_out_time"/>
                             <field name="trip_end_time"/>
                             <field name="trip_duration_time"/>
-                            <field name="ending_odometer" readonly="state != 'in_progress'"/>
+                            <field name="ending_odometer" required="state in ['awaiting_gate_in']"  readonly="state not in ('awaiting_gate_in')"/>
                         </group>
                         <group id="group_right">
                             <field name="company_id" invisible="1"/>
@@ -131,7 +131,8 @@
                             <field name="item_type" invisible="trip_type == 'staff_transport'"/>
                             <field name="item_quantity" invisible="trip_type == 'staff_transport'"/>
                             <field name="item_value" invisible="trip_type == 'staff_transport'"/>
-                            <field name="distance_covered" readonly="state != 'in_progress'"/>
+                            <field name="distance_covered"/>
+                            <field name="distance_covered_from_odometer"/>
                         </group>
                     </group>
                     <notebook>
