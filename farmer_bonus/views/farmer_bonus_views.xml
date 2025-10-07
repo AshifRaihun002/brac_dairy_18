@@ -65,13 +65,6 @@
                                 invisible="not farmer_id or not start_date or not end_date">
                             <field name="unpaid_dues_amount" widget="statinfo" string="Unpaid Dues"/>
                         </button>
-                        <button name="action_view_adjustments"
-                                type="object"
-                                class="oe_stat_button"
-                                icon="fa-cogs"
-                                invisible="adjustment_count == 0">
-                            <field name="adjustment_count" widget="statinfo" string="Adjustments"/>
-                        </button>
 <!--                        <button name="%(account.action_move_journal_line)d"-->
 <!--                                type="action"-->
 <!--                                class="oe_stat_button"-->
@@ -102,13 +95,6 @@
                             </div>
                             <field name="amount_to_pay" readonly="1" class="text-success font-weight-bold"
                                    style="font-size: 1.2em; padding: 5px; background-color: #d4edda; border-radius: 3px;"/>
-                            <div colspan="2" class="text-center" style="margin-bottom: 10px;">
-                                <button name="action_adjust_bonus_amount" string="Adjust Amount"
-                                        type="object" class="btn-warning btn-sm"
-                                        invisible="state  in ['approved', 'paid']"
-                                        icon="fa-edit"
-                                        help="Adjust the bonus amount by adding allowances or deductions"/>
-                            </div>
                             <field name="payment_date" readonly="1"/>
                             <field name="active" invisible="1"/>
                             <field name="move_id" invisible="0"/>
@@ -167,22 +153,6 @@
                         </page>
                         <page string="Description">
                             <field name="description" placeholder="Enter bonus description..." readonly="state != 'draft'"/>
-                        </page>
-                        <page string="Adjustment History" invisible="adjustment_count == 0">
-                            <field name="adjustment_ids" nolabel="1" readonly="1">
-                                <list string="Bonus Adjustments" default_order="adjustment_date desc" 
-                                      create="false" edit="false" delete="false">
-                                    <field name="adjustment_date"/>
-                                    <field name="adjustment_type" decoration-danger="adjustment_type=='deduction'" 
-                                           decoration-success="adjustment_type=='allowance'"/>
-                                    <field name="amount" decoration-danger="adjustment_type=='deduction'" 
-                                           decoration-success="adjustment_type=='allowance'"/>
-                                    <field name="previous_amount"/>
-                                    <field name="new_amount"/>
-                                    <field name="reason"/>
-                                    <field name="user_id"/>
-                                </list>
-                            </field>
                         </page>
 
                         <page string="Approval History">
@@ -320,6 +290,7 @@
         <field name="res_model">farmer.bonus</field>
         <field name="view_mode">list,form,kanban</field>
         <field name="context">{'search_default_filter_active': 1}</field>
+        <field name="view_id" eval="farmer_bonus_view_list"/>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">
                 Create your first farmer bonus!
@@ -343,12 +314,13 @@
                   decoration-muted="state=='approved'"
                   decoration-primary="state=='posted'"
                   default_group_by="batch_id"
+                  editable="top"
                   expand="1">
 <!--                  multi_edit="1">-->
                 
-                <field name="currency_id" invisible="1"/>
-                <field name="batch_id" invisible="1"/>
-                <field name="is_eligible" invisible="1"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="batch_id" column_invisible="1"/>
+                <field name="is_eligible" column_invisible="1"/>
                 <field name="name"/>
                 <field name="farmer_id"/>
                 <field name="start_date" optional="show"/>

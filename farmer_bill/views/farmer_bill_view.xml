@@ -59,28 +59,35 @@
                             invisible="state != 'draft' or not is_lines_generated"
                             confirm="Are you sure to check PI?" class="btn-info" icon="fa-dot-circle-o"/>
 
+
                     <button name="action_recheck_failed_pi" type="object" string="Recheck Failed PI"
                             invisible="state != 'pi_checked' or not has_failed_pi"
                             confirm="Are you sure to recheck failed PI?" class="btn-info" icon="fa-refresh"/>
 
+
                     <button name="button_check_qty" type="object" class="btn-outline-info"
-                            invisible="state != 'pi_checked' and not has_failed_pi" string="Check Quantity"
-                            icon="fa-dot-circle-o" confirm="Are you sure to check quantity?"/>
+                            invisible="state != 'pi_checked' or has_failed_pi"
+                            string="Check Quantity" icon="fa-dot-circle-o"
+                            confirm="Are you sure to check quantity?"/>
+
 
                     <button name="action_recheck_failed_qty" type="object" string="Recheck Failed Quantity"
                             invisible="state != 'qty_checked' or not has_failed_qty"
                             confirm="Are you sure to recheck failed quantity?" class="btn-info" icon="fa-refresh"/>
 
                     <button name="button_check_quality" type="object" class="btn-outline-info"
-                            invisible="state != 'qty_checked' and not has_failed_qty" string="Check Quality"
-                            icon="fa-dot-circle-o" confirm="Are you sure to check quality?"/>
+                            invisible="state != 'qty_checked' or has_failed_qty"
+                            string="Check Quality" icon="fa-dot-circle-o"
+                            confirm="Are you sure to check quality?"/>
+
 
                     <button name="action_recheck_failed_quality" type="object" string="Recheck Failed Quality"
                             invisible="state != 'quality_checked' or not has_failed_quality"
                             confirm="Are you sure to recheck failed quality?" class="btn-info" icon="fa-refresh"/>
 
+
                     <button name="action_check_chilling_centers" type="object" string="Check Chilling Centers Entry"
-                            invisible="state != 'quality_checked' and not has_failed_quality"
+                            invisible="state != 'quality_checked' or has_failed_quality"
                             confirm="Are you sure to check chilling centers entry?" class="btn-info" icon="fa-check"/>
 
                     <button name="button_generate_bill" type="object" string="Generate Bill"
@@ -88,14 +95,11 @@
                             confirm="Are you sure to generate bill?" class="btn-outline-success" icon="fa-check"/>
 
                     <button name="button_approve_bill" type="object" class="btn-success" icon="fa-check"
-                            invisible="not is_bill_generated or state in ('approved', 'cancel')"
+                            invisible="not is_bill_generated or state in ('approved', 'cancel', 'paid')"
                             confirm="Are you sure to approve bill?" string="Approve Bill"/>
 
-<!--                    <button name="button_make_payment" class="btn-success" icon="fa-money" invisible="state != 'approved'"-->
-<!--                            confirm="Are you sure to make payment?" string="Make Payment"/>-->
-
                     <button name="button_cancel_bill" type="object" string="Cancel Bill"
-                            invisible="state in ('approved', 'cancel')"
+                            invisible="state in ('approved', 'cancel', 'paid')"
                             confirm="Are you sure to cancel bill?" class="btn-danger" icon="fa-times"/>
 
                     <field name="is_lines_generated" invisible="1"/>
@@ -262,25 +266,27 @@
                     </div>
                     <group>
                         <group string="Time Range">
-                            <field name="date"/>
-                            <field name="time_range_id" options="{'no_create': True, 'no_create_edit': True}"/>
+                            <field name="date" readonly="state in ('approved', 'cancel', 'paid')"/>
+                            <field name="time_range_id" options="{'no_create': True, 'no_create_edit': True}"
+                                    readonly="state in ('approved', 'cancel', 'paid')"/>
                             <field name="date_start" readonly="1"/>
                             <field name="date_end" readonly="1"/>
                         </group>
                         <group string="Chilling Centers">
-                            <field name="region_id" options="{'no_create': True, 'no_create_edit': True}"/>
+                            <field name="region_id" options="{'no_create': True, 'no_create_edit': True}"
+                                    readonly="state in ('approved', 'cancel', 'paid')"/>
                             <field name="area_id" options="{'no_create': True, 'no_create_edit': True}"
-                                   domain="[('region_id', '=', region_id)]"/>
+                                   domain="[('region_id', '=', region_id)]" readonly="state in ('approved', 'cancel', 'paid')"/>
                             <field name="chilling_center_ids"
                                    domain="[('area_id', '=', area_id), ('is_chilling_center', '=', True)]"
-                                   widget="many2many_tags"
+                                   widget="many2many_tags" readonly="state in ('approved', 'cancel', 'paid')"
                                    options="{'no_create': True, 'no_create_edit': True}"/>
                         </group>
                     </group>
 
                     <notebook>
                         <page string="Farmer Bills">
-                            <field name="farmer_bill_line_ids">
+                            <field name="farmer_bill_line_ids" readonly="state in ('approved', 'cancel', 'paid')">
                                 <list editable="bottom" delete="false" create="false">
                                     <field name="producer_id"/>
                                     <field name="producer_code"/>

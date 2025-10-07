@@ -1,7 +1,6 @@
 # -*- coding: utf-8 -*-
 from odoo import models, fields, api, _
-from odoo.exceptions import UserError, ValidationError
-from datetime import datetime
+from odoo.exceptions import UserError
 
 
 class BonusPayment(models.Model):
@@ -53,7 +52,7 @@ class BonusPayment(models.Model):
     payment_type = fields.Selection([
         ('bill', 'Bill Payment'),
         ('bonus', 'Bonus Payment')
-    ], string='Payment Type')
+    ], string='Payment Type', default='bonus')
     
     # Company and Currency
     company_id = fields.Many2one(
@@ -62,6 +61,11 @@ class BonusPayment(models.Model):
         required=True,
         default=lambda self: self.env.company,
         readonly=True,
+    )
+
+    company_ids = fields.Many2many(
+        'res.company',
+        string='Chilling Centers'
     )
     
     currency_id = fields.Many2one(
@@ -160,6 +164,12 @@ class BonusPayment(models.Model):
         readonly=True,
     )
 
+    bill_ids = fields.Many2many(
+        'farmer.bill',
+        string='Farmer Bills',
+        readonly=True,
+    )
+
     payment_move_ids = fields.One2many(
         'account.move',
         'farmer_payment_id',
@@ -195,13 +205,14 @@ class BonusPayment(models.Model):
             vals['name'] = self.env['ir.sequence'].next_by_code('bonus.payment') or _('New')
         return super(BonusPayment, self).create(vals)
     
-    @api.depends('payment_line_ids.amount', 'payment_line_ids.bonus_ids')
+    @api.depends('payment_line_ids.amount', 'payment_line_ids.bonus_count')
     def _compute_payment_totals(self):
         for record in self:
             record.total_amount = sum(line.amount for line in record.payment_line_ids)
             record.farmer_count = len(record.payment_line_ids.mapped('partner_id'))
-            record.bonus_count = len(record.payment_line_ids.mapped('bonus_ids'))
-    
+            # Fix: Sum the bonus counts from each payment line instead of counting mapped bonus_ids
+            record.bonus_count = sum(line.bonus_count for line in record.payment_line_ids)
+
     @api.depends('payment_line_ids.company_id', 'payment_line_ids.amount', 'payment_line_ids.bonus_ids')
     def _compute_company_summary(self):
         """Compute company-wise payment summary"""
@@ -771,6 +782,23 @@ class BonusPayment(models.Model):
             'view_mode': 'list,form',
             'target': 'current',
         }
+    #
+    # def action_view_farmers(self):
+    #     """View all farmers in this payment"""
+    #     self.ensure_one()
+    #
+    #     # Get unique farmer IDs from payment lines
+    #     farmer_ids = self.payment_line_ids.mapped('partner_id').ids
+    #
+    #     return {
+    #         'name': _('Farmers in Payment %s') % self.name,
+    #         'type': 'ir.actions.act_window',
+    #         'res_model': 'res.partner',
+    #         'domain': [('id', 'in', farmer_ids)],
+    #         'view_mode': 'list,form',
+    #         'target': 'current',
+    #         'context': {'default_is_company': False},
+    #     }
 
 
 class BonusPaymentCompanySummary(models.Model):

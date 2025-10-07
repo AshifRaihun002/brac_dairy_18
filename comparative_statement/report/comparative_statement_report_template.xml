@@ -3,7 +3,7 @@
     <template id="comparative_statement">
         <t t-call="brac_dairy_report_header.brac_dairy_common_external_layout">
             <main>
-                <t t-foreach="doc" t-as="o">
+                <t t-foreach="docs" t-as="o">
                     <div class="page">
                         <div class="row" style="margin-bottom: 30px;">
                             <div class="col-12 mb-2 text-center">

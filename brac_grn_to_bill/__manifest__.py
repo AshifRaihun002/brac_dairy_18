@@ -6,7 +6,7 @@
     "author": "Mehedi Khan",
     "website": "https://www.misl.com",
     "category": "invoice",
-    "version": "18.0.1.0.0",
+    "version": "18.0.1.0.1",
     "depends": ['base', 'purchase', 'stock', 'purchase_stock', 'accountant'],
     "data": [
         "data/stock_picking_create_invoice_action.xml",

@@ -126,7 +126,8 @@ class IncidentResolveWizard(models.TransientModel):
         """NEW: Automatically splits requisitions into two groups based on their state."""
         for wizard in self:
             transferred = wizard.requisition_to_release_ids.filtered(lambda r: r.state == 'transferred')
-            uncollected = wizard.requisition_to_release_ids - transferred
+            # uncollected = wizard.requisition_to_release_ids - transferred
+            uncollected = wizard.requisition_to_release_ids
 
             wizard.transferred_requisition_ids = [(6, 0, transferred.ids)]
             wizard.uncollected_requisition_ids = [(6, 0, uncollected.ids)]
@@ -232,10 +233,17 @@ class IncidentResolveWizard(models.TransientModel):
                 original_trip.action_abort_trip()
                 original_trip.message_post(body=f"This Trip aborted due to incident: {incident.name}")
                 # self.requisition_to_release_ids.milk_transfer_ids.action_cancel_stock_transfer()
-                self.requisition_to_release_ids.milk_transfer_ids.message_post(body=f"Cancelled due to incident: {incident.name}")
-                self.requisition_to_release_ids.milk_transfer_ids.write({'trip_id':None,'overall_transfer_state':'cancel'})
-                self.requisition_to_release_ids.message_post(body=f"Transfers are Cancelled due to incident: {incident.name}")
+                for req in self.requisition_to_release_ids:
+                    req.message_post(body=f"Requisition are Cancelled due to incident: {incident.name}")
+                    req.write({'state':'confirmed'})
+                for challan in self.requisition_to_release_ids.milk_transfer_ids:
+                    challan.message_post(body=f"Cancelled due to incident: {incident.name}")
+                    # challan.write({'trip_id':None,'overall_transfer_state':'cancel'})
+                    challan.action_cancel_stock_transfer()
+                # self.requisition_to_release_ids.milk_transfer_ids.message_post(body=f"Cancelled due to incident: {incident.name}")
                 # self.requisition_to_release_ids.milk_transfer_ids.write({'trip_id':None,'overall_transfer_state':'cancel'})
+                # self.requisition_to_release_ids.message_post(body=f"Transfers are Cancelled due to incident: {incident.name}")
+                # # self.requisition_to_release_ids.milk_transfer_ids.write({'trip_id':None,'overall_transfer_state':'cancel'})
 
         # --- Step 1: Handle the collected milk (if any) ---
 

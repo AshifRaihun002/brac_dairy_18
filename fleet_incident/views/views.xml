@@ -25,7 +25,7 @@
                     <button name="action_resolve_incident_wizard"
                             string="Resolve Incident"
                             type="object"
-                            class="oe_highlight" invisible="state != 'in_progress' or severity != 'critical'"/>
+                            class="oe_highlight" invisible="state not in ('in_progress','awaiting_gate_in') or severity != 'critical'"/>
                     <button name="action_start_progress" string="Start Progress" type="object" invisible="state != 'reported'"/>
                     <field name="state" widget="statusbar" statusbar_visible="reported,in_progress,resolved"/>
                 </header>
@@ -35,7 +35,7 @@
                     </div>
                     <group>
                         <group string="Core Information">
-                            <field name="trip_id" domain="[('state','=','in_progress')]"/>
+                            <field name="trip_id" domain="[('state','in',('in_progress','awaiting_gate_in'))]"/>
                             <field name="vehicle_id" readonly="1"/>
                             <field name="driver_id" readonly="1"/>
                             <field name="helper_id" readonly="1"/>

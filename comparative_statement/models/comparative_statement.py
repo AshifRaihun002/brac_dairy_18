@@ -20,7 +20,7 @@ class ComparativeStatement(models.Model):
     name = fields.Char(string='Comparative Statement ID', default=lambda self: _('New'), readonly=True)
     request_by_id = fields.Many2one('res.users', string="Request By", default=lambda self: self.env.user)
     date = fields.Date(string='Create Date', default=_default_example_date, store=True)
-    quotation_ids = fields.One2many('cs.line', 'cs_id', string='Quotation Order')
+    quotation_ids = fields.One2many('cs.line', 'cs_id', string='Quotation Order', copy=True)
     lowest_price_ref = fields.Char(string='Lowest Price Ref')
     rfq_id = fields.Many2one('request.for.quotation', string='Request For Quotation')
     rfq_line_id = fields.Many2one('request.for.quotation.line', string='RFQ LOT')
@@ -52,8 +52,16 @@ class ComparativeStatement(models.Model):
         'product.awarded.history', 'cs_id', string='Awarded History', domain="[('cs_id', '=', id)]"
     )
     recommendation_box = fields.Text(string='Recommendation Box')
-    quotation_order_ids = fields.One2many('quotation.order', 'cs_id', string='Quotation Order IDs',
-                                          domain="[('state', '=', 'done')]")
+    quotation_order_ids = fields.One2many(
+        'quotation.order',
+        'cs_id',
+        string='Quotation Order IDs',
+        domain=[('state', '=', 'done')],
+        copy=True
+    )
+
+    def copy(self, default=None):
+        raise UserError(_('Duplicate Comparative Statement is not allowed'))
 
     def action_compare_quotation_lines(self):
         qo_line_ids = []
@@ -75,7 +83,7 @@ class ComparativeStatement(models.Model):
             "view_mode": "list",
             "res_model": "quotation.line",
             "views": [(view_id, "list")],
-            "domain": [("id", "in", qo_line_ids), ("is_addition_cost", "=", False)],
+            "domain": [("id", "in", qo_line_ids), ("is_addition_cost", "=", False),('cs_quotation_order_ids.state','=','done')],
             "context": ctx,
         }
 
@@ -141,18 +149,26 @@ class ComparativeStatement(models.Model):
     def update_position(self):
         # Sort the quotation lines by subtotal in ascending order
         if quotation_lines := self.quotation_ids:
-
-            # first set position None to regenerate position
             quotation_lines.write({'position': 'Non Responsive'})
-            # Filter out lines where vendor_status is 'non_responsive'
-            filtered_quotation_lines = quotation_lines.filtered(lambda line: line.vendor_status == 'responsive')
 
-            # Sort the filtered lines by price_subtotal
-            quotation_lines_sorted = sorted(filtered_quotation_lines, key=lambda line: line.price_subtotal)
+            # filtered_quotation_lines = quotation_lines.filtered(lambda line: line.vendor_status == 'responsive')
+            # quotation_lines_sorted = sorted(filtered_quotation_lines, key=lambda line: line.price_subtotal)
+            # for index, line in enumerate(quotation_lines_sorted):
+            #     line.position = num2words(index + 1, to='ordinal_num')
 
-            # Assign position based on sorted order
-            for index, line in enumerate(quotation_lines_sorted):
-                line.position = num2words(index + 1, to='ordinal_num')
+            responsive_lines = quotation_lines.filtered(lambda line: line.vendor_status == 'responsive')
+            lines_by_product = {}
+            for line in responsive_lines:
+                product_id = line.product_id.id
+                if product_id not in lines_by_product:
+                    lines_by_product[product_id] = []
+                lines_by_product[product_id].append(line)
+
+            for product_id, lines in lines_by_product.items():
+                product_lines_sorted = sorted(lines, key=lambda line: line.price_subtotal)
+                for index, line in enumerate(product_lines_sorted):
+                    position_ordinal = num2words(index + 1, to='ordinal_num')
+                    line.write({'position': position_ordinal})
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -267,8 +283,6 @@ class ComparativeStatement(models.Model):
             if has_next_stage and self.env.user in record.stage_id.user_ids:
                 record.is_pnt_show = True  # Show PTN button if applicable
 
-                # Add validation when PTN button is shown
-
             if next_stage and self.env.user in record.stage_id.user_ids:
                 # Move to the next stage and mark state as approval_pending
                 record.write({'stage_id': next_stage.id, 'state': 'approval_pending'})
@@ -279,7 +293,10 @@ class ComparativeStatement(models.Model):
             elif next_stage and self.env.user not in next_stage.user_ids:
                 raise UserError(_("You are not allowed to approve this stage."))
             elif record.state == 'approval_pending':
-                record.write({'state': 'done'})
+                if record.awarded_history_ids:
+                    record.write({'state': 'done'})
+                else:
+                    raise ValidationError(_("No Awarded Data Found"))
             else:
                 raise ValidationError(_("No Approval Remaining"))
 
@@ -483,14 +500,27 @@ class CSQuotationLine(models.Model):
         cs_line_ids = self.cs_id.quotation_ids
         cs_line_ids.write({'position': 'Non Responsive'})
 
-        filtered_quotation_lines = cs_line_ids.filtered(lambda line: line.vendor_status == 'responsive')
+        # filtered_quotation_lines = cs_line_ids.filtered(lambda line: line.vendor_status == 'responsive')
+        # # Sort the filtered lines by price_subtotal
+        # quotation_lines_sorted = sorted(filtered_quotation_lines, key=lambda line: line.price_subtotal)
+        # # Assign position based on sorted order
+        # for index, line in enumerate(quotation_lines_sorted):
+        #     line.write({'position': num2words(index + 1, to='ordinal_num')})
 
-        # Sort the filtered lines by price_subtotal
-        quotation_lines_sorted = sorted(filtered_quotation_lines, key=lambda line: line.price_subtotal)
+        responsive_lines = cs_line_ids.filtered(lambda line: line.vendor_status == 'responsive')
+        lines_by_product = {}
+        for line in responsive_lines:
+            product_id = line.product_id.id
+            if product_id not in lines_by_product:
+                lines_by_product[product_id] = []
+            lines_by_product[product_id].append(line)
 
-        # Assign position based on sorted order
-        for index, line in enumerate(quotation_lines_sorted):
-            line.write({'position': num2words(index + 1, to='ordinal_num')})
+        for product_id, lines in lines_by_product.items():
+            product_lines_sorted = sorted(lines, key=lambda line: line.price_subtotal)
+            for index, line in enumerate(product_lines_sorted):
+                position_ordinal = num2words(index + 1, to='ordinal_num')
+                line.write({'position': position_ordinal})
+
 
     def view_quotation(self):
         return {

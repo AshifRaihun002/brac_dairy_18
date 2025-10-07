@@ -48,7 +48,7 @@ class IndentProcess(models.Model):
                     pr_lines_vals.append((0, 0, {
                         'product_id': line.product_id.id,
                         'specification': line.product_specification or '',
-                        'product_uom_qty': line.quantity if line.quantity < line.on_hand_qty else line.on_hand_qty,
+                        'product_uom_qty': line.quantity - line.on_hand_qty if line.quantity < line.on_hand_qty else line.on_hand_qty,
                         'uom_id': line.product_id.uom_id.id,
                         'price_unit': line.unit_price or 0.0,
                         'remarks': line.remarks or '',
@@ -100,7 +100,7 @@ class IndentProcess(models.Model):
         picking_vals = {
             'origin': self.name,
             'indent_id': self.id,
-            'user_id': self.responsible_person.user_id.id,
+            'user_id': self.responsible_person.user_partner_id.id,
             'location_id': self.location_id.id or (self.warehouse_id.lot_stock_id.id if self.warehouse_id else False),
             'location_dest_id': self.warehouse_id.lot_stock_id.id if self.warehouse_id else False,
             'picking_type_id': self.warehouse_id.int_type_id.id if self.warehouse_id and self.warehouse_id.int_type_id else False,

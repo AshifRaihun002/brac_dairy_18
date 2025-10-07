@@ -1,0 +1,82 @@
+<!--<?xml version="1.0" encoding="utf-8"?>-->
+<!--<odoo>-->
+<!--    &lt;!&ndash; Quality Control Tab Template &ndash;&gt;-->
+<!--    <template id="quality_control_tab" inherit_id="milk_receipt.tanker_entry_in_view_form">-->
+<!--        <xpath expr="//sheet//notebook[last()]" position="after">-->
+<!--            &lt;!&ndash;            <page string="Quality Control" invisible="state not in ['awaiting_qc', 'qc_in_progress', 'qc_completed']">&ndash;&gt;-->
+<!--            <notebook>-->
+<!--                <page string="Quality Control">-->
+<!--                    <div class="oe_button_box" name="button_box">-->
+<!--                        <button name="action_start_qc" string="Start QC" type="object"-->
+<!--                                class="oe_stat_button" icon="fa-flask"-->
+<!--                                invisible="state != 'awaiting_qc'"/>-->
+<!--                        <button name="action_complete_qc" string="Complete QC" type="object"-->
+<!--                                class="oe_stat_button" icon="fa-check"-->
+<!--                                invisible="state != 'qc_in_progress'"/>-->
+<!--                        <button name="action_reject_qc" string="Reject" type="object"-->
+<!--                                class="oe_stat_button" icon="fa-times"-->
+<!--                                invisible="state != 'qc_in_progress'"/>-->
+<!--                    </div>-->
+
+<!--                    <group>-->
+<!--                        <group>-->
+<!--                            <field name="chemist_name_id" required="state in ['qc_in_progress', 'qc_completed']"/>-->
+<!--                            <field name="qc_purpose" required="state in ['qc_in_progress', 'qc_completed']"/>-->
+<!--                            <field name="qc_technician_id" readonly="1"/>-->
+<!--                            <field name="qc_datetime" readonly="1"/>-->
+<!--                            <field name="qc_status" widget="statusbar" statusbar_visible="pending,pass,fail"/>-->
+<!--                        </group>-->
+<!--                        <group>-->
+<!--                            <field name="qc_notes" placeholder="Add any additional notes here..."/>-->
+<!--                        </group>-->
+<!--                    </group>-->
+
+<!--                    <field name="quality_check_line_ids" nolabel="1">-->
+<!--                        <list editable="bottom" create="0" delete="0">-->
+<!--                            <field name="compartment_type"/>-->
+<!--                            <field name="seal"/>-->
+<!--                            <field name="factory_temp" string="Temp (°C)"/>-->
+<!--                            <field name="factory_quantity" string="Qty (Ltr)"/>-->
+<!--                            <field name="factory_fat" string="FAT %"/>-->
+<!--                            <field name="factory_snf" string="SNF %"/>-->
+<!--                            <field name="factory_alcohol" string="Alcohol Test"/>-->
+<!--                            <field name="state" widget="statusbar" statusbar_visible="draft,done,rejected"/>-->
+<!--                        </list>-->
+<!--                        <form>-->
+<!--                            <field name="compartment_type" readonly="1"/>-->
+<!--                            <field name="seal" readonly="1"/>-->
+<!--                            <notebook>-->
+<!--                                <page string="Property Test">-->
+<!--                                    <group>-->
+<!--                                        <group>-->
+<!--                                            <field name="mbrt"/>-->
+<!--                                            <field name="sp_gr"/>-->
+<!--                                            <field name="factory_fat"/>-->
+<!--                                        </group>-->
+<!--                                        <group>-->
+<!--                                            <field name="factory_clr"/>-->
+<!--                                            <field name="factory_snf" readonly="1"/>-->
+<!--                                            <field name="factory_acidity"/>-->
+<!--                                        </group>-->
+<!--                                    </group>-->
+<!--                                </page>-->
+<!--                                <page string="Adulteration Test">-->
+<!--                                    <group>-->
+<!--                                        <field name="factory_alcohol" widget="radio"/>-->
+<!--                                    </group>-->
+<!--                                </page>-->
+<!--                            </notebook>-->
+<!--                            <footer>-->
+<!--                                <button name="action_confirm" string="Confirm" type="object" class="btn-primary"-->
+<!--                                        attrs="{'invisible': [('state', '!=', 'draft')]}"/>-->
+<!--                                <button name="action_reject" string="Reject" type="object" class="btn-danger"-->
+<!--                                        attrs="{'invisible': [('state', '!=', 'draft')]}"/>-->
+<!--                                <button string="Close" class="btn-secondary" special="cancel"/>-->
+<!--                            </footer>-->
+<!--                        </form>-->
+<!--                    </field>-->
+<!--                </page>-->
+<!--            </notebook>-->
+<!--        </xpath>-->
+<!--    </template>-->
+<!--</odoo>-->

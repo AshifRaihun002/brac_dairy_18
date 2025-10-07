@@ -79,7 +79,7 @@ class QuotationOrder(models.Model):
         ], string='Currency Type', default='local_purchase', required=True
     )
     # is_foreign = fields.Boolean(string='Foreign Purchase/Vendor', default=False, tracking=True)
-    local_currency = fields.Float(string="Conversion Rate", default=0.0, tracking=True)
+    local_currency = fields.Float(string="Conversion Rate", default=1.0, tracking=True)
     local_currency_id = fields.Many2one(
         'res.currency', string='Local Currency', default=lambda self: self.env.company.currency_id, tracking=True
     )
@@ -578,6 +578,8 @@ class QuotationOrder(models.Model):
         if not any(line.is_award for line in self.qo_vender_ids):
             raise ValidationError("No awarded lines available to create a Purchase Order.")
 
+        purchase_type = self.qo_vender_ids.requisition_line_id.mapped('requisition_id')
+
         return {
             'type': 'ir.actions.act_window',
             'name': _('Generate Purchase Order'),
@@ -594,15 +596,16 @@ class QuotationOrder(models.Model):
                 'default_local_currency': self.local_currency,
                 'default_currency_id': self.foreign_currency_id.id if self.purchase_process == 'foreign_purchase' else self.env.user.company_id.currency_id.id,
                 'default_quotation_order_id': self.id,
-                'default_purchase_type': self.qo_vender_ids.requisition_line_id.mapped('requisition_id')[0].purchase_type,
+                'default_purchase_type': purchase_type[0].purchase_type if len(purchase_type)>0 else self.rfq_id.purchase_type,
                 'default_order_line': [(0, 0, {
                     'lot_id': line.lot_id.id,
+                    'is_addition_cost': line.is_addition_cost if line.is_addition_cost else False,
                     'requisition_line_id': line.requisition_line_id.id,
                     'product_id': line.product_id.id,
                     'product_qty': line.approve_qty,
                     'product_uom': line.unit_of_measure.id,
                     'price_unit': line.price_unit if self.purchase_process == 'local_purchase' else line.foreign_price_unit,
-                    'foreign_price_subtotal': line.foreign_price_subtotal,
+                    # 'foreign_price_subtotal': line.foreign_price_subtotal,
                     'name': line.specification,
                     'quotation_line_id': line.id,
                 }) for line in self.qo_vender_ids if line.is_award or line.is_addition_cost],
@@ -766,7 +769,7 @@ class QOLine(models.Model):
 
     def _compute_display_name(self):
         for rec in self:
-            rec.display_name = f"{rec.lot_id.lot_number} - {rec.product_id.name}"
+            rec.display_name = f"{rec.lot_id.lot_number} - {rec.product_id.name}" if rec.lot_id.lot_number else f"{rec.product_id.name}"
 
     @api.depends('rfq_id')
     def compute_rfq_lines(self):

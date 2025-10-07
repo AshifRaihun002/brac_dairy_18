@@ -304,6 +304,8 @@ class MilkTankerRequisition(models.Model):
             transfer_vals = {
                 'tanker_requisition_id': rec.id,
                 'chilling_center_id': rec.company_id.id,
+                'requisition_qty': rec.quantity,
+                'requisition_uom_id': rec.uom_id.id,
                 'transfer_date': rec.date,
                 'tanker_in_time': fields.Datetime.now(),
             }
