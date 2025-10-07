@@ -21,7 +21,7 @@
                     <group>
                         <group>
                             <field name="driver_designation"/>
-                            <field name="party_code" string="Driver/Helper ID"/>
+                            <field name="driver_id" readonly="1" string="Driver/Helper ID"/>
                         </group>
                         <group>
                             <field name="driver_status"/>
@@ -84,7 +84,8 @@
                     <group string="Bank Details &amp; Other Info">
                         <group>
                             <field name="bank_name"/>
-                            <field name="branch_name"/>
+                            <field name="branch_id" domain="[('bank_id','=',bank_name)]"/>
+                            <field name="routing_number"/>
                             <field name="bank_account_no"/>
                         </group>
                         <group>

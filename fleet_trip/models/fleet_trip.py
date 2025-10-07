@@ -146,6 +146,18 @@ class FleetVehicle(models.Model):
         }
 
 
+class FuelPump(models.Model):
+    _name = 'fuel.pump'
+    _description = 'Fuel Pump'
+
+    name = fields.Char(string='Name', required=True)
+    location = fields.Char(string='Location', required=True)
+    # company_id = fields.Many2one('res.company', string='Company', required=True)
+    # fuel_type = fields.Selection([('petrol', 'Petrol'), ('diesel', 'Diesel')], string='Fuel Type', required=True)
+    # latitude = fields.Float(string='Latitude')
+    # longitude = fields.Float(string='Longitude')
+
+
 class FuelConsumption(models.Model):
     _name = 'fuel.consumption'
     _description = 'Fuel Consumption'
@@ -194,7 +206,7 @@ class FuelConsumption(models.Model):
     total_fuel_taken = fields.Float(string='Total Fuel Taken (Lt)', compute='_compute_total_fuel_taken')
     total_fuel_taken_tk = fields.Float(string='Total Fuel Taken (tk)', compute='_compute_total_fuel_taken')
 
-    @api.depends('credit_fuel_taken', 'cash_fuel_taken')
+    @api.depends('credit_fuel_taken', 'cash_fuel_taken','fuel_price')
     def _compute_total_fuel_taken(self):
         for record in self:
             record.total_fuel_taken = record.credit_fuel_taken + record.cash_fuel_taken
@@ -215,8 +227,13 @@ class FuelConsumptionLine(models.Model):
     _inherit = ['mail.thread', 'mail.activity.mixin']
 
     fuel_consumption_id = fields.Many2one('fuel.consumption', string='Fuel Consumption', ondelete='cascade')
-    fuel_pump_name = fields.Char(string='Fuel Pump Name')
-    fuel_pump_location = fields.Char(string='Fuel Pump Location')
+    fuel_pump_id = fields.Many2one('fuel.pump', string='Fuel Pump')
+    fuel_pump_location = fields.Char(string='Fuel Pump Location',related='fuel_pump_id.location')
+
+    consumption_type = fields.Selection([
+        ('credit', 'Credit'),
+        ('cash', 'Cash'),
+    ], string='Consumption Type',default='credit')
     credit_fuel_taken = fields.Float(string='Credit Fuel Taken (Lt)')
     cash_fuel_taken = fields.Float(string='Cash Fuel Taken (Lt)')
 
