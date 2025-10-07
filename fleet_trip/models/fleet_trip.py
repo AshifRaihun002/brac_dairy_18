@@ -379,7 +379,7 @@ class FleetTrip(models.Model):
         ('personnel', 'Personnel'),
         ('equipment', 'Equipment'),
         ('other', 'Other'),
-    ], string='Item Type',default='raw_milk')
+    ], string='Item Type', default='raw_milk')
 
     @api.depends('requisition_ids')
     def _compute_item_type(self):
@@ -421,7 +421,7 @@ class FleetTrip(models.Model):
     trip_duration = fields.Float(string='Trip Duration', compute='_compute_trip_duration', readonly=True)
     trip_duration_time = fields.Char(string='Trip Duration Time', compute='_compute_trip_duration', readonly=True)
 
-    @api.depends('trip_start_time','trip_end_time')
+    @api.depends('trip_start_time', 'trip_end_time')
     def _compute_trip_duration(self):
         for trip in self:
             if trip.trip_start_time and trip.trip_end_time:
@@ -431,7 +431,6 @@ class FleetTrip(models.Model):
             else:
                 trip.trip_duration = 0
                 trip.trip_duration_time = '0 Hr 0 Min 0 Sec'
-
 
     milk_receipt_end_time = fields.Datetime(string='Milk Receipt End Time', readonly=True)
     starting_odometer = fields.Float(string='Starting Odometer', help="Odometer reading at the start of the trip.")
@@ -443,7 +442,19 @@ class FleetTrip(models.Model):
     # delivery_ids = fields.One2many('fleet.trip.deliveries', 'trip_id', string='Milk Deliveries')
     # incident_ids = fields.One2many('fleet.trip.incident', 'trip_id', string='Incidents')
 
-    distance_covered = fields.Float(string='Distance Covered', help="Distance covered during the trip.")
+    distance_covered_from_odometer = fields.Float(string='Distance Covered (Odometer)',
+                                                  help="Distance covered during the trip.",
+                                                  compute='_compute_distance_covered_from_odometer')
+
+    @api.depends('starting_odometer', 'ending_odometer')
+    def _compute_distance_covered_from_odometer(self):
+        for trip in self:
+            if trip.starting_odometer and trip.ending_odometer:
+                trip.distance_covered_from_odometer = trip.ending_odometer - trip.starting_odometer
+            else:
+                trip.distance_covered_from_odometer = 0
+
+    distance_covered = fields.Float(string='Distance Covered', help="Distance covered during the trip.", tracking=True)
     fuel_consumption_ids = fields.One2many('fuel.consumption', 'trip_id', string='Fuel Consumption')
     fuel_consumption_count = fields.Integer(
         compute='_compute_fuel_consumption_count',
