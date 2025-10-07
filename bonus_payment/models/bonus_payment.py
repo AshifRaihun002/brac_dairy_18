@@ -63,6 +63,11 @@ class BonusPayment(models.Model):
         default=lambda self: self.env.company,
         readonly=True,
     )
+
+    company_ids = fields.Many2many(
+        'res.company',
+        string='Chilling Centers'
+    )
     
     currency_id = fields.Many2one(
         'res.currency',
@@ -157,6 +162,12 @@ class BonusPayment(models.Model):
     bill_id = fields.Many2one(
         'farmer.bill',
         string='Farmer Bill reference',
+        readonly=True,
+    )
+
+    bill_ids = fields.Many2many(
+        'farmer.bill',
+        string='Farmer Bills',
         readonly=True,
     )
 
