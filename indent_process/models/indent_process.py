@@ -280,10 +280,37 @@ class IndentLine(models.Model):
     quantity = fields.Float(string='Quantity', default=1.0, tracking=True)
     product_uom = fields.Many2one(related='product_id.uom_id.category_id', string='Unit', tracking=True)
     unit_price = fields.Float(string='Avg Unit Price', compute='_compute_available_quantity', tracking=True)
-    transferred_qty = fields.Float(string='Transferred Qty', tracking=True, default=0.0)
-    remaining_qty = fields.Float(string='Remaining Qty', tracking=True, compute='_compute_remaining_qty', store=True)
-    on_hand_qty = fields.Float(string='Available Qty', compute="_get_on_hand_qty", store=True)
+    transferred_qty = fields.Float(string='Transferred Qty', compute='_compute_transferred_qty', store=False, tracking=False)
+    remaining_qty = fields.Float(string='Remaining Qty', tracking=True, compute='_compute_remaining_qty', store=False)
+    on_hand_qty = fields.Float(string='Available Qty', compute="_get_on_hand_qty", store=False)
     remarks = fields.Text(string='Remarks', tracking=True)
+
+    @api.depends('indent_id')
+    def _compute_transferred_qty(self):
+        StockMove = self.env['stock.move']
+        for line in self:
+            total_done = 0.0
+
+            if not line.indent_id:
+                line.transferred_qty = 0.0
+                continue
+
+            # Find all stock moves related to this indent line
+            moves = StockMove.search([
+                ('indent_id', '=', line.indent_id.id),
+                ('product_id', '=', line.product_id.id),
+                ('state', '=', 'done'),
+            ])
+
+            for move in moves:
+                if move.picking_id.picking_type_id.code == 'internal':
+                    # Normal internal transfer (out)
+                    total_done += move.quantity
+                elif move.origin_returned_move_id:
+                    # Returned move (negative transfer)
+                    total_done -= move.quantity
+
+            line.transferred_qty = total_done
 
     @api.depends('quantity', 'transferred_qty')
     def _compute_remaining_qty(self):
