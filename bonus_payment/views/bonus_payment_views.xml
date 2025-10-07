@@ -46,12 +46,11 @@
                                 invisible="bonus_count == 0">
                             <field name="bonus_count" widget="statinfo" string="Bonuses"/>
                         </button>
-                        <button name="%(farmer_bonus.farmer_bonus_action)d" type="action" 
-                                class="oe_stat_button" icon="fa-users" 
-                                invisible="farmer_count == 0"
-                                context="{'search_default_filter_paid': 1}">
-                            <field name="farmer_count" widget="statinfo" string="Farmers"/>
-                        </button>
+<!--                        <button name="action_view_farmers" type="object" -->
+<!--                                class="oe_stat_button" icon="fa-users" -->
+<!--                                invisible="farmer_count == 0">-->
+<!--                            <field name="farmer_count" widget="statinfo" string="Farmers"/>-->
+<!--                        </button>-->
 
                         <button name="action_view_payment_moves" type="object"
                                 class="oe_stat_button" icon="fa-money"
@@ -152,6 +151,8 @@
                                     <field name="currency_id" column_invisible="1"/>
                                     <field name="company_id"/>
                                     <field name="bill_id" readonly="1" force_save="1" optional="hide"/>
+                                    <!-- Critical: Include bonus_ids to prevent data loss on save -->
+                                    <field name="bonus_ids" column_invisible="1" force_save="1"/>
 
                                     <!-- Action buttons -->
                                     <button name="action_view_bonuses" type="object" 
