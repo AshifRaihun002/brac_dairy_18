@@ -7,6 +7,7 @@
         <field name="arch" type="xml">
             <xpath expr="//field[@name='company_id']" position="after">
                 <field name="indent_id" invisible="0"/>
+                <field name="indent_line_id" invisible="0"/>
             </xpath>
         </field>
     </record>
