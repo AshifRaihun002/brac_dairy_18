@@ -316,9 +316,9 @@
                   expand="1">
 <!--                  multi_edit="1">-->
                 
-                <field name="currency_id" invisible="1"/>
-                <field name="batch_id" invisible="1"/>
-                <field name="is_eligible" invisible="1"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="batch_id" column_invisible="1"/>
+                <field name="is_eligible" column_invisible="1"/>
                 <field name="name"/>
                 <field name="farmer_id"/>
                 <field name="start_date" optional="show"/>

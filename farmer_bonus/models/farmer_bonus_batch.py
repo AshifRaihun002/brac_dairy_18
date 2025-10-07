@@ -467,6 +467,7 @@ class FarmerBonusBatch(models.Model):
             'domain': [('batch_id', '=', self.id)],
             'context': {
                 'default_batch_id': self.id,
+                'search_default_group_farmer': 1,
             },
             'target': 'current',
         }
