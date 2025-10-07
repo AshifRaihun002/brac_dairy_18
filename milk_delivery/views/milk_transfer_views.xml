@@ -59,10 +59,10 @@
 
                     <group col="3">
                         <group string="Basic Information" name="basic_info">
-                            <field name="chilling_center_id" string="Name of Chilling Center"/>
+                            <field name="chilling_center_id" string="Name of Chilling Center" options="{'no_create': True}"/>
                             <field name="transfer_date"/>
-                            <field name="warehouse_id"/>
-                            <field name="default_location_id"/>
+                            <field name="warehouse_id" options="{'no_create': True}"/>
+                            <field name="default_location_id" options="{'no_create': True}"/>
                             <field name="picking_id" readonly="1" invisible="picking_id == False"/>
                             <field name="reverse_picking_id" readonly="1" invisible="reverse_picking_id == False"/>
                             <field name="has_backorders" invisible="1"/>
@@ -74,6 +74,19 @@
                         </group>
 
                         <group string="Quantity Information" name="quantity_info">
+                            <label for="requisition_qty"/>
+                            <div name="quantity_uom">
+                                <field name="requisition_qty" class="oe_inline" style="max-width:100px" readonly="True"/>
+                                <span name="uom_span">
+
+                                    <field name="requisition_uom_id"
+                                           class="oe_inline"
+                                           style="max-width:60px"
+                                           options="{'no_create': True}"
+                                           readonly="True"
+                                           />
+                                </span>
+                            </div>
 
                             <table class="milk-transfer-table">
                                 <tr>

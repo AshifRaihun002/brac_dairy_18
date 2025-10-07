@@ -80,10 +80,7 @@
                                            class="oe_inline ps-2"
                                            style="max-width:136px"
                                            options="{'no_create': True}"
-                                           on_change="1"
-                                           can_create="True"
-                                           can_write="True"
-                                           readonly="state != 'draft'"/>
+                                           />
                                 </span>
                             </div>
                         </group>

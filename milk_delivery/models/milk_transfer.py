@@ -387,6 +387,8 @@ class MilkTransfer(models.Model):
                 record.default_location_id = False
 
     tanker_requisition_id = fields.Many2one('milk.tanker.requisition', string="Tanker Requisition")
+    requisition_qty = fields.Float(string="Requisition Qty")
+    requisition_uom_id = fields.Many2one('uom.uom', string="Requisition UoM")
     # tanker_id = fields.Many2one('fleet.vehicle', string="Tanker", required=True)
     # driver_id = fields.Many2one('res.partner', string="Driver", required=True)
     tanker_in_time = fields.Datetime(string="Tanker In Time", required=True)
