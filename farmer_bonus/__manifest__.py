@@ -25,6 +25,7 @@
         'data/farmer_bonus_sequence.xml',
         'views/farmer_bonus_views.xml',
         'views/farmer_bonus_batch_views.xml',
+        'views/farmer_bonus_batch_line_views.xml',
         'views/farmer_holiday_views.xml',
         'views/farmer_due_views.xml',
         'views/bonus_time_range_views.xml',

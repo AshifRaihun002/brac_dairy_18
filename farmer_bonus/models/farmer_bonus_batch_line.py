@@ -1,0 +1,315 @@
+# -*- coding: utf-8 -*-
+
+from odoo import api, fields, models, _
+from odoo.exceptions import ValidationError
+
+
+class FarmerBonusBatchLine(models.Model):
+    """Farmer Bonus Batch Line - Individual farmer line for batch processing"""
+    _name = 'farmer.bonus.batch.line'
+    _description = 'Farmer Bonus Batch Line'
+    _order = 'batch_id, sequence, id'
+
+    # Basic Information
+    batch_id = fields.Many2one(
+        'farmer.bonus.batch',
+        string='Batch',
+        required=True,
+        ondelete='cascade',
+        index=True
+    )
+
+    sequence = fields.Integer(
+        string='Sequence',
+        default=10,
+        help="Sequence for ordering batch lines"
+    )
+
+    # Farmer Information
+    farmer_id = fields.Many2one(
+        'res.partner',
+        string='Farmer',
+        required=True,
+        domain=[('is_farmer', '=', True)],
+        help="Farmer receiving the bonus payment"
+    )
+
+    # Chilling Center
+    chilling_center_id = fields.Many2one(
+        'res.company',
+        string='Chilling Center',
+        related='farmer_id.company_id',
+        store=True,
+        readonly=True
+    )
+
+    # Payment Amount - this will be the total eligible amount
+    paying_amount = fields.Monetary(
+        string='Paying Amount',
+        currency_field='currency_id',
+        compute='_compute_paying_amount',
+        store=True,
+        help="Total amount to pay to this farmer (eligible + approved non-eligible)"
+    )
+
+    currency_id = fields.Many2one(
+        related='batch_id.currency_id',
+        string='Currency',
+        readonly=True
+    )
+
+    # Related Bonus Records
+    bonus_ids = fields.Many2many(
+        'farmer.bonus',
+        string='Related Bonuses',
+        help="Bonus records this line covers"
+    )
+
+    # Computed Fields
+    bonus_count = fields.Integer(
+        string='Number of Bonuses',
+        compute='_compute_bonus_info',
+        store=True
+    )
+
+    eligible_bonus_count = fields.Integer(
+        string='Eligible Bonuses',
+        compute='_compute_bonus_info',
+        store=True
+    )
+
+    non_eligible_bonus_count = fields.Integer(
+        string='Non-Eligible Bonuses',
+        compute='_compute_bonus_info',
+        store=True
+    )
+
+    bonus_periods = fields.Char(
+        string='Bonus Periods',
+        compute='_compute_bonus_info',
+        store=True,
+        help="Summary of bonus periods covered"
+    )
+
+    # Eligible Amount (auto-approved)
+    eligible_amount = fields.Monetary(
+        string='Eligible Amount',
+        currency_field='currency_id',
+        compute='_compute_amounts',
+        store=True,
+        help="Sum of eligible bonus amounts (auto-approved)"
+    )
+
+    # Non-Eligible Amount (requires approval)
+    non_eligible_amount = fields.Monetary(
+        string='Non-Eligible Amount',
+        currency_field='currency_id',
+        compute='_compute_amounts',
+        store=True,
+        help="Sum of non-eligible bonus amounts (requires manual approval)"
+    )
+
+    # Approval for non-eligible amount
+    non_eligible_approved = fields.Boolean(
+        string='Approve Non-Eligible Amount',
+        default=False,
+        help="Approve to add non-eligible amount to paying amount"
+    )
+
+    # Amount Breakdown
+    total_gross_bonus = fields.Monetary(
+        string='Total Gross Bonus',
+        currency_field='currency_id',
+        compute='_compute_amounts',
+        store=True,
+        help="Sum of gross bonus amounts"
+    )
+
+    total_net_bonus = fields.Monetary(
+        string='Total Net Bonus',
+        currency_field='currency_id',
+        compute='_compute_amounts',
+        store=True,
+        help="Sum of net bonus amounts"
+    )
+
+    total_deductions = fields.Monetary(
+        string='Total Deductions',
+        currency_field='currency_id',
+        compute='_compute_amounts',
+        store=True,
+        help="Sum of all deductions"
+    )
+
+    # State
+    state = fields.Selection(
+        related='batch_id.state',
+        string='Batch Status',
+        store=True,
+        readonly=True
+    )
+
+    # Display Name
+    display_name = fields.Char(
+        string='Display Name',
+        compute='_compute_display_name',
+        store=True
+    )
+
+    @api.depends('bonus_ids')
+    def _compute_bonus_info(self):
+        """Compute bonus count and period information"""
+        for line in self:
+            bonuses = line.bonus_ids
+            line.bonus_count = len(bonuses)
+            line.eligible_bonus_count = len(bonuses.filtered('is_eligible'))
+            line.non_eligible_bonus_count = len(bonuses.filtered(lambda b: not b.is_eligible))
+
+            if bonuses:
+                # Get unique periods
+                periods = set()
+                for bonus in bonuses:
+                    if bonus.start_date:
+                        period = bonus.start_date.strftime('%b %Y')
+                        periods.add(period)
+
+                # Format periods string
+                sorted_periods = sorted(periods)
+                if len(sorted_periods) <= 3:
+                    line.bonus_periods = ', '.join(sorted_periods)
+                else:
+                    line.bonus_periods = ', '.join(sorted_periods[:3]) + f' (+{len(sorted_periods) - 3} more)'
+            else:
+                line.bonus_periods = ''
+
+    @api.depends('bonus_ids.gross_bonus', 'bonus_ids.net_bonus', 'bonus_ids.absence_deduction',
+                 'bonus_ids.unpaid_dues_amount', 'bonus_ids.is_eligible', 'bonus_ids.amount_to_pay')
+    def _compute_amounts(self):
+        """Compute bonus amount totals"""
+        for line in self:
+            bonuses = line.bonus_ids
+            eligible_bonuses = bonuses.filtered('is_eligible')
+            non_eligible_bonuses = bonuses.filtered(lambda b: not b.is_eligible)
+
+            # Calculate totals
+            line.total_gross_bonus = sum(bonuses.mapped('gross_bonus'))
+            line.total_net_bonus = sum(bonuses.mapped('net_bonus'))
+
+            # Calculate total deductions (absence + unpaid dues)
+            absence_deductions = sum(bonuses.mapped('absence_deduction'))
+            unpaid_dues = sum(bonuses.mapped('unpaid_dues_amount'))
+            line.total_deductions = absence_deductions + unpaid_dues
+
+            # Calculate eligible and non-eligible amounts
+            line.eligible_amount = sum(eligible_bonuses.mapped('amount_to_pay'))
+            line.non_eligible_amount = sum(non_eligible_bonuses.mapped('amount_to_pay'))
+
+    @api.depends('eligible_amount', 'non_eligible_amount', 'non_eligible_approved')
+    def _compute_paying_amount(self):
+        """Compute paying amount based on eligible and approved non-eligible amounts"""
+        for line in self:
+            # Always include eligible amount
+            paying_amount = line.eligible_amount
+
+            # Add non-eligible amount only if approved
+            if line.non_eligible_approved:
+                paying_amount += line.non_eligible_amount
+
+            line.paying_amount = paying_amount
+
+    @api.depends('farmer_id', 'paying_amount', 'currency_id', 'bonus_count')
+    def _compute_display_name(self):
+        """Compute meaningful display names for batch lines"""
+        for record in self:
+            if record.farmer_id:
+                name = f'{record.farmer_id.name} - {record.paying_amount:,.2f} {record.currency_id.symbol or ""}'
+                if record.bonus_count:
+                    name += f' ({record.bonus_count} bonuses)'
+                record.display_name = name
+            else:
+                record.display_name = f'Batch Line {record.id}'
+
+    @api.constrains('bonus_ids', 'farmer_id')
+    def _check_bonus_farmer_consistency(self):
+        """Ensure all bonuses belong to the same farmer"""
+        for record in self:
+            if record.bonus_ids and record.farmer_id:
+                different_farmers = record.bonus_ids.filtered(
+                    lambda b: b.farmer_id != record.farmer_id
+                )
+                if different_farmers:
+                    raise ValidationError(_(
+                        'All bonuses must belong to the same farmer (%s). '
+                        'Found bonuses for different farmers: %s'
+                    ) % (
+                        record.farmer_id.name,
+                        ', '.join(different_farmers.mapped('farmer_id.name'))
+                    ))
+
+    @api.constrains('bonus_ids', 'batch_id')
+    def _check_bonus_batch_consistency(self):
+        """Ensure all bonuses belong to the same batch"""
+        for record in self:
+            if record.bonus_ids and record.batch_id:
+                different_batches = record.bonus_ids.filtered(
+                    lambda b: b.batch_id != record.batch_id
+                )
+                if different_batches:
+                    raise ValidationError(_(
+                        'All bonuses must belong to the batch (%s). '
+                        'Found bonuses from different batches.'
+                    ) % record.batch_id.name)
+
+    def action_view_bonuses(self):
+        """View related bonus records"""
+        self.ensure_one()
+
+        if not self.bonus_ids:
+            return {}
+
+        return {
+            'name': _('Related Bonuses - %s') % self.farmer_id.name,
+            'type': 'ir.actions.act_window',
+            'res_model': 'farmer.bonus',
+            'domain': [('id', 'in', self.bonus_ids.ids)],
+            'view_mode': 'list,form',
+            'target': 'current',
+            'context': {
+                'default_batch_id': self.batch_id.id,
+            }
+        }
+
+    def action_approve_non_eligible(self):
+        """Approve non-eligible amount for this line"""
+        self.ensure_one()
+        if not self.non_eligible_approved:
+            self.write({'non_eligible_approved': True})
+            return {
+                'type': 'ir.actions.client',
+                'tag': 'display_notification',
+                'params': {
+                    'title': _('Approved'),
+                    'message': _('Non-eligible amount approved for %s. Amount will be added to payment.') % self.farmer_id.name,
+                    'type': 'success',
+                }
+            }
+
+    def action_revoke_non_eligible_approval(self):
+        """Revoke approval for non-eligible amount"""
+        self.ensure_one()
+        if self.non_eligible_approved:
+            self.write({'non_eligible_approved': False})
+            return {
+                'type': 'ir.actions.client',
+                'tag': 'display_notification',
+                'params': {
+                    'title': _('Approval Revoked'),
+                    'message': _('Non-eligible amount approval revoked for %s.') % self.farmer_id.name,
+                    'type': 'warning',
+                }
+            }
+
+    def toggle_non_eligible_approval(self):
+        """Toggle non-eligible approval"""
+        self.ensure_one()
+        self.write({'non_eligible_approved': not self.non_eligible_approved})
