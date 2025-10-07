@@ -90,6 +90,44 @@ class ProcurementProcessLine(models.Model):
         compute='_compute_company_id',
         store=True
     )
+    fa_order_id = fields.Many2one(
+        comodel_name='framework.agreement',
+        string="FA Order No",
+        related='pp_id.fa_order_id',
+        store=True,
+        readonly=True
+    )
+
+    fa_line_id = fields.Many2one(
+        comodel_name='framework.agreement.line',
+        string='FA Line',
+        domain="[('fp_id', '=', fa_order_id)]"
+    )
+
+    fa_quantity = fields.Float(string='FA Quantity')
+    fa_unit_price = fields.Float(string='FA Unit Price', related='fa_line_id.price_unit')
+    fa_product_id = fields.Many2one(comodel_name='product.product', string='FA Product')
+    fa_specification = fields.Text(string='FA Specification')
+
+    fa_line_id = fields.Many2one(
+        comodel_name='framework.agreement.line',
+        string='FA Line',
+        domain="[('fp_id', '=', fa_order_id)]",
+        compute='_compute_fa_line_id',
+        store=True,
+        readonly=False
+    )
+
+    @api.depends('product_id', 'fa_order_id')
+    def _compute_fa_line_id(self):
+        """Auto-compute and set FA line based on product and FA order"""
+        for record in self:
+            if record.product_id and record.fa_order_id and not record.fa_line_id:
+                matching_line = self.env['framework.agreement.line'].search([
+                    ('fp_id', '=', record.fa_order_id.id),
+                    ('product_id', '=', record.product_id.id)
+                ], limit=1)
+                record.fa_line_id = matching_line.id if matching_line else False
 
     @api.depends('pp_id.company_id')
     def _compute_company_id(self):
@@ -804,7 +842,7 @@ class ProcurementProcess(models.Model):
             line_vals = {
                 'product_id': line.product_id.id,
                 'product_qty': line.product_uom_qty,
-                'price_unit': line.price_unit,
+                'price_unit': line.fa_unit_price,
                 'name': line.specification or line.product_id.name,
                 'product_uom': line.uom_id.id or line.product_id.uom_id.id,
                 'framework_agreement_line_id': fa_line.id,
