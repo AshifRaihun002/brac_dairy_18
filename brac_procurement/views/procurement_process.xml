@@ -122,6 +122,7 @@
                             <field name="rfq_id"  invisible="1"/>
                             <field name="company_id" readonly="1" force_save="1"/>
                             <field name="fa_order_id" invisible="procurement_method != 'framework_purchase'"/>
+                            <field name="fa_vendor_name" invisible="fa_order_id == False" readonly="1" force_save="1"/>
                             <field name="single_so_order_id" invisible="procurement_method != 'dp-ss'"/>
                             <field name="doc_file" filename="doc_filename" invisible="procurement_method != 'dp-ss'"/>
                             <field name="repeat_purchase_percentage" readonly="1" force_save="1"

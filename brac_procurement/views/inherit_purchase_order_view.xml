@@ -110,10 +110,10 @@
             </xpath>
             <xpath expr="//field[@name='order_line']/list/field[@name='date_planned']" position="after">
                 <field column_invisible="1" name="rfq_line_ids"/>
-                <field force_save="1" name="requisition_id"/>
+                <field force_save="1" name="requisition_id" optional="hide"/>
                 <field column_invisible="1" name="selected_qty" optional="hide"/>
                 <field column_invisible="1" name="remaining_qty" optional="hide"/>
-                <field name="requisition_line_id"/>
+                <field name="requisition_line_id" optional="hide"/>
             </xpath>
             <xpath expr="//field[@name='order_line']/list/field[@name='price_subtotal']" position="after">
                 <button icon="fa-building" invisible="parent.copy_from_rfq != False" name="delivery_schedule_wizard"

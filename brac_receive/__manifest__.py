@@ -3,7 +3,7 @@
     'name': 'Receive',
     'summary': 'Receive',
     'description': 'Receive',
-    'version': '18.0.1.0.4',
+    'version': '18.0.1.0.5',
     'category': 'Tools',
     'author': 'Mehedi Khan',
     'maintainer': 'Mehedi Khan',
