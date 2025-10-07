@@ -32,8 +32,6 @@ class FarmerBonus(models.Model):
     # Smart button field
     milk_collection_count = fields.Integer(string='Milk Collections', compute='_compute_milk_collection_count')
     holiday_count = fields.Integer(string='Holidays', compute='_compute_holiday_count')
-    adjustment_count = fields.Integer(string='Adjustments', compute='_compute_adjustment_count')
-    adjustment_ids = fields.One2many('farmer.bonus.adjustment', 'bonus_id', string='Adjustments')
     unpaid_dues_amount = fields.Monetary(string='Unpaid Dues Amount', compute='_compute_unpaid_dues_amount',
                                          currency_field='currency_id',
                                          help="Total unpaid dues amount for the farmer in the bonus period", store=True)
@@ -291,16 +289,11 @@ class FarmerBonus(models.Model):
         for record in self:
             record.net_bonus = record.gross_bonus - record.absence_deduction - record.unpaid_dues_amount
 
-    @api.depends('net_bonus', 'adjustment_ids.amount', 'adjustment_ids.adjustment_type')
+    @api.depends('net_bonus', 'unpaid_dues_amount')
     def _compute_amount_to_pay(self):
-        """Compute amount to pay - initially equals net_bonus, but can be manually adjusted"""
+        """Compute amount to pay. Adjustments feature removed; amount_to_pay equals net_bonus minus unpaid dues, floored at 0."""
         for record in self:
-            # Calculate total adjustments
-            total_adjustments = sum(
-                adj.amount if adj.adjustment_type == 'allowance' else -adj.amount
-                for adj in record.adjustment_ids
-            )
-            record.amount_to_pay = record.net_bonus + total_adjustments
+            record.amount_to_pay = max((record.net_bonus or 0.0) - (record.unpaid_dues_amount or 0.0), 0.0)
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -475,11 +468,6 @@ class FarmerBonus(models.Model):
             else:
                 record.unpaid_dues_amount = 0.0
 
-    def _compute_adjustment_count(self):
-        """Compute the count of adjustments made to this bonus"""
-        for record in self:
-            count = self.env['farmer.bonus.adjustment'].search_count([('bonus_id', '=', record.id)])
-            record.adjustment_count = count
 
     def action_view_milk_collections(self):
         """Action to view milk collection lines for this farmer in the bonus date range"""
@@ -556,38 +544,6 @@ class FarmerBonus(models.Model):
             'context': {
                 'default_farmer_id': self.farmer_id.id,
                 'default_chilling_center_id': self.chilling_center_id.id,
-                'create': False,
-            },
-            'target': 'current',
-        }
-
-    def action_adjust_bonus_amount(self):
-        """Action to open the bonus adjustment wizard"""
-        self.ensure_one()
-        
-        return {
-            'name': 'Adjust Bonus Amount',
-            'type': 'ir.actions.act_window',
-            'res_model': 'farmer.bonus.adjustment.wizard',
-            'view_mode': 'form',
-            'context': {
-                'default_bonus_id': self.id,
-            },
-            'target': 'new',
-        }
-
-    def action_view_adjustments(self):
-        """Action to view bonus adjustments for this record"""
-        self.ensure_one()
-
-        return {
-            'name': f'Bonus Adjustments - {self.farmer_id.name}',
-            'type': 'ir.actions.act_window',
-            'res_model': 'farmer.bonus.adjustment',
-            'view_mode': 'list,form',
-            'domain': [('bonus_id', '=', self.id)],
-            'context': {
-                'default_bonus_id': self.id,
                 'create': False,
             },
             'target': 'current',
