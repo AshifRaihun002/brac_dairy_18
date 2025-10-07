@@ -153,7 +153,7 @@ class MilkTransfer(models.Model):
 
         # Calculate total quantity
         total_quantity = (self.chamber_fc_quantity_ltr or 0) + (self.chamber_mc_quantity_ltr or 0) + (
-                    self.chamber_rc_quantity_ltr or 0)
+                self.chamber_rc_quantity_ltr or 0)
         total_quantity_in_kg = total_quantity * (self.chilling_center_id.litre_to_kg_factor or 1.027)
 
         if total_quantity <= 0:
@@ -382,6 +382,13 @@ class MilkTransfer(models.Model):
     tanker_out_time = fields.Datetime(string="Dispatch Time")
     tanker_load_time = fields.Float(string="Tanker Load Time (Hr)", compute='_compute_tanker_load_time', store=True)
 
+    @api.constrains('tanker_out_time')
+    def _check_tanker_out_time(self):
+        for record in self:
+            if record.tanker_out_time and record.tanker_in_time:
+                if record.tanker_out_time < record.tanker_in_time:
+                    raise UserError("Dispatch Time cannot be before Tanker In Time.")
+
     @api.depends('tanker_in_time', 'tanker_out_time')
     def _compute_tanker_load_time(self):
         for record in self:
@@ -493,6 +500,7 @@ class MilkTransfer(models.Model):
     morning_shift_qty_ltr = fields.Float(string="Morning Shift Qty (ltr)")
     evening_shift_qty_ltr = fields.Float(string="Evening Shift Qty (ltr)")
     previous_stock_kg = fields.Float(string="Previous Stock (Kg)", compute='_compute_previous_stock_kg', store=True)
+
     @api.depends('default_location_id', 'chilling_center_id.litre_to_kg_factor')
     def _compute_previous_stock_kg(self):
         """Compute previous stock (in Kg) of the milk product in the default location.
@@ -516,7 +524,9 @@ class MilkTransfer(models.Model):
             # Convert kg -> litres using company's litre_to_kg_factor (1 L -> X kg).
             factor = record.chilling_center_id.litre_to_kg_factor or 1.027
             record.previous_stock_ltr = qty_kg / factor if factor else 0.0
-    previous_stock_ltr = fields.Float(string="Previous Stock (ltr)", readonly=True, compute='_compute_previous_stock_kg', store=True)
+
+    previous_stock_ltr = fields.Float(string="Previous Stock (ltr)", readonly=True,
+                                      compute='_compute_previous_stock_kg', store=True)
     total_available_qty_ltr = fields.Float(string="Total Available Qty (ltr)",
                                            compute='_compute_total_available_qty_ltr')
 

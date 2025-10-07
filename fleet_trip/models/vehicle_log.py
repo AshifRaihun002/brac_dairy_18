@@ -1,5 +1,5 @@
 from odoo import models, fields,api
-
+from odoo.exceptions import UserError
 
 class FleetVehicleLog(models.Model):
     _name = 'fleet.vehicle.log'
@@ -46,6 +46,17 @@ class FleetVehicleLog(models.Model):
             if vals.get('name') == 'New':
                 vals['name'] = self.env['ir.sequence'].next_by_code('fleet.vehicle.log') or 'New'
         return super(FleetVehicleLog, self).create(vals_list)
+
+
+    # @api.constrains('timestamp')
+    # def _validate_trip_timestamp(self):
+    #     for log in self:
+    #         if log.timestamp and log.trip_id:
+    #             if log.trip_id.trip_start_time and log.timestamp < log.trip_id.trip_start_time:
+    #                 raise UserError("Timestamp cannot be before trip start time.")
+    #             sorted_log = log.trip_id.trip_log_ids.filtered(lambda x: x.id!=log.id).sorted(key=lambda x: x.timestamp,reverse=True)
+    #             if sorted_log and sorted_log[0].timestamp>log.timestamp :
+    #                 raise UserError("Timestamp cannot be before previous log timestamp.")
 
 
 
