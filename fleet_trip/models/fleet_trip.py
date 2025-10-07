@@ -621,7 +621,8 @@ class FleetTrip(models.Model):
             'trip_start_time': now,
             'factory_gate_out_time': now
         })
-        self._create_trip_log(company_id=self.start_location_id, event_type='factory_out')
+        # self._create_trip_log(company_id=self.start_location_id, event_type='factory_out')
+        self._create_trip_log(event_type='factory_out')
 
     def action_gate_in(self):
         """Triggered upon return to the factory."""

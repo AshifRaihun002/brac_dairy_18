@@ -57,11 +57,11 @@
                 <header>
                     <button name="action_confirm" string="Confirm" type="object" class="btn-primary"
                             invisible="state != 'draft'"/>
-                    <!--                    <button name="action_move_to_factory" string="Ready at Factory" type="object" class="btn-primary"-->
-                    <!--                            invisible="state != 'confirmed'"/>-->
-                    <!--                    <button name="action_gate_out" string="Confirm Gate Out" type="object" class="btn-primary"-->
-                    <!--                            invisible="state != 'at_factory'"-->
-                    <!--                            confirm="You are about to start this trip. This action cannot be undone. Do you want to proceed?"/>-->
+                                        <button name="action_move_to_factory" string="Ready at Factory" type="object" class="btn-primary"
+                                                invisible="state != 'confirmed'"/>
+                                        <button name="action_gate_out" string="Confirm Gate Out" type="object" class="btn-primary"
+                                                invisible="state != 'at_factory'"
+                                                confirm="You are about to start this trip. This action cannot be undone. Do you want to proceed?"/>
                     <!--                    <button name="action_gate_in" string="Confirm Gate In" type="object" class="btn-primary"-->
                     <!--                            invisible="state != 'in_progress'"/>-->
                     <button name="action_cancel" string="Cancel" type="object"
