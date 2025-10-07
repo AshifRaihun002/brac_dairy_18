@@ -6,7 +6,7 @@
         <field name="inherit_id" ref="milk_delivery.view_milk_tanker_requisition_form"/>
         <field name="arch" type="xml">
             <xpath expr="//field[@name='company_id']" position="after">
-                <field name="route_id" readonly="state == 'cancel'"/>
+                <field name="route_id" readonly="1"/>
             </xpath>
             <xpath expr="//notebook" position="inside">
                 <page name="fleet_info" string="Fleet Information">
@@ -36,6 +36,11 @@
         <field name="arch" type="xml">
             <xpath expr="//field[@name='company_id']" position="after">
                 <field name="route_id"/>
+            </xpath>
+            <xpath expr="//list" position="inside">
+                <header>
+                    <button name="action_create_trip_from_selection" string="Create Trip" type="object" class="oe_highlight"/>
+                </header>
             </xpath>
         </field>
     </record>

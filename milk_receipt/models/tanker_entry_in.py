@@ -161,10 +161,10 @@ class TankerEntry(models.Model):
     def action_confirm(self):
         self.ensure_one()
         log_sudo = self.env['fleet.vehicle.log'].sudo()
-        out_log = log_sudo._create_trip_log(trip_id=self.trip_id.id, company_id=self.env.company.id,
-                                           event_type='gate_out', time_stamp=self.gate_entry_datetime,
+        in_log = log_sudo._create_trip_log(trip_id=self.trip_id.id, company_id=self.env.company.id,
+                                           event_type='gate_in', time_stamp=self.gate_entry_datetime,
                                            remarks=f'Automated Gate In at {self.env.company.name}')
-        self.log_id = out_log.id
+        self.log_id = in_log.id
         self.trip_id.write({'state': 'awaiting_gross_weight', 'trip_end_time': self.gate_entry_datetime, 'gate_in_id': self.id})
         self.vehicle_id.write({'state': 'awaiting_gross_weight'})
         self.write({'state': 'confirm'})

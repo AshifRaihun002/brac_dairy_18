@@ -153,12 +153,12 @@ class FuelConsumption(models.Model):
     _inherit = ['mail.thread', 'mail.activity.mixin']
 
     name = fields.Char(string='Name', default='New')
-    trip_id = fields.Many2one('fleet.trip', string='Trip',tracking=True)
-    vehicle_id = fields.Many2one('fleet.vehicle', string='Vehicle', related='trip_id.vehicle_id',tracking=True)
-    driver_id = fields.Many2one('hr.employee', string='Driver', related='trip_id.driver_id',tracking=True)
+    trip_id = fields.Many2one('fleet.trip', string='Trip', tracking=True)
+    vehicle_id = fields.Many2one('fleet.vehicle', string='Vehicle', related='trip_id.vehicle_id', tracking=True)
+    driver_id = fields.Many2one('hr.employee', string='Driver', related='trip_id.driver_id', tracking=True)
     distance_covered = fields.Float(string='Distance Covered (KM)', related='trip_id.distance_covered')
-    run_fuel_cons = fields.Float(string='Run Fuel Consumption (Lt)',tracking=True)
-    ac_fuel_cons = fields.Float(string='AC Fuel Consumption (Lt)',tracking=True)
+    run_fuel_cons = fields.Float(string='Run Fuel Consumption (Lt)', tracking=True)
+    ac_fuel_cons = fields.Float(string='AC Fuel Consumption (Lt)', tracking=True)
     total_fuel_cons = fields.Float(string='Total Fuel Consumption (Lt)', compute='_compute_total_fuel_cons')
 
     @api.model_create_multi
@@ -174,9 +174,10 @@ class FuelConsumption(models.Model):
         for record in self:
             record.total_fuel_cons = record.run_fuel_cons + record.ac_fuel_cons
 
-    credit_fuel_taken = fields.Float(string='Credit Fuel Taken (Lt)',compute='_compute_credit_fuel_taken',store=True,tracking=True)
-    cash_fuel_taken = fields.Float(string='Cash Fuel Taken (Lt)',compute='_compute_credit_fuel_taken',store=True,tracking=True)
-
+    credit_fuel_taken = fields.Float(string='Credit Fuel Taken (Lt)', compute='_compute_credit_fuel_taken', store=True,
+                                     tracking=True)
+    cash_fuel_taken = fields.Float(string='Cash Fuel Taken (Lt)', compute='_compute_credit_fuel_taken', store=True,
+                                   tracking=True)
 
     @api.depends('fuel_consumption_lines.credit_fuel_taken', 'fuel_consumption_lines.cash_fuel_taken')
     def _compute_credit_fuel_taken(self):
@@ -189,7 +190,7 @@ class FuelConsumption(models.Model):
 
     fuel_price = fields.Float(string='Fuel Price (tk/Lt)',
                               default=lambda self: self.env['ir.config_parameter'].sudo().get_param(
-                                  'fleet_trip.fuel_price', 102.0),tracking=True)
+                                  'fleet_trip.fuel_price', 102.0), tracking=True)
     total_fuel_taken = fields.Float(string='Total Fuel Taken (Lt)', compute='_compute_total_fuel_taken')
     total_fuel_taken_tk = fields.Float(string='Total Fuel Taken (tk)', compute='_compute_total_fuel_taken')
 
@@ -332,10 +333,12 @@ class FleetTrip(models.Model):
 
     helper_id = fields.Many2one('hr.employee', string='Helper', related='vehicle_id.helper_id', tracking=True,
                                 store=True)
-    start_location_id = fields.Many2one('res.company', string='Start Point', help="Starting point of the trip")
+    start_location_id = fields.Many2one('res.company', string='Start Point', help="Starting point of the trip",
+                                        default=lambda self: self.env.user.company_id)
     # route_ids = fields.Many2many('fleet.route', string='Route(s)')
     # starting_factory_id = fields.Many2one('res.company', string='Starting Factory', help="Starting factory of the trip")
-    ending_location_id = fields.Many2one('res.company', string='Ending Point', help="Ending point of the trip")
+    ending_location_id = fields.Many2one('res.company', string='Ending Point', help="Ending point of the trip",
+                                         default=lambda self: self.env.user.company_id)
     current_position = fields.Many2one('res.company', string='Current Position',
                                        default=lambda self: self.start_location_id)
     next_position = fields.Many2one('res.company', string='Next Position')
@@ -376,7 +379,7 @@ class FleetTrip(models.Model):
         ('personnel', 'Personnel'),
         ('equipment', 'Equipment'),
         ('other', 'Other'),
-    ], string='Item Type')
+    ], string='Item Type', default='raw_milk')
 
     @api.depends('requisition_ids')
     def _compute_item_type(self):
@@ -415,6 +418,19 @@ class FleetTrip(models.Model):
     trip_start_time = fields.Datetime(string='Actual Trip Start Time', readonly=True)
     factory_gate_out_time = fields.Datetime(string='Factory Gate Out Time', readonly=True)
     trip_end_time = fields.Datetime(string='Actual Trip End Time', readonly=True)
+    trip_duration = fields.Float(string='Trip Duration', compute='_compute_trip_duration', readonly=True)
+    trip_duration_time = fields.Char(string='Trip Duration Time', compute='_compute_trip_duration', readonly=True)
+
+    @api.depends('trip_start_time', 'trip_end_time')
+    def _compute_trip_duration(self):
+        for trip in self:
+            if trip.trip_start_time and trip.trip_end_time:
+                total_secs = (trip.trip_end_time - trip.trip_start_time).total_seconds()
+                trip.trip_duration = total_secs / 3600
+                trip.trip_duration_time = f"{total_secs // 3600} Hr {total_secs % 3600 // 60} Min {total_secs % 60} Sec"
+            else:
+                trip.trip_duration = 0
+                trip.trip_duration_time = '0 Hr 0 Min 0 Sec'
 
     milk_receipt_end_time = fields.Datetime(string='Milk Receipt End Time', readonly=True)
     starting_odometer = fields.Float(string='Starting Odometer', help="Odometer reading at the start of the trip.")
@@ -426,7 +442,19 @@ class FleetTrip(models.Model):
     # delivery_ids = fields.One2many('fleet.trip.deliveries', 'trip_id', string='Milk Deliveries')
     # incident_ids = fields.One2many('fleet.trip.incident', 'trip_id', string='Incidents')
 
-    distance_covered = fields.Float(string='Distance Covered', help="Distance covered during the trip.")
+    distance_covered_from_odometer = fields.Float(string='Distance Covered (Odometer)',
+                                                  help="Distance covered during the trip.",
+                                                  compute='_compute_distance_covered_from_odometer')
+
+    @api.depends('starting_odometer', 'ending_odometer')
+    def _compute_distance_covered_from_odometer(self):
+        for trip in self:
+            if trip.starting_odometer and trip.ending_odometer:
+                trip.distance_covered_from_odometer = trip.ending_odometer - trip.starting_odometer
+            else:
+                trip.distance_covered_from_odometer = 0
+
+    distance_covered = fields.Float(string='Distance Covered', help="Distance covered during the trip.", tracking=True)
     fuel_consumption_ids = fields.One2many('fuel.consumption', 'trip_id', string='Fuel Consumption')
     fuel_consumption_count = fields.Integer(
         compute='_compute_fuel_consumption_count',
@@ -552,7 +580,9 @@ class FleetTrip(models.Model):
                 trip.write({'trip_stops': stops_vals})
             for reqs in trip.trip_requisition_ids:
                 reqs.write({'trip_id': trip.id})
-            trip.write({'state': 'confirmed'})
+            for treq in trip.requisition_ids:
+                treq.write({'trip_id': trip.id})
+            trip.write({'state': 'awaiting_gate_out'})
 
     def action_move_to_factory(self):
         """Action for when the vehicle is ready at the factory gate."""
@@ -700,7 +730,7 @@ class HrEmployee(models.Model):
             'res_model': 'fuel.consumption',
             'name': 'Fuel Consumption',
             'domain': [('driver_id', '=', self.id)],
-            'view_mode': 'tree,form',
+            'view_mode': 'list,form',
             'target': 'current',
         }
 

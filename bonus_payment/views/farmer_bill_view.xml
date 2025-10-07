@@ -17,4 +17,15 @@
             </div>
         </field>
     </record>
+
+    <record id="farmer_multiple_bill_payment_action" model="ir.actions.server">
+        <field name="name">Make Payment</field>
+        <field name="model_id" ref="farmer_bill.model_farmer_bill"/>
+        <field name="binding_model_id" ref="farmer_bill.model_farmer_bill"/>
+        <field name="state">code</field>
+        <field name="code">
+            if records:
+            action = records.button_make_payment()
+        </field>
+    </record>
 </odoo>

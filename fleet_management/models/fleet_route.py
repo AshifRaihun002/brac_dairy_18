@@ -40,8 +40,8 @@ class FleetRouteStop(models.Model):
     distance_covered = fields.Float(string='Distance from Previous (KM)')
     time_elapsed = fields.Float(string='Time from Previous (Hrs)')
     _sql_constraints = [
-        ('positive_distance', 'CHECK(distance >= 0)', 'Distance must be non-negative.'),
-        ('positive_duration', 'CHECK(duration >= 0)', 'Duration must be non-negative.'),
+        ('positive_distance', 'CHECK(distance_covered >= 0)', 'Distance must be non-negative.'),
+        ('positive_duration', 'CHECK(time_elapsed >= 0)', 'Duration must be non-negative.'),
     ]
 
     @api.constrains('from_company_id', 'to_company_id')
