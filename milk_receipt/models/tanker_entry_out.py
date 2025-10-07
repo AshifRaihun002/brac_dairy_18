@@ -22,7 +22,7 @@ class TankerOut(models.Model):
     trip_id = fields.Many2one(
         'fleet.trip',
         string='Trip Reference',
-        domain="[('state', 'in', ('draft','confirmed'))]",
+        domain="[('state', 'in', ('confirmed','awaiting_gate_out'))]",
         required=True,
         tracking=True
     )
@@ -158,10 +158,10 @@ class TankerOut(models.Model):
     def action_confirm_exit(self):
         self.ensure_one()
         log_sudo = self.env['fleet.vehicle.log'].sudo()
-        in_log = log_sudo._create_trip_log(trip_id=self.trip_id.id, company_id=self.env.company.id,
+        out_log = log_sudo._create_trip_log(trip_id=self.trip_id.id, company_id=self.env.company.id,
                                            event_type='gate_out', time_stamp=self.gate_out_datetime,
                                            remarks=f'Automated Gate Out at {self.env.company.name}')
-        self.log_id = in_log.id
+        self.log_id = out_log.id
         self.trip_id.write({'state': 'in_progress', 'trip_start_time': self.gate_out_datetime, 'gate_out_id': self.id})
         self.write({'state': 'done'})
 
