@@ -7,3 +7,4 @@ class StockMove(models.Model):
     _inherit = 'stock.move'
 
     indent_id = fields.Many2one('indent.process', string='Indent Process')
+    indent_line_id = fields.Many2one('indent.line', string='Indent Line')

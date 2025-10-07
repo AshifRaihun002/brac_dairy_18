@@ -37,6 +37,9 @@ class IndentProcess(models.Model):
         domain=lambda self: [('res_model', '=', self._name), ('company_id', '=', self.company_id.id)],
     )
     picking_ids = fields.One2many('stock.picking', 'indent_id', string='Picking', tracking=True)
+    purchase_requisition_ids = fields.One2many(
+        'brac.purchase.requisition', 'indent_id', string='Purchase Requisition ID'
+    )
 
     @api.onchange('requesting_department_id')
     def onchange_dest_location(self):
@@ -56,6 +59,8 @@ class IndentProcess(models.Model):
             for line in rec.indent_line_ids:
                 if line.remaining_qty > 0:
                     pr_lines_vals.append((0, 0, {
+                        'indent_id': rec.id,
+                        'indent_line_id': line.id,
                         'product_id': line.product_id.id,
                         'specification': line.product_specification or '',
                         'product_uom_qty': line.remaining_qty,
@@ -68,27 +73,29 @@ class IndentProcess(models.Model):
             if not pr_lines_vals:
                 raise UserError(_("No lines meet the stock condition for Purchase Requisition."))
 
-            requisition = self.env['brac.purchase.requisition'].sudo().create({
-                'initiator': rec.requesting_user_id.user_id.id if rec.requesting_user_id.user_id else self.env.user.id,
-                'requesting_dept': rec.requesting_department_id.id,
-                'requisition_date': fields.Date.today(),
-                'warehouse_id': rec.warehouse_id.id or False,
-                'line_ids': pr_lines_vals,
-                'indent_id': rec.id,
-                'remarks': rec.note or '',
-            })
+            # requisition = self.env['brac.purchase.requisition'].sudo().create({
+            requisition = {
+                'default_initiator': rec.requesting_user_id.user_id.id if rec.requesting_user_id.user_id else self.env.user.id,
+                'default_requesting_dept': rec.requesting_department_id.id,
+                'default_requisition_date': fields.Date.today(),
+                'default_warehouse_id': rec.warehouse_id.id or False,
+                'default_concern_dept': rec.concern_dept_id.id,
+                'default_line_ids': pr_lines_vals,
+                'default_indent_id': rec.id,
+            }
 
-            rec.indent_ref = requisition.name  # back reference if you want
-            rec.message_post(body=_("Purchase Requisition %s created.") % requisition.name)
+            # rec.indent_ref = requisition.name  # back reference if you want
+            # rec.message_post(body=_("Purchase Requisition %s created.") % requisition.name)
 
-        return {
-            'name': _('Purchase Requisition'),
-            'type': 'ir.actions.act_window',
-            'res_model': 'brac.purchase.requisition',
-            'view_mode': 'list,form',
-            'domain': [('indent_id', '=', self.id)],
-            'target': 'current',
-        }
+            return {
+                'name': _('Purchase Requisition'),
+                'type': 'ir.actions.act_window',
+                'res_model': 'brac.purchase.requisition',
+                'view_mode': 'form',
+                'domain': [('indent_id', '=', rec.id)],
+                'target': 'current',
+                'context': requisition
+            }
 
     def action_view_purchase_requisition(self):
         self.ensure_one()
@@ -109,6 +116,7 @@ class IndentProcess(models.Model):
 
         picking_vals = {
             'default_origin': self.name,
+            'default_partner_id': self.requesting_user_id.user_partner_id.id,
             'default_indent_id': self.id,
             'default_location_id': self.concern_dept_id.location_id.id if self.concern_dept_id else False,
             'default_location_dest_id': self.location_id.id if self.location_id else False,
@@ -125,6 +133,7 @@ class IndentProcess(models.Model):
             move_lines.append((0, 0, {
                 'name': line.product_id.display_name,
                 'indent_id': self.id,
+                'indent_line_id': line.id,
                 'product_id': line.product_id.id,
                 'product_uom_qty': qty_to_transfer,
                 'product_uom': line.product_id.uom_id.id,
