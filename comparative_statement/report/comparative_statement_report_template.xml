@@ -108,15 +108,18 @@
                                     </tr>
                                 </t>
 
+                                <!-- Additional Cost -->
                                 <t t-if="report_data['addition_cost']">
-                                <tr style="border: none;">
-                                    <td colspan="3" style="border: none;" class="text-center"><h5>Additional Cost</h5></td>
-                                    <t t-foreach="visible" t-as="vendor">
-                                        <td colspan="4" style="border: none;"/>
-                                    </t>
-                                    <td style="border: none;"/>
-                                    <td style="border: none;"/>
-                                </tr>
+                                    <tr style="border: none;">
+                                        <td colspan="3" style="border: none;" class="text-center">
+                                            <h5>Additional Cost</h5>
+                                        </td>
+                                        <t t-foreach="visible" t-as="vendor">
+                                            <td colspan="4" style="border: none;"/>
+                                        </t>
+                                        <td style="border: none;"/>
+                                        <td style="border: none;"/>
+                                    </tr>
                                 </t>
 
                                 <t t-set="ad_no" t-value="1"/>
@@ -155,7 +158,7 @@
                                         </t>
                                         <td class="text-center"/>
                                         <td class="text-center">
-                                            <t t-esc="', '.join(product['recomment_vendors'])"/>
+                                            <!--                                            <t t-esc="', '.join(product['recomment_vendors'])"/>-->
                                         </td>
                                     </tr>
                                 </t>

@@ -63,7 +63,7 @@
                             <field name="expected_delivery_date" readonly="state in ('done', 'cancel')"/>
                             <field name="payment_terms" readonly="state in ('done', 'cancel')"/>
                             <field name="company_id" readonly="1" force_save="1"/>
-                            <field name="available_vendor_ids" readonly="1" force_save="1" widget="many2many_tags"/>
+                            <field name="available_vendor_ids" readonly="1" force_save="1" widget="many2many_tags" invisible="1"/>
                             <field invisible="1" name="position"/>
                             <field invisible="1" name="po_count"/>
                             <field invisible="1" name="is_create_po"/>
@@ -91,10 +91,10 @@
                                     <field name="is_addition_cost" readonly="1" force_save="1" width="50px" optional="hide"/>
                                     <field column_invisible="1" name="rfq_id"/>
                                     <field name="qo_partner_id" optional="hide"/>
-                                    <field name="rfq_line_ids" />
-                                    <field name="requisition_line_id" />
-                                    <field name="cs_quotation_order_ids" />
-                                    <field name="lot_id" />
+                                    <field name="rfq_line_ids" optional="hide"/>
+                                    <field name="requisition_line_id" optional="hide"/>
+                                    <field name="cs_quotation_order_ids" optional="hide"/>
+                                    <field name="lot_id" optional="hide"/>
                                     <field name="product_id" readonly="1" force_save="1"/>
                                     <field name="specification" readonly="1" force_save="1"/>
                                     <field name="vendor_specification" optional="hide"/>

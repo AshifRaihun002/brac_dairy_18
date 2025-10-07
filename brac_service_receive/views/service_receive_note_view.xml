@@ -1,38 +1,60 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
+    <!-- In service.receipt.note form view -->
     <record id="view_service_receipt_note_form" model="ir.ui.view">
         <field name="name">service.receipt.note.form</field>
         <field name="model">service.receipt.note</field>
         <field name="arch" type="xml">
             <form>
-                <header>
-                    <button name="action_confirm" string="Confirm" type="object" class="btn-primary"/>
-                    <button name="action_done" string="Mark Done" type="object" class="btn-primary"/>
-                    <button name="action_cancel" string="Cancel" type="object" class="oe_highlight"/>
-                    <field name="state" widget="statusbar"/>
-                </header>
                 <sheet>
                     <group>
                         <group>
                             <field name="name"/>
+                            <field name="purchase_order_id"/>
                             <field name="partner_id"/>
-                            <field name="date"/>
+                            <field name="completion_type"/>
                         </group>
                         <group>
-                            <field name="purchase_order_id"/>
+                            <field name="date"/>
                             <field name="user_id"/>
                             <field name="state"/>
+                            <field name="total_amount"/>
                         </group>
                     </group>
+
                     <field name="line_ids">
-                        <list>
+                        <list editable="bottom">
                             <field name="product_id"/>
+                            <field name="purchase_line_id"/>
                             <field name="description"/>
-                            <field name="quantity"/>
+                            <field name="quantity" invisible="parent.completion_type == 'percentage'"/>
+                            <field name="completion_percentage" required="parent.completion_type == 'percentage'"
+                                   invisible="parent.completion_type == 'quantity'"/>
                             <field name="unit_price"/>
+                            <field name="po_line_subtotal" readonly="1"/>
+                            <field name="subtotal" readonly="1"/>
                         </list>
+                        <form>
+                            <group>
+                                <group>
+                                    <field name="product_id"/>
+                                    <field name="purchase_line_id"/>
+                                    <field name="description"/>
+                                </group>
+                                <group>
+                                    <field name="quantity" invisible="parent.completion_type == 'percentage'"/>
+                                    <field name="completion_percentage"
+                                           required="parent.completion_type == 'percentage'"
+                                           invisible="parent.completion_type == 'quantity'"/>
+                                    <field name="unit_price"/>
+                                    <field name="po_line_subtotal" readonly="1"/>
+                                    <field name="subtotal" readonly="1"/>
+                                </group>
+                            </group>
+                        </form>
                     </field>
                 </sheet>
+                <chatter/>
             </form>
         </field>
     </record>
@@ -51,9 +73,9 @@
                 <button name="action_create_service_receipt" string="Create SRN" type="object"
                         class="btn-primary"
                         invisible="not has_service_products or state not in ('purchase', 'done')"/>
-<!--                <button name="action_view_service_receipts" string="View SRNs" type="object"-->
-<!--                        class="btn-secondary"-->
-<!--                        invisible="not service_receipt_ids or state not in ('purchase', 'done')"/>-->
+                <!--                <button name="action_view_service_receipts" string="View SRNs" type="object"-->
+                <!--                        class="btn-secondary"-->
+                <!--                        invisible="not service_receipt_ids or state not in ('purchase', 'done')"/>-->
             </xpath>
 
             <!-- Add SRNs smart button -->

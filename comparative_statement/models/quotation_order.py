@@ -496,7 +496,7 @@ class QuotationOrder(models.Model):
                         'lot_id': line.lot_id.id,
                         'product_id': line.product_id.id,
                         'specification': line.specification,
-                        'product_uom_qty': line.product_qty,
+                        'product_uom_qty': line.approve_qty,
                         'price_unit': line.price_unit,
                         'local_price_unit_currency_id': line.local_price_unit_currency_id.id,
                         'has_foreign': True if self.purchase_process != 'local_purchase' else False,
