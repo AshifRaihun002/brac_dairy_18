@@ -105,7 +105,7 @@ class FarmerBonusBatch(models.Model):
             else:
                 record.display_name = record.name or 'New Batch'
 
-    @api.depends('bonus_ids', 'bonus_ids.is_eligible', 'bonus_ids.net_bonus', 'bonus_ids.gross_bonus', 'bonus_ids.amount_to_pay', 'bonus_ids.state')
+    @api.depends('bonus_ids', 'bonus_ids.is_eligible', 'bonus_ids.net_bonus', 'bonus_ids.gross_bonus', 'bonus_ids.amount_to_pay', 'bonus_ids.state', 'batch_line_ids.move_id')
     def _compute_statistics(self):
         """Compute batch statistics"""
         for record in self:
@@ -123,8 +123,8 @@ class FarmerBonusBatch(models.Model):
             record.total_gross_bonus_amount = sum(bonuses.mapped('gross_bonus'))
             record.total_amount_to_pay = sum(bonuses.mapped('amount_to_pay'))
             
-            # Calculate journal entries count
-            journal_entries = bonuses.mapped('move_id').filtered(lambda m: m and m.id)
+            # Calculate journal entries count from batch lines (not individual bonuses)
+            journal_entries = record.batch_line_ids.mapped('move_id').filtered(lambda m: m and m.id)
             record.journal_entries_count = len(journal_entries)
 
     @api.depends('bonus_ids', 'bonus_ids.chilling_center_id', 'bonus_ids.net_bonus', 'bonus_ids.gross_bonus', 'bonus_ids.amount_to_pay', 'bonus_ids.is_eligible')
@@ -590,17 +590,17 @@ class FarmerBonusBatch(models.Model):
         }
 
     def action_view_journal_entries(self):
-        """View journal entries for bonuses in this batch"""
+        """View journal entries created from batch lines"""
         self.ensure_one()
         
-        # Get all journal entries from bonuses in this batch
-        journal_entries = self.bonus_ids.mapped('move_id').filtered(lambda m: m and m.id)
-        
+        # Get all journal entries from batch lines
+        journal_entries = self.batch_line_ids.mapped('move_id').filtered(lambda m: m and m.id)
+
         if not journal_entries:
-            raise UserError(_("No journal entries found for this batch."))
-        
+            raise UserError(_("No journal entries found for this batch. Please ensure batch lines are confirmed and journal entries have been created."))
+
         return {
-            'name': f'Journal Entries - {self.name}',
+            'name': _(f'Journal Entries - {self.name}'),
             'type': 'ir.actions.act_window',
             'res_model': 'account.move',
             'view_mode': 'list,form',

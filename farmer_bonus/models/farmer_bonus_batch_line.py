@@ -463,7 +463,7 @@ class FarmerBonusBatchLine(models.Model):
         move_vals = {
             'journal_id': journal.id,
             'date': fields.Date.today(),
-            'ref': f"Farmer Bonus Batch: {self.batch_id.name}",
+            'ref': f"Farmer Bonus Batch: {self.batch_id.display_name}",
             'company_id': self.chilling_center_id.id,
             'currency_id': self.currency_id.id,
             'line_ids': [
