@@ -106,13 +106,20 @@ class FarmerBonusBatchLine(models.Model):
         help="Sum of eligible bonus amounts (auto-approved)"
     )
 
-    # Non-Eligible Amount (requires approval)
-    non_eligible_amount = fields.Monetary(
-        string='Non-Eligible Amount',
+    # Original Non-Eligible Amount (computed from bonuses - read-only reference)
+    original_non_eligible_amount = fields.Monetary(
+        string='Original Non-Eligible Amount',
         currency_field='currency_id',
         compute='_compute_amounts',
         store=True,
-        help="Sum of non-eligible bonus amounts (requires manual approval)"
+        help="Original computed sum of non-eligible bonus amounts (reference for validation)"
+    )
+
+    # Non-Eligible Amount (requires approval) - now editable
+    non_eligible_amount = fields.Monetary(
+        string='Non-Eligible Amount',
+        currency_field='currency_id',
+        help="Sum of non-eligible bonus amounts (requires manual approval). Can be adjusted but cannot exceed original amount."
     )
 
     # Approval for non-eligible amount
@@ -230,9 +237,16 @@ class FarmerBonusBatchLine(models.Model):
             unpaid_dues = sum(bonuses.mapped('unpaid_dues_amount'))
             line.total_deductions = absence_deductions + unpaid_dues
 
-            # Calculate eligible and non-eligible amounts
+            # Calculate eligible amount
             line.eligible_amount = sum(eligible_bonuses.mapped('amount_to_pay'))
-            line.non_eligible_amount = sum(non_eligible_bonuses.mapped('amount_to_pay'))
+
+            # Store original non-eligible amount for validation reference
+            original_amount = sum(non_eligible_bonuses.mapped('amount_to_pay'))
+            line.original_non_eligible_amount = original_amount
+
+            # Set non_eligible_amount to original if not manually set or if bonuses changed
+            if not line.non_eligible_amount or line.non_eligible_amount == 0:
+                line.non_eligible_amount = original_amount
 
     @api.depends('eligible_amount', 'non_eligible_amount', 'non_eligible_approved')
     def _compute_paying_amount(self):
@@ -289,6 +303,73 @@ class FarmerBonusBatchLine(models.Model):
                         'All bonuses must belong to the batch (%s). '
                         'Found bonuses from different batches.'
                     ) % record.batch_id.name)
+
+    @api.constrains('non_eligible_amount', 'original_non_eligible_amount')
+    def _check_non_eligible_amount_limit(self):
+        """Ensure non-eligible amount doesn't exceed original computed amount"""
+        for record in self:
+            if record.non_eligible_amount < 0:
+                raise ValidationError(_(
+                    'Non-eligible amount cannot be negative. '
+                    'Please enter a value between 0 and %s %s'
+                ) % (
+                    f'{record.original_non_eligible_amount:,.2f}',
+                    record.currency_id.symbol or ''
+                ))
+
+            # Check if exceeds original amount (even if original is 0)
+            if record.non_eligible_amount > record.original_non_eligible_amount:
+                raise ValidationError(_(
+                    'Non-eligible amount (%s %s) cannot exceed the original computed amount (%s %s). '
+                    'You can reduce the amount but not increase it beyond the original calculation.'
+                ) % (
+                    f'{record.non_eligible_amount:,.2f}',
+                    record.currency_id.symbol or '',
+                    f'{record.original_non_eligible_amount:,.2f}',
+                    record.currency_id.symbol or ''
+                ))
+
+    @api.onchange('non_eligible_amount')
+    def _onchange_non_eligible_amount(self):
+        """Validate non-eligible amount changes and provide user feedback"""
+        if self.non_eligible_amount < 0:
+            # Reset to original value
+            self.non_eligible_amount = self.original_non_eligible_amount
+            return {
+                'warning': {
+                    'title': _('Invalid Amount'),
+                    'message': _('Non-eligible amount cannot be negative. Value has been reset to original amount.')
+                }
+            }
+
+        # Check if exceeds original amount (even if original is 0)
+        if self.non_eligible_amount > self.original_non_eligible_amount:
+            # Reset to original value
+            self.non_eligible_amount = self.original_non_eligible_amount
+            return {
+                'warning': {
+                    'title': _('Amount Exceeds Limit'),
+                    'message': _(
+                        'The non-eligible amount cannot exceed the original computed amount (%s %s). '
+                        'Value has been reset to the maximum allowed amount.'
+                    ) % (
+                        f'{self.original_non_eligible_amount:,.2f}',
+                        self.currency_id.symbol or ''
+                    )
+                }
+            }
+
+        # If amount was reduced and approval was granted, provide info (but don't reset)
+        if self.non_eligible_approved and self.non_eligible_amount < self.original_non_eligible_amount:
+            return {
+                'warning': {
+                    'title': _('Approval May Need Review'),
+                    'message': _(
+                        'You have reduced the non-eligible amount from the originally approved amount. '
+                        'The approval status will remain, but you may want to review this change.'
+                    )
+                }
+            }
 
     def action_view_bonuses(self):
         """View related bonus records"""
