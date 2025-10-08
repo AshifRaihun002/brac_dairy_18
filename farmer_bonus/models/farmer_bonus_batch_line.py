@@ -55,7 +55,6 @@ class FarmerBonusBatchLine(models.Model):
         currency_field='currency_id',
         compute='_compute_paying_amount',
         store=True,
-        readonly=False,
         help="Total amount to pay to this farmer (eligible + approved non-eligible). Can be manually adjusted but cannot exceed maximum allowed."
     )
 
@@ -247,39 +246,6 @@ class FarmerBonusBatchLine(models.Model):
                 paying_amount += line.non_eligible_amount
 
             line.paying_amount = paying_amount
-
-    @api.onchange('paying_amount')
-    def _onchange_paying_amount(self):
-        """Provide instant validation feedback when paying_amount is changed"""
-        for line in self:
-            if line.paying_amount:
-                # Calculate maximum allowed amount
-                max_amount = line.eligible_amount
-                if line.non_eligible_approved:
-                    max_amount += line.non_eligible_amount
-
-                if line.paying_amount > max_amount:
-                    # Reset to maximum allowed amount
-                    line.paying_amount = max_amount
-                    return {
-                        'warning': {
-                            'title': _('Invalid Paying Amount'),
-                            'message': _(
-                                'The amount you entered exceeds the maximum allowed.\n\n'
-                                'Paying amount has been automatically adjusted to %(max)s.\n\n'
-                                'Maximum amount breakdown:\n'
-                                '• Eligible Amount: %(eligible)s\n'
-                                '• Non-Eligible Amount: %(non_eligible)s (%(approved)s)\n'
-                                '• Total Maximum: %(max)s'
-                            ) % {
-                                'max': f'{max_amount:,.2f} {line.currency_id.symbol or ""}',
-                                'eligible': f'{line.eligible_amount:,.2f} {line.currency_id.symbol or ""}',
-                                'non_eligible': f'{line.non_eligible_amount:,.2f} {line.currency_id.symbol or ""}',
-                                'approved': 'Approved' if line.non_eligible_approved else 'Not Approved'
-                            }
-                        }
-                    }
-
     @api.depends('farmer_id', 'paying_amount', 'currency_id', 'bonus_count')
     def _compute_display_name(self):
         """Compute meaningful display names for batch lines"""
@@ -292,30 +258,6 @@ class FarmerBonusBatchLine(models.Model):
             else:
                 record.display_name = f'Batch Line {record.id}'
 
-    @api.constrains('paying_amount', 'eligible_amount', 'non_eligible_amount', 'non_eligible_approved')
-    def _check_paying_amount(self):
-        """Ensure paying amount doesn't exceed maximum allowed amount"""
-        for record in self:
-            # Calculate maximum allowed amount
-            max_amount = record.eligible_amount
-            if record.non_eligible_approved:
-                max_amount += record.non_eligible_amount
-
-            if record.paying_amount > max_amount:
-                raise ValidationError(_(
-                    'Paying amount (%(paying)s) cannot exceed the maximum allowed amount (%(max)s) for farmer %(farmer)s.\n\n'
-                    'Maximum amount is calculated as:\n'
-                    '• Eligible Amount: %(eligible)s\n'
-                    '• Non-Eligible Amount: %(non_eligible)s (%(approved)s)\n'
-                    '• Total Maximum: %(max)s'
-                ) % {
-                    'paying': f'{record.paying_amount:,.2f} {record.currency_id.symbol or ""}',
-                    'max': f'{max_amount:,.2f} {record.currency_id.symbol or ""}',
-                    'farmer': record.farmer_id.name,
-                    'eligible': f'{record.eligible_amount:,.2f} {record.currency_id.symbol or ""}',
-                    'non_eligible': f'{record.non_eligible_amount:,.2f} {record.currency_id.symbol or ""}',
-                    'approved': 'Approved' if record.non_eligible_approved else 'Not Approved'
-                })
 
     @api.constrains('bonus_ids', 'farmer_id')
     def _check_bonus_farmer_consistency(self):
