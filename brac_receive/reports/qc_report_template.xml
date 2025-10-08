@@ -101,13 +101,13 @@
                                         <td>
                                             <span t-esc="line.description_picking"/>
                                         </td>
-                                        <td class="text-right">
+                                        <td style="text-align:right">
                                             <span t-esc="line.product_uom_qty"/>
                                         </td>
-                                        <td class="text-right">
+                                        <td style="text-align:right">
                                             <span t-esc="line.quantity"/>
                                         </td>
-                                        <td class="text-right">
+                                        <td style="text-align:right">
                                             <span t-esc="line.product_uom_qty - line.quantity"/>
                                         </td>
                                     </tr>
