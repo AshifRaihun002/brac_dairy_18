@@ -122,7 +122,7 @@
                                       decoration-warning="non_eligible_bonus_count > 0 and not non_eligible_approved"
                                       decoration-success="non_eligible_approved">
                                     <field name="sequence" widget="handle"/>
-                                    <field name="farmer_id"
+                                    <field name="farmer_id" readonly="1"
                                            options="{'no_create': True, 'no_create_edit': True}"/>
                                     <field name="chilling_center_id" optional="show"/>
                                     <field name="eligible_amount" sum="Total Eligible"
@@ -146,11 +146,12 @@
                                             class="btn-primary" icon="fa-check"
                                             invisible="non_eligible_amount == 0 or non_eligible_approved"/>
 
-                                    <field name="approval_stage_id" widget="badge" optional="hide"
+                                    <field name="approval_stage_id" widget="badge" optional="show"
                                            decoration-info="state == 'confirmed'"
                                            decoration-success="state == 'posted'"
                                            domain="[('company_id', '=', chilling_center_id)]"/>
                                     <field name="currency_id" column_invisible="1"/>
+                                    <field name="move_id" readonly="1" optional="hide"/>
                                     <!-- Critical: Include bonus_ids to prevent data loss on save -->
                                     <field name="bonus_ids" column_invisible="1" force_save="1"/>
 

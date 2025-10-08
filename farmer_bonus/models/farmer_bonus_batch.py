@@ -612,29 +612,42 @@ class FarmerBonusBatch(models.Model):
         }
 
     def action_post_approved_bonuses(self):
-        """Post all approved bonuses in this batch - post journal entries and move to posted"""
+        """Post all approved bonuses in this batch - create and post journal entries from batch lines"""
         self.ensure_one()
         
-        approved_bonuses = self.bonus_ids.filtered(lambda b: b.state == 'approved')
-        if not approved_bonuses:
-            raise UserError(_("No approved bonuses found in this batch to post journal entries for."))
-        
-        # Post all approved bonuses
+        # Check if batch lines exist
+        if not self.batch_line_ids:
+            raise UserError(_("No batch lines found. Please confirm the batch first to generate batch lines."))
+
+        # Filter batch lines with paying amount > 0
+        lines_to_post = self.batch_line_ids.filtered(lambda l: l.paying_amount > 0)
+
+        if not lines_to_post:
+            raise UserError(_("No batch lines with paying amount found to create journal entries for."))
+
+        # Create and post journal entries for each batch line
         successfully_posted = 0
         failed_posts = []
         
-        for bonus in approved_bonuses:
+        for line in lines_to_post:
             try:
-                bonus.action_post_journal()
+                # Create journal entry if not exists
+                if not line.move_id:
+                    line.action_create_journal_entry()
+
+                # Post the journal entry
+                if line.move_id and line.move_id.state == 'draft':
+                    line.action_post_journal_entry()
+
                 successfully_posted += 1
             except Exception as e:
-                failed_posts.append(f"{bonus.name}: {str(e)}")
-        
+                failed_posts.append(f"{line.farmer_id.name}: {str(e)}")
+
         # Move batch to posted state
         self.write({'state': 'posted'})
         
         # Post message in chatter
-        message = f"Batch journal posting completed. Successfully posted {successfully_posted} approved bonuses with journal entries posted."
+        message = f"Batch journal posting completed. Successfully created and posted {successfully_posted} journal entries from batch lines."
         if failed_posts:
             message += f"\n\nFailed posts ({len(failed_posts)}):\n" + "\n".join(failed_posts)
         
@@ -648,7 +661,7 @@ class FarmerBonusBatch(models.Model):
             'tag': 'display_notification',
             'params': {
                 'title': _('Journal Posting Completed'),
-                'message': f'Successfully posted {successfully_posted} bonuses from batch {self.name}',
+                'message': f'Successfully created and posted {successfully_posted} journal entries from batch {self.name}',
                 'type': 'success' if not failed_posts else 'warning',
                 'sticky': bool(failed_posts),
                 'next': {'type': 'ir.actions.client', 'tag': 'reload'}

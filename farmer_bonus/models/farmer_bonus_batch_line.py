@@ -8,6 +8,7 @@ class FarmerBonusBatchLine(models.Model):
     """Farmer Bonus Batch Line - Individual farmer line for batch processing"""
     _name = 'farmer.bonus.batch.line'
     _description = 'Farmer Bonus Batch Line'
+    _inherit = ['mail.thread', 'mail.activity.mixin']
     _order = 'batch_id, sequence, id'
 
     # Basic Information
@@ -414,3 +415,133 @@ class FarmerBonusBatchLine(models.Model):
         """Toggle non-eligible approval"""
         self.ensure_one()
         self.write({'non_eligible_approved': not self.non_eligible_approved})
+
+    # Journal Entry Management
+    move_id = fields.Many2one(
+        'account.move',
+        string='Journal Entry',
+        readonly=True,
+        help="Journal entry created for this batch line payment"
+    )
+
+    def _get_bonus_accounts(self):
+        """Get the accounts for bonus journal entry from company configuration"""
+        self.ensure_one()
+        company = self.chilling_center_id
+
+        # Get Collection Bonus Payable Account from company
+        bonus_payable_account = company.collection_bonus_payable_account_id
+        if not bonus_payable_account:
+            raise UserError(_("Collection Bonus Payable Account is not configured in company settings."))
+
+        # Get Customer Payable Account (usually from farmer partner or default payable)
+        customer_payable_account = self.farmer_id.property_account_payable_id
+
+        if not customer_payable_account:
+            raise UserError(_("Farmer Payable Account is not configured for the farmer or as default."))
+
+        return bonus_payable_account, customer_payable_account
+
+    def action_create_journal_entry(self):
+        """Create journal entry for this batch line"""
+        self.ensure_one()
+
+        if self.move_id:
+            raise UserError(_("Journal entry already exists for this batch line."))
+
+        if self.paying_amount <= 0:
+            raise UserError(_("Cannot create journal entry with zero or negative paying amount."))
+
+        # Get accounting configuration
+        bonus_payable_account, customer_payable_account = self._get_bonus_accounts()
+        journal = self.chilling_center_id.collection_bonus_journal_id
+
+        if not journal:
+            raise UserError(_("Please configure the Collection Bonus Journal for the company."))
+
+        # Prepare journal entry values - SAME ACCOUNTING TREATMENT AS FARMER BONUS
+        move_vals = {
+            'journal_id': journal.id,
+            'date': fields.Date.today(),
+            'ref': f"Farmer Bonus Batch: {self.batch_id.name}",
+            'company_id': self.chilling_center_id.id,
+            'currency_id': self.currency_id.id,
+            'line_ids': [
+                # Credit line - Customer Payable Account (Farmer's account)
+                (0, 0, {
+                    'name': f"Farmer Bonus - {self.farmer_id.name}",
+                    'account_id': customer_payable_account.id,
+                    'partner_id': self.farmer_id.id,
+                    'debit': 0.0,
+                    'credit': self.paying_amount,
+                    'currency_id': self.currency_id.id,
+                }),
+                # Debit line - Collection Bonus Payable Account
+                (0, 0, {
+                    'name': f"Farmer Bonus Payable - {self.farmer_id.name}",
+                    'account_id': bonus_payable_account.id,
+                    'partner_id': self.farmer_id.id,
+                    'debit': self.paying_amount,
+                    'credit': 0.0,
+                    'currency_id': self.currency_id.id,
+                }),
+            ]
+        }
+
+        # Create the journal entry
+        move = self.env['account.move'].create(move_vals)
+
+        try:
+            self.write({'move_id': move.id})
+
+            # Post message in chatter
+            self.message_post(
+                body=_("Journal entry %s created for payment amount %s %s") % (
+                    move.name,
+                    f'{self.paying_amount:,.2f}',
+                    self.currency_id.symbol
+                )
+            )
+
+            return move
+        except Exception as e:
+            move.unlink()
+            raise UserError(_("Failed to create journal entry: %s") % str(e))
+
+    def action_post_journal_entry(self):
+        """Post the journal entry for this batch line"""
+        self.ensure_one()
+
+        if not self.move_id:
+            raise UserError(_("No journal entry found. Please create journal entry first."))
+
+        if self.move_id.state == 'posted':
+            return True  # Already posted, no error
+
+        try:
+            self.move_id.action_post()
+
+            # Post message in chatter
+            self.message_post(
+                body=_("Journal entry %s posted successfully.") % self.move_id.name
+            )
+
+            return True
+        except Exception as e:
+            raise UserError(_("Failed to post journal entry: %s") % str(e))
+
+    def action_view_journal_entry(self):
+        """View the journal entry for this batch line"""
+        self.ensure_one()
+
+        if not self.move_id:
+            raise UserError(_("No journal entry found for this batch line."))
+
+        return {
+            'name': _('Journal Entry - %s') % self.farmer_id.name,
+            'type': 'ir.actions.act_window',
+            'res_model': 'account.move',
+            'res_id': self.move_id.id,
+            'view_mode': 'form',
+            'target': 'current',
+        }

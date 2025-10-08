@@ -105,6 +105,7 @@
                                    widget="monetary" options="{'currency_field': 'currency_id'}"
                                    class="text-primary"
                                    style="font-size: 1.3em; font-weight: bold;"/>
+                            <field name="move_id" readonly="1"/>
                         </group>
                     </group>
                     
