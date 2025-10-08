@@ -170,17 +170,20 @@ class FarmerBonusBatchLine(models.Model):
         help="Current approval stage."
     )
 
-    @api.depends()
+    @api.depends('farmer_id')
     def _compute_farmer_bonus_stage(self):
         for rec in self:
-            approval = self.env['approval.line'].search(
-                [
-                    ('approval_type', '=', 'farmer_bonus'),
-                ],
-                order="sequence asc",
-                limit=1,
-            )
-            rec.approval_stage_id = approval
+            if rec.non_eligible_amount != 0 and not rec.non_eligible_approved:
+                approval = self.env['approval.line'].search(
+                    [
+                        ('approval_type', '=', 'farmer_bonus'),
+                    ],
+                    order="sequence asc",
+                    limit=1,
+                )
+                rec.approval_stage_id = approval
+            else:
+                rec.approval_stage_id = False
 
 
     @api.depends('bonus_ids')

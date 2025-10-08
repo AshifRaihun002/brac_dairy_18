@@ -116,7 +116,8 @@
                     <notebook>
                         <page string="Batch Lines" invisible="state in ['draft', 'processing']">
                             <field name="batch_line_ids" readonly="state in ['posted', 'completed']">
-                                <list string="Farmer Batch Lines" editable="bottom"
+                                <list string="Farmer Batch Lines"
+                                      editable="bottom"
                                       decoration-info="eligible_bonus_count > 0 and non_eligible_bonus_count == 0"
                                       decoration-warning="non_eligible_bonus_count > 0 and not non_eligible_approved"
                                       decoration-success="non_eligible_approved">
@@ -139,6 +140,12 @@
                                     <field name="non_eligible_approved" widget="boolean_toggle"
                                            string="Approve Non-Eligible"
                                            readonly="state in ['posted', 'completed'] or non_eligible_amount == 0"/>
+
+                                    <button name="action_approve_non_eligible" string="Approve Non-Eligible"
+                                            type="object"
+                                            class="btn-primary" icon="fa-check"
+                                            invisible="non_eligible_amount == 0 or non_eligible_approved"/>
+
                                     <field name="approval_stage_id" widget="badge" optional="hide"
                                            decoration-info="state == 'confirmed'"
                                            decoration-success="state == 'posted'"
