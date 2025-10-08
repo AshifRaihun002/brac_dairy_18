@@ -48,13 +48,14 @@ class FarmerBonusBatchLine(models.Model):
         for rec in self:
             rec.chilling_center_id = rec.farmer_id.company_id if rec.farmer_id and rec.farmer_id.company_id else False
 
-    # Payment Amount - this will be the total eligible amount
+    # Payment Amount - computed field that can be manually edited
     paying_amount = fields.Monetary(
         string='Paying Amount',
         currency_field='currency_id',
         compute='_compute_paying_amount',
         store=True,
-        help="Total amount to pay to this farmer (eligible + approved non-eligible)"
+        readonly=False,
+        help="Total amount to pay to this farmer (eligible + approved non-eligible). Can be manually adjusted but cannot exceed maximum allowed."
     )
 
     currency_id = fields.Many2one(
@@ -185,7 +186,6 @@ class FarmerBonusBatchLine(models.Model):
             else:
                 rec.approval_stage_id = False
 
-
     @api.depends('bonus_ids')
     def _compute_bonus_info(self):
         """Compute bonus count and period information"""
@@ -259,6 +259,31 @@ class FarmerBonusBatchLine(models.Model):
             else:
                 record.display_name = f'Batch Line {record.id}'
 
+    @api.constrains('paying_amount', 'eligible_amount', 'non_eligible_amount', 'non_eligible_approved')
+    def _check_paying_amount(self):
+        """Ensure paying amount doesn't exceed maximum allowed amount"""
+        for record in self:
+            # Calculate maximum allowed amount
+            max_amount = record.eligible_amount
+            if record.non_eligible_approved:
+                max_amount += record.non_eligible_amount
+
+            if record.paying_amount > max_amount:
+                raise ValidationError(_(
+                    'Paying amount (%(paying)s) cannot exceed the maximum allowed amount (%(max)s) for farmer %(farmer)s.\n\n'
+                    'Maximum amount is calculated as:\n'
+                    '• Eligible Amount: %(eligible)s\n'
+                    '• Non-Eligible Amount: %(non_eligible)s (%(approved)s)\n'
+                    '• Total Maximum: %(max)s'
+                ) % {
+                    'paying': f'{record.paying_amount:,.2f} {record.currency_id.symbol or ""}',
+                    'max': f'{max_amount:,.2f} {record.currency_id.symbol or ""}',
+                    'farmer': record.farmer_id.name,
+                    'eligible': f'{record.eligible_amount:,.2f} {record.currency_id.symbol or ""}',
+                    'non_eligible': f'{record.non_eligible_amount:,.2f} {record.currency_id.symbol or ""}',
+                    'approved': 'Approved' if record.non_eligible_approved else 'Not Approved'
+                })
+
     @api.constrains('bonus_ids', 'farmer_id')
     def _check_bonus_farmer_consistency(self):
         """Ensure all bonuses belong to the same farmer"""
@@ -327,27 +352,22 @@ class FarmerBonusBatchLine(models.Model):
             if next_stage:
                 rec.write({
                     'approval_stage_id': next_stage.id,
-                    # 'state': 'confirmed'
                 })
             else:
-                if not self.non_eligible_approved:
-                    self.write({'non_eligible_approved': True})
-                    # return {
-                    #     'type': 'ir.actions.client',
-                    #     'tag': 'display_notification',
-                    #     'params': {
-                    #         'title': _('Approved'),
-                    #         'message': _(
-                    #             'Non-eligible amount approved for %s. Amount will be added to payment.') % self.farmer_id.name,
-                    #         'type': 'success',
-                    #     }
-                    # }
+                if not rec.non_eligible_approved:
+                    rec.write({
+                        'non_eligible_approved': True,
+                    })
+                    # paying_amount will be auto-computed by the depends trigger
 
     def action_revoke_non_eligible_approval(self):
         """Revoke approval for non-eligible amount"""
         self.ensure_one()
         if self.non_eligible_approved:
-            self.write({'non_eligible_approved': False})
+            self.write({
+                'non_eligible_approved': False,
+            })
+            # paying_amount will be auto-computed by the depends trigger
             return {
                 'type': 'ir.actions.client',
                 'tag': 'display_notification',
