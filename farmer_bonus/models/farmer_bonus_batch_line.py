@@ -247,6 +247,38 @@ class FarmerBonusBatchLine(models.Model):
 
             line.paying_amount = paying_amount
 
+    @api.onchange('paying_amount')
+    def _onchange_paying_amount(self):
+        """Provide instant validation feedback when paying_amount is changed"""
+        for line in self:
+            if line.paying_amount:
+                # Calculate maximum allowed amount
+                max_amount = line.eligible_amount
+                if line.non_eligible_approved:
+                    max_amount += line.non_eligible_amount
+
+                if line.paying_amount > max_amount:
+                    # Reset to maximum allowed amount
+                    line.paying_amount = max_amount
+                    return {
+                        'warning': {
+                            'title': _('Invalid Paying Amount'),
+                            'message': _(
+                                'The amount you entered exceeds the maximum allowed.\n\n'
+                                'Paying amount has been automatically adjusted to %(max)s.\n\n'
+                                'Maximum amount breakdown:\n'
+                                '• Eligible Amount: %(eligible)s\n'
+                                '• Non-Eligible Amount: %(non_eligible)s (%(approved)s)\n'
+                                '• Total Maximum: %(max)s'
+                            ) % {
+                                'max': f'{max_amount:,.2f} {line.currency_id.symbol or ""}',
+                                'eligible': f'{line.eligible_amount:,.2f} {line.currency_id.symbol or ""}',
+                                'non_eligible': f'{line.non_eligible_amount:,.2f} {line.currency_id.symbol or ""}',
+                                'approved': 'Approved' if line.non_eligible_approved else 'Not Approved'
+                            }
+                        }
+                    }
+
     @api.depends('farmer_id', 'paying_amount', 'currency_id', 'bonus_count')
     def _compute_display_name(self):
         """Compute meaningful display names for batch lines"""

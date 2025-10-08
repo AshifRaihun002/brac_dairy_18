@@ -138,7 +138,7 @@
                                     <field name="non_eligible_bonus_count" string="Non-Eligible" optional="show"/>
                                     <field name="bonus_periods" string="Periods" optional="show"/>
                                     <field name="non_eligible_approved" widget="boolean_toggle"
-                                           string="Approve Non-Eligible"
+                                           string="Approve Non-Eligible" column_invisible="1"
                                            readonly="state in ['posted', 'completed'] or non_eligible_amount == 0"/>
 
                                     <button name="action_approve_non_eligible" string="Approve Non-Eligible"
