@@ -46,7 +46,7 @@ class FarmerBonusBatchLine(models.Model):
     @api.depends('farmer_id')
     def _compute_chilling_center(self):
         for rec in self:
-            rec.chilling_center_id = rec.farmer_id.company_id.id if rec.farmer_id and rec.farmer_id.company_id else False
+            rec.chilling_center_id = rec.farmer_id.company_id if rec.farmer_id and rec.farmer_id.company_id else False
 
     # Payment Amount - this will be the total eligible amount
     paying_amount = fields.Monetary(
@@ -170,7 +170,7 @@ class FarmerBonusBatchLine(models.Model):
         help="Current approval stage."
     )
 
-    @api.depends('display_name', 'chilling_center_id')
+    @api.depends()
     def _compute_farmer_bonus_stage(self):
         for rec in self:
             approval = self.env['approval.line'].search(

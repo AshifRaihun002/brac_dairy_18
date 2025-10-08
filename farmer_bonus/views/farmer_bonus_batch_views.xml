@@ -140,8 +140,9 @@
                                            string="Approve Non-Eligible"
                                            readonly="state in ['posted', 'completed'] or non_eligible_amount == 0"/>
                                     <field name="approval_stage_id" widget="badge" optional="hide"
-                                           decoration-info="state == 'confirmed'" domain="[('company_id', '=', chilling_center_id)]"/>
-                                           decoration-success="state == 'posted'"/>
+                                           decoration-info="state == 'confirmed'"
+                                           decoration-success="state == 'posted'"
+                                           domain="[('company_id', '=', chilling_center_id)]"/>
                                     <field name="currency_id" column_invisible="1"/>
                                     <!-- Critical: Include bonus_ids to prevent data loss on save -->
                                     <field name="bonus_ids" column_invisible="1" force_save="1"/>
