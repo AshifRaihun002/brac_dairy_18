@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 
 from odoo import api, fields, models, _
-from odoo.exceptions import ValidationError
+from odoo.exceptions import ValidationError, UserError
 
 
 class FarmerBonusBatchLine(models.Model):
@@ -311,18 +311,37 @@ class FarmerBonusBatchLine(models.Model):
 
     def action_approve_non_eligible(self):
         """Approve non-eligible amount for this line"""
-        self.ensure_one()
-        if not self.non_eligible_approved:
-            self.write({'non_eligible_approved': True})
-            return {
-                'type': 'ir.actions.client',
-                'tag': 'display_notification',
-                'params': {
-                    'title': _('Approved'),
-                    'message': _('Non-eligible amount approved for %s. Amount will be added to payment.') % self.farmer_id.name,
-                    'type': 'success',
-                }
-            }
+        for rec in self:
+            current_stage = rec.approval_stage_id
+            if not current_stage:
+                raise UserError("No approval stage configured.")
+
+            if rec.env.user not in current_stage.user_ids:
+                raise UserError("You are not allowed to approve this stage.")
+
+            next_stage = rec.env['approval.line'].search([
+                ('approval_type', '=', 'farmer_bonus'),
+                ('sequence', '>', current_stage.sequence)
+            ], order='sequence', limit=1)
+
+            if next_stage:
+                rec.write({
+                    'approval_stage_id': next_stage.id,
+                    # 'state': 'confirmed'
+                })
+            else:
+                if not self.non_eligible_approved:
+                    self.write({'non_eligible_approved': True})
+                    # return {
+                    #     'type': 'ir.actions.client',
+                    #     'tag': 'display_notification',
+                    #     'params': {
+                    #         'title': _('Approved'),
+                    #         'message': _(
+                    #             'Non-eligible amount approved for %s. Amount will be added to payment.') % self.farmer_id.name,
+                    #         'type': 'success',
+                    #     }
+                    # }
 
     def action_revoke_non_eligible_approval(self):
         """Revoke approval for non-eligible amount"""
