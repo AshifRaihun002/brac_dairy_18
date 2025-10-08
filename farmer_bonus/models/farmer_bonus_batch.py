@@ -251,33 +251,53 @@ class FarmerBonusBatch(models.Model):
             # Get active farmers from selected chilling centers
             farmers = self._get_active_farmers()
             
+            # OPTIMIZATION: Get all farmers with collections in the entire batch period in one query
+            farmers_with_collections = self._get_farmers_with_collections_optimized(monthly_periods)
+
             processing_notes = []
             total_bonuses_created = 0
-            
+            farmers_with_collections_count = 0
+            farmers_skipped = 0
+
             # Generate bonuses for each farmer and each month
             for farmer in farmers:
                 farmer_bonuses_created = 0
+                farmer_has_any_collection = False
+
                 for period_start, period_end, period_name in monthly_periods:
-                    bonus_data = {
-                        'farmer_id': farmer.id,
-                        'start_date': period_start,
-                        'end_date': period_end,
-                        'chilling_center_id': farmer.company_id.id,
-                        'batch_id': self.id,
-                        'description': f"Auto-generated from batch {self.name} for {period_name}",
-                    }
-                    
-                    bonus = self.env['farmer.bonus'].create(bonus_data)
-                    farmer_bonuses_created += 1
-                    total_bonuses_created += 1
-                
-                processing_notes.append(f"Generated {farmer_bonuses_created} bonuses for {farmer.name}")
-            
+                    # Check if farmer has collections in this period using pre-fetched data
+                    period_key = f"{farmer.id}_{period_start}_{period_end}"
+
+                    if period_key in farmers_with_collections:
+                        bonus_data = {
+                            'farmer_id': farmer.id,
+                            'start_date': period_start,
+                            'end_date': period_end,
+                            'chilling_center_id': farmer.company_id.id,
+                            'batch_id': self.id,
+                            'description': f"Auto-generated from batch {self.name} for {period_name}",
+                        }
+
+                        bonus = self.env['farmer.bonus'].create(bonus_data)
+                        farmer_bonuses_created += 1
+                        total_bonuses_created += 1
+                        farmer_has_any_collection = True
+
+                # Track farmers with and without collections
+                if farmer_has_any_collection:
+                    farmers_with_collections_count += 1
+                    processing_notes.append(f"Generated {farmer_bonuses_created} bonuses for {farmer.name}")
+                else:
+                    farmers_skipped += 1
+                    processing_notes.append(f"Skipped {farmer.name} (no collections in any period)")
+
             # Update processing notes and move to confirmed state
             final_notes = f"Batch processed successfully.\n"
             final_notes += f"Total bonuses created: {total_bonuses_created}\n"
             final_notes += f"Monthly periods: {len(monthly_periods)}\n"
-            final_notes += f"Farmers processed: {len(farmers)}\n\n"
+            final_notes += f"Total farmers processed: {len(farmers)}\n"
+            final_notes += f"Farmers with collections: {farmers_with_collections_count}\n"
+            final_notes += f"Farmers skipped (no collections): {farmers_skipped}\n\n"
             final_notes += "\n".join(processing_notes)
             
             self.write({
@@ -287,7 +307,7 @@ class FarmerBonusBatch(models.Model):
             
             # Post message in chatter
             self.message_post(
-                body=f"Batch processing completed. Generated {total_bonuses_created} bonuses for {len(farmers)} farmers across {len(monthly_periods)} monthly periods. All bonuses created in draft state.",
+                body=f"Batch processing completed. Generated {total_bonuses_created} bonuses for {farmers_with_collections_count} farmers (out of {len(farmers)} total farmers) across {len(monthly_periods)} monthly periods. {farmers_skipped} farmers were skipped due to no collections. All bonuses created in draft state.",
                 message_type='notification'
             )
             
@@ -434,6 +454,43 @@ class FarmerBonusBatch(models.Model):
         
         farmers = self.env['res.partner'].search(domain)
         return farmers
+
+    def _get_farmers_with_collections_optimized(self, monthly_periods):
+        """Get all farmers with collections in the entire batch period in one query (optimized)"""
+        self.ensure_one()
+
+        if not monthly_periods:
+            return set()
+
+        # Get the overall date range
+        overall_start = min(period[0] for period in monthly_periods)
+        overall_end = max(period[1] for period in monthly_periods)
+
+        # Single query to get all collections in the batch period for active farmers
+        farmer_ids = self._get_active_farmers().ids
+
+        collections = self.env['milk.collection.line'].search([
+            ('partner_id', 'in', farmer_ids),
+            ('state', '=', 'complete'),
+            ('collection_date', '>=', overall_start),
+            ('collection_date', '<=', overall_end)
+        ])
+
+        # Build a set of farmer-period combinations that have collections
+        farmers_with_collections = set()
+
+        for collection in collections:
+            farmer_id = collection.partner_id.id
+            collection_date = collection.collection_date
+
+            # Check which period this collection belongs to
+            for period_start, period_end, period_name in monthly_periods:
+                if period_start <= collection_date <= period_end:
+                    period_key = f"{farmer_id}_{period_start}_{period_end}"
+                    farmers_with_collections.add(period_key)
+                    break  # Move to next collection once period is found
+
+        return farmers_with_collections
 
     def action_view_eligible_bonuses(self):
         """View eligible bonuses from this batch"""
