@@ -124,6 +124,24 @@ class FleetVehicle(models.Model):
     trip_ids = fields.One2many('fleet.trip', 'vehicle_id', string='Trips')
     fuel_consumption_ids = fields.One2many('fuel.consumption', 'vehicle_id', string='Fuel Consumption')
     consumption_count = fields.Integer(string='Consumption Count', compute='_compute_consumption_count')
+    trip_count = fields.Integer(string='Trip Count', compute='_compute_trip_count')
+
+
+    @api.depends('trip_ids')
+    def _compute_trip_count(self):
+        for record in self:
+            record.trip_count = len(record.trip_ids)
+
+    def action_view_trip(self):
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Trips'),
+            'res_model': 'fleet.trip',
+            'view_mode': 'list,form',
+            'domain': [('vehicle_id', '=', self.id)],
+            'context': {'default_vehicle_id': self.id}
+        }
 
     @api.depends('fuel_consumption_ids')
     def _compute_consumption_count(self):
@@ -403,7 +421,7 @@ class FleetTrip(models.Model):
         for rec in self:
             rec.item_type = 'raw_milk'
             rec.trip_type = 'milk_collection'
-
+    vehicle_capacity = fields.Float(string='Vehicle Capacity', related='vehicle_id.capacity')
     item_quantity = fields.Float(string='Quantity', compute='_compute_item_quantity')
     item_value = fields.Float(string='Value', help="Monetary value of the items being transported.")
 
@@ -422,8 +440,10 @@ class FleetTrip(models.Model):
     @api.depends('requisition_ids')
     def _compute_item_quantity(self):
         for trip in self:
-            trip.item_quantity = sum(req.quantity for req in trip.requisition_ids)
-
+            item_quantity = sum(req.quantity for req in trip.requisition_ids)
+            if item_quantity > trip.vehicle_capacity and trip.item_type == 'raw_milk':
+                raise UserError("Item quantity exceeds vehicle capacity.")
+            trip.item_quantity = item_quantity
     # @api.depends('requisition_ids')
     # def _compute_item_value(self):
     #     for trip in self:

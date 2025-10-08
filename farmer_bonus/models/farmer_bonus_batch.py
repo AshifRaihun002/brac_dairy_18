@@ -75,6 +75,9 @@ class FarmerBonusBatch(models.Model):
     # Generated Bonuses
     bonus_ids = fields.One2many('farmer.bonus', 'batch_id', string='Generated Bonuses')
     
+    # Batch Lines (for payment processing)
+    batch_line_ids = fields.One2many('farmer.bonus.batch.line', 'batch_id', string='Batch Lines')
+    
     # Company-wise Summary
     company_summary_ids = fields.One2many('farmer.bonus.batch.summary', 'batch_id', 
                                          string='Company-wise Summary', 
@@ -321,6 +324,9 @@ class FarmerBonusBatch(models.Model):
         for bonus in non_eligible_bonuses:
             bonus.action_confirm()  # This will move to confirmed state for manual approval
         
+        # Generate batch lines for payment processing
+        self._generate_batch_lines()
+        
         # Move batch to confirmed state
         self.write({'state': 'confirmed'})
         
@@ -331,7 +337,7 @@ class FarmerBonusBatch(models.Model):
         if non_eligible_bonuses:
             message_parts.append(f"Moved {len(non_eligible_bonuses)} non-eligible bonuses to confirmed status for manual review")
         
-        message = f"Batch confirmation completed. {', '.join(message_parts)}. Batch is now confirmed and ready for payment processing."
+        message = f"Batch confirmation completed. {', '.join(message_parts)}. Batch lines generated for {len(self.batch_line_ids)} farmers. Batch is now confirmed and ready for payment processing."
         
         self.message_post(
             body=message,
@@ -349,6 +355,37 @@ class FarmerBonusBatch(models.Model):
                 'next': {'type': 'ir.actions.client', 'tag': 'reload'}
             }
         }
+
+    def _generate_batch_lines(self):
+        """Generate batch lines by grouping bonuses by farmer"""
+        self.ensure_one()
+        
+        # Clear existing batch lines
+        self.batch_line_ids.unlink()
+        
+        # Group bonuses by farmer
+        farmer_bonuses = {}
+        for bonus in self.bonus_ids:
+            farmer_id = bonus.farmer_id.id
+            if farmer_id not in farmer_bonuses:
+                farmer_bonuses[farmer_id] = []
+            farmer_bonuses[farmer_id].append(bonus.id)
+        
+        # Create batch lines
+        batch_line_vals = []
+        sequence = 10
+        for farmer_id, bonus_ids in farmer_bonuses.items():
+            vals = {
+                'batch_id': self.id,
+                'farmer_id': farmer_id,
+                'bonus_ids': [(6, 0, bonus_ids)],
+                'sequence': sequence,
+            }
+            batch_line_vals.append(vals)
+            sequence += 10
+        
+        if batch_line_vals:
+            self.env['farmer.bonus.batch.line'].create(batch_line_vals)
 
     def _generate_monthly_periods(self):
         """Generate monthly periods from the bonus time range"""

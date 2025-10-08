@@ -89,7 +89,7 @@
                                        readonly="state in ('done', 'cancel') or (state == 'approval_pending' and not is_user_approver)"
                                        widget="section_and_note_one2many">
                                     <list create="true" edit="true" editable="bottom" readonly="state == 'done'">
-                                        <field force_save="1" name="purchase_order_line_ids" readonly="parent.is_review == True"/>
+                                        <field force_save="1" name="purchase_order_line_ids" readonly="parent.is_review == True" optional="hide"/>
                                         <field force_save="1" name="product_id" readonly="parent.is_review == True"/>
                                         <field force_save="1" name="specification"
                                                readonly="state == 'done' or parent.is_review == True"/>
@@ -99,7 +99,7 @@
                                                name="uom_id" readonly="parent.is_review == True" string="UOM"/>
                                         <field force_save="1" name="product_uom_qty"
                                                readonly="parent.is_review == True"/>
-                                        <field force_save="1" name="rfq_product_qty" optional="show" readonly="1"
+                                        <field force_save="1" name="rfq_product_qty" optional="hide" readonly="1"
                                                string="RFQ Qty"/>
                                         <field name="po_quantity" string="PO Qty"/>
                                         <field force_save="1" name="po_rec_qty" optional="show" readonly="1"
@@ -214,6 +214,7 @@
                 <!-- Insert field right after company_id -->
                 <xpath expr="//field[@name='parent_id']" position="after">
                     <field name="is_procurement"/>
+                    <field name="location_id" invisible="not is_procurement"/>
                 </xpath>
             </field>
         </record>

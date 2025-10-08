@@ -90,6 +90,44 @@ class ProcurementProcessLine(models.Model):
         compute='_compute_company_id',
         store=True
     )
+    fa_order_id = fields.Many2one(
+        comodel_name='framework.agreement',
+        string="FA Order No",
+        related='pp_id.fa_order_id',
+        store=True,
+        readonly=True
+    )
+
+    fa_line_id = fields.Many2one(
+        comodel_name='framework.agreement.line',
+        string='FA Line',
+        domain="[('fp_id', '=', fa_order_id)]"
+    )
+
+    fa_quantity = fields.Float(string='FA Quantity')
+    fa_unit_price = fields.Float(string='FA Unit Price', related='fa_line_id.price_unit')
+    fa_product_id = fields.Many2one(comodel_name='product.product', string='FA Product')
+    fa_specification = fields.Text(string='FA Specification')
+
+    fa_line_id = fields.Many2one(
+        comodel_name='framework.agreement.line',
+        string='FA Line',
+        domain="[('fp_id', '=', fa_order_id)]",
+        compute='_compute_fa_line_id',
+        store=True,
+        readonly=False
+    )
+
+    @api.depends('product_id', 'fa_order_id')
+    def _compute_fa_line_id(self):
+        """Auto-compute and set FA line based on product and FA order"""
+        for record in self:
+            if record.product_id and record.fa_order_id and not record.fa_line_id:
+                matching_line = self.env['framework.agreement.line'].search([
+                    ('fp_id', '=', record.fa_order_id.id),
+                    ('product_id', '=', record.product_id.id)
+                ], limit=1)
+                record.fa_line_id = matching_line.id if matching_line else False
 
     @api.depends('pp_id.company_id')
     def _compute_company_id(self):
@@ -105,38 +143,37 @@ class ProcurementProcessLine(models.Model):
             rec.is_repeat_purchase = bool(rec.last_po_id)
 
     def _check_repeat_purchase_validation(self):
-        """Check if the new quantity meets the repeat purchase percentage requirement"""
+        """Validate repeat purchase quantity only if active config exists"""
         for rec in self:
             if not rec.is_repeat_purchase or not rec.pp_id.partner_id:
                 continue
 
+            # Get active configuration
             config = self.env['repeat.purchase.config'].search([
                 ('company_id', '=', self.env.company.id),
                 ('is_active', '=', True)
             ], limit=1)
-
             if not config:
-                # No active configuration, skip validation
                 continue
 
-            # Calculate minimum allowed quantity based on percentage
-            min_allowed_qty = rec.last_po_qty * (config.repeat_purchase_percentage / 100)
+            # Compute minimum allowed quantity based on active config
+            min_allowed_qty = rec.last_po_qty * (config.repeat_purchase_percentage / 100.0)
 
+            # Perform validation
             if rec.product_uom_qty < min_allowed_qty:
                 raise ValidationError(_(
-                    "Repeat purchase quantity validation failed for product %(product_name)s!\n"
-                    "Last purchase quantity: %(last_qty)s\n"
-                    "Your entered quantity: %(entered_qty)s\n"
-                    "Minimum allowed quantity: %(min_qty)s\n"
-                    "Configured percentage: %(percentage)s%%"
+                    "Repeat Purchase Validation Failed for product '%(product_name)s'!\n"
+                    "Last Purchase Quantity: %(last_qty)s\n"
+                    "Entered Quantity: %(entered_qty)s\n"
+                    "Minimum Allowed Quantity (based on %(percentage)s%%): %(min_qty)s"
                 ) % {
-                                          'product_name': rec.product_id.display_name,
-                                          'product_name': rec.product_id.display_name,
-                                          'last_qty': rec.last_po_qty,
-                                          'entered_qty': rec.product_uom_qty,
-                                          'min_qty': min_allowed_qty,
-                                          'percentage': config.repeat_purchase_percentage
-                                      })
+                    'product_name': rec.product_id.display_name,
+                    'last_qty': rec.last_po_qty,
+                    'entered_qty': rec.product_uom_qty,
+                    'min_qty': round(min_allowed_qty, 2),
+                    'percentage': config.repeat_purchase_percentage
+                })
+
 
 
     def _get_last_po_line_obj(self, product_id, partner_id):
@@ -349,6 +386,12 @@ class ProcurementProcess(models.Model):
         'framework.agreement',
         string="FA Order No",
     )
+    fa_vendor_name = fields.Char(
+        string='FA Vendor',
+        related='fa_order_id.vendor_name.name',
+        readonly=False,
+        state=True
+    )
     single_so_order_id = fields.Many2one(
         'single.source.req',
         string='Single Source Order',
@@ -458,15 +501,17 @@ class ProcurementProcess(models.Model):
             record.purchase_order_count = len(record.purchase_order_ids)
 
     def _compute_repeat_purchase_percentage(self):
-        """Get the configured repeat purchase percentage"""
+        """Compute repeat purchase percentage only if active configuration exists"""
         config = self.env['repeat.purchase.config'].search([
             ('company_id', '=', self.env.company.id),
             ('is_active', '=', True)
         ], limit=1)
 
-        percentage = config.repeat_purchase_percentage if config else 50.0
         for rec in self:
-            rec.repeat_purchase_percentage = percentage
+            if config:
+                rec.repeat_purchase_percentage = config.repeat_purchase_percentage
+            else:
+                rec.repeat_purchase_percentage = 0.0
 
     @api.depends('po_id')
     def _compute_is_show_generate_po(self):
@@ -802,9 +847,11 @@ class ProcurementProcess(models.Model):
 
             # Prepare PO line values
             line_vals = {
+                'requisition_id': line.requisition_id.id,
+                'requisition_line_id': line.requisition_line_id.id,
                 'product_id': line.product_id.id,
                 'product_qty': line.product_uom_qty,
-                'price_unit': line.price_unit,
+                'price_unit': line.fa_unit_price,
                 'name': line.specification or line.product_id.name,
                 'product_uom': line.uom_id.id or line.product_id.uom_id.id,
                 'framework_agreement_line_id': fa_line.id,
@@ -1057,16 +1104,16 @@ class ProcurementProcess(models.Model):
                 ('company_id', '=', self.env.company.id),
                 ('is_active', '=', True)
             ], limit=1)
-            repeat_percentage = config.repeat_purchase_percentage if config else 50.0
+            repeat_percentage = config.repeat_purchase_percentage if config else 100
 
             # Validate repeat purchase quantities before generating PO
             error_messages = []
             for line in procurement.line_ids:
                 if line.last_po_id and line.last_po_qty > 0:
                     # Calculate minimum allowed quantity based on percentage
-                    min_allowed_qty = line.last_po_qty * (repeat_percentage / 100)
+                    min_allowed_qty = (line.last_po_qty * repeat_percentage) / 100
 
-                    if line.product_uom_qty >= min_allowed_qty:
+                    if line.product_uom_qty > min_allowed_qty:
                         error_messages.append(_(
                             "Product: %(product_name)s\n"
                             "Previous PO Quantity: %(last_qty)s\n"

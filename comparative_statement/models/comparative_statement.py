@@ -38,11 +38,12 @@ class ComparativeStatement(models.Model):
         'approval.history', 'res_id', string="Approval History",
         domain=lambda self: [('res_model', '=', self._name), ('company_id', '=', self.company_id.id)],
     )
-    approval_config_id = fields.Many2one('approval.config', string='Approval TOA', domain="[('approval_type', '=', 'cs')]")
-
+    approval_config_id = fields.Many2one(
+        'approval.config', string='Approval TOA', domain="[('approval_type', '=', 'cs'), ('company_id', '=', company_id)]"
+    )
     stage_id = fields.Many2one(
-        "approval.line", "Approval Stage",
-        domain="[('config_id', '=', approval_config_id), ('config_id', '!=', False)]", copy=False, tracking=True,
+        "approval.line", "Approval Stage", copy=False, tracking=True,
+        domain="[('config_id', '=', approval_config_id), ('config_id', '!=', False)]",
     )
     user_can_approve = fields.Boolean("Can Approve", default=False, compute="_compute_user_requisition_can_approve")
     is_user_approver = fields.Boolean(string='Is User Approver', compute='_compute_is_user_approver')
@@ -403,6 +404,10 @@ class ComparativeStatement(models.Model):
                     if qo_line.approve_qty
                     else qo_line.product_qty * qo_line.price_unit
                 )
+                quoted_product_price = self.env['price.history'].search([
+                    ('qo_id', '=', qo_id.id),
+                    ('qo_line_id', '=', qo_line.id)
+                ], order='id asc', limit=1)
                 quoted_price = qo_line.lot_id.price_unit if qo_line.lot_id else 0
 
                 if qo_line.is_addition_cost:
@@ -419,7 +424,7 @@ class ComparativeStatement(models.Model):
 
                 product_info["vendors"].append({
                     "vendor": vendor_name,
-                    "quoted_price": quoted_price,
+                    "quoted_price": quoted_product_price.old_price,
                     "negotiated_price": qo_line.price_unit,
                     "price_subtotal": price_subtotal
                 })

@@ -10,6 +10,10 @@
                 <xpath expr="//field[@name='name']" position="after">
                     <field name="indent_id" invisible="1"/>
                 </xpath>
+                <xpath expr="//field[@name='line_ids']/list/field[@name='purchase_order_line_ids']" position="after">
+                    <field name="indent_id" column_invisible="1"/>
+                    <field name="indent_line_id" column_invisible="1"/>
+                </xpath>
             </field>
         </record>
     </data>

@@ -23,7 +23,4 @@ from . import stock_move
 from . import product_template
 from . import replenishment_schedule
 from . import repeat_purchase_config
-
-
-
-
+from . import res_hr_department

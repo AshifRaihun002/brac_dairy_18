@@ -53,31 +53,30 @@
                                 name="time_extension_wizard" string="Time Extention" type="object"/>
                     </header>
                     <sheet force_save="1" readonly="state == 'done'">
-                        <group readonly="state in ('done', 'cancel', 'closed')">
-                            <field name="name" required="1" readonly="1" force_save="1"/>
-                            <field name="initiator"/>
-                            <field invisible="1" name="is_review"/>
-                            <field force_save="1" name="purchase_type" readonly="true" widget="radio"/>
-                            <field invisible="1" name="is_user_approver"/>
-                            <field force_save="1" name="department_name" readonly="true"/>
-                            <field name="procurement_id" readonly="1"/>
-                            <field name="approval_config_id" readonly="state != 'draft'" required="1"/>
-                        </group>
                         <group>
-                            <field name="req_ids" widget="many2many_tags"/>
-                        </group>
-                        <group readonly="state in ('done', 'cancel', 'closed')">
-                            <field name="requisition_date" readonly="0"/>
-                            <field force_save="1" name="procurement_method" readonly="False"/>
-                            <field name="company_id" readonly="0" force_save="1"/>
-                            <field name="res_person"/>
-                        </group>
-                        <group readonly="state in ('done', 'cancel', 'closed')">
-                            <field name="remarks" readonly="state in ('done', 'cancel', 'closed')"/>
-                            <field name="subject" readonly="state in ('done', 'cancel', 'closed')"/>
-                            <field name="body" readonly="state in ('done', 'cancel', 'closed')"/>
-                            <field name="vendor_assignment_id"/>
-                            <field name="copy_from_requisition" readonly="state in ('done', 'cancel', 'closed')"/>
+                            <group readonly="state in ('done', 'cancel', 'closed')">
+                                <field name="name" required="1" readonly="1" force_save="1"/>
+                                <field name="initiator"/>
+                                <field invisible="1" name="is_review"/>
+                                <field force_save="1" name="purchase_type" readonly="true" widget="radio"/>
+                                <field invisible="1" name="is_user_approver"/>
+                                <field force_save="1" name="department_name" readonly="true"/>
+                                <field name="procurement_id" readonly="1"/>
+                                <field name="concern_dept"/>
+                                <field name="approval_config_id" readonly="state != 'draft'" required="1"/>
+                                <field name="req_ids" widget="many2many_tags"/>
+                            </group>
+                            <group readonly="state in ('done', 'cancel', 'closed')">
+                                <field name="requisition_date" readonly="0"/>
+                                <field force_save="1" name="procurement_method" readonly="False"/>
+                                <field name="company_id" readonly="0" force_save="1"/>
+                                <field name="res_person"/>
+                                <field name="remarks" readonly="state in ('done', 'cancel', 'closed')"/>
+                                <field name="subject" readonly="state in ('done', 'cancel', 'closed')"/>
+                                <field name="body" readonly="state in ('done', 'cancel', 'closed')"/>
+                                <field name="vendor_assignment_id"/>
+                                <field name="copy_from_requisition" readonly="state in ('done', 'cancel', 'closed')"/>
+                            </group>
                         </group>
                         <notebook>
                             <page string="RFQ Lines">
@@ -159,7 +158,7 @@
                             </page>
                             <page string="Vendors" name="vendor_tab">
                                 <field name="vendor_assignment_ids">
-                                    <list editable="bottom" string="Assigned Vendors">
+                                    <list editable="bottom" string="Assigned Vendors" delete="true">
                                         <field name="vendor_id"/>
                                         <field name="contact_person"/>
                                         <field name="email"/>

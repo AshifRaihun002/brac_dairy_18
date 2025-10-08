@@ -121,6 +121,18 @@
             </list>
         </field>
     </record>
+    <record id="hr_contact_driver_view_form" model="ir.ui.view">
+        <field name="name">hr.contact.driver.form.inherit</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="hr_fleet.view_employee_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//button[@name='action_open_employee_cars']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+
+        </field>
+    </record>
+
 
 <!--    <record id="view_hr_employee_driver_search" model="ir.ui.view">-->
 <!--        <field name="name">hr.employee.driver.search.inherit</field>-->

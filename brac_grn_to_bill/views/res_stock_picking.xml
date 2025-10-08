@@ -17,12 +17,12 @@
         <field name="arch" type="xml">
 
             <xpath expr="//form/sheet/group/group[1]/field[@name='partner_id']" position="attributes">
-                <attribute name="readonly">1</attribute>
+                <attribute name="readonly">picking_type_code == 'incoming'</attribute>
                 <attribute name="force_save">1</attribute>
             </xpath>
 
             <xpath expr="//form/sheet/group/group[1]/field[@name='location_dest_id']" position="attributes">
-                <attribute name="readonly">1</attribute>
+                <attribute name="readonly">picking_type_code == 'incoming'</attribute>
                 <attribute name="force_save">1</attribute>
             </xpath>
         </field>

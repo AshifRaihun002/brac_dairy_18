@@ -148,25 +148,25 @@
                                         <td style="border:1px solid #000;">
                                             <t t-esc="line.product_uom.name"/>
                                         </td>
-                                        <td style="border:1px solid #000;">
+                                        <td style="border:1px solid #000; text-align:right;">
                                             <t t-esc="line.purchase_line_id.product_qty"/>
                                         </td>
-                                        <td style="border:1px solid #000;">
+                                        <td style="border:1px solid #000; text-align:right;">
                                             <t t-esc="line.quantity"/>
                                         </td>
-                                        <td style="border:1px solid #000;">0.000</td>
-                                        <td style="border:1px solid #000;">
+                                        <td style="border:1px solid #000; text-align:right;">0.000</td>
+                                        <td style="border:1px solid #000; text-align:right;">
                                             <t t-esc="line.quantity"/>
                                         </td>
-                                        <td style="border:1px solid #000;">
+                                        <td style="border:1px solid #000; text-align:right;">
                                             <t t-esc="line.purchase_line_id.price_unit"/>
                                         </td>
                                         <td style="border:1px solid #000;">included</td>
                                         <td style="border:1px solid #000;">included</td>
-                                        <td style="border:1px solid #000;">
+                                        <td style="border:1px solid #000; text-align:right;">
                                             <t t-esc="(line.purchase_line_id.price_total / (line.quantity or 1.0))"/>
                                         </td>
-                                        <td style="border:1px solid #000;">
+                                        <td style="border:1px solid #000; text-align:right;">
                                             <t t-esc="line.purchase_line_id.price_total"/>
                                         </td>
                                     </tr>
@@ -174,7 +174,7 @@
                             </tbody>
                         </table>
 
-                        <div style="text-align:right;margin-top:5px;">
+                        <div style="text-align:right;margin-top:5px; text-align:right; text-align:right;">
                             <strong>GRAND TOTAL:</strong>
                             <t t-esc="sum(line.purchase_line_id.price_total for line in o.move_ids_without_package)"/>
                         </div>
