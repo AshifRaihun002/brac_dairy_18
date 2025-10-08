@@ -134,10 +134,16 @@ class RequestForQuotation(models.Model):
     )
     purchase_type = fields.Selection(
         [
-            ('local', 'BS Own Purchase'),
-            ('central', 'Via Supply Chain')
-        ], string='Purchase Type', default='local', required=True
+            ('local', 'Local Purchase'),
+            ('central', 'HO'),
+            ('factory', 'Factory'),
+        ],
+        string='Purchase Type',
+        default='central',
+        required=True
     )
+    concern_dept = fields.Many2one('hr.department', string='Concern Department', readonly=False,
+                                   domain="[('is_procurement', '=', True)]")
     department_name = fields.Many2one(
         'hr.department', string='Department', default=lambda self: self.env.user.department_id.id
     )

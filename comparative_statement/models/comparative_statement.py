@@ -20,7 +20,7 @@ class ComparativeStatement(models.Model):
     name = fields.Char(string='Comparative Statement ID', default=lambda self: _('New'), readonly=True)
     request_by_id = fields.Many2one('res.users', string="Request By", default=lambda self: self.env.user)
     date = fields.Date(string='Create Date', default=_default_example_date, store=True)
-    quotation_ids = fields.One2many('cs.line', 'cs_id', string='Quotation Order')
+    quotation_ids = fields.One2many('cs.line', 'cs_id', string='Quotation Order', copy=True)
     lowest_price_ref = fields.Char(string='Lowest Price Ref')
     rfq_id = fields.Many2one('request.for.quotation', string='Request For Quotation')
     rfq_line_id = fields.Many2one('request.for.quotation.line', string='RFQ LOT')
@@ -38,11 +38,12 @@ class ComparativeStatement(models.Model):
         'approval.history', 'res_id', string="Approval History",
         domain=lambda self: [('res_model', '=', self._name), ('company_id', '=', self.company_id.id)],
     )
-    approval_config_id = fields.Many2one('approval.config', string='Approval TOA', domain="[('approval_type', '=', 'cs')]")
-
+    approval_config_id = fields.Many2one(
+        'approval.config', string='Approval TOA', domain="[('approval_type', '=', 'cs'), ('company_id', '=', company_id)]"
+    )
     stage_id = fields.Many2one(
-        "approval.line", "Approval Stage",
-        domain="[('config_id', '=', approval_config_id), ('config_id', '!=', False)]", copy=False, tracking=True,
+        "approval.line", "Approval Stage", copy=False, tracking=True,
+        domain="[('config_id', '=', approval_config_id), ('config_id', '!=', False)]",
     )
     user_can_approve = fields.Boolean("Can Approve", default=False, compute="_compute_user_requisition_can_approve")
     is_user_approver = fields.Boolean(string='Is User Approver', compute='_compute_is_user_approver')
@@ -52,8 +53,16 @@ class ComparativeStatement(models.Model):
         'product.awarded.history', 'cs_id', string='Awarded History', domain="[('cs_id', '=', id)]"
     )
     recommendation_box = fields.Text(string='Recommendation Box')
-    quotation_order_ids = fields.One2many('quotation.order', 'cs_id', string='Quotation Order IDs',
-                                          domain="[('state', '=', 'done')]")
+    quotation_order_ids = fields.One2many(
+        'quotation.order',
+        'cs_id',
+        string='Quotation Order IDs',
+        domain=[('state', '=', 'done')],
+        copy=True
+    )
+
+    def copy(self, default=None):
+        raise UserError(_('Duplicate Comparative Statement is not allowed'))
 
     def action_compare_quotation_lines(self):
         qo_line_ids = []
@@ -75,7 +84,7 @@ class ComparativeStatement(models.Model):
             "view_mode": "list",
             "res_model": "quotation.line",
             "views": [(view_id, "list")],
-            "domain": [("id", "in", qo_line_ids), ("is_addition_cost", "=", False)],
+            "domain": [("id", "in", qo_line_ids), ("is_addition_cost", "=", False),('cs_quotation_order_ids.state','=','done')],
             "context": ctx,
         }
 
@@ -275,8 +284,6 @@ class ComparativeStatement(models.Model):
             if has_next_stage and self.env.user in record.stage_id.user_ids:
                 record.is_pnt_show = True  # Show PTN button if applicable
 
-                # Add validation when PTN button is shown
-
             if next_stage and self.env.user in record.stage_id.user_ids:
                 # Move to the next stage and mark state as approval_pending
                 record.write({'stage_id': next_stage.id, 'state': 'approval_pending'})
@@ -287,7 +294,10 @@ class ComparativeStatement(models.Model):
             elif next_stage and self.env.user not in next_stage.user_ids:
                 raise UserError(_("You are not allowed to approve this stage."))
             elif record.state == 'approval_pending':
-                record.write({'state': 'done'})
+                if record.awarded_history_ids:
+                    record.write({'state': 'done'})
+                else:
+                    raise ValidationError(_("No Awarded Data Found"))
             else:
                 raise ValidationError(_("No Approval Remaining"))
 
@@ -394,6 +404,10 @@ class ComparativeStatement(models.Model):
                     if qo_line.approve_qty
                     else qo_line.product_qty * qo_line.price_unit
                 )
+                quoted_product_price = self.env['price.history'].search([
+                    ('qo_id', '=', qo_id.id),
+                    ('qo_line_id', '=', qo_line.id)
+                ], order='id asc', limit=1)
                 quoted_price = qo_line.lot_id.price_unit if qo_line.lot_id else 0
 
                 if qo_line.is_addition_cost:
@@ -410,7 +424,7 @@ class ComparativeStatement(models.Model):
 
                 product_info["vendors"].append({
                     "vendor": vendor_name,
-                    "quoted_price": quoted_price,
+                    "quoted_price": quoted_product_price.old_price,
                     "negotiated_price": qo_line.price_unit,
                     "price_subtotal": price_subtotal
                 })

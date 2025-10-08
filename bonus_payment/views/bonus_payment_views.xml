@@ -46,12 +46,11 @@
                                 invisible="bonus_count == 0">
                             <field name="bonus_count" widget="statinfo" string="Bonuses"/>
                         </button>
-                        <button name="%(farmer_bonus.farmer_bonus_action)d" type="action" 
-                                class="oe_stat_button" icon="fa-users" 
-                                invisible="farmer_count == 0"
-                                context="{'search_default_filter_paid': 1}">
-                            <field name="farmer_count" widget="statinfo" string="Farmers"/>
-                        </button>
+<!--                        <button name="action_view_farmers" type="object" -->
+<!--                                class="oe_stat_button" icon="fa-users" -->
+<!--                                invisible="farmer_count == 0">-->
+<!--                            <field name="farmer_count" widget="statinfo" string="Farmers"/>-->
+<!--                        </button>-->
 
                         <button name="action_view_payment_moves" type="object"
                                 class="oe_stat_button" icon="fa-money"
@@ -89,8 +88,16 @@
 
                             <field name="bill_id" readonly="1"
                                    options="{'no_create': True, 'no_create_edit': True}"
-                                   widget="selection" invisible="payment_type != 'bill'"
+                                   widget="selection" invisible="1"
                                    force_save="1"/>
+
+                            <field name="bill_ids" readonly="1"
+                                   options="{'no_create': True, 'no_create_edit': True}"
+                                   widget="many2many_tags" invisible="payment_type != 'bill'"
+                                   force_save="1"/>
+
+                            <field name="company_ids" readonly="1" force_save="1" widget="many2many_tags"
+                                   options="{'no_create': True, 'no_create_edit': True}"/>
 
                             <field name="payment_date" readonly="state != 'draft'"/>
                         </group>
@@ -142,7 +149,10 @@
                                            decoration-info="state == 'confirmed'"
                                            decoration-success="state == 'paid'"/>
                                     <field name="currency_id" column_invisible="1"/>
-                                    <field name="company_id"/>
+                                    <field name="company_id" force_save="1"/>
+                                    <field name="bill_id" readonly="1" force_save="1" optional="hide"/>
+                                    <!-- Critical: Include bonus_ids to prevent data loss on save -->
+                                    <field name="bonus_ids" column_invisible="1" force_save="1"/>
 
                                     <!-- Action buttons -->
                                     <button name="action_view_bonuses" type="object" 

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Farmer Payment Management',
-    'version': '18.0.1.0.3',
+    'version': '18.0.1.0.4',
     'category': 'Accounting/Payment',
     'summary': 'Payment processing for farmer bonus and Bill batches with journal reconciliation',
     'description': """
@@ -28,6 +28,7 @@ Key Features:
     'website': 'https://www.mirinfosys.com',
     'depends': [
         'base',
+        'mail',
         'account',
         'farmer_bonus',
         'farmer_bill'

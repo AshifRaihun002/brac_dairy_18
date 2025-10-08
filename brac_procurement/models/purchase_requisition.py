@@ -1079,11 +1079,3 @@ class PurchaseRequisition(models.Model):
             }
         }
 
-
-class Department(models.Model):
-    _inherit = "hr.department"   # Inherit the existing model
-
-    is_procurement = fields.Boolean(
-        string="Is Procurement Department",
-        help="Check this if the department is related to procurement."
-    )
