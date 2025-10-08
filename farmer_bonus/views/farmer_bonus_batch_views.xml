@@ -7,19 +7,19 @@
         <field name="arch" type="xml">
             <form string="Farmer Bonus Batch">
                 <header>
-                    <button string="Process Batch" name="action_process_batch" type="object" 
+                    <button string="Process Batch" name="action_process_batch" type="object"
                             class="oe_highlight" invisible="state != 'draft'"/>
-                    <button string="Confirm All Bonuses" name="action_confirm_all_bonuses" type="object" 
+                    <button string="Confirm All Bonuses" name="action_confirm_all_bonuses" type="object"
                             class="oe_highlight" invisible="state != 'processing'"/>
-                    <button string="Post Approved Bonuses" name="action_post_approved_bonuses" type="object" 
+                    <button string="Post Approved Bonuses" name="action_post_approved_bonuses" type="object"
                             class="oe_highlight" invisible="state != 'confirmed'"/>
-                    <button string="Pay Posted Bonuses" name="action_pay_posted_bonuses" type="object" 
+                    <button string="Pay Posted Bonuses" name="action_pay_posted_bonuses" type="object"
                             class="oe_highlight" invisible="state != 'posted'"/>
-                    <button string="Cancel" name="action_cancel" type="object" 
+                    <button string="Cancel" name="action_cancel" type="object"
                             invisible="state not in ('draft', 'processing')"/>
-                    <button string="Reset to Draft" name="action_reset_to_draft" type="object" 
+                    <button string="Reset to Draft" name="action_reset_to_draft" type="object"
                             invisible="state != 'cancelled'" groups="base.group_user"/>
-                    <field name="state" widget="statusbar" 
+                    <field name="state" widget="statusbar"
                            statusbar_visible="draft,processing,confirmed,posted,completed"/>
                 </header>
                 <sheet>
@@ -29,12 +29,12 @@
                                 invisible="state == 'draft'">
                             <field string="Total Farmers" name="total_farmers" widget="statinfo"/>
                         </button>
-                        <button name="action_view_eligible_bonuses" type="object" 
+                        <button name="action_view_eligible_bonuses" type="object"
                                 class="oe_stat_button" icon="fa-check-circle"
                                 invisible="state == 'draft' or eligible_bonus_count == 0">
                             <field string="Eligible" name="eligible_bonus_count" widget="statinfo"/>
                         </button>
-                        <button name="action_view_non_eligible_bonuses" type="object" 
+                        <button name="action_view_non_eligible_bonuses" type="object"
                                 class="oe_stat_button" icon="fa-exclamation-triangle"
                                 invisible="state == 'draft' or non_eligible_bonus_count == 0">
                             <field string="Non-Eligible" name="non_eligible_bonus_count" widget="statinfo"/>
@@ -44,37 +44,37 @@
 <!--                                invisible="state == 'draft'">-->
 <!--                            <field string="Confirmed" name="confirmed_bonus_count" widget="statinfo"/>-->
 <!--                        </button>-->
-                        <button name="action_view_approved_bonuses" type="object" 
+                        <button name="action_view_approved_bonuses" type="object"
                                 class="oe_stat_button" icon="fa-thumbs-up"
                                 invisible="state == 'draft' or approved_bonus_count == 0">
                             <field string="Approved" name="approved_bonus_count" widget="statinfo"/>
                         </button>
-                        <button name="action_view_posted_bonuses" type="object" 
+                        <button name="action_view_posted_bonuses" type="object"
                                 class="oe_stat_button" icon="fa-send"
                                 invisible="state == 'draft' or posted_bonus_count == 0">
                             <field string="Posted" name="posted_bonus_count" widget="statinfo"/>
                         </button>
-                        <button name="action_view_journal_entries" type="object" 
+                        <button name="action_view_journal_entries" type="object"
                                 class="oe_stat_button" icon="fa-book"
                                 invisible="state == 'draft' or journal_entries_count == 0">
                             <field string="Journal Entries" name="journal_entries_count" widget="statinfo"/>
                         </button>
-                        <button name="action_view_paid_bonuses" type="object" 
+                        <button name="action_view_paid_bonuses" type="object"
                                 class="oe_stat_button" icon="fa-money"
                                 invisible="state == 'draft' or paid_bonus_count == 0">
                             <field string="Paid" name="paid_bonus_count" widget="statinfo"/>
                         </button>
-                        <button name="action_view_all_bonuses" type="object" 
+                        <button name="action_view_all_bonuses" type="object"
                                 class="oe_stat_button" icon="fa-dollar"
                                 invisible="state == 'draft' or total_gross_bonus_amount == 0">
                             <field string="Gross Total" name="total_gross_bonus_amount" widget="statinfo"/>
                         </button>
-                        <button name="action_view_all_bonuses" type="object" 
+                        <button name="action_view_all_bonuses" type="object"
                                 class="oe_stat_button" icon="fa-minus-circle"
                                 invisible="state == 'draft' or total_bonus_amount == 0">
                             <field string="Net Total" name="total_bonus_amount" widget="statinfo"/>
                         </button>
-                        <button name="action_view_all_bonuses" type="object" 
+                        <button name="action_view_all_bonuses" type="object"
                                 class="oe_stat_button" icon="fa-money"
                                 invisible="state == 'draft' or total_amount_to_pay == 0">
                             <div class="o_field_widget o_stat_info">
@@ -83,17 +83,17 @@
                             </div>
                         </button>
                     </div>
-                    
+
                     <div class="oe_title">
                         <h1>
                             <field name="name" placeholder="Batch Name (e.g., Q1 2024 Bonus Batch)"/>
                         </h1>
 
                     </div>
-                    
+
                     <group>
                         <group string="Batch Configuration">
-                            <field name="bonus_time_range_id" 
+                            <field name="bonus_time_range_id"
                                    options="{'no_create': True}"
                                    readonly="state != 'draft'"/>
                             <field name="chilling_center_ids" widget="many2many_tags"
@@ -104,51 +104,51 @@
                             <field name="active"/>
                         </group>
                     </group>
-                    
-                    <group string="Processing Information" 
+
+                    <group string="Processing Information"
                            invisible="state == 'draft'">
                         <group>
                             <field name="processed_date" readonly="1"/>
                             <field name="processed_by" readonly="1"/>
                         </group>
                     </group>
-                    
+
                     <notebook>
                         <page string="Batch Lines" invisible="state in ['draft', 'processing']">
                             <field name="batch_line_ids" readonly="state in ['posted', 'completed']">
-                                <list string="Farmer Batch Lines" editable="bottom" 
+                                <list string="Farmer Batch Lines" editable="bottom"
                                       decoration-info="eligible_bonus_count > 0 and non_eligible_bonus_count == 0"
                                       decoration-warning="non_eligible_bonus_count > 0 and not non_eligible_approved"
                                       decoration-success="non_eligible_approved">
                                     <field name="sequence" widget="handle"/>
-                                    <field name="farmer_id" 
+                                    <field name="farmer_id"
                                            options="{'no_create': True, 'no_create_edit': True}"/>
                                     <field name="chilling_center_id" optional="show"/>
-                                    <field name="eligible_amount" sum="Total Eligible" 
+                                    <field name="eligible_amount" sum="Total Eligible"
                                            widget="monetary" options="{'currency_field': 'currency_id'}"/>
-                                    <field name="non_eligible_amount" sum="Total Non-Eligible" 
+                                    <field name="non_eligible_amount" sum="Total Non-Eligible"
                                            widget="monetary" options="{'currency_field': 'currency_id'}"
                                            decoration-warning="non_eligible_amount > 0"/>
-                                    <field name="paying_amount" sum="Total Paying Amount" 
+                                    <field name="paying_amount" sum="Total Paying Amount"
                                            widget="monetary" options="{'currency_field': 'currency_id'}"
                                            decoration-bf="1"/>
                                     <field name="bonus_count" string="Total Bonuses"/>
                                     <field name="eligible_bonus_count" string="Eligible" optional="show"/>
                                     <field name="non_eligible_bonus_count" string="Non-Eligible" optional="show"/>
                                     <field name="bonus_periods" string="Periods" optional="show"/>
-                                    <field name="non_eligible_approved" widget="boolean_toggle" 
+                                    <field name="non_eligible_approved" widget="boolean_toggle"
                                            string="Approve Non-Eligible"
                                            readonly="state in ['posted', 'completed'] or non_eligible_amount == 0"/>
-                                    <field name="state" widget="badge" optional="hide"
-                                           decoration-info="state == 'confirmed'"
+                                    <field name="approval_stage_id" widget="badge" optional="hide"
+                                           decoration-info="state == 'confirmed'" domain="[('company_id', '=', chilling_center_id)]"/>
                                            decoration-success="state == 'posted'"/>
                                     <field name="currency_id" column_invisible="1"/>
                                     <!-- Critical: Include bonus_ids to prevent data loss on save -->
                                     <field name="bonus_ids" column_invisible="1" force_save="1"/>
 
                                     <!-- Action buttons -->
-                                    <button name="action_view_bonuses" type="object" 
-                                            string="View Bonuses" icon="fa-eye" 
+                                    <button name="action_view_bonuses" type="object"
+                                            string="View Bonuses" icon="fa-eye"
                                             invisible="bonus_count == 0"/>
                                 </list>
                             </field>
@@ -181,7 +181,7 @@
                         </page>
                         <page string="Generated Bonuses" invisible="state == 'draft'">
                             <field name="bonus_ids" readonly="1">
-                                <list string="Generated Bonuses" decoration-info="state=='draft'" 
+                                <list string="Generated Bonuses" decoration-info="state=='draft'"
                                       decoration-warning="state=='confirmed'" decoration-success="state=='paid'"
                                       decoration-danger="not is_eligible">
                                     <field name="name"/>
@@ -198,7 +198,7 @@
                         </page>
                         <page string="Description &amp; Notes">
                             <group>
-                                <field name="description" 
+                                <field name="description"
                                        placeholder="Describe this batch processing..."
                                        readonly="state != 'draft'"/>
                             </group>
@@ -218,8 +218,8 @@
         <field name="name">farmer.bonus.batch.list</field>
         <field name="model">farmer.bonus.batch</field>
         <field name="arch" type="xml">
-            <list string="Farmer Bonus Batches" decoration-info="state=='draft'" 
-                  decoration-warning="state=='processing'" decoration-primary="state=='confirmed'" 
+            <list string="Farmer Bonus Batches" decoration-info="state=='draft'"
+                  decoration-warning="state=='processing'" decoration-primary="state=='confirmed'"
                   decoration-it="state=='posted'" decoration-success="state=='completed'" decoration-danger="state=='cancelled'">
                 <field name="name"/>
                 <field name="bonus_time_range_id"/>
@@ -230,7 +230,7 @@
                 <field name="total_bonus_amount" sum="Total Net" string="Net Total"/>
                 <field name="total_amount_to_pay" sum="Total to Pay" decoration-bf="1" string="Total to Pay"/>
                 <field name="processed_date"/>
-                <field name="state" widget="badge" 
+                <field name="state" widget="badge"
                        decoration-info="state=='draft'"
                        decoration-warning="state=='processing'"
                        decoration-primary="state=='confirmed'"
@@ -319,7 +319,7 @@
                 <field name="chilling_center_ids"/>
                 <field name="state"/>
                 <field name="processed_by"/>
-                
+
                 <filter string="Draft" name="draft" domain="[('state', '=', 'draft')]"/>
                 <filter string="Processing" name="processing" domain="[('state', '=', 'processing')]"/>
                 <filter string="Confirmed" name="confirmed" domain="[('state', '=', 'confirmed')]"/>
@@ -329,7 +329,7 @@
                 <separator/>
                 <filter string="This Year" name="this_year"
                         domain="[('create_date', '&gt;=', (context_today().replace(month=1, day=1)).strftime('%Y-%m-%d'))]"/>
-                
+
                 <group expand="0" string="Group By">
                     <filter string="Status" name="group_state" context="{'group_by': 'state'}"/>
                     <filter string="Time Range" name="group_time_range" context="{'group_by': 'bonus_time_range_id'}"/>

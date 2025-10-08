@@ -38,10 +38,15 @@ class FarmerBonusBatchLine(models.Model):
     chilling_center_id = fields.Many2one(
         'res.company',
         string='Chilling Center',
-        related='farmer_id.company_id',
         store=True,
-        readonly=True
+        readonly=True,
+        compute='_compute_chilling_center'
     )
+
+    @api.depends('farmer_id')
+    def _compute_chilling_center(self):
+        for rec in self:
+            rec.chilling_center_id = rec.farmer_id.company_id.id if rec.farmer_id and rec.farmer_id.company_id else False
 
     # Payment Amount - this will be the total eligible amount
     paying_amount = fields.Monetary(
@@ -155,6 +160,28 @@ class FarmerBonusBatchLine(models.Model):
         compute='_compute_display_name',
         store=True
     )
+
+    approval_stage_id = fields.Many2one(
+        'approval.line',
+        string="Approval Stage",
+        compute="_compute_farmer_bonus_stage",
+        store=True,
+        readonly=True,
+        help="Current approval stage."
+    )
+
+    @api.depends('display_name', 'chilling_center_id')
+    def _compute_farmer_bonus_stage(self):
+        for rec in self:
+            approval = self.env['approval.line'].search(
+                [
+                    ('approval_type', '=', 'farmer_bonus'),
+                ],
+                order="sequence asc",
+                limit=1,
+            )
+            rec.approval_stage_id = approval
+
 
     @api.depends('bonus_ids')
     def _compute_bonus_info(self):
