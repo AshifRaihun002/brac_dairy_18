@@ -64,9 +64,10 @@
                     <group col="3">
                         <group string="Basic Information" name="basic_info">
                             <field name="chilling_center_id" string="Name of Chilling Center"
+                                   domain="[('id', 'in', allowed_company_ids)]"
                                    options="{'no_create': True}"/>
                             <field name="transfer_date"/>
-                            <field name="warehouse_id" options="{'no_create': True}"/>
+                            <field name="warehouse_id" required="1" options="{'no_create': True}"/>
                             <field name="default_location_id" options="{'no_create': True}"/>
                             <field name="picking_id" readonly="1" invisible="picking_id == False"/>
                             <field name="reverse_picking_id" readonly="1" invisible="reverse_picking_id == False"/>

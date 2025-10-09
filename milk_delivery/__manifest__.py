@@ -17,6 +17,8 @@
     ],
     'data': [
         'security/ir.model.access.csv',
+        'security/security.xml',
+        'security/multi_company_rules.xml',
         'data/tank_requisition_sequence.xml',
         'data/milk_transfer_sequence.xml',
         'views/action_menu_views.xml',
