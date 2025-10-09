@@ -9,27 +9,26 @@ class IndentProcess(models.Model):
     _order = 'id desc'
     _inherit = ['mail.thread', 'mail.activity.mixin', 'log.history.mixin']
 
-    name = fields.Char(string='Indent Number', default="New", copy=True)
+    name = fields.Char(string='Indent Number', default="New", copy=False)
     company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company, tracking=True)
     state = fields.Selection([('draft', 'Draft'), ('approval_pending', 'Approved Pending'), ('approved', 'Approved'), ('cancel', 'Cancel')], string='Status', default='draft', tracking=True)
     requesting_user_id = fields.Many2one('hr.employee', string='Requisitioner', default=lambda self: self.env.user.employee_id, tracking=True)
-    requesting_department_id = fields.Many2one(related="requesting_user_id.department_id", string='Requesting Department', tracking=True, store=True)
+    requesting_department_id = fields.Many2one('hr.department', string='Requesting Department', tracking=True)
     indent_date = fields.Date(string='Indent Date', default=fields.Datetime.now, tracking=True)
-    # allowed_location_ids = fields.Many2many("stock.location", compute="_compute_allowed_locations", store=False)
     location_id = fields.Many2one(
         'stock.location', string='Destination Location',  tracking=True,
         domain="[('usage', '=', 'internal'), '|', ('company_id', '=', False), ('company_id', '=', company_id)]"
     )
-    warehouse_id = fields.Many2one(related='location_id.warehouse_id', string="Destination Warehouse", tracking=True, store=True)
-    concern_dept_id = fields.Many2one('hr.department', string='Concern Department', readonly=False, domain="[('is_procurement', '=', True)]")
+    warehouse_id = fields.Many2one('stock.warehouse', string="Destination Warehouse", tracking=True)
+    concern_dept_id = fields.Many2one('hr.department', string='Submitted To', readonly=False, domain="[('is_procurement', '=', True)]")
     indent_ref = fields.Char(string='Indent Reference', tracking=True)
-    indent_line_ids = fields.One2many('indent.line', 'indent_id', string='Indent Lines', tracking=True)
+    indent_line_ids = fields.One2many('indent.line', 'indent_id', string='Indent Lines', tracking=True, copy=True)
     approval_config_id = fields.Many2one(
         'approval.config', string='Approval', tracking=True, compute='_compute_indent_approval_config', store=False,
         domain="[('approval_type', '=', 'in_pr'), ('company_id', '=', company_id)]"
     )
     stage_id = fields.Many2one(
-        "approval.line", string="Approval Stage", copy=False, tracking=True,
+        "approval.line", string="Approval Stage", copy=True, tracking=True,
         domain="[('config_id', '=', approval_config_id), ('config_id', '!=', False)]"
     )
     approval_history_ids = fields.One2many(
@@ -41,8 +40,18 @@ class IndentProcess(models.Model):
         'brac.purchase.requisition', 'indent_id', string='Purchase Requisition ID'
     )
 
+    @api.onchange('location_id')
+    def onchange_based_on_location_id(self):
+        for rec in self:
+            rec.warehouse_id = rec.location_id.warehouse_id.id
+
+    @api.onchange('requesting_user_id')
+    def onchange_based_requesting_user_id(self):
+        for rec in self:
+            rec.requesting_department_id = rec.requesting_user_id.department_id.id
+
     @api.onchange('requesting_department_id')
-    def onchange_dest_location(self):
+    def onchange_based_requesting_department_id(self):
         for rec in self:
             rec.location_id = rec.requesting_department_id.location_id.id
 
@@ -114,40 +123,50 @@ class IndentProcess(models.Model):
         if not self.indent_line_ids:
             raise UserError(_("No lines to transfer."))
 
-        picking_vals = {
-            'default_origin': self.name,
-            'default_partner_id': self.requesting_user_id.user_partner_id.id,
-            'default_indent_id': self.id,
-            'default_location_id': self.concern_dept_id.location_id.id if self.concern_dept_id else False,
-            'default_location_dest_id': self.location_id.id if self.location_id else False,
-            'default_picking_type_id': self.warehouse_id.int_type_id.id if self.warehouse_id and self.warehouse_id.int_type_id else False,
-            'default_company_id': self.company_id.id,
-            'default_move_ids_without_package': [],
-        }
-
         move_lines = []
         for line in self.indent_line_ids:
-            if line.on_hand_qty <= 0:
-                continue  # Skip items with no stock
+            # if line.on_hand_qty <= 0:
+            #     continue  # Skip items with no stock
             qty_to_transfer = min(line.quantity, line.on_hand_qty)
-            move_lines.append((0, 0, {
+            move_vals = {
                 'name': line.product_id.display_name,
-                'indent_id': self.id,
-                'indent_line_id': line.id,
+                # 'indent_id': self.id,
+                # 'indent_line_id': line.id,
                 'product_id': line.product_id.id,
                 'product_uom_qty': qty_to_transfer,
                 'product_uom': line.product_id.uom_id.id,
-                'unit_rate': line.unit_price,
+                # 'unit_rate': line.unit_price,
                 'location_id': self.warehouse_id.lot_stock_id.id if self.warehouse_id else False,
                 'location_dest_id': self.location_id.id,
-            }))
+            }
+
+            # Only include custom fields if your stock.move has them
+            if 'indent_id' in self.env['stock.move']._fields:
+                move_vals['indent_id'] = self.id
+            if 'indent_line_id' in self.env['stock.move']._fields:
+                move_vals['indent_line_id'] = line.id
+            if 'unit_rate' in self.env['stock.move']._fields:
+                move_vals['unit_rate'] = line.unit_price
+
+            move_lines.append((0, 0, move_vals))
 
         if not move_lines:
             raise UserError(_("No products available in stock to transfer."))
 
-        picking_vals['default_move_ids_without_package'] = move_lines
+        picking_vals = {
+            'origin': self.name,
+            'partner_id': self.requesting_user_id.user_partner_id.id,
+            'indent_id': self.id,
+            'location_id': self.concern_dept_id.location_id.id if self.concern_dept_id else False,
+            'location_dest_id': self.location_id.id if self.location_id else False,
+            'picking_type_id': self.warehouse_id.int_type_id.id if self.warehouse_id and self.warehouse_id.int_type_id else False,
+            'company_id': self.company_id.id,
+            'move_ids_without_package': move_lines,
+        }
 
-        # picking = self.env['stock.picking'].create(picking_vals)
+        # picking_vals['default_move_ids_without_package'] = move_lines
+
+        picking = self.env['stock.picking'].sudo().create(picking_vals)
 
         # Open the created picking form view
         return {
@@ -155,9 +174,8 @@ class IndentProcess(models.Model):
             'type': 'ir.actions.act_window',
             'res_model': 'stock.picking',
             'view_mode': 'form',
-            'domain': [('indent_id', '=', self.id)],
+            'res_id': picking.id,
             'target': 'current',
-            'context': picking_vals
         }
 
     def action_view_picking(self):
@@ -214,10 +232,7 @@ class IndentProcess(models.Model):
         req_department = self.requesting_department_id
 
         if current_user != req_department.manager_id and current_user != req_user_manager:
-            raise UserError(_(
-                "You are not allowed to approve this stage."
-                " Only the %s department manager can approve and Requisitioner manager can approve."
-            ) %req_department.name)
+            raise UserError(_("Only line manager can approve."))
 
         # Find next stage
         next_stage = self.stage_id.get_next_stage(self.approval_config_id.id, current_stage_sequence, self.company_id.id)
@@ -276,14 +291,20 @@ class IndentLine(models.Model):
 
     indent_id = fields.Many2one('indent.process', string='Indent', tracking=True)
     product_id = fields.Many2one('product.product', string='Product', tracking=True)
-    product_specification = fields.Text(string='Product Specification', tracking=True)
+    product_specification = fields.Html(string='Product Specification', tracking=True)
     quantity = fields.Float(string='Quantity', default=1.0, tracking=True)
-    product_uom = fields.Many2one(related='product_id.uom_id.category_id', string='Unit', tracking=True)
-    unit_price = fields.Float(string='Avg Unit Price', compute='_compute_available_quantity', tracking=True)
-    transferred_qty = fields.Float(string='Transferred Qty', compute='_compute_transferred_qty', store=False, tracking=False)
+    product_uom = fields.Many2one('uom.uom', string='Unit', tracking=True)
+    unit_price = fields.Float(string='Avg Unit Price', compute='_compute_available_quantity', tracking=True, store=True)
+    transferred_qty = fields.Float(string='Issue Qty', compute='_compute_transferred_qty', store=False, tracking=False)
     remaining_qty = fields.Float(string='Remaining Qty', tracking=True, compute='_compute_remaining_qty', store=False)
     on_hand_qty = fields.Float(string='Available Qty', compute="_get_on_hand_qty", store=False)
     remarks = fields.Text(string='Remarks', tracking=True)
+
+    @api.onchange('product_id')
+    def onchange_based_product_id(self):
+        for rec in self:
+            rec.product_specification = rec.product_id.product_tmpl_id.description
+            rec.product_uom = rec.product_id.uom_id.category_id.id
 
     @api.depends('indent_id')
     def _compute_transferred_qty(self):
