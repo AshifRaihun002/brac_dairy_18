@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!-- Inherit Farmer Bonus Batch Form View to Add Payment Buttons -->
+        <record id="farmer_bonus_batch_form_inherit_payment" model="ir.ui.view">
+            <field name="name">farmer.bonus.batch.form.inherit.payment</field>
+            <field name="model">farmer.bonus.batch</field>
+            <field name="inherit_id" ref="farmer_bonus.view_farmer_bonus_batch_form"/>
+            <field name="arch" type="xml">
+                <!-- Add payment buttons to header -->
+                <header position="inside">
+                    <button name="action_create_payment"
+                            type="object"
+                            string="Create Payment"
+                            class="btn-primary"
+                            invisible="state != 'posted'"
+                            confirm="This will create a new bonus payment from this batch. Continue?"
+                            groups="base.group_user"
+                            />
+                </header>
+
+                <!-- Add payment smart buttons -->
+                <div name="button_box" position="inside">
+                    <button name="action_view_payments"
+                            type="object"
+                            class="oe_stat_button"
+                            icon="fa-money"
+                            invisible="payment_count == 0"
+                            >
+                        <field name="payment_count" widget="statinfo" string="Payments"/>
+                    </button>
+                </div>
+
+                <!-- Add payment information in notebook -->
+                <notebook position="inside">
+                    <page string="Payment Information"
+                          invisible="payment_count == 0"
+                        >
+                        <group>
+                            <group string="Payment Status">
+                                <field name="payment_count" string="Total Payments"/>
+                                <field name="has_payments" string="Has Payments"/>
+                            </group>
+                        </group>
+
+                        <!-- Payment Lines Tree View -->
+                        <field name="payment_ids"
+                               context="{'default_payment_type': 'bonus', 'default_bonus_batch_id': id}"
+                               readonly="1">
+                            <list string="Bonus Payments"
+                                  decoration-success="state == 'paid'"
+                                  decoration-info="state == 'confirmed'"
+                                  decoration-muted="state == 'cancelled'">
+                                <field name="name"/>
+                                <field name="payment_date"/>
+                                <field name="farmer_count"/>
+                                <field name="bonus_count"/>
+                                <field name="total_amount" widget="monetary"/>
+                                <field name="currency_id" invisible="1"/>
+                                <field name="state" widget="badge"
+                                       decoration-success="state == 'paid'"
+                                       decoration-info="state == 'confirmed'"
+                                       decoration-warning="state == 'draft'"
+                                       decoration-danger="state == 'cancelled'"/>
+                                <field name="reconciled" string="Reconciled"/>
+                                <button name="action_confirm"
+                                        type="object"
+                                        string="Confirm"
+                                        invisible="state != 'draft'"
+                                        groups="base.group_user"
+                                        />
+                                        groups="base.group_user"/>
+                                <button name="action_pay"
+                                        type="object"
+                                        string="Process Payment"
+                                        icon="fa-credit-card"
+                                        invisible="state != 'confirmed'"
+                                        />
+                            </list>
+                        </field>
+                    </page>
+                </notebook>
+            </field>
+        </record>
+
+        <!-- Enhanced Tree View with Payment Information -->
+        <record id="farmer_bonus_batch_tree_inherit_payment" model="ir.ui.view">
+            <field name="name">farmer.bonus.batch.tree.inherit.payment</field>
+            <field name="model">farmer.bonus.batch</field>
+            <field name="inherit_id" ref="farmer_bonus.view_farmer_bonus_batch_list"/>
+            <field name="arch" type="xml">
+                <!-- Add payment count column -->
+                <field name="total_amount_to_pay" position="after">
+                    <field name="payment_count" string="Payments"
+                           invisible="payment_count == 0"/>
+                    <field name="has_payments" invisible="1"/>
+                </field>
+
+                <!-- Add payment status indicators -->
+                <field name="state" position="attributes">
+                    <attribute name="decoration-bf">has_payments == True</attribute>
+                </field>
+            </field>
+        </record>
+
+        <!-- Search View Enhancement -->
+        <record id="farmer_bonus_batch_search_inherit_payment" model="ir.ui.view">
+            <field name="name">farmer.bonus.batch.search.inherit.payment</field>
+            <field name="model">farmer.bonus.batch</field>
+            <field name="inherit_id" ref="farmer_bonus.view_farmer_bonus_batch_search"/>
+            <field name="arch" type="xml">
+                <!-- Add payment filters -->
+                <filter name="cancelled" position="after">
+                    <separator/>
+                    <filter name="filter_has_payments"
+                            string="With Payments"
+                            domain="[('has_payments', '=', True)]"/>
+<!--                            groups="bonus_payment.group_bonus_payment_user"/>-->
+                    <filter name="filter_no_payments"
+                            string="Without Payments"
+                            domain="[('has_payments', '=', False), ('state', '=', 'posted')]"/>
+<!--                            groups="bonus_payment.group_bonus_payment_user"/>-->
+                </filter>
+
+<!--                 Add payment grouping-->
+                <filter name="group_state" position="after">
+                    <filter name="group_payment_status"
+                            string="Payment Status"
+                            context="{'group_by': 'has_payments'}"
+                            groups="base.group_user"/>
+                </filter>
+            </field>
+        </record>
+
+        <!-- Action for Creating Payment from Menu -->
+        <record id="action_farmer_bonus_batch_create_payment" model="ir.actions.act_window">
+            <field name="name">Create Bonus Payment</field>
+            <field name="res_model">farmer.bonus.batch</field>
+            <field name="view_mode">tree,form</field>
+            <field name="domain">[('state', '=', 'posted'), ('has_payments', '=', False)]</field>
+            <field name="context">{'search_default_filter_no_payments': 1}</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    No posted batches ready for payment creation!
+                </p>
+                <p>
+                    Posted batches without existing payments will appear here.
+                    Select a batch and click "Create Payment" to start the payment process.
+                </p>
+            </field>
+        </record>
+
+        <!-- Menu Item for Payment Creation -->
+        <menuitem id="menu_farmer_bonus_batch_create_payment"
+                  name="Create Payments"
+                  parent="bonus_payment.bonus_payment_main_menu"
+                  action="action_farmer_bonus_batch_create_payment"
+                  sequence="15"
+                  groups="base.group_user"/>
+
+    </data>
+</odoo>

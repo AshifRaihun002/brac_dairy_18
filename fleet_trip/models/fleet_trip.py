@@ -54,6 +54,8 @@ class TransportRequisition(models.Model):
         if any(self.env['trip.requisition.line'].sudo().search(
                 [('requisition_id', 'in', self.ids), ('trip_id.state', 'not in', ('aborted', 'cancelled'))], limit=1)):
             raise UserError(_("One or more selected requisitions are already assigned to a trip."))
+        if any(self.filtered(lambda x: x.state not in ('approved','confirmed')).mapped('state')):
+            raise UserError(_("All selected requisitions must be approved state to create a trip."))
         # if any(not req.route_id for req in self):
         #     raise UserError(_("All selected requisitions must have a route assigned to create a trip."))
 

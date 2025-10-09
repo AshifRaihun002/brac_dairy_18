@@ -17,7 +17,7 @@
                         <field name="trip_id" readonly="1"/>
                         <field name="tanker_id" readonly="trip_id"/>
                         <!--                                <field name="tanker_id" readonly="1" force_save="1" />-->
-                        <field name="driver_id" readonly="trip_id" />
+                        <field name="driver_id" readonly="trip_id"/>
                         <field name="driver_contact"/>
 
                     </group>
@@ -39,7 +39,8 @@
             </xpath>
             <xpath expr="//list" position="inside">
                 <header>
-                    <button name="action_create_trip_from_selection" string="Create Trip" type="object" class="oe_highlight"/>
+                    <button name="action_create_trip_from_selection" string="Create Trip" type="object"
+                            class="oe_highlight"/>
                 </header>
             </xpath>
         </field>
@@ -63,18 +64,18 @@
             </search>
         </field>
     </record>
-    <record id="action_create_draft_trip" model="ir.actions.server">
-        <field name="name">Create Draft Trip</field>
-        <field name="model_id" ref="milk_delivery.model_milk_tanker_requisition"/>
-        <!--         <field name="groups_id" eval="[(4, ref('account.group_account_manager'))]"/>-->
-        <field name="binding_model_id" ref="milk_delivery.model_milk_tanker_requisition"/>
-        <field name="binding_view_types">list</field>
-        <field name="state">code</field>
-        <field name="code">
-            if records:
-            action = records.action_create_trip_from_selection()
-        </field>
-    </record>
+<!--    <record id="action_create_draft_trip" model="ir.actions.server">-->
+<!--        <field name="name">Create Draft Trip</field>-->
+<!--        <field name="model_id" ref="milk_delivery.model_milk_tanker_requisition"/>-->
+<!--        &lt;!&ndash;         <field name="groups_id" eval="[(4, ref('account.group_account_manager'))]"/>&ndash;&gt;-->
+<!--        <field name="binding_model_id" ref="milk_delivery.model_milk_tanker_requisition"/>-->
+<!--        <field name="binding_view_types">list</field>-->
+<!--        <field name="state">code</field>-->
+<!--        <field name="code">-->
+<!--            if records:-->
+<!--            action = records.action_create_trip_from_selection()-->
+<!--        </field>-->
+<!--    </record>-->
 
     <record id="action_fleet_trip" model="ir.actions.act_window">
         <field name="name">Fleet Trips</field>
@@ -82,10 +83,17 @@
         <field name="view_mode">list,form</field>
     </record>
 
+    <record id="action_milk_tanker_requisition_fleet" model="ir.actions.act_window">
+        <field name="name">Milk Tanker Requisitions</field>
+        <field name="res_model">milk.tanker.requisition</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'create': False}</field>
+    </record>
+
     <menuitem id="menu_milk_requisition"
               name="Requisitions"
               parent="menu_fleet_trip_root"
-              action="milk_delivery.action_milk_tanker_requisition"
+              action="action_milk_tanker_requisition_fleet"
               sequence="10"
     />
 

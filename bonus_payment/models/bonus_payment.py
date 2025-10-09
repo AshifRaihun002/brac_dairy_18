@@ -312,63 +312,41 @@ class BonusPayment(models.Model):
         # Clear existing lines
         self.payment_line_ids = [(5, 0, 0)]
         
-        # Get posted bonuses from the batch
-        posted_bonuses = self.bonus_batch_id.bonus_ids.filtered(
-            lambda b: b.state == 'posted' and b.amount_to_pay > 0 and b.move_id
+        # Get batch lines with posted journal entries and paying amount > 0
+        batch_lines = self.bonus_batch_id.batch_line_ids.filtered(
+            lambda l: l.paying_amount > 0 and l.move_id and l.move_id.state == 'posted'
         )
         
-        if not posted_bonuses:
+        if not batch_lines:
             raise UserError(_(
-                'No posted bonuses with journal entries found in batch "%s".\n'
-                'Please ensure the batch has been posted and contains bonuses ready for payment.'
+                'No batch lines with posted journal entries found in batch "%s".\n'
+                'Please ensure the batch has been posted and contains batch lines ready for payment.'
             ) % self.bonus_batch_id.name)
         
-        # Group bonuses by farmer
-        farmer_groups = {}
-        for bonus in posted_bonuses:
-            farmer = bonus.farmer_id
-            if farmer.id not in farmer_groups:
-                farmer_groups[farmer.id] = {
-                    'farmer': farmer,
-                    'bonuses': self.env['farmer.bonus'],
-                    'total_amount': 0,
-                }
-            farmer_groups[farmer.id]['bonuses'] |= bonus
-            farmer_groups[farmer.id]['total_amount'] += bonus.amount_to_pay
-        
-        # Create payment lines
+        # Create payment lines from batch lines
         lines = []
         sequence = 1
-        for farmer_data in farmer_groups.values():
-            farmer = farmer_data['farmer']
-            bonuses = farmer_data['bonuses']
-            
-            # Create period description
-            periods = set()
-            for bonus in bonuses:
-                start_date = bonus.start_date.strftime('%b %Y') if bonus.start_date else 'Unknown'
-                periods.add(start_date)
-            
-            period_str = ', '.join(sorted(periods))
-            if len(periods) > 3:
-                period_list = sorted(periods)
-                period_str = ', '.join(period_list[:3]) + f' (+{len(periods)-3} more)'
-            
+        for batch_line in batch_lines:
+            farmer = batch_line.farmer_id
+
+            # Use the bonus periods from batch line (already computed)
+            period_description = batch_line.bonus_periods or 'Multiple periods'
+
             lines.append((0, 0, {
                 'sequence': sequence,
                 'partner_id': farmer.id,
-                'company_id': farmer.company_id.id if farmer.company_id else False,
-                'amount': farmer_data['total_amount'],
-                'description': f'Bonus payment for {period_str} - {len(bonuses)} bonuses',
-                'bonus_ids': [(6, 0, bonuses.ids)],
+                'company_id': batch_line.chilling_center_id.id if batch_line.chilling_center_id else farmer.company_id.id,
+                'amount': batch_line.paying_amount,
+                'description': f'Bonus payment for {period_description} - {batch_line.bonus_count} bonuses',
+                'bonus_ids': [(6, 0, batch_line.bonus_ids.ids)],
             }))
             sequence += 1
         
         self.payment_line_ids = lines
         
         # Set description
-        self.description = f'Payment for bonus batch {self.bonus_batch_id.name} - {len(farmer_groups)} farmers'
-    
+        self.description = f'Payment for bonus batch {self.bonus_batch_id.name} - {len(batch_lines)} farmers'
+
     def action_load_batch_lines(self):
         """Manual action to reload batch payment lines"""
         self.ensure_one()
@@ -401,15 +379,37 @@ class BonusPayment(models.Model):
             raise UserError(_('Total payment amount must be greater than zero.'))
 
         if self.payment_type == 'bonus':
-            all_bonuses = self.payment_line_ids.mapped('bonus_ids')
-            non_posted_bonuses = all_bonuses.filtered(lambda b: b.state != 'posted')
+            # Check batch lines instead of individual bonuses
+            if not self.bonus_batch_id:
+                raise UserError(_('Bonus batch is required for bonus payments.'))
 
-            if non_posted_bonuses:
+            # Verify batch lines still have posted journal entries
+            invalid_lines = self.payment_line_ids.filtered(
+                lambda line: not line.partner_id or line.amount <= 0
+            )
+
+            if invalid_lines:
                 raise UserError(_(
-                    'Some bonuses are no longer in posted state:\n%s\n'
+                    'Some payment lines are invalid (missing farmer or zero amount).\n'
                     'Please reload the payment lines.'
-                ) % '\n'.join(non_posted_bonuses.mapped('name')))
-        
+                ))
+
+            # Check if batch lines still have posted journal entries
+            batch_lines_without_moves = []
+            for payment_line in self.payment_line_ids:
+                # Find corresponding batch line
+                batch_line = self.bonus_batch_id.batch_line_ids.filtered(
+                    lambda bl: bl.farmer_id == payment_line.partner_id
+                )
+                if not batch_line or not batch_line.move_id or batch_line.move_id.state != 'posted':
+                    batch_lines_without_moves.append(payment_line.partner_id.name)
+
+            if batch_lines_without_moves:
+                raise UserError(_(
+                    'Some batch lines no longer have posted journal entries:\n%s\n'
+                    'Please reload the payment lines.'
+                ) % '\n'.join(batch_lines_without_moves))
+
         self.state = 'confirmed'
         self.message_post(body=_('Payment confirmed. %s.') % self.bonus_batch_id.name if self.bonus_batch_id else '')
 
@@ -707,13 +707,13 @@ class BonusPayment(models.Model):
         if not self.bonus_batch_id:
             return
         
-        # Check if any bonuses are still in posted state
-        remaining_posted = self.bonus_batch_id.bonus_ids.filtered(
-            lambda b: b.state == 'posted'
+        # Check if all batch lines have been paid instead of checking individual bonuses
+        unpaid_batch_lines = self.bonus_batch_id.batch_line_ids.filtered(
+            lambda bl: bl.paying_amount > 0 and any(b.state != 'paid' for b in bl.bonus_ids)
         )
         
-        if not remaining_posted:
-            # All bonuses are paid, mark batch as completed
+        if not unpaid_batch_lines:
+            # All bonuses in batch lines are paid, mark batch as completed
             self.bonus_batch_id.write({'state': 'completed'})
             self.bonus_batch_id.message_post(
                 body=_('All bonuses in batch have been paid. Batch marked as completed via payment %s.') % self.name
