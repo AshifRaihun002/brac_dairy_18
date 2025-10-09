@@ -45,12 +45,6 @@ class FarmerBonus(models.Model):
     dues_payment_amount = fields.Monetary(string='Dues Payment Amount', default=0.0, readonly=True,
                                           currency_field='currency_id',
                                           help="Actual amount paid to dues from this bonus")
-    
-    # Final net amount after dues payment
-    final_payment_amount = fields.Monetary(string='Final Payment Amount', 
-                                           compute='_compute_final_payment_amount', store=True,
-                                           currency_field='currency_id',
-                                           help="Final amount to be paid to farmer after dues deduction")
 
     active = fields.Boolean(string='Active', default=True)
     state = fields.Selection([
@@ -79,12 +73,17 @@ class FarmerBonus(models.Model):
     eligibility_reason = fields.Text(string='Eligibility Reason', compute='_compute_eligibility', store=True)
     requires_approval = fields.Boolean(string='Requires Approval', compute='_compute_eligibility', store=True)
 
-    # Bonus amount calculations (like payroll)
+    # Bonus amount calculations (proper payroll structure)
     gross_bonus = fields.Monetary(string='Gross Bonus Amount', compute='_compute_gross_bonus', store=True)
     absence_deduction = fields.Monetary(string='Absence Deduction', compute='_compute_absence_deduction', store=True)
-    net_bonus = fields.Monetary(string='Net Bonus Amount', compute='_compute_net_bonus', store=True)
+    pre_due_bonus = fields.Monetary(string='Pre-Due Bonus Amount', compute='_compute_pre_due_bonus', store=True,
+                                    help="Bonus amount after absence deductions but before dues deduction")
+    dues_deduction = fields.Monetary(string='Dues Deduction', compute='_compute_dues_deduction', store=True,
+                                     help="Actual amount deducted for dues from this bonus")
+    net_bonus = fields.Monetary(string='Net Bonus Amount', compute='_compute_net_bonus', store=True,
+                                help="Final net amount after all deductions")
     amount_to_pay = fields.Monetary(string='Amount to Pay', compute='_compute_amount_to_pay', store=True, 
-                                   help="Final amount to pay after any manual adjustments")
+                                   help="Final amount to pay (same as net_bonus for compatibility)")
 
     # Previous month comparison
     previous_month_milk_collected = fields.Float(string='Previous Month Milk Collected(L)',
@@ -317,22 +316,28 @@ class FarmerBonus(models.Model):
                 record.absence_deduction = 0.0
 
     @api.depends('gross_bonus', 'absence_deduction')
+    def _compute_pre_due_bonus(self):
+        """Compute bonus amount after absence deductions but before dues"""
+        for record in self:
+            record.pre_due_bonus = record.gross_bonus - record.absence_deduction
+
+    @api.depends('dues_payment_amount')
+    def _compute_dues_deduction(self):
+        """Compute actual dues deduction (what was actually paid to dues)"""
+        for record in self:
+            record.dues_deduction = record.dues_payment_amount or 0.0
+
+    @api.depends('pre_due_bonus', 'dues_deduction')
     def _compute_net_bonus(self):
-        """Compute net bonus amount after absence deductions only (before dues)"""
+        """Compute true net bonus amount after ALL deductions (including dues)"""
         for record in self:
-            record.net_bonus = record.gross_bonus - record.absence_deduction
+            record.net_bonus = record.pre_due_bonus - record.dues_deduction
 
-    @api.depends('net_bonus', 'unpaid_dues_amount')
+    @api.depends('net_bonus')
     def _compute_amount_to_pay(self):
-        """Compute amount to pay. This is net_bonus minus unpaid dues, but never negative."""
+        """Amount to pay (same as net_bonus for compatibility)"""
         for record in self:
-            record.amount_to_pay = max((record.net_bonus or 0.0) - (record.unpaid_dues_amount or 0.0), 0.0)
-
-    @api.depends('net_bonus', 'dues_payment_amount')
-    def _compute_final_payment_amount(self):
-        """Compute final payment amount after actual dues payment"""
-        for record in self:
-            record.final_payment_amount = (record.net_bonus or 0.0) - (record.dues_payment_amount or 0.0)
+            record.amount_to_pay = record.net_bonus
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -347,8 +352,8 @@ class FarmerBonus(models.Model):
     def action_confirm(self):
         """Confirm the farmer bonus - eligible bonuses go to approved, non-eligible stay in confirmed"""
         for record in self:
-            # Process dues payment if there are any applied dues and net_bonus is positive
-            if record.applied_due_ids and record.net_bonus > 0:
+            # Process dues payment if there are any applied dues and pre_due_bonus is positive
+            if record.applied_due_ids and record.pre_due_bonus > 0:
                 record._process_dues_payment()
             
             if record.is_eligible:
@@ -371,8 +376,8 @@ class FarmerBonus(models.Model):
         if not self.applied_due_ids:
             return
             
-        # Use net_bonus as the available amount to pay dues
-        available_for_dues = self.net_bonus if self.net_bonus > 0 else 0.0
+        # Use pre_due_bonus as the available amount to pay dues
+        available_for_dues = self.pre_due_bonus if self.pre_due_bonus > 0 else 0.0
         
         if available_for_dues <= 0:
             self.dues_payment_amount = 0.0
@@ -416,9 +421,9 @@ class FarmerBonus(models.Model):
         # Log the overall dues processing
         if total_paid_to_dues > 0:
             self.message_post(
-                body=f"Processed dues payment of {total_paid_to_dues:.2f} from net bonus amount of {available_for_dues:.2f}. "
+                body=f"Processed dues payment of {total_paid_to_dues:.2f} from pre-due bonus amount of {available_for_dues:.2f}. "
                      f"Applied to {len(self.applied_due_ids)} due record(s). "
-                     f"Final payment to farmer: {available_for_dues - total_paid_to_dues:.2f}"
+                     f"Final net payment to farmer: {available_for_dues - total_paid_to_dues:.2f}"
             )
 
     def _reverse_dues_payment(self):
