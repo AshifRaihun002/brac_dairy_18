@@ -58,7 +58,7 @@ class MilkTransfer(models.Model):
         ('done', 'Done'),
         ('cancel', 'Cancelled'),
         ('mixed', 'Mixed States')
-    ], string="Overall Status", compute='_compute_overall_transfer_state', store=True)
+    ], string="Overall Status", default='draft', compute='_compute_overall_transfer_state', store=True)
     has_backorders = fields.Boolean(string="Has Backorders", compute='_compute_has_backorders', store=True)
     backorder_count = fields.Integer(string="Backorder Count", compute='_compute_has_backorders', store=True)
 
