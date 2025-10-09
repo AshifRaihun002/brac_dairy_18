@@ -438,9 +438,9 @@ class MilkTransfer(models.Model):
     fat_factory_percent = fields.Float(string="Fat Factory (%)")
     fat_factory = fields.Float(string="Fat Factory", compute='_compute_fat_factory', store=True)
 
-    snf_chilling_percent = fields.Float(string="SNF Chilling (%)")
+    snf_chilling_percent = fields.Float(string="SNF Chilling (%)", compute='_compute_snf_chilling_percent', store=True)
     snf_chilling = fields.Float(string="SNF Chilling", compute='_compute_snf_chilling', store=True)
-    snf_factory_percent = fields.Float(string="SNF Factory (%)")
+    snf_factory_percent = fields.Float(string="SNF Factory (%)", compute='_compute_snf_factory_percent', store=True)
     snf_factory = fields.Float(string="SNF Factory", compute='_compute_snf_factory', store=True)
 
     @api.depends('chilling_center_qty_kg', 'fat_chilling_percent')
@@ -478,6 +478,24 @@ class MilkTransfer(models.Model):
                 record.snf_factory = (record.factory_qty_kg * record.snf_factory_percent) / 100
             else:
                 record.snf_factory = 0.0
+
+    @api.depends('fat_chilling_percent', 'clr_chilling')
+    def _compute_snf_chilling_percent(self):
+        """Calculate SNF chilling percentage using the formula: snf = (fat / 5.0) + (clr / 4.0) + 0.14"""
+        for record in self:
+            if record.fat_chilling_percent and record.clr_chilling:
+                record.snf_chilling_percent = (record.fat_chilling_percent / 5.0) + (record.clr_chilling / 4.0) + 0.14
+            else:
+                record.snf_chilling_percent = 0.0
+
+    @api.depends('fat_factory_percent', 'clr_factory')
+    def _compute_snf_factory_percent(self):
+        """Calculate SNF factory percentage using the formula: snf = (fat / 5.0) + (clr / 4.0) + 0.14"""
+        for record in self:
+            if record.fat_factory_percent and record.clr_factory:
+                record.snf_factory_percent = (record.fat_factory_percent / 5.0) + (record.clr_factory / 4.0) + 0.14
+            else:
+                record.snf_factory_percent = 0.0
 
     transfer_date = fields.Date(string="Date", required=True, default=fields.Date.context_today)
 
