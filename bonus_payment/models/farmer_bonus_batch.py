@@ -1,0 +1,138 @@
+# -*- coding: utf-8 -*-
+
+from odoo import models, fields, api, _
+from odoo.exceptions import UserError
+
+
+class FarmerBonusBatch(models.Model):
+    """Inherit Farmer Bonus Batch to add payment creation functionality"""
+    _inherit = 'farmer.bonus.batch'
+
+    # Payment Status
+    payment_ids = fields.One2many(
+        'bonus.payment',
+        'bonus_batch_id',
+        string='Bonus Payments',
+        readonly=True,
+        help="Payments created from this batch"
+    )
+    
+    payment_count = fields.Integer(
+        string='Payment Count',
+        compute='_compute_payment_count',
+        store=True
+    )
+    
+    has_payments = fields.Boolean(
+        string='Has Payments',
+        compute='_compute_payment_count',
+        store=True
+    )
+
+    @api.depends('payment_ids')
+    def _compute_payment_count(self):
+        for record in self:
+            record.payment_count = len(record.payment_ids)
+            record.has_payments = bool(record.payment_ids)
+
+    def action_create_payment(self):
+        """Create a bonus payment from this batch"""
+        self.ensure_one()
+        
+        # Validate batch state
+        if self.state != 'posted':
+            raise UserError(_(
+                'Only posted batches can be used to create payments. '
+                'Current batch state: %s'
+            ) % dict(self._fields['state'].selection)[self.state])
+        
+        # Check if batch lines exist and have posted journal entries
+        eligible_batch_lines = self.batch_line_ids.filtered(
+            lambda l: l.paying_amount > 0 and l.move_id and l.move_id.state == 'posted'
+        )
+        
+        if not eligible_batch_lines:
+            raise UserError(_(
+                'No eligible batch lines found for payment creation.\n'
+                'Batch lines must have:\n'
+                '- Paying amount > 0\n'
+                '- Posted journal entries\n\n'
+                'Please ensure the batch has been properly processed and posted.'
+            ))
+        
+        # Prepare payment values
+        payment_vals = {
+            'bonus_batch_id': self.id,
+            'payment_type': 'bonus',
+            'payment_date': fields.Date.context_today(self),
+            'description': f'Payment for bonus batch {self.name}',
+        }
+        
+        # Create the bonus payment
+        payment = self.env['bonus.payment'].create(payment_vals)
+        
+        # Load batch payment lines automatically
+        payment._load_batch_payment_lines()
+        
+        # Post message in batch chatter
+        self.message_post(
+            body=_('Bonus payment %s created with %d payment lines for %d farmers.') % (
+                payment.name,
+                len(payment.payment_line_ids),
+                payment.farmer_count
+            ),
+            message_type='notification'
+        )
+        
+        # Return action to open the payment
+        return {
+            'name': _('Bonus Payment - %s') % self.name,
+            'type': 'ir.actions.act_window',
+            'res_model': 'bonus.payment',
+            'res_id': payment.id,
+            'view_mode': 'form',
+            'target': 'current',
+            'context': {
+                'default_payment_type': 'bonus',
+                'default_bonus_batch_id': self.id,
+            }
+        }
+
+    def action_view_payments(self):
+        """View all payments created from this batch"""
+        self.ensure_one()
+        
+        if not self.payment_ids:
+            return {
+                'type': 'ir.actions.client',
+                'tag': 'display_notification',
+                'params': {
+                    'title': _('No Payments'),
+                    'message': _('No payments have been created from this batch yet.'),
+                    'type': 'info',
+                }
+            }
+        
+        if len(self.payment_ids) == 1:
+            # Open single payment directly
+            return {
+                'name': _('Bonus Payment - %s') % self.name,
+                'type': 'ir.actions.act_window',
+                'res_model': 'bonus.payment',
+                'res_id': self.payment_ids[0].id,
+                'view_mode': 'form',
+                'target': 'current',
+            }
+        else:
+            # Open list view for multiple payments
+            return {
+                'name': _('Bonus Payments - %s') % self.name,
+                'type': 'ir.actions.act_window',
+                'res_model': 'bonus.payment',
+                'domain': [('id', 'in', self.payment_ids.ids)],
+                'view_mode': 'list,form',
+                'target': 'current',
+                'context': {
+                    'search_default_group_by_state': 1,
+                }
+            }

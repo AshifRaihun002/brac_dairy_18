@@ -4,10 +4,11 @@
         <field name="name">milk.cleaning.tree</field>
         <field name="model">milk.cleaning</field>
         <field name="arch" type="xml">
-            <list decoration-success="state == 'submit'" decoration-info="state == 'draft'">
+            <list decoration-success="state == 'submit'" decoration-info="state == 'draft'" duplicate="false">
                 <field name="name"/>
                 <field name="date"/>
                 <field name="chilling_center_id"/>
+                <field name="warehouse_id"/>
                 <field name="cip_start_time"/>
                 <field name="cip_end_time"/>
                 <field name="total_time"/>
@@ -23,14 +24,14 @@
         <field name="name">milk.cleaning.form</field>
         <field name="model">milk.cleaning</field>
         <field name="arch" type="xml">
-            <form string="Milk Cleaning">
+            <form string="Milk Cleaning" duplicate="false">
                 <header>
                     <button name="button_submit" string="Submit" type="object" class="btn-outline-info" icon="fa-check"
                             invisible="state != 'draft'"/>
-                    <button name="action_export_excel"
-                            type="object"
-                            string="Export Excel"
-                            class="btn-primary"/>
+
+                    <button name="action_export_excel" type="object" string="Export Excel" class="btn-info"
+                            invisible="state != 'submit'" icon="fa-file-excel-o"/>
+
                     <field name="state" widget="statusbar"/>
                 </header>
                 <sheet>
@@ -41,59 +42,61 @@
                         </h1>
                     </div>
                     <group>
-                        <field name="chilling_center_id" options="{'no_create': True, 'no_edit': True}"/>
-                        <field name="date"/>
+                        <field name="chilling_center_id" options="{'no_create': True, 'no_edit': True}" readonly="state == 'submit'"/>
+                        <field name="warehouse_id" options="{'no_create': True, 'no_edit': True}" readonly="state == 'submit'"
+                               domain="[('company_id', '=', chilling_center_id)]"/>
+                        <field name="date" readonly="state == 'submit'"/>
                     </group>
 
                     <group string="Cleaning Information">
                         <group>
-                            <field name="cip_start_time"/>
-                            <field name="cip_end_time"/>
-                            <field name="total_time"/>
-                            <field name="seventy_five_hot_water"/>
-                            <field name="three_su_one_twenty"/>
-                            <field name="seventy_eighty_hot_water"/>
-                            <field name="normal_water"/>
+                            <field name="cip_start_time" readonly="state == 'submit'"/>
+                            <field name="cip_end_time" readonly="state == 'submit'"/>
+                            <field name="total_time" readonly="state == 'submit'"/>
+                            <field name="seventy_five_hot_water" readonly="state == 'submit'"/>
+                            <field name="three_su_one_twenty" readonly="state == 'submit'"/>
+                            <field name="seventy_eighty_hot_water" readonly="state == 'submit'"/>
+                            <field name="normal_water" readonly="state == 'submit'"/>
                         </group>
 
                         <group>
-                            <field name="worker_health"/>
-                            <field name="dress"/>
-                            <field name="nail"/>
-                            <field name="hair"/>
-                            <field name="appron"/>
-                            <field name="hair_cap"/>
-                            <field name="mask"/>
-                            <field name="gamboot"/>
+                            <field name="worker_health" readonly="state == 'submit'"/>
+                            <field name="dress" readonly="state == 'submit'"/>
+                            <field name="nail" readonly="state == 'submit'"/>
+                            <field name="hair" readonly="state == 'submit'"/>
+                            <field name="appron" readonly="state == 'submit'"/>
+                            <field name="hair_cap" readonly="state == 'submit'"/>
+                            <field name="mask" readonly="state == 'submit'"/>
+                            <field name="gamboot" readonly="state == 'submit'"/>
                         </group>
 
                         <group>
-                            <field name="lacto_meter"/>
-                            <field name="cylinder"/>
-                            <field name="pipette"/>
-                            <field name="test_tube"/>
-                            <field name="test_tube_rack"/>
-                            <field name="beutaro_meter"/>
-                            <field name="beutaro_meter_rack"/>
-                            <field name="lab_table"/>
+                            <field name="lacto_meter" readonly="state == 'submit'"/>
+                            <field name="cylinder" readonly="state == 'submit'"/>
+                            <field name="pipette" readonly="state == 'submit'"/>
+                            <field name="test_tube" readonly="state == 'submit'"/>
+                            <field name="test_tube_rack" readonly="state == 'submit'"/>
+                            <field name="beutaro_meter" readonly="state == 'submit'"/>
+                            <field name="beutaro_meter_rack" readonly="state == 'submit'"/>
+                            <field name="lab_table" readonly="state == 'submit'"/>
                         </group>
 
                         <group>
-                            <field name="milk_can"/>
-                            <field name="chakni_kapor"/>
-                            <field name="milk_receive_tank"/>
-                            <field name="delivery_pipe"/>
-                            <field name="delivery_pipe_mukh"/>
-                            <field name="generator"/>
-                            <field name="cetrifuse_machine"/>
-                            <field name="other_equipment"/>
+                            <field name="milk_can" readonly="state == 'submit'"/>
+                            <field name="chakni_kapor" readonly="state == 'submit'"/>
+                            <field name="milk_receive_tank" readonly="state == 'submit'"/>
+                            <field name="delivery_pipe" readonly="state == 'submit'"/>
+                            <field name="delivery_pipe_mukh" readonly="state == 'submit'"/>
+                            <field name="generator" readonly="state == 'submit'"/>
+                            <field name="cetrifuse_machine" readonly="state == 'submit'"/>
+                            <field name="other_equipment" readonly="state == 'submit'"/>
                         </group>
                     </group>
 
                     <group string="Lab Information">
-                        <field name="lab_assiatant"/>
-                        <field name="in_charge"/>
-                        <field name="remark"/>
+                        <field name="lab_assiatant" readonly="state == 'submit'"/>
+                        <field name="in_charge" readonly="state == 'submit'"/>
+                        <field name="remark" readonly="state == 'submit'"/>
                     </group>
                 </sheet>
 
