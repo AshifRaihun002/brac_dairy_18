@@ -32,9 +32,11 @@
                             <field name="farmer_mobile" readonly="1"/>
                         </group>
                         <group string="Due Information">
-                            <field name="due_date"/>
-                            <field name="due_amount"/>
-                            <field name="payment_date" readonly="state != 'confirmed'"/>
+                            <field name="due_date" readonly="state != 'draft'"/>
+                            <field name="due_amount" readonly="state != 'draft'"/>
+                            <field name="paid_amount" readonly="1"/>
+                            <field name="remaining_amount" readonly="1"/>
+                            <field name="payment_date" string="Last Payment Date" readonly="state != 'confirmed'"/>
                             <field name="payment_reference" readonly="state != 'confirmed'"/>
                         </group>
                     </group>
