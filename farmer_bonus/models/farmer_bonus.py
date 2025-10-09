@@ -240,7 +240,7 @@ class FarmerBonus(models.Model):
                 record.followup_percentage = 0.0
 
     @api.depends('present_plus_holiday_days', 'minimum_procurement_days', 'followup_percentage',
-                 'min_followup_percentage')
+                 'min_followup_percentage', 'farmer_id.create_date', 'start_date')
     def _compute_eligibility(self):
         """Compute bonus eligibility based on procurement days and followup percentage"""
         for record in self:
@@ -255,12 +255,29 @@ class FarmerBonus(models.Model):
                 reasons.append(
                     f"Present + Holiday days ({record.present_plus_holiday_days}) is less than minimum required ({record.minimum_procurement_days})")
 
-            # Check followup percentage
-            if record.followup_percentage < record.min_followup_percentage:
-                is_eligible = False
-                requires_approval = True
-                reasons.append(
-                    f"Followup percentage ({record.followup_percentage:.2f}%) is less than minimum required ({record.min_followup_percentage}%)")
+            # Check if farmer is newly created (created in the current bonus period)
+            is_newly_created_farmer = False
+            if record.farmer_id and record.farmer_id.create_date and record.start_date:
+                farmer_create_date = record.farmer_id.create_date.date()
+                bonus_start_date = fields.Date.from_string(record.start_date)
+
+                # If farmer was created in the current bonus month or after, they are considered newly created
+                # Calculate the start of the current bonus month
+                current_bonus_month_start = bonus_start_date.replace(day=1)
+
+                if farmer_create_date >= current_bonus_month_start:
+                    is_newly_created_farmer = True
+
+            # Check followup percentage only for farmers who are not newly created
+            if not is_newly_created_farmer:
+                if record.followup_percentage < record.min_followup_percentage:
+                    is_eligible = False
+                    requires_approval = True
+                    reasons.append(
+                        f"Followup percentage ({record.followup_percentage:.2f}%) is less than minimum required ({record.min_followup_percentage}%)")
+            else:
+                # Add note for newly created farmers
+                reasons.append("Newly created farmer - followup percentage requirement waived")
 
             record.is_eligible = is_eligible
             record.requires_approval = requires_approval
@@ -446,7 +463,7 @@ class FarmerBonus(models.Model):
                     ('company_id', '=', False),
                     ('date_from', '<=', end_datetime),
                     ('date_to', '>=', start_datetime),
-                    ('active', '=', True)
+                    ('state', '=', 'confirm'),
                 ])
                 record.holiday_count = count
             else:
@@ -818,3 +835,4 @@ class FarmerBonus(models.Model):
         existing_move.ref = f"Farmer Bonus Batch: {self.batch_id.name}"
         
         return existing_move
+

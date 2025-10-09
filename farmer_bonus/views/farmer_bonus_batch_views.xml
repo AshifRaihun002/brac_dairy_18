@@ -86,7 +86,7 @@
 
                     <div class="oe_title">
                         <h1>
-                            <field name="name" placeholder="Batch Name (e.g., Q1 2024 Bonus Batch)"/>
+                            <field name="name" placeholder="Batch Name (e.g., Q1 2025 Bonus Batch)"/>
                         </h1>
 
                     </div>
@@ -95,7 +95,7 @@
                         <group string="Batch Configuration">
                             <field name="bonus_time_range_id"
                                    options="{'no_create': True}"
-                                   readonly="state != 'draft'"/>
+                                   readonly="state != 'draft'" domain="[('purpose', '=', 'bonus')]"/>
                             <field name="chilling_center_ids" widget="many2many_tags"
                                    readonly="state != 'draft'"/>
                             <field name="company_id" groups="base.group_multi_company"/>
