@@ -67,7 +67,7 @@ class MilkTransfer(models.Model):
         """Compute overall transfer state considering all pickings and backorders"""
         for record in self:
             if not record.picking_id:
-                record.overall_transfer_state = False
+                record.overall_transfer_state = 'draft'
                 continue
 
             # Get all related pickings
