@@ -7,7 +7,7 @@ class IndentProcess(models.Model):
     _name = 'indent.process'
     _description = 'Indent Process'
     _order = 'id desc'
-    _inherit = ['mail.thread', 'mail.activity.mixin', 'log.history.mixin']
+    _inherit = ['mail.thread', 'mail.activity.mixin', 'log.history.mixin', 'child.tracking.mixin']
 
     name = fields.Char(string='Indent Number', default="New", copy=False)
     company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company, tracking=True)
@@ -20,9 +20,9 @@ class IndentProcess(models.Model):
         domain="[('usage', '=', 'internal'), '|', ('company_id', '=', False), ('company_id', '=', company_id)]"
     )
     warehouse_id = fields.Many2one('stock.warehouse', string="Destination Warehouse", tracking=True)
-    concern_dept_id = fields.Many2one('hr.department', string='Submitted To', readonly=False, domain="[('is_procurement', '=', True)]")
+    concern_dept_id = fields.Many2one('hr.department', string='Submitted To', domain="[('is_procurement', '=', True)]", tracking=True)
     indent_ref = fields.Char(string='Indent Reference', tracking=True)
-    indent_line_ids = fields.One2many('indent.line', 'indent_id', string='Indent Lines', tracking=True, copy=True)
+    indent_line_ids = fields.One2many('indent.line', 'indent_id', string='Indent Lines', tracking=True, copy=True, tracking_child=True)
     approval_config_id = fields.Many2one(
         'approval.config', string='Approval', tracking=True, compute='_compute_indent_approval_config', store=False,
         domain="[('approval_type', '=', 'in_pr'), ('company_id', '=', company_id)]"
@@ -36,9 +36,21 @@ class IndentProcess(models.Model):
         domain=lambda self: [('res_model', '=', self._name), ('company_id', '=', self.company_id.id)],
     )
     picking_ids = fields.One2many('stock.picking', 'indent_id', string='Picking', tracking=True)
+    picking_count = fields.Float('Picking Count', compute='_compute_picking_count')
     purchase_requisition_ids = fields.One2many(
         'brac.purchase.requisition', 'indent_id', string='Purchase Requisition ID'
     )
+    purchase_requisition_count = fields.Float('Purchase Requisition Count', compute='_compute_purchase_requisition_count')
+
+    @api.depends('picking_ids')
+    def _compute_picking_count(self):
+        for rec in self:
+            rec.picking_count = len(rec.picking_ids)
+
+    @api.depends('purchase_requisition_ids')
+    def _compute_purchase_requisition_count(self):
+        for rec in self:
+            rec.purchase_requisition_count = len(rec.purchase_requisition_ids)
 
     @api.onchange('location_id')
     def onchange_based_on_location_id(self):
@@ -287,11 +299,12 @@ class IndentProcess(models.Model):
 class IndentLine(models.Model):
     _name = 'indent.line'
     _description = 'Indent Line'
-    _inherit = ['mail.thread', 'mail.activity.mixin']
+    _inherit = ['mail.thread', 'mail.activity.mixin', 'child.tracking.mixin']
+    _parent_tracking_field = 'indent_id'
 
     indent_id = fields.Many2one('indent.process', string='Indent', tracking=True)
     product_id = fields.Many2one('product.product', string='Product', tracking=True)
-    product_specification = fields.Html(string='Product Specification', tracking=True)
+    product_specification = fields.Html(string='Product Specification')
     quantity = fields.Float(string='Quantity', default=1.0, tracking=True)
     product_uom = fields.Many2one('uom.uom', string='Unit', tracking=True)
     unit_price = fields.Float(string='Avg Unit Price', compute='_compute_available_quantity', tracking=True, store=True)
