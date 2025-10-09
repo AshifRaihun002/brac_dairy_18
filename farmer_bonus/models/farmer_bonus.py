@@ -319,7 +319,8 @@ class FarmerBonus(models.Model):
     def _compute_pre_due_bonus(self):
         """Compute bonus amount after absence deductions but before dues"""
         for record in self:
-            record.pre_due_bonus = record.gross_bonus - record.absence_deduction
+            # Ensure pre_due_bonus never goes negative
+            record.pre_due_bonus = max(0.0, record.gross_bonus - record.absence_deduction)
 
     @api.depends('dues_payment_amount')
     def _compute_dues_deduction(self):
@@ -331,13 +332,15 @@ class FarmerBonus(models.Model):
     def _compute_net_bonus(self):
         """Compute true net bonus amount after ALL deductions (including dues)"""
         for record in self:
-            record.net_bonus = record.pre_due_bonus - record.dues_deduction
+            # Ensure net_bonus never goes negative - farmers can't owe money from bonus
+            record.net_bonus = max(0.0, record.pre_due_bonus - record.dues_deduction)
 
     @api.depends('net_bonus')
     def _compute_amount_to_pay(self):
         """Amount to pay (same as net_bonus for compatibility)"""
         for record in self:
-            record.amount_to_pay = record.net_bonus
+            # Ensure amount_to_pay never goes negative
+            record.amount_to_pay = max(0.0, record.net_bonus)
 
     @api.model_create_multi
     def create(self, vals_list):
