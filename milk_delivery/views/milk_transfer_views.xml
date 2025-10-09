@@ -10,16 +10,19 @@
                     <button name="action_create_stock_transfer" string="Create Stock Transfer" type="object"
                             class="oe_highlight" invisible="picking_id != False"/>
 
-<!--                    <button name="action_create_stock_transfer" string="Create Stock Transfer" type="object"-->
-<!--                            class="oe_highlight" invisible=" overall_transfer_state != 'cancel'"/>-->
+                    <!--                    <button name="action_create_stock_transfer" string="Create Stock Transfer" type="object"-->
+                    <!--                            class="oe_highlight" invisible=" overall_transfer_state != 'cancel'"/>-->
 
                     <button name="action_cancel_stock_transfer" string="Cancel" type="object"
-                            class="btn-danger" invisible="picking_id == False or picking_state != 'done' or overall_transfer_state == 'cancel'"
+                            class="btn-danger"
+                            invisible="picking_id == False or picking_state != 'done' or overall_transfer_state == 'cancel'"
                             confirm="Are you sure you want to cancel/reverse this stock transfer? This will create a reverse transfer to undo the operation."/>
                     <button name="action_view_stock_transfer" string="View Stock Transfer" type="object"
-                            class="oe_highlight" invisible="picking_id == False or has_backorders == True or overall_transfer_state == 'cancel'"/>
+                            class="oe_highlight"
+                            invisible="picking_id == False or has_backorders == True or overall_transfer_state == 'cancel'"/>
                     <button name="action_view_stock_transfer" string="View All Transfers" type="object"
-                            class="oe_highlight" invisible="picking_id == False or has_backorders == False or overall_transfer_state == 'cancel'"/>
+                            class="oe_highlight"
+                            invisible="picking_id == False or has_backorders == False or overall_transfer_state == 'cancel'"/>
                     <field name="overall_transfer_state" widget="statusbar"
                            statusbar_visible="draft,confirmed,assigned,partial,done,cancel"
                            invisible="picking_id == False"/>
@@ -51,7 +54,8 @@
                         <button name="action_view_stock_transfer" type="object" class="oe_stat_button" icon="fa-truck">
                             <field name="overall_transfer_state" widget="statinfo" string="Stock Transfer"/>
                         </button>
-                        <button name="action_view_pending_backorders" type="object" class="oe_stat_button" icon="fa-cubes"
+                        <button name="action_view_pending_backorders" type="object" class="oe_stat_button"
+                                icon="fa-cubes"
                                 invisible="has_backorders == False">
                             <field name="backorder_count" widget="statinfo" string="Backorders"/>
                         </button>
@@ -59,7 +63,8 @@
 
                     <group col="3">
                         <group string="Basic Information" name="basic_info">
-                            <field name="chilling_center_id" string="Name of Chilling Center" options="{'no_create': True}"/>
+                            <field name="chilling_center_id" string="Name of Chilling Center"
+                                   options="{'no_create': True}"/>
                             <field name="transfer_date"/>
                             <field name="warehouse_id" options="{'no_create': True}"/>
                             <field name="default_location_id" options="{'no_create': True}"/>
@@ -74,19 +79,20 @@
                         </group>
 
                         <group string="Quantity Information" name="quantity_info">
-                            <label for="requisition_qty" invisible="not requisition_qty"/>
+                            <label for="requisition_qty" class="fw-bolder" invisible="not requisition_qty"/>
                             <div name="quantity_uom" invisible="not requisition_qty">
-                                <field name="requisition_qty" class="oe_inline" style="max-width:100px" readonly="True"/>
+                                <field name="requisition_qty" class="oe_inline"
+                                       style="max-width:100px; font-weight:bold;" readonly="True"/>
                                 <span name="uom_span">
-
                                     <field name="requisition_uom_id"
                                            class="oe_inline ps-2"
-                                           style="max-width:60px"
+                                           style="max-width:60px; font-weight:bold;"
                                            options="{'no_create': True}"
                                            readonly="True"
-                                           />
+                                    />
                                 </span>
                             </div>
+
 
                             <table class="milk-transfer-table">
                                 <tr>
@@ -107,7 +113,7 @@
                                         <field name="chilling_center_qty_kg"/>
                                     </td>
                                     <td>
-                                        <field name="factory_qty_ltr"/>
+                                        <field name="factory_qty_ltr" readonly="1"/>
                                     </td>
                                     <td>
                                         <field name="factory_qty_kg"/>
@@ -182,9 +188,6 @@
                     </group>
 
 
-
-
-
                     <group>
                         <group string="Milk Receiving Information" name="milk_receiving_info">
                             <field name="milk_receiving_date"/>
@@ -196,7 +199,7 @@
                         </group>
 
                         <group string="Closing Stock Information" name="closing_stock_info">
-<!--                            todo: need some check-->
+                            <!--                            todo: need some check-->
                             <field name="closing_stock_ltr"/>
                         </group>
                     </group>
@@ -263,8 +266,8 @@
         <field name="name">milk.transfer.list</field>
         <field name="model">milk.transfer</field>
         <field name="arch" type="xml">
-            <list string="Milk Delivery" create="true" edit="true" 
-                  decoration-danger="overall_transfer_state == 'cancel'" 
+            <list string="Milk Delivery" create="true" edit="true"
+                  decoration-danger="overall_transfer_state == 'cancel'"
                   decoration-success="overall_transfer_state == 'done'">
                 <field name="name" string="Challan No"/>
                 <field name="overall_transfer_state" widget="badge"

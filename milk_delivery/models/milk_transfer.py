@@ -23,7 +23,7 @@ class MilkTransfer(models.Model):
         for vals in vals_list:
             if vals.get('name', 'New') == 'New':
                 # Get company for potential company-specific sequence
-                company = self.env['res.company'].sudo().browse(vals.get('company_id')) or self.env.company
+                company = self.env['res.company'].sudo().browse(vals.get('chilling_center_id')) or self.env.company
                 clean_name = re.sub(r'[^\w\s]', ' ', company.name)
                 words = [word.strip() for word in clean_name.split() if word.strip()]
                 # Generate company prefix from company name initials
@@ -487,14 +487,17 @@ class MilkTransfer(models.Model):
         store=True
     )
 
-    @api.depends('chamber_fc_quantity_ltr', 'chamber_mc_quantity_ltr', 'chamber_rc_quantity_ltr')
+    @api.depends('chamber_fc_quantity_ltr', 'chamber_mc_quantity_ltr', 'chamber_rc_quantity_ltr', 'requisition_qty')
     def _compute_chilling_center_qty_ltr(self):
         for record in self:
-            record.chilling_center_qty_ltr = (
+            total = (
                 (record.chamber_fc_quantity_ltr or 0.0)
                 + (record.chamber_mc_quantity_ltr or 0.0)
                 + (record.chamber_rc_quantity_ltr or 0.0)
             )
+            if record.requisition_qty and total > record.requisition_qty:
+                raise UserError(f"Chilling Center Qty ({total}L) cannot be greater than Requisition Qty ({record.requisition_qty}L).")
+            record.chilling_center_qty_ltr = total
     # todo:  will be enabled if chilling_center_qty_ltr will be readable
     # @api.constrains('chilling_center_qty_ltr', 'chamber_fc_quantity_ltr', 'chamber_mc_quantity_ltr', 'chamber_rc_quantity_ltr')
     # def _check_chilling_center_qty_ltr(self):
