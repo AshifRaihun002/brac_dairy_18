@@ -201,7 +201,7 @@
 
                         <group string="Closing Stock Information" name="closing_stock_info">
                             <!--                            todo: need some check-->
-                            <field name="closing_stock_ltr"/>
+                            <field name="closing_stock_ltr" readonly="1"/>
                         </group>
                     </group>
 
