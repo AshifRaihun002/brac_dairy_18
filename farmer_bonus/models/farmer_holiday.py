@@ -14,7 +14,7 @@ class FarmerHoliday(models.Model):
 
     # Basic Information
     name = fields.Char(string='Description', required=True, tracking=True, 
-                       readonly="state == 'confirm'")
+                       )
     
     # State Management
     state = fields.Selection([
@@ -34,12 +34,10 @@ class FarmerHoliday(models.Model):
         return fields.Datetime.to_string(dt_utc)
 
     date_from = fields.Datetime(
-        string='Start Date', required=True, tracking=True,
-        readonly="state == 'confirm'"
+        string='Start Date', required=True, tracking=True, 
     )
     date_to = fields.Datetime(
         string='End Date', required=True, tracking=True,
-        readonly="state == 'confirm'"
     )
 
     # Duration Calculation
@@ -47,8 +45,8 @@ class FarmerHoliday(models.Model):
                                  store=True, readonly=True)
 
     # Additional Information
-    reason = fields.Text(string='Reason for Holiday', readonly="state == 'confirm'")
-    notes = fields.Text(string='Internal Notes', readonly="state == 'confirm'")
+    reason = fields.Text(string='Reason for Holiday')
+    notes = fields.Text(string='Internal Notes')
 
     # Company and active
     company_id = fields.Many2one('res.company', string='Company',

@@ -13,7 +13,7 @@
                             class="btn-primary" invisible="state != 'draft'"/>
                     <button name="action_reset_to_draft" type="object" string="Reset to Draft" 
                             class="btn-secondary" invisible="state != 'confirm'"
-                            groups="base.group_user"/>
+                            groups="base.group_no_one"/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,confirm"/>
                 </header>
                 <sheet>
@@ -30,8 +30,8 @@
                     <group>
 
                         <group string="Duration">
-                            <field name="date_from"/>
-                            <field name="date_to"/>
+                            <field name="date_from" readonly="state == 'confirm'"/>
+                            <field name="date_to" readonly="state == 'confirm'"/>
                             <field name="number_of_days"/>
                             <field name="company_id" string="Chilling Center" placeholder="Leave empty to apply for all Chilling Centers" options="{'no_create': True}"/>
                             <field name="active" invisible="1"/>
@@ -41,8 +41,8 @@
                     <notebook>
                         <page string="Details">
                             <group>
-                                <field name="reason" string="Reason for Holiday"/>
-                                <field name="notes" string="Internal Notes" groups="base.group_user"/>
+                                <field name="reason" string="Reason for Holiday" readonly="state == 'confirm'"/>
+                                <field name="notes" string="Internal Notes" readonly="state == 'confirm'"/>
                             </group>
                         </page>
                     </notebook>
