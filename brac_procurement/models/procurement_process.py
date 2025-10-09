@@ -185,7 +185,7 @@ class ProcurementProcessLine(models.Model):
         domain = [
             ('product_id', '=', product_id),
             ('company_id', '=', self.env.company.id),
-            ('state', '=', 'done')
+            ('state', '=', 'purchase')
         ]
 
         # Add partner filter if vendor is selected
