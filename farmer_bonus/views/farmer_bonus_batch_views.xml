@@ -127,7 +127,10 @@
                                     <field name="chilling_center_id" optional="show"/>
                                     <field name="eligible_amount" sum="Total Eligible"
                                            widget="monetary" options="{'currency_field': 'currency_id'}"/>
-                                    <field name="non_eligible_amount" sum="Total Non-Eligible"
+                                    <field name="original_non_eligible_amount" string="Non-Eligible amount"
+                                           widget="monetary" options="{'currency_field': 'currency_id'}" sum="Total Original Non-Eligible"
+                                           readonly="1" optional="show"/>
+                                    <field name="non_eligible_amount" sum="Total Non-Eligible" string="Payable Non-Eligible" readonly="False"
                                            widget="monetary" options="{'currency_field': 'currency_id'}"
                                            decoration-warning="non_eligible_amount > 0"/>
                                     <field name="paying_amount" sum="Total Paying Amount"
