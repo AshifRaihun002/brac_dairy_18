@@ -755,7 +755,7 @@ class QOLine(models.Model):
 
     def _compute_cs_status(self):
         for rec in self:
-            cs_line = self.env['cs.line'].search([('qo_line', '=', rec.id), ('cs_id.state', '!=', 'cancel')])
+            cs_line = self.env['cs.line'].search([('qo_line', '=', rec.id), ('cs_id.state', '!=', 'cancel')], limit=1)
             if cs_line:
                 rec.cs_status = cs_line.cs_id.state
             else:
