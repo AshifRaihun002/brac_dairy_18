@@ -13,7 +13,14 @@ class FarmerHoliday(models.Model):
     _order = 'date_from desc'
 
     # Basic Information
-    name = fields.Char(string='Description', required=True, tracking=True)
+    name = fields.Char(string='Description', required=True, tracking=True, 
+                       )
+    
+    # State Management
+    state = fields.Selection([
+        ('draft', 'Draft'),
+        ('confirm', 'Confirmed'),
+    ], string='Status', default='draft', tracking=True, readonly=True)
 
     @api.model
     def _default_date_from(self):
@@ -27,7 +34,7 @@ class FarmerHoliday(models.Model):
         return fields.Datetime.to_string(dt_utc)
 
     date_from = fields.Datetime(
-        string='Start Date', required=True, tracking=True,
+        string='Start Date', required=True, tracking=True, 
     )
     date_to = fields.Datetime(
         string='End Date', required=True, tracking=True,
@@ -67,6 +74,36 @@ class FarmerHoliday(models.Model):
             if holiday.date_from and holiday.date_to:
                 if holiday.date_to < holiday.date_from:
                     raise ValidationError(_("End date cannot be earlier than start date."))
+
+    # State Management Methods
+    def action_confirm(self):
+        """Confirm the holiday"""
+        for record in self:
+            if record.state != 'draft':
+                raise ValidationError(_("Only draft holidays can be confirmed."))
+            record.write({'state': 'confirm'})
+            record.message_post(body=_("Holiday confirmed."))
+
+    def action_reset_to_draft(self):
+        """Reset holiday to draft state - restricted to base users"""
+        if not self.env.user.has_group('base.group_user'):
+            raise ValidationError(_("Only users with base access can reset holidays to draft."))
+        
+        for record in self:
+            if record.state != 'confirm':
+                raise ValidationError(_("Only confirmed holidays can be reset to draft."))
+            record.write({'state': 'draft'})
+            record.message_post(body=_("Holiday reset to draft."))
+
+    @api.constrains('date_from', 'date_to', 'state')
+    def _check_confirmed_holiday_dates(self):
+        """Additional validation for confirmed holidays"""
+        for holiday in self:
+            if holiday.state == 'confirm':
+                if not holiday.date_from or not holiday.date_to:
+                    raise ValidationError(_("Confirmed holidays must have both start and end dates."))
+                if holiday.number_of_days <= 0:
+                    raise ValidationError(_("Confirmed holidays must have a positive duration."))
 
 
     # def name_get(self):

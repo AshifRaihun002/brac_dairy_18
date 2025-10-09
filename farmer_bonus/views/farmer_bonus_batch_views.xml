@@ -86,7 +86,7 @@
 
                     <div class="oe_title">
                         <h1>
-                            <field name="name" placeholder="Batch Name (e.g., Q1 2024 Bonus Batch)"/>
+                            <field name="name" placeholder="Batch Name (e.g., Q1 2025 Bonus Batch)"/>
                         </h1>
 
                     </div>
@@ -95,7 +95,7 @@
                         <group string="Batch Configuration">
                             <field name="bonus_time_range_id"
                                    options="{'no_create': True}"
-                                   readonly="state != 'draft'"/>
+                                   readonly="state != 'draft'" domain="[('purpose', '=', 'bonus')]"/>
                             <field name="chilling_center_ids" widget="many2many_tags"
                                    readonly="state != 'draft'"/>
                             <field name="company_id" groups="base.group_multi_company"/>
@@ -127,7 +127,10 @@
                                     <field name="chilling_center_id" optional="show"/>
                                     <field name="eligible_amount" sum="Total Eligible"
                                            widget="monetary" options="{'currency_field': 'currency_id'}"/>
-                                    <field name="non_eligible_amount" sum="Total Non-Eligible"
+                                    <field name="original_non_eligible_amount" string="Non-Eligible amount"
+                                           widget="monetary" options="{'currency_field': 'currency_id'}" sum="Total Original Non-Eligible"
+                                           readonly="1" optional="show"/>
+                                    <field name="non_eligible_amount" sum="Total Non-Eligible" string="Payable Non-Eligible" readonly="False"
                                            widget="monetary" options="{'currency_field': 'currency_id'}"
                                            decoration-warning="non_eligible_amount > 0"/>
                                     <field name="paying_amount" sum="Total Paying Amount"

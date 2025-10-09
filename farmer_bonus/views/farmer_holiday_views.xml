@@ -8,6 +8,14 @@
         <field name="model">farmer.holiday</field>
         <field name="arch" type="xml">
             <form string="Farmer Holiday">
+                <header>
+                    <button name="action_confirm" type="object" string="Confirm" 
+                            class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_reset_to_draft" type="object" string="Reset to Draft" 
+                            class="btn-secondary" invisible="state != 'confirm'"
+                            groups="base.group_no_one"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,confirm"/>
+                </header>
                 <sheet>
                     <div class="oe_button_box" name="button_box">
                         <!-- Add any related buttons here -->
@@ -22,8 +30,8 @@
                     <group>
 
                         <group string="Duration">
-                            <field name="date_from"/>
-                            <field name="date_to"/>
+                            <field name="date_from" readonly="state == 'confirm'"/>
+                            <field name="date_to" readonly="state == 'confirm'"/>
                             <field name="number_of_days"/>
                             <field name="company_id" string="Chilling Center" placeholder="Leave empty to apply for all Chilling Centers" options="{'no_create': True}"/>
                             <field name="active" invisible="1"/>
@@ -33,8 +41,8 @@
                     <notebook>
                         <page string="Details">
                             <group>
-                                <field name="reason" string="Reason for Holiday"/>
-                                <field name="notes" string="Internal Notes" groups="base.group_user"/>
+                                <field name="reason" string="Reason for Holiday" readonly="state == 'confirm'"/>
+                                <field name="notes" string="Internal Notes" readonly="state == 'confirm'"/>
                             </group>
                         </page>
                     </notebook>
@@ -54,6 +62,9 @@
                 <field name="date_from"/>
                 <field name="date_to"/>
                 <field name="number_of_days"/>
+                <field name="state" widget="badge" 
+                       decoration-success="state == 'confirm'"
+                       decoration-info="state == 'draft'"/>
             </list>
         </field>
     </record>
@@ -80,7 +91,15 @@
                 <field name="name"/>
                 <field name="date_from"/>
                 <field name="date_to"/>
+                <field name="state"/>
                 <separator/>
+                <filter string="Draft" name="draft" domain="[('state', '=', 'draft')]"/>
+                <filter string="Confirmed" name="confirmed" domain="[('state', '=', 'confirm')]"/>
+                <separator/>
+                <group expand="0" string="Group By">
+                    <filter string="Status" name="group_by_state" context="{'group_by': 'state'}"/>
+                    <filter string="Company" name="group_by_company" context="{'group_by': 'company_id'}"/>
+                </group>
 
 <!--                todo:  fix later-->
 <!--                <filter string="Current Month" name="current_month"-->
@@ -105,6 +124,7 @@
                 <field name="number_of_days"/>
                 <field name="name"/>
                 <field name="reason"/>
+                <field name="state"/>
                 <templates>
                     <t t-name="card">
                         <div class="oe_kanban_global_click">
@@ -115,6 +135,10 @@
                                             <i class="fa fa-calendar-o text-primary mr4" title="Holiday"/>
                                             <field name="name"/>
                                         </strong>
+                                        <span class="float-right">
+                                            <field name="state" widget="label_selection" 
+                                                   options="{'classes': {'draft': 'default', 'confirm': 'success'}}"/>
+                                        </span>
                                     </div>
                                 </div>
                                 <div class="o_kanban_record_body">

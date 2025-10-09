@@ -21,7 +21,7 @@ class BulkCashRequisition(models.Model):
     # Basic Information
     chilling_center_id = fields.Many2one(
         'res.company',
-        string='Chilling Center',
+        string='Requesting Chilling Center',
         default=lambda self: self.env.company,
         tracking=True
     )
@@ -84,13 +84,13 @@ class BulkCashRequisition(models.Model):
         string='Adjustment Note',
         tracking=True
     )
-    
-    # State Management
+
     state = fields.Selection([
         ('draft', 'Draft'),
         ('confirmed', 'Confirmed'),
         ('approved', 'Approved'),
-        ('done', 'Done'),
+        ('done', 'Disbursed'),
+        ('received', 'Received'),
         ('cancelled', 'Cancelled')
     ], string='Status', default='draft', tracking=True, required=True)
     
@@ -111,6 +111,26 @@ class BulkCashRequisition(models.Model):
     
     # Active flag
     active = fields.Boolean(string='Active', default=True)
+    journal_id = fields.Many2one('account.journal', string='Receiving Journal',
+                                 domain="[('type', '=', ('bank','cash')), ('company_id', '=', chilling_center_id)]")
+    receiving_date = fields.Date(string='Receiving Date', default=fields.Date.context_today)
+    account_move_ids = fields.One2many('account.move', 'bulk_cash_requisition_id', 'Journal Entries', copy=False)
+    journal_entry_count = fields.Integer(compute='_compute_journal_entry_count', string='Journal Entries', store=True)
+
+    @api.depends('account_move_ids')
+    def _compute_journal_entry_count(self):
+        for record in self:
+            record.journal_entry_count = len(record.account_move_ids) if record.account_move_ids else 0
+
+    def action_view_journal_entries(self):
+        return {
+            'name': 'Journal Entries',
+            'view_mode': 'list,form',
+            'res_model': 'account.move',
+            'domain': [('bulk_cash_requisition_id', '=', self.id)],
+            'type': 'ir.actions.act_window',
+            'context': {'create': False, 'delete': False},
+        }
 
     @api.depends('requisition_ids')
     def _compute_requisition_count(self):
@@ -212,12 +232,63 @@ class BulkCashRequisition(models.Model):
             record.message_post(body="Bulk cash requisition approved.")
 
     def action_done(self):
-        """Mark the bulk requisition as done"""
-        for record in self:
-            if record.state != 'approved':
-                raise UserError(_("Only approved bulk requisitions can be marked as done."))
-            record.write({'state': 'done'})
-            record.message_post(body="Bulk cash requisition completed.")
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Disbursement',
+            'res_model': 'disbursement.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {
+                'default_bulk_requisition_id': self.id,
+                'default_requesting_cc_id': self.chilling_center_id.id,
+                'default_amount_to_disburse': self.final_amount
+            },
+        }
+
+    def button_receive(self):
+        self.ensure_one()
+
+        if not self.journal_id or not self.receiving_date:
+            raise UserError(_("Please select a journal and a date to Receive!"))
+
+        ho = self.env['res.company'].sudo().search([('is_head_office', '=', True)])
+        if not ho:
+            raise UserError(_("Head Office not found!"))
+
+        ho_current_account = ho.current_account_id
+        if not ho_current_account:
+            raise UserError(_("Head Office Current Account not found!"))
+
+        move = self.env['account.move'].sudo().create({
+            'journal_id': self.journal_id.id,
+            'date': self.receiving_date,
+            'ref': f'Receiving for Master Cash Requisition - {self.name}',
+            'company_id': self.chilling_center_id.id,
+            'bulk_cash_requisition_id': self.id,
+            'line_ids': [
+                (0, 0, {
+                    'account_id': self.journal_id.default_account_id.id,
+                    'debit': self.final_amount,
+                    'credit': 0,
+                    'name': f'Receiving for Master Cash Requisition - {self.name}',
+                    'company_id': self.chilling_center_id.id,
+                    'bulk_cash_requisition_id': self.id
+                }),
+                (0, 0, {
+                    'account_id': ho_current_account.id,
+                    'credit': self.final_amount,
+                    'debit': 0,
+                    'name': f'Receiving for Master Cash Requisition - {self.name}',
+                    'company_id': self.chilling_center_id.id,
+                    'bulk_cash_requisition_id': self.id
+                })
+            ]
+        })
+
+        move.action_post()
+        self.sudo().write({'state': 'received'})
+
 
     def action_cancel(self):
         """Cancel the bulk requisition"""

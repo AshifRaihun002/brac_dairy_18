@@ -63,7 +63,8 @@
                     <group>
                         <!-- Top row: Company / Date / Initiator -->
                         <group>
-                            <field name="company_id" domain="[('id','in',allowed_company_ids)]" readonly="state != 'draft'"/>
+                            <field name="company_id" domain="[('id','in',allowed_company_ids)]"
+                                   options="{'no_create': True}" readonly="state != 'draft'"/>
                             <field name="date" readonly="state != 'draft'"/>
                             <field name="initiator_id" readonly="state != 'draft'"/>
                         </group>
