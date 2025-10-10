@@ -18,7 +18,38 @@
                                    invisible="discount_type != 'percentage'"
                                    string="Discount Percentage (%)"/>
                         </group>
+                    <group>
+                        <div>
+                            <div class="o_form_label">Discount Summary</div>
+                            <div>
+                                <!-- Show amount before discount -->
+                                <div>
+                                    <!-- Corrected label with for attribute -->
+                                    <label for="amount_before_discount_field" string="Amount Before Discount:"
+                                           class="o_form_label"/>
+                                    <field name="amount_before_discount" readonly="1" nolabel="1"
+                                           id="amount_before_discount_field"/>
+                                </div>
+
+                                <!-- Fixed Discount -->
+                                <span invisible="discount_type != 'fixed'">
+                                    Fixed Discount:
+                                    <field name="discount_amount" readonly="1" nolabel="1"/>
+                                </span>
+
+                                <!-- Percentage Discount -->
+                                <span invisible="discount_type != 'percentage'">
+                                    Discount:<field name="discount_percentage" readonly="1" nolabel="1"/>%
+                                </span>
+
+                                <!-- No Discount -->
+                                <span invisible="discount_type != 'no_discount'">
+                                    No Discount Applied
+                                </span>
+                            </div>
+                        </div>
                     </group>
+                </group>
                     <group string="Actions">
                         <button name="action_apply_discount"
                                 string="Apply Discount"
@@ -30,37 +61,6 @@
             </xpath>
 
             <!-- Show discount summary in totals - Use correct XPath -->
-            <xpath expr="//div[@name='reminder']" position="after">
-                <div>
-                    <div class="o_form_label">Discount Summary</div>
-                    <div>
-                        <!-- Show amount before discount -->
-                        <div>
-                            <!-- Corrected label with for attribute -->
-                            <label for="amount_before_discount_field" string="Amount Before Discount:"
-                                   class="o_form_label"/>
-                            <field name="amount_before_discount" readonly="1" nolabel="1"
-                                   id="amount_before_discount_field"/>
-                        </div>
-
-                        <!-- Fixed Discount -->
-                        <span invisible="discount_type != 'fixed'">
-                            Fixed Discount:
-                            <field name="discount_amount" readonly="1" nolabel="1"/>
-                        </span>
-
-                        <!-- Percentage Discount -->
-                        <span invisible="discount_type != 'percentage'">
-                            Discount:<field name="discount_percentage" readonly="1" nolabel="1"/>%
-                        </span>
-
-                        <!-- No Discount -->
-                        <span invisible="discount_type != 'no_discount'">
-                            No Discount Applied
-                        </span>
-                    </div>
-                </div>
-            </xpath>
             <xpath expr="//notebook/page[@name='products']/group/group[2]/field[@name='tax_totals']" position="before">
                 <field name="amount_before_discount" string="Amount Before Discount" readonly="1"/>
             </xpath>

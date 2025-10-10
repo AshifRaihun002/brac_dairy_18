@@ -6,8 +6,8 @@
         <field name="inherit_id" ref="nm_approval.view_approval_config_form"/>
         <field name="arch" type="xml">
             <xpath expr="//field[@name='approval_type']" position="after">
-                <field name="approval_subtype" invisible="approval_type not in ('requisition','po')"/>
-                <field name="approval_dept" invisible="approval_type not in ('requisition','po')"/>
+                <field name="approval_subtype" invisible="approval_type not in ('requisition','po','rfq','cs')"/>
+                <field name="approval_dept" invisible="approval_type not in ('requisition','po','rfq','cs')"/>
             </xpath>
             <xpath expr="//field[@name='approval_line_ids']//list//field[@name='type']" position="after">
                 <field name="is_email_send"/>

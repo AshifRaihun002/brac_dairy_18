@@ -8,12 +8,20 @@
                 <header>
                     <button name="button_approve_advance" type="object"
                             confirm="Are you sure you want to approve?"
-                            string="Approve" class="btn-outline-success"
-                            invisible="state != 'draft'" groups="advance_payment_brac.sale_advance_approver"/>
+                            string="Confirm" class="btn-outline-success"
+                            invisible="state != 'draft'"/>
 
                     <button name="button_post_journal_entry" type="object" string="Post Journal Entry"
                             invisible="state != 'approved'" class="btn-success" icon="fa-check"
                             groups="advance_payment_brac.sale_advance_journal"/>
+                    <button class="oe_highlight" groups="advance_payment_brac.sale_advance_approver"
+                            string="Approve" type="object"
+                            invisible="state in ('draft', 'approved','cancel') or not is_user_approver"
+                            name="approve_advance"/>
+                    <button class="oe_highlight btn btn-info"
+                            groups="advance_payment_brac.sale_advance_approver"
+                            invisible="state in ('draft','approved', 'cancel') or not is_user_approver"
+                            name="send_back_note" string="Send Back" type="object"/>
 
                     <button name="button_cancel_advance" type="object" string="Cancel" class="btn-outline-danger"
                             invisible="state == 'post'"/>
@@ -26,6 +34,7 @@
                             invisible="state != 'post' or advance_type != 'purchase'"/>
 
                     <field name="state" widget="statusbar"/>
+                    <field name="stage_id" widget="statusbar"/>
                 </header>
                 <sheet>
                     <div class="oe_button_box" name="button_box">
@@ -83,6 +92,7 @@
                             <field name="partner_id" readonly="state in ('post', 'adjusted', 'cancel')"
                                    string="Customer" invisible="advance_type != 'sales'"
                                    options="{'no_create_edit': True, 'no_create':True, 'no_edit':True}"/>
+                            <field name="approval_config_id" readonly="state != 'draft'" required="1" force_save="1"/>
 
                             <field name="partner_id" readonly="state in ('post', 'adjusted', 'cancel')"
                                    string="Vendor" invisible="advance_type != 'purchase'"
@@ -167,6 +177,18 @@
                                            column_invisible="parent.advance_type != 'sales'" width="25"/>
                                     <field name="purchase_order_id" string="Purchase Order"
                                            column_invisible="parent.advance_type != 'purchase'" width="25"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Approval History">
+                            <field force_save="1" name="advance_approval_history_ids" readonly="1">
+                                <list>
+                                    <field name="date"/>
+                                    <field name="stage_id"/>
+                                    <field name="to_stage_id"/>
+                                    <field name="user_id"/>
+                                    <field name="action_type"/>
+                                    <field name="note"/>
                                 </list>
                             </field>
                         </page>

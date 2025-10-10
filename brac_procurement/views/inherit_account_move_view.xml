@@ -27,6 +27,7 @@
                        name="custom_conversion_rate" readonly="1" string="Conversion Rate:"/>
                 <field force_save="1" invisible="move_type != 'in_invoice'" name="picking_ids" readonly="1"
                        widget="many2many_tags"/>
+                <field name="concern_dept"/>
             </xpath>
             <!-- Add a new notebook page to display approval history -->
             <xpath expr="//notebook" position="inside">
