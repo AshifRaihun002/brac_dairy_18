@@ -624,6 +624,8 @@ class QuotationOrder(models.Model):
             if not cs:
                 cs = self.env['comparative.statement'].sudo().create({
                     'rfq_id': rfq.id, 'request_by_id': self.env.user.id,
+                    'concern_dept': rfq.concern_dept,
+                    'purchase_type': rfq.purchase_type,
                 })
             cs_lines = []
             # prepare cs lines
@@ -654,6 +656,8 @@ class QuotationOrder(models.Model):
                 # create cs lines
                 cs = self.env['comparative.statement'].sudo().create({
                     'rfq_id': rfq.id, 'quotation_ids': cs_lines,
+                    'concern_dept': rfq.concern_dept,
+                    'purchase_type': rfq.purchase_type,
                 })
             cs.update_position()
             record.cs_id = cs.id

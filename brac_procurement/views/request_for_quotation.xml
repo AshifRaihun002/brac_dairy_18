@@ -68,7 +68,7 @@
                             </group>
                             <group readonly="state in ('done', 'cancel', 'closed')">
                                 <field name="requisition_date" readonly="0"/>
-                                <field force_save="1" name="procurement_method" readonly="False"/>
+                                <field force_save="1" name="procurement_method" readonly="procurement_id != 'False'"/>
                                 <field name="company_id" readonly="0" force_save="1"/>
                                 <field name="res_person"/>
                                 <field name="remarks" readonly="state in ('done', 'cancel', 'closed')"/>
@@ -168,6 +168,8 @@
                                         <field name="responded" readonly="1" force_save="1"/>
                                         <field name="responded_date" readonly="1" force_save="1"/>
                                         <field name="notes"/>
+                                        <button name="send_email" type="object" string="Send Email" class="oe_highlight" invisible="parent.state not in ('done')"/>
+                                        <button name="print_rfq" type="object" string="Print RFQ" class="oe_highlight" invisible="parent.state not in ('done')"/>
                                     </list>
                                     <form>
                                         <group>
