@@ -302,7 +302,16 @@ class BonusPayment(models.Model):
     def _onchange_bonus_batch_id(self):
         """Load payment lines when batch is selected"""
         if self.bonus_batch_id:
-            self._load_batch_payment_lines()
+            # Clear existing lines first
+            self.payment_line_ids = [(5, 0, 0)]
+            # Don't call _load_batch_payment_lines directly in onchange
+            # Just show a message to user to click Load Batch Lines button
+            # return {
+            #     'warning': {
+            #         'title': _('Batch Selected'),
+            #         'message': _('Please click "Load Batch Lines" button to load payment lines from the selected batch.')
+            #     }
+            # }
     
     def _load_batch_payment_lines(self):
         """Load payment lines from selected bonus batch"""
@@ -354,6 +363,9 @@ class BonusPayment(models.Model):
         if self.state != 'draft':
             raise UserError(_('Payment lines can only be loaded in draft state.'))
         
+        if not self.bonus_batch_id:
+            raise UserError(_('Please select a bonus batch first.'))
+        
         self._load_batch_payment_lines()
         
         return {
@@ -361,7 +373,7 @@ class BonusPayment(models.Model):
             'tag': 'display_notification',
             'params': {
                 'title': _('Payment Lines Loaded'),
-                'message': _('Loaded %d payment lines for %d farmers from batch %s') % (
+                'message': _('Successfully loaded %d payment lines for %d farmers from batch %s') % (
                     len(self.payment_line_ids), self.farmer_count, self.bonus_batch_id.name
                 ),
                 'type': 'success',

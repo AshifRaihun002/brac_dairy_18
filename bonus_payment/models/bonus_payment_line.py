@@ -215,14 +215,26 @@ class BonusPaymentLine(models.Model):
             # Set actual amount from batch line paying amount
             self.actual_amount = self.batch_line_id.paying_amount
             
-            # Set initial payment amount to actual amount (can be reduced later)
-            self.amount = self.actual_amount
+            # Only set initial payment amount if not already set or if amount is 0
+            if not self.amount or self.amount == 0:
+                self.amount = self.actual_amount
             
             # Set description based on batch line info
             if self.batch_line_id.bonus_periods:
                 self.description = f'Bonus payment for {self.batch_line_id.bonus_periods}'
             else:
                 self.description = f'Bonus payment - {self.batch_line_id.bonus_count} bonuses'
+
+    @api.onchange('amount')
+    def _onchange_amount(self):
+        """Validate amount changes"""
+        if self.actual_amount and self.amount > self.actual_amount:
+            return {
+                'warning': {
+                    'title': _('Amount Exceeds Limit'),
+                    'message': _('Payment amount (%.2f) cannot exceed actual amount (%.2f).') % (self.amount, self.actual_amount)
+                }
+            }
 
     @api.constrains('amount', 'actual_amount')
     def _check_amount_limit(self):
@@ -249,6 +261,16 @@ class BonusPaymentLine(models.Model):
                     raise ValidationError(_(
                         'Farmer in payment line (%s) must match farmer in batch line (%s).'
                     ) % (record.partner_id.name, record.batch_line_id.farmer_id.name))
+
+    def unlink(self):
+        """Prevent deletion of payment lines with batch line reference"""
+        for record in self:
+            if record.batch_line_id:
+                raise ValidationError(_(
+                    'Cannot delete payment line for %s as it is linked to a batch line. '
+                    'Use "Load Batch Lines" button to reload from batch instead.'
+                ) % record.partner_id.name)
+        return super().unlink()
 
     display_name = fields.Char(
         string='Display Name',

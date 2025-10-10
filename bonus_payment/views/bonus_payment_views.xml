@@ -134,7 +134,8 @@
                             <field name="payment_line_ids" readonly="state == 'paid'">
                                 <list string="Payment Lines" editable="bottom" 
                                       decoration-info="state == 'confirmed'"
-                                      decoration-success="state == 'paid'">
+                                      decoration-success="state == 'paid'"
+                                      delete="false">
                                     <field name="sequence" widget="handle"/>
                                     <field name="partner_id" 
                                            options="{'no_create': True, 'no_create_edit': True}"/>
@@ -164,29 +165,20 @@
                                     <!-- Include batch_line_id as force_save to prevent loss -->
                                     <field name="batch_line_id" column_invisible="1" force_save="1"/>
 
-                                    <!-- Action buttons -->
+                                    <!-- Simplified Action buttons -->
                                     <button name="action_view_bonuses" type="object" 
                                             string="View Bonuses" icon="fa-eye" 
                                             invisible="bonus_count == 0"/>
                                     <button name="action_view_batch_line" type="object" 
                                             string="View Batch Line" icon="fa-list" 
                                             invisible="not batch_line_id"/>
-                                    <button name="action_view_journal_entries" type="object" 
-                                            string="View Journal Entry" icon="fa-book" 
-                                            invisible="not has_journal_entries"/>
-                                    <button name="action_set_full_amount" type="object" 
+<!--                                    <button name="action_view_journal_entries" type="object" -->
+<!--                                            string="View Journal Entry" icon="fa-book" -->
+<!--                                            invisible="not has_journal_entries"/>-->
+                                    <button name="action_set_full_amount" type="object"
                                             string="Pay Full" icon="fa-money" 
                                             invisible="due_amount == 0 or state == 'paid'"
                                             confirm="Set payment amount to full actual amount?"/>
-                                    <button name="action_validate_amounts" type="object" 
-                                            string="Validate Amount" icon="fa-check-circle" 
-                                            invisible="not batch_line_id"/>
-                                    <button name="action_view_journal_entries" type="object" 
-                                            string="View Journal Entries" icon="fa-book" 
-                                            invisible="not has_journal_entries"/>
-                                    <button name="action_validate_amounts" type="object" 
-                                            string="Validate Amount" icon="fa-check-circle" 
-                                            invisible="bonus_count == 0"/>
                                 </list>
                             </field>
                         </page>
