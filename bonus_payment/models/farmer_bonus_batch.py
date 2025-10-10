@@ -149,3 +149,84 @@ class FarmerBonusBatch(models.Model):
                     'search_default_group_by_state': 1,
                 }
             }
+
+    def action_create_payment_from_batches(self):
+        """Create payment from selected posted batches (multi-select action)"""
+        # This method will be called on multiple selected records
+        posted_batches = self.filtered(lambda b: b.state == 'posted')
+        
+        if not posted_batches:
+            raise UserError(_("Only posted batches can be included in payments. Please select posted batches."))
+        
+        # Check if any batch lines exist with paying amount > 0
+        total_batch_lines = 0
+        time_ranges = set()
+        
+        for batch in posted_batches:
+            batch_lines_with_amount = batch.batch_line_ids.filtered(lambda l: l.paying_amount > 0)
+            total_batch_lines += len(batch_lines_with_amount)
+            if batch.bonus_time_range_id:
+                time_ranges.add(batch.bonus_time_range_id.display_name)
+        
+        if total_batch_lines == 0:
+            raise UserError(_("No batch lines with paying amount found in the selected batches."))
+        
+        # Create payment description
+        if len(time_ranges) == 1:
+            description = f'Payment for {len(posted_batches)} batches from time range: {list(time_ranges)[0]}'
+        else:
+            description = f'Payment for {len(posted_batches)} batches from {len(time_ranges)} different time ranges'
+        
+        # Create payment with selected batches
+        payment_vals = {
+            'name': self.env['ir.sequence'].next_by_code('bonus.payment') or 'New',
+            'payment_date': fields.Date.context_today(self),
+            'payment_type': 'bonus',
+            'bonus_batch_ids': [(6, 0, posted_batches.ids)],
+            'description': description,
+            'company_id': self.env.company.id,
+        }
+        
+        payment = self.env['bonus.payment'].create(payment_vals)
+        
+        # Post message in chatter for all batches
+        for batch in posted_batches:
+            batch.message_post(
+                body=f'Included in payment {payment.name} along with {len(posted_batches)} batches.',
+                message_type='notification'
+            )
+        
+        # Return action to open the created payment
+        return {
+            'name': _('Created Payment'),
+            'type': 'ir.actions.act_window',
+            'res_model': 'bonus.payment',
+            'res_id': payment.id,
+            'view_mode': 'form',
+            'target': 'current',
+            'context': {
+                'form_view_initial_mode': 'edit',
+            }
+        }
+
+    def action_create_payment_by_time_range(self):
+        """Create payment for all posted batches with the same bonus_time_range_id (for single selection)"""
+        self.ensure_one()
+        
+        if not self.bonus_time_range_id:
+            raise UserError(_("No bonus time range selected for this batch."))
+        
+        if self.state != 'posted':
+            raise UserError(_("Only posted batches can be included in payments."))
+        
+        # Find all posted batches with the same bonus_time_range_id
+        same_time_range_batches = self.search([
+            ('bonus_time_range_id', '=', self.bonus_time_range_id.id),
+            ('state', '=', 'posted'),
+        ])
+        
+        if not same_time_range_batches:
+            raise UserError(_("No posted batches found for time range '%s'.") % self.bonus_time_range_id.display_name)
+        
+        # Use the multi-select action
+        return same_time_range_batches.action_create_payment_from_batches()
