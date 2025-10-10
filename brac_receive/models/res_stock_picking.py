@@ -29,6 +29,7 @@ class StockPicking(models.Model):
     vendor_store_rating_ids = fields.One2many(
         'stock.picking.store.rating', 'picking_id', string='Vendor Rating(Store)'
     )
+    receive_summary_ids = fields.One2many('receive.summary', 'picking_id', string='Receive Summary')
 
     @api.model
     def default_get(self, field_list):
@@ -132,4 +133,15 @@ class TransportCategory(models.Model):
     name = fields.Char(string='Name')
     company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company)
 
+class ReceiveSummary(models.Model):
+    _name = 'receive.summary'
+    _description = 'Receive Summary'
 
+    product_id = fields.Many2one('product.product', string='Product')
+    po_id = fields.Many2one('purchase.order', string='Purchase Order')
+    po_line_id = fields.Many2one('purchase.order.line', string='Purchase Order Line')
+    picking_id = fields.Many2one('stock.picking', string='Stock Picking')
+    po_qty = fields.Float(string='PO Qty')
+    received_qty = fields.Float(string='PO Qty')
+    dc_qty = fields.Float(string='DC Qty')
+    approved_qty = fields.Float(sting='Approved')
