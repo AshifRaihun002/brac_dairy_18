@@ -209,24 +209,24 @@ class FarmerBonusBatch(models.Model):
             }
         }
 
-    def action_create_payment_by_time_range(self):
-        """Create payment for all posted batches with the same bonus_time_range_id (for single selection)"""
-        self.ensure_one()
-        
-        if not self.bonus_time_range_id:
-            raise UserError(_("No bonus time range selected for this batch."))
-        
-        if self.state != 'posted':
-            raise UserError(_("Only posted batches can be included in payments."))
-        
-        # Find all posted batches with the same bonus_time_range_id
-        same_time_range_batches = self.search([
-            ('bonus_time_range_id', '=', self.bonus_time_range_id.id),
-            ('state', '=', 'posted'),
-        ])
-        
-        if not same_time_range_batches:
-            raise UserError(_("No posted batches found for time range '%s'.") % self.bonus_time_range_id.display_name)
-        
-        # Use the multi-select action
-        return same_time_range_batches.action_create_payment_from_batches()
+    # def action_create_payment_by_time_range(self):
+    #     """Create payment for all posted batches with the same bonus_time_range_id (for single selection)"""
+    #     self.ensure_one()
+    #
+    #     if not self.bonus_time_range_id:
+    #         raise UserError(_("No bonus time range selected for this batch."))
+    #
+    #     if self.state != 'posted':
+    #         raise UserError(_("Only posted batches can be included in payments."))
+    #
+    #     # Find all posted batches with the same bonus_time_range_id
+    #     same_time_range_batches = self.search([
+    #         ('bonus_time_range_id', '=', self.bonus_time_range_id.id),
+    #         ('state', '=', 'posted'),
+    #     ])
+    #
+    #     if not same_time_range_batches:
+    #         raise UserError(_("No posted batches found for time range '%s'.") % self.bonus_time_range_id.display_name)
+    #
+    #     # Use the multi-select action
+    #     return same_time_range_batches.action_create_payment_from_batches()

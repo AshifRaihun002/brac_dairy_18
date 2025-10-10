@@ -11,20 +11,11 @@
                 <header position="inside">
                     <button name="action_create_payment"
                             type="object"
-                            string="Create Payment (Single Batch)"
-                            class="btn-secondary"
+                            string="Create Payment"
+                            class="btn-primary"
                             invisible="state != 'posted'"
                             confirm="This will create a new bonus payment from this batch only. Continue?"
                             groups="base.group_user"
-                            />
-                    <button name="action_create_payment_by_time_range"
-                            type="object"
-                            string="Create Payment (Time Range)"
-                            class="btn-primary"
-                            invisible="state != 'posted'"
-                            confirm="This will create a payment for all posted batches in the same time range. Continue?"
-                            groups="base.group_user"
-                            help="Create payment for all posted batches with the same bonus time range"
                             />
                 </header>
 
