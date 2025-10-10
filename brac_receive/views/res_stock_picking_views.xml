@@ -19,7 +19,7 @@
             </xpath>
             <xpath expr="//notebook" position="inside">
                 <page string="Vendor Rating(QC)" invisible="picking_type_code != 'incoming'">
-                    <field name="vendor_qc_rating_ids" readonly="state in ('done','cancel')">
+                    <field name="vendor_qc_rating_ids">
                         <list create="true" delete="false" edit="true" editable="bottom">
                             <field name="criteria_id"/>
                             <field name="score"/>
@@ -28,7 +28,7 @@
                     </field>
                 </page>
                 <page string="Vendor Rating(Store)" invisible="picking_type_code != 'incoming'">
-                    <field name="vendor_store_rating_ids" readonly="state in ('done','cancel')">
+                    <field name="vendor_store_rating_ids">
                         <list create="true" delete="false" edit="true" editable="bottom">
                             <field name="criteria_id"/>
                             <field name="score"/>
@@ -92,9 +92,8 @@
                    position="after">
                 <field name="dc_qty" column_invisible="parent.picking_type_code != 'incoming'"/>
                 <field name="unit_rate" column_invisible="parent.picking_type_code != 'incoming'" force_save="1"/>
-<!--                <field name="product_qty" string="PO Qty" readonly="parent.picking_type_code == 'incoming'"-->
-<!--                       column_invisible="parent.picking_type_code != 'incoming'" force_save="1"/>-->
-<!--                <field name="product_uom"/>-->
+                <field name="product_qty" string="PO Qty" readonly="parent.picking_type_code == 'incoming'"
+                       column_invisible="parent.picking_type_code != 'incoming'" force_save="1"/>
                 <field name="comment" column_invisible="parent.picking_type_code != 'incoming'" required="picking_type_id.code == 'incoming'"/>
             </xpath>
         </field>
