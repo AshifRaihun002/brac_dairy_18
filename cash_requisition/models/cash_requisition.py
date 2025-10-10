@@ -45,6 +45,7 @@ class CashRequisition(models.Model):
         # ('submitted', 'Submitted for Approval'),
         ('approved', 'Approved'),
         ('merged', 'Merged to Bulk'),
+        ('received', 'Received'),
         ('cancelled', 'Cancelled')
     ], string='Status', default='draft', tracking=True, required=True)
     
@@ -69,7 +70,7 @@ class CashRequisition(models.Model):
     # Bulk Requisition Link
     bulk_requisition_id = fields.Many2one(
         'bulk.cash.requisition',
-        string='Bulk Requisition',
+        string='Master Cash Requisition',
         readonly=True,
         ondelete='set null',
         tracking=True
@@ -81,9 +82,107 @@ class CashRequisition(models.Model):
         related='chilling_center_id.currency_id',
         readonly=True
     )
-    
+
     # Active flag
     active = fields.Boolean(string='Active', default=True)
+    receiving_move_id = fields.Many2one('account.move', string='Receiving Journal Entry', readonly=True)
+    journal_id = fields.Many2one(
+        'account.journal',
+        string='Receiving Journal',
+        domain="[('type', '=', ('bank','cash')), ('company_id', '=', chilling_center_id)]"
+    )
+    receiving_date = fields.Date(string='Receiving Date', default=fields.Date.context_today)
+    account_move_ids = fields.One2many('account.move', 'cash_requisition_id', 'Journal Entries', copy=False)
+    journal_entry_count = fields.Integer(compute='_compute_journal_entry_count', string='Journal Entries', store=True)
+
+    @api.depends('account_move_ids')
+    def _compute_journal_entry_count(self):
+        for record in self:
+            record.journal_entry_count = len(record.account_move_ids) if record.account_move_ids else 0
+
+    def action_view_journal_entries(self):
+        self.ensure_one()
+        return {
+            'name': _('Journal Entries'),
+            'view_mode': 'list,form',
+            'res_model': 'account.move',
+            'type': 'ir.actions.act_window',
+            'domain': [('id', 'in', self.account_move_ids.ids)],
+            'context': {'create': False, 'delete': False},
+        }
+
+    def button_receive(self):
+        self.ensure_one()
+
+        ho = self.env['res.company'].sudo().search([('is_head_office', '=', True)])
+        if not ho:
+            raise UserError(_("Head Office not found!"))
+
+        ho_current_account = ho.current_account_id
+        if not ho_current_account:
+            raise UserError(_("Head Office Current Account not found!"))
+
+        ho_journal = ho.cash_requisition_journal_id
+        if not ho_journal:
+            raise UserError(_("Head Office Cash Requisition Journal not found!"))
+
+        if not self.journal_id or not self.receiving_date:
+            raise UserError(_("Please select a journal and a date to Receive!"))
+
+
+        cc_move = self.env['account.move'].sudo().create({
+            'journal_id': self.journal_id.id,
+            'date': self.receiving_date,
+            'ref': f'Receiving for Cash Requisition - {self.name}',
+            'company_id': self.chilling_center_id.id,
+            'cash_requisition_id': self.id,
+            'line_ids': [
+                (0, 0, {
+                    'account_id': self.journal_id.default_account_id.id,
+                    'debit': self.amount,
+                    'credit': 0,
+                    'company_id': self.chilling_center_id.id,
+                    'cash_requisition_id': self.id
+                }),
+                (0, 0, {
+                    'account_id': ho_current_account.id,
+                    'credit': self.amount,
+                    'debit': 0,
+                    'company_id': self.chilling_center_id.id,
+                    'cash_requisition_id': self.id
+                })
+            ]
+        })
+
+        cc_move.action_post()
+
+        ho_move = self.env['account.move'].sudo().create({
+            'journal_id': ho_journal.id,
+            'date': self.receiving_date,
+            'ref': f'Head Office Journal Entry for Cash Requisition - {self.name}',
+            'company_id': ho.id,
+            'cash_requisition_id': self.id,
+            'line_ids': [
+                (0, 0, {
+                    'account_id': self.bulk_requisition_id.chilling_center_id.current_account_id.id,
+                    'debit': self.amount,
+                    'credit': 0,
+                    'company_id': ho.id,
+                    'cash_requisition_id': self.id
+                }),
+                (0, 0, {
+                    'account_id': self.chilling_center_id.current_account_id.id,
+                    'credit': self.amount,
+                    'debit': 0,
+                    'company_id': ho.id,
+                    'cash_requisition_id': self.id
+                })
+            ]
+        })
+
+        ho_move.action_post()
+
+        self.sudo().write({'state': 'received'})
 
     @api.depends('name', 'chilling_center_id')
     def _compute_approval_stage(self):

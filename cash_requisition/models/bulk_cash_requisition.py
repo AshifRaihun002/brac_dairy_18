@@ -91,6 +91,7 @@ class BulkCashRequisition(models.Model):
         ('approved', 'Approved'),
         ('done', 'Disbursed'),
         ('received', 'Received'),
+        ('sent', 'Sent'),
         ('cancelled', 'Cancelled')
     ], string='Status', default='draft', tracking=True, required=True)
     
@@ -114,6 +115,7 @@ class BulkCashRequisition(models.Model):
     journal_id = fields.Many2one('account.journal', string='Receiving Journal',
                                  domain="[('type', '=', ('bank','cash')), ('company_id', '=', chilling_center_id)]")
     receiving_date = fields.Date(string='Receiving Date', default=fields.Date.context_today)
+    sending_date = fields.Date(string='Sending Date', default=fields.Date.context_today)
     account_move_ids = fields.One2many('account.move', 'bulk_cash_requisition_id', 'Journal Entries', copy=False)
     journal_entry_count = fields.Integer(compute='_compute_journal_entry_count', string='Journal Entries', store=True)
 
@@ -349,3 +351,50 @@ class BulkCashRequisition(models.Model):
             },
             'target': 'new',
         }
+
+    def button_send_to_other_cc(self):
+        self.ensure_one()
+        requisitions = self.requisition_ids
+
+        if not self.sending_date:
+            raise UserError(_("Please select a date to Send!"))
+
+        ho = self.env['res.company'].sudo().search([('is_head_office', '=', True)])
+        if not ho:
+            raise UserError(_("Head Office not found!"))
+
+        ho_current_account = ho.current_account_id
+        if not ho_current_account:
+            raise UserError(_("Head Office Current Account not found!"))
+
+        for req in requisitions:
+            move = self.env['account.move'].sudo().create({
+                'journal_id': self.journal_id.id,
+                'date': self.sending_date,
+                'ref': f'Sending to - {req.chilling_center_id.name} for Master Cash Requisition - {self.name}',
+                'company_id': self.chilling_center_id.id,
+                'bulk_cash_requisition_id': self.id,
+                'line_ids': [
+                    (0, 0, {
+                        'account_id': ho_current_account.id,
+                        'debit': self.final_amount,
+                        'credit': 0,
+                        'name': f'Sending to - {req.chilling_center_id.name} for Master Cash Requisition - {self.name}',
+                        'company_id': self.chilling_center_id.id,
+                        'bulk_cash_requisition_id': self.id
+                    }),
+                    (0, 0, {
+                        'account_id': self.journal_id.default_account_id.id,
+                        'credit': self.final_amount,
+                        'debit': 0,
+                        'name': f'Sending to - {req.chilling_center_id.name} for Master Cash Requisition - {self.name}',
+                        'company_id': self.chilling_center_id.id,
+                        'bulk_cash_requisition_id': self.id
+                    })
+                ]
+            })
+
+            move.action_post()
+            req.receiving_move_id = move.id
+
+        self.sudo().write({'state': 'sent'})

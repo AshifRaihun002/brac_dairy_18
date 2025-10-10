@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Cash Requisition',
-    'version': '18.0.0.0.4',
+    'version': '18.0.0.0.5',
     'summary': 'Manage cash requisitions for chilling centers with approval workflow',
     'description': '''
         Cash Requisition module helps manage cash requirements for chilling centers.
@@ -20,7 +20,7 @@
     'company': 'Mir Info system',
     'maintainer': 'Mir Info system',
     'website': 'https://mirinfosys.com',
-    'depends': ['base', 'mail', 'account', 'nm_approval'],
+    'depends': ['base', 'mail', 'account', 'nm_approval', 'bdfp_account'],
     'data': [
         'security/ir.model.access.csv',
         'data/cash_requisition_sequence.xml',
