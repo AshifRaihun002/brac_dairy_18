@@ -336,9 +336,10 @@ class BonusPayment(models.Model):
                 'sequence': sequence,
                 'partner_id': farmer.id,
                 'company_id': batch_line.chilling_center_id.id if batch_line.chilling_center_id else farmer.company_id.id,
-                'amount': batch_line.paying_amount,
+                'batch_line_id': batch_line.id,  # Link to the batch line
+                'actual_amount': batch_line.paying_amount,  # Set actual amount from batch line
+                'amount': batch_line.paying_amount,  # Initial payment amount (full amount)
                 'description': f'Bonus payment for {period_description} - {batch_line.bonus_count} bonuses',
-                'bonus_ids': [(6, 0, batch_line.bonus_ids.ids)],
             }))
             sequence += 1
         

@@ -32,12 +32,35 @@ class BonusPaymentLine(models.Model):
         help="Farmer receiving the bonus payment"
     )
 
-    # Payment Amount
+    # Link to Batch Line (source of data)
+    batch_line_id = fields.Many2one(
+        'farmer.bonus.batch.line',
+        string='Batch Line',
+        readonly=True,
+        help="Source batch line with pre-computed amounts"
+    )
+
+    # Payment Amount Fields
+    actual_amount = fields.Monetary(
+        string='Actual Amount',
+        currency_field='currency_id',
+        readonly=True,
+        help="Actual amount available to pay (from batch line calculation)"
+    )
+    
     amount = fields.Monetary(
         string='Payment Amount',
         currency_field='currency_id',
         required=True,
-        help="Total amount to pay to this farmer"
+        help="Amount to pay to this farmer (cannot exceed actual amount)"
+    )
+    
+    due_amount = fields.Monetary(
+        string='Due Amount',
+        currency_field='currency_id',
+        compute='_compute_due_amount',
+        store=True,
+        help="Remaining amount not being paid (actual_amount - amount)"
     )
 
     currency_id = fields.Many2one(
@@ -52,23 +75,27 @@ class BonusPaymentLine(models.Model):
         help="Description of what this payment covers"
     )
 
-    # Related Bonus Records
+    # Related Bonus Records (from batch line)
     bonus_ids = fields.Many2many(
         'farmer.bonus',
         string='Related Bonuses',
-        help="Bonus records this payment line covers"
+        related='batch_line_id.bonus_ids',
+        readonly=True,
+        help="Bonus records this payment line covers (from batch line)"
     )
 
-    # Computed Fields
+    # Computed Fields (from batch line - no recalculation needed)
     bonus_count = fields.Integer(
         string='Number of Bonuses',
-        compute='_compute_bonus_info',
+        related='batch_line_id.bonus_count',
+        readonly=True,
         store=True
     )
 
     bonus_periods = fields.Char(
         string='Bonus Periods',
-        compute='_compute_bonus_info',
+        related='batch_line_id.bonus_periods',
+        readonly=True,
         store=True,
         help="Summary of bonus periods covered"
     )
@@ -76,26 +103,77 @@ class BonusPaymentLine(models.Model):
     total_gross_bonus = fields.Monetary(
         string='Total Gross Bonus',
         currency_field='currency_id',
-        compute='_compute_bonus_amounts',
+        related='batch_line_id.total_gross_bonus',
+        readonly=True,
         store=True,
-        help="Sum of gross bonus amounts"
+        help="Sum of gross bonus amounts (from batch line)"
     )
 
     total_net_bonus = fields.Monetary(
         string='Total Net Bonus',
         currency_field='currency_id',
-        compute='_compute_bonus_amounts',
+        related='batch_line_id.total_net_bonus',
+        readonly=True,
         store=True,
-        help="Sum of net bonus amounts"
+        help="Sum of net bonus amounts (from batch line)"
     )
 
     total_deductions = fields.Monetary(
         string='Total Deductions',
         currency_field='currency_id',
-        compute='_compute_bonus_amounts',
+        related='batch_line_id.total_deductions',
+        readonly=True,
         store=True,
-        help="Sum of all deductions"
+        help="Sum of all deductions (from batch line)"
     )
+
+    # Additional amount fields from batch line
+    eligible_amount = fields.Monetary(
+        string='Eligible Amount',
+        currency_field='currency_id',
+        related='batch_line_id.eligible_amount',
+        readonly=True,
+        store=True,
+        help="Eligible bonus amount (auto-approved)"
+    )
+
+    non_eligible_amount = fields.Monetary(
+        string='Non-Eligible Amount',
+        currency_field='currency_id',
+        related='batch_line_id.non_eligible_amount',
+        readonly=True,
+        store=True,
+        help="Non-eligible bonus amount (requires approval)"
+    )
+
+    non_eligible_approved = fields.Boolean(
+        string='Non-Eligible Approved',
+        related='batch_line_id.non_eligible_approved',
+        readonly=True,
+        help="Whether non-eligible amount was approved"
+    )
+
+    # Journal Entry Information (from batch line)
+    has_journal_entries = fields.Boolean(
+        string='Has Journal Entries',
+        compute='_compute_journal_info',
+        store=True,
+        help="Indicates if batch line has journal entry"
+    )
+
+    batch_line_move_id = fields.Many2one(
+        'account.move',
+        string='Batch Line Journal Entry',
+        related='batch_line_id.move_id',
+        readonly=True,
+        help="Journal entry from the batch line"
+    )
+
+    @api.depends('batch_line_id.move_id')
+    def _compute_journal_info(self):
+        """Compute journal entry information from batch line"""
+        for line in self:
+            line.has_journal_entries = bool(line.batch_line_id.move_id)
 
     # Payment Status
     state = fields.Selection(
@@ -112,20 +190,6 @@ class BonusPaymentLine(models.Model):
         readonly=True
     )
 
-    # Journal Entry Information
-    has_journal_entries = fields.Boolean(
-        string='Has Journal Entries',
-        compute='_compute_journal_info',
-        store=True,
-        help="Indicates if related bonuses have journal entries"
-    )
-
-    journal_entries_count = fields.Integer(
-        string='Journal Entries Count',
-        compute='_compute_journal_info',
-        store=True
-    )
-
     payment_type = fields.Selection(
         related='payment_id.payment_type',
         string='Payment Type',
@@ -134,107 +198,57 @@ class BonusPaymentLine(models.Model):
     company_id = fields.Many2one('res.company', string='Chilling Center', store=True, readonly=True)
     bill_id = fields.Many2one('farmer.bill', string='Farmer Bill Ref', store=True, readonly=True)
 
-    @api.depends('bonus_ids')
-    def _compute_bonus_info(self):
-        """Compute bonus count and period information"""
+    @api.depends('actual_amount', 'amount')
+    def _compute_due_amount(self):
+        """Compute due amount (actual_amount - amount)"""
         for line in self:
-            bonuses = line.bonus_ids
-            line.bonus_count = len(bonuses)
+            line.due_amount = line.actual_amount - line.amount
 
-            if bonuses:
-                # Get unique periods
-                periods = set()
-                for bonus in bonuses:
-                    if bonus.start_date:
-                        period = bonus.start_date.strftime('%b %Y')
-                        periods.add(period)
-
-                # Format periods string
-                sorted_periods = sorted(periods)
-                if len(sorted_periods) <= 3:
-                    line.bonus_periods = ', '.join(sorted_periods)
-                else:
-                    line.bonus_periods = ', '.join(sorted_periods[:3]) + f' (+{len(sorted_periods) - 3} more)'
+    @api.onchange('batch_line_id')
+    def _onchange_batch_line_id(self):
+        """Auto-populate fields when batch line is selected"""
+        if self.batch_line_id:
+            # Set farmer and company from batch line
+            self.partner_id = self.batch_line_id.farmer_id
+            self.company_id = self.batch_line_id.chilling_center_id
+            
+            # Set actual amount from batch line paying amount
+            self.actual_amount = self.batch_line_id.paying_amount
+            
+            # Set initial payment amount to actual amount (can be reduced later)
+            self.amount = self.actual_amount
+            
+            # Set description based on batch line info
+            if self.batch_line_id.bonus_periods:
+                self.description = f'Bonus payment for {self.batch_line_id.bonus_periods}'
             else:
-                line.bonus_periods = ''
+                self.description = f'Bonus payment - {self.batch_line_id.bonus_count} bonuses'
 
-    @api.depends('bonus_ids.gross_bonus', 'bonus_ids.net_bonus', 'bonus_ids.absence_deduction',
-                 'bonus_ids.unpaid_dues_amount')
-    def _compute_bonus_amounts(self):
-        """Compute bonus amount totals"""
-        for line in self:
-            bonuses = line.bonus_ids
-            line.total_gross_bonus = sum(bonuses.mapped('gross_bonus'))
-            line.total_net_bonus = sum(bonuses.mapped('net_bonus'))
-
-            # Calculate total deductions (absence + unpaid dues)
-            absence_deductions = sum(bonuses.mapped('absence_deduction'))
-            unpaid_dues = sum(bonuses.mapped('unpaid_dues_amount'))
-            line.total_deductions = absence_deductions + unpaid_dues
-
-    @api.depends('bonus_ids.move_id')
-    def _compute_journal_info(self):
-        """Compute journal entry information"""
-        for line in self:
-            bonuses_with_moves = line.bonus_ids.filtered('move_id')
-            line.has_journal_entries = bool(bonuses_with_moves)
-            line.journal_entries_count = len(bonuses_with_moves)
+    @api.constrains('amount', 'actual_amount')
+    def _check_amount_limit(self):
+        """Validate that payment amount doesn't exceed actual amount"""
+        for record in self:
+            if record.actual_amount and record.amount > record.actual_amount:
+                raise ValidationError(_(
+                    'Payment amount (%.2f) cannot exceed actual amount (%.2f).'
+                ) % (record.amount, record.actual_amount))
 
     @api.constrains('amount')
     def _check_amount(self):
         """Validate payment amount"""
         for record in self:
-            if record.amount <= 0:
-                raise ValidationError(_('Payment amount must be greater than zero.'))
+            if record.amount < 0:
+                raise ValidationError(_('Payment amount cannot be negative.'))
 
-    @api.constrains('bonus_ids', 'partner_id')
-    def _check_bonus_farmer_consistency(self):
-        """Ensure all bonuses belong to the same farmer"""
+    @api.constrains('batch_line_id', 'partner_id')
+    def _check_batch_line_farmer_consistency(self):
+        """Ensure batch line farmer matches payment line farmer"""
         for record in self:
-            if record.bonus_ids and record.partner_id:
-                different_farmers = record.bonus_ids.filtered(
-                    lambda b: b.farmer_id != record.partner_id
-                )
-                if different_farmers:
+            if record.batch_line_id and record.partner_id:
+                if record.batch_line_id.farmer_id != record.partner_id:
                     raise ValidationError(_(
-                        'All bonuses must belong to the same farmer (%s). '
-                        'Found bonuses for different farmers: %s'
-                    ) % (
-                                              record.partner_id.name,
-                                              ', '.join(different_farmers.mapped('farmer_id.name'))
-                                          ))
-
-    @api.onchange('bonus_ids')
-    def _onchange_bonus_ids(self):
-        """Auto-update fields when bonuses are changed"""
-        if self.bonus_ids:
-            # Set farmer from first bonus
-            if not self.partner_id and self.bonus_ids:
-                self.partner_id = self.bonus_ids[0].farmer_id
-
-            # Calculate total amount to pay
-            total_amount = sum(self.bonus_ids.mapped('amount_to_pay'))
-            if total_amount > 0:
-                self.amount = total_amount
-
-            # Update description
-            if len(self.bonus_ids) == 1:
-                bonus = self.bonus_ids[0]
-                period = bonus.start_date.strftime('%b %Y') if bonus.start_date else 'Unknown'
-                self.description = f'Bonus payment for {period}'
-            else:
-                periods = set()
-                for bonus in self.bonus_ids:
-                    if bonus.start_date:
-                        periods.add(bonus.start_date.strftime('%b %Y'))
-
-                if len(periods) <= 2:
-                    period_str = ', '.join(sorted(periods))
-                else:
-                    period_list = sorted(periods)
-                    period_str = ', '.join(period_list[:2]) + f' (+{len(periods) - 2} more)'
-
-                self.description = f'Bonus payment for {period_str} - {len(self.bonus_ids)} bonuses'
+                        'Farmer in payment line (%s) must match farmer in batch line (%s).'
+                    ) % (record.partner_id.name, record.batch_line_id.farmer_id.name))
 
     display_name = fields.Char(
         string='Display Name',
@@ -242,12 +256,14 @@ class BonusPaymentLine(models.Model):
         store=True
     )
 
-    @api.depends('partner_id', 'amount', 'currency_id', 'bonus_count')
+    @api.depends('partner_id', 'amount', 'actual_amount', 'due_amount', 'currency_id', 'bonus_count')
     def _compute_display_name(self):
         """Compute meaningful display names for payment lines"""
         for record in self:
             if record.partner_id:
                 name = f'{record.partner_id.name} - {record.amount:,.2f} {record.currency_id.symbol or ""}'
+                if record.due_amount > 0:
+                    name += f' (Due: {record.due_amount:,.2f})'
                 if record.bonus_count:
                     name += f' ({record.bonus_count} bonuses)'
                 record.display_name = name
@@ -273,53 +289,96 @@ class BonusPaymentLine(models.Model):
             }
         }
 
-    def action_view_journal_entries(self):
-        """View journal entries for related bonuses"""
+    def action_view_batch_line(self):
+        """View the source batch line"""
         self.ensure_one()
 
-        journal_entries = self.bonus_ids.mapped('move_id').filtered('id')
-
-        if not journal_entries:
+        if not self.batch_line_id:
             return {
                 'type': 'ir.actions.client',
                 'tag': 'display_notification',
                 'params': {
-                    'title': _('No Journal Entries'),
-                    'message': _('No journal entries found for the bonuses in this payment line.'),
+                    'title': _('No Batch Line'),
+                    'message': _('No batch line is linked to this payment line.'),
                     'type': 'warning',
                 }
             }
 
         return {
-            'name': _('Journal Entries - %s') % self.partner_id.name,
+            'name': _('Batch Line - %s') % self.partner_id.name,
+            'type': 'ir.actions.act_window',
+            'res_model': 'farmer.bonus.batch.line',
+            'res_id': self.batch_line_id.id,
+            'view_mode': 'form',
+            'target': 'current',
+        }
+
+    def action_view_journal_entries(self):
+        """View journal entry from batch line"""
+        self.ensure_one()
+
+        if not self.batch_line_move_id:
+            return {
+                'type': 'ir.actions.client',
+                'tag': 'display_notification',
+                'params': {
+                    'title': _('No Journal Entry'),
+                    'message': _('No journal entry found for this payment line batch.'),
+                    'type': 'warning',
+                }
+            }
+
+        return {
+            'name': _('Batch Line Journal Entry - %s') % self.partner_id.name,
             'type': 'ir.actions.act_window',
             'res_model': 'account.move',
-            'domain': [('id', 'in', journal_entries.ids)],
-            'view_mode': 'list,form',
+            'res_id': self.batch_line_move_id.id,
+            'view_mode': 'form',
             'target': 'current',
         }
 
     def action_validate_amounts(self):
-        """Validate that payment amount matches bonus amounts"""
+        """Validate that payment amount is within allowed range"""
         self.ensure_one()
 
-        if not self.bonus_ids:
-            raise ValidationError(_('No bonuses linked to this payment line.'))
+        if not self.batch_line_id:
+            raise ValidationError(_('No batch line linked to this payment line.'))
 
-        expected_amount = sum(self.bonus_ids.mapped('amount_to_pay'))
+        if self.amount < 0:
+            raise ValidationError(_('Payment amount cannot be negative.'))
 
-        if abs(self.amount - expected_amount) > 0.01:  # Allow for small rounding differences
+        if self.amount > self.actual_amount:
             raise ValidationError(_(
-                'Payment amount (%.2f) does not match expected amount (%.2f) from bonuses.\n'
-                'Please check the bonus amounts or adjust the payment amount.'
-            ) % (self.amount, expected_amount))
+                'Payment amount (%.2f) cannot exceed actual amount (%.2f).'
+            ) % (self.amount, self.actual_amount))
 
         return {
             'type': 'ir.actions.client',
             'tag': 'display_notification',
             'params': {
                 'title': _('Amount Validated'),
-                'message': _('Payment amount matches the bonus amounts correctly.'),
+                'message': _(
+                    'Payment amount is valid. Paying: %.2f, Due: %.2f'
+                ) % (self.amount, self.due_amount),
                 'type': 'success',
             }
         }
+
+    def action_set_full_amount(self):
+        """Set payment amount to full actual amount"""
+        self.ensure_one()
+        if self.actual_amount:
+            self.amount = self.actual_amount
+            return {
+                'type': 'ir.actions.client',
+                'tag': 'display_notification',
+                'params': {
+                    'title': _('Amount Updated'),
+                    'message': _('Payment amount set to full actual amount: %.2f') % self.actual_amount,
+                    'type': 'success',
+                }
+            }
+
+    def action_clear_due(self):
+        """Clear any due amount by setting payment to actual amount"""
+        return self.action_set_full_amount()
