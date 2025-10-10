@@ -9,12 +9,14 @@ class FarmerBonusBatch(models.Model):
     _inherit = 'farmer.bonus.batch'
 
     # Payment Status
-    payment_ids = fields.One2many(
+    payment_ids = fields.Many2many(
         'bonus.payment',
-        'bonus_batch_id',
+        'payment_batch_rel',
+        'batch_id',
+        'payment_id',
         string='Bonus Payments',
         readonly=True,
-        help="Payments created from this batch"
+        help="Payments that include this batch"
     )
     
     payment_count = fields.Integer(
@@ -32,8 +34,14 @@ class FarmerBonusBatch(models.Model):
     @api.depends('payment_ids')
     def _compute_payment_count(self):
         for record in self:
-            record.payment_count = len(record.payment_ids)
-            record.has_payments = bool(record.payment_ids)
+            # Find payments that include this batch
+            payments = self.env['bonus.payment'].search([
+                ('bonus_batch_ids', 'in', record.id)
+            ])
+            record.payment_count = len(payments)
+            record.has_payments = bool(payments)
+            # Update the computed field for consistency
+            record.payment_ids = payments
 
     def action_create_payment(self):
         """Create a bonus payment from this batch"""
@@ -62,7 +70,7 @@ class FarmerBonusBatch(models.Model):
         
         # Prepare payment values
         payment_vals = {
-            'bonus_batch_id': self.id,
+            'bonus_batch_ids': [(6, 0, [self.id])],  # Use Many2many format
             'payment_type': 'bonus',
             'payment_date': fields.Date.context_today(self),
             'description': f'Payment for bonus batch {self.name}',
@@ -76,10 +84,10 @@ class FarmerBonusBatch(models.Model):
         
         # Post message in batch chatter
         self.message_post(
-            body=_('Bonus payment %s created with %d payment lines for %d farmers.') % (
+            body=_('Bonus payment %s created with %d payment lines for %d batch lines.') % (
                 payment.name,
                 len(payment.payment_line_ids),
-                payment.farmer_count
+                len(eligible_batch_lines)
             ),
             message_type='notification'
         )
@@ -94,15 +102,20 @@ class FarmerBonusBatch(models.Model):
             'target': 'current',
             'context': {
                 'default_payment_type': 'bonus',
-                'default_bonus_batch_id': self.id,
+                'default_bonus_batch_ids': [(6, 0, [self.id])],
             }
         }
 
     def action_view_payments(self):
-        """View all payments created from this batch"""
+        """View all payments that include this batch"""
         self.ensure_one()
         
-        if not self.payment_ids:
+        # Find payments that include this batch
+        payments = self.env['bonus.payment'].search([
+            ('bonus_batch_ids', 'in', self.id)
+        ])
+        
+        if not payments:
             return {
                 'type': 'ir.actions.client',
                 'tag': 'display_notification',
@@ -113,13 +126,13 @@ class FarmerBonusBatch(models.Model):
                 }
             }
         
-        if len(self.payment_ids) == 1:
+        if len(payments) == 1:
             # Open single payment directly
             return {
                 'name': _('Bonus Payment - %s') % self.name,
                 'type': 'ir.actions.act_window',
                 'res_model': 'bonus.payment',
-                'res_id': self.payment_ids[0].id,
+                'res_id': payments[0].id,
                 'view_mode': 'form',
                 'target': 'current',
             }
@@ -129,7 +142,7 @@ class FarmerBonusBatch(models.Model):
                 'name': _('Bonus Payments - %s') % self.name,
                 'type': 'ir.actions.act_window',
                 'res_model': 'bonus.payment',
-                'domain': [('id', 'in', self.payment_ids.ids)],
+                'domain': [('id', 'in', payments.ids)],
                 'view_mode': 'list,form',
                 'target': 'current',
                 'context': {

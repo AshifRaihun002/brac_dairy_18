@@ -35,9 +35,17 @@ class BonusPaymentLine(models.Model):
     # Link to Batch Line (source of data)
     batch_line_id = fields.Many2one(
         'farmer.bonus.batch.line',
-        string='Batch Line',
+        string='Primary Batch Line',
         readonly=True,
-        help="Source batch line with pre-computed amounts"
+        help="Primary source batch line with pre-computed amounts"
+    )
+    
+    # Support for multiple batch lines when combining batches
+    batch_line_ids = fields.Many2many(
+        'farmer.bonus.batch.line',
+        string='All Related Batch Lines',
+        readonly=True,
+        help="All batch lines contributing to this payment line when multiple batches are combined"
     )
 
     # Payment Amount Fields
@@ -75,13 +83,14 @@ class BonusPaymentLine(models.Model):
         help="Description of what this payment covers"
     )
 
-    # Related Bonus Records (from batch line)
+    # Related Bonus Records (from batch lines)
     bonus_ids = fields.Many2many(
         'farmer.bonus',
         string='Related Bonuses',
-        related='batch_line_id.bonus_ids',
+        compute='_compute_bonus_ids',
+        store=True,
         readonly=True,
-        help="Bonus records this payment line covers (from batch line)"
+        help="Bonus records this payment line covers (from all related batch lines)"
     )
 
     # Computed Fields (from batch line - no recalculation needed)
@@ -168,6 +177,16 @@ class BonusPaymentLine(models.Model):
         readonly=True,
         help="Journal entry from the batch line"
     )
+
+    @api.depends('batch_line_id.bonus_ids', 'batch_line_ids.bonus_ids')
+    def _compute_bonus_ids(self):
+        """Compute bonus IDs from all related batch lines"""
+        for line in self:
+            bonus_ids = line.batch_line_id.bonus_ids
+            if line.batch_line_ids:
+                # Include bonuses from all related batch lines
+                bonus_ids |= line.batch_line_ids.mapped('bonus_ids')
+            line.bonus_ids = bonus_ids
 
     @api.depends('batch_line_id.move_id')
     def _compute_journal_info(self):
@@ -379,10 +398,59 @@ class BonusPaymentLine(models.Model):
             'tag': 'display_notification',
             'params': {
                 'title': _('Amount Validated'),
-                'message': _(
-                    'Payment amount is valid. Paying: %.2f, Due: %.2f'
-                ) % (self.amount, self.due_amount),
+                'message': _('Payment amount is valid.'),
                 'type': 'success',
+                'sticky': False,
+            }
+        }
+
+    def action_merge_with_farmer_lines(self):
+        """Merge this payment line with other lines for the same farmer"""
+        self.ensure_one()
+        
+        if self.payment_id.state == 'paid':
+            raise ValidationError(_('Cannot merge lines in a paid payment.'))
+        
+        # Find other lines for the same farmer in the same payment
+        other_lines = self.payment_id.payment_line_ids.filtered(
+            lambda l: l.partner_id == self.partner_id and l.id != self.id
+        )
+        
+        if not other_lines:
+            raise ValidationError(_('No other payment lines found for farmer %s.') % self.partner_id.name)
+        
+        # Combine amounts and related data
+        total_amount = self.amount + sum(other_lines.mapped('amount'))
+        total_actual_amount = self.actual_amount + sum(other_lines.mapped('actual_amount'))
+        
+        # Combine batch lines
+        all_batch_lines = self.batch_line_ids | other_lines.mapped('batch_line_ids')
+        
+        # Combine bonus descriptions
+        descriptions = [self.description] + [line.description for line in other_lines if line.description]
+        combined_description = ' | '.join(filter(None, descriptions))
+        
+        # Update this line with combined data
+        self.write({
+            'amount': total_amount,
+            'actual_amount': total_actual_amount,
+            'batch_line_ids': [(6, 0, all_batch_lines.ids)],
+            'description': combined_description,
+        })
+        
+        # Delete other lines
+        other_lines.unlink()
+        
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {
+                'title': _('Lines Merged'),
+                'message': _('Successfully merged %d payment lines for farmer %s.') % (
+                    len(other_lines) + 1, self.partner_id.name
+                ),
+                'type': 'success',
+                'sticky': False,
             }
         }
 

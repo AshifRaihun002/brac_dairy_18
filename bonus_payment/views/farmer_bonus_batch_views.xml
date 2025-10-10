@@ -45,7 +45,7 @@
 
                         <!-- Payment Lines Tree View -->
                         <field name="payment_ids"
-                               context="{'default_payment_type': 'bonus', 'default_bonus_batch_id': id}"
+                               context="{'default_payment_type': 'bonus', 'default_bonus_batch_ids': [(6, 0, [id])]}"
                                readonly="1">
                             <list string="Bonus Payments"
                                   decoration-success="state == 'paid'"
