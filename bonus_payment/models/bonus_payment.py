@@ -346,8 +346,9 @@ class BonusPayment(models.Model):
         if not self.bonus_batch_ids:
             return
         
-        # Clear existing lines
-        self.payment_line_ids = [(5, 0, 0)]
+        # Clear existing lines - now allowed for draft/confirmed payments
+        if self.payment_line_ids:
+            self.payment_line_ids.unlink()
         
         # Get batch lines with posted journal entries and paying amount > 0 from all selected batches
         all_batch_lines = self.env['farmer.bonus.batch.line']
@@ -409,18 +410,18 @@ class BonusPayment(models.Model):
             self.message_post(body=_('Payment reset to draft due to batch lines reload.'))
         
         batch_names = ', '.join(self.bonus_batch_ids.mapped('name'))
-        return {
-            'type': 'ir.actions.client',
-            'tag': 'display_notification',
-            'params': {
-                'title': _('Payment Lines Loaded'),
-                'message': _('Successfully loaded %d payment lines for %d batch lines from batches: %s') % (
-                    len(self.payment_line_ids), len(self.payment_line_ids), batch_names
-                ),
-                'type': 'success',
-                'sticky': False,
-            }
-        }
+        # return {
+        #     'type': 'ir.actions.client',
+        #     'tag': 'display_notification',
+        #     'params': {
+        #         'title': _('Payment Lines Loaded'),
+        #         'message': _('Successfully loaded %d payment lines for %d batch lines from batches: %s') % (
+        #             len(self.payment_line_ids), len(self.payment_line_ids), batch_names
+        #         ),
+        #         'type': 'success',
+        #         'sticky': False,
+        #     }
+        # }
     
     def action_confirm(self):
         """Confirm the payment"""

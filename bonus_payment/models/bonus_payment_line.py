@@ -282,12 +282,11 @@ class BonusPaymentLine(models.Model):
                     ) % (record.partner_id.name, record.batch_line_id.farmer_id.name))
 
     def unlink(self):
-        """Prevent deletion of payment lines with batch line reference"""
+        """Prevent deletion of payment lines with batch line reference unless payment is draft/confirmed"""
         for record in self:
-            if record.batch_line_id:
+            if record.batch_line_id and record.payment_id.state == 'paid':
                 raise ValidationError(_(
-                    'Cannot delete payment line for %s as it is linked to a batch line. '
-                    'Use "Load Batch Lines" button to reload from batch instead.'
+                    'Cannot delete payment line for %s as payment is already processed.'
                 ) % record.partner_id.name)
         return super().unlink()
 
