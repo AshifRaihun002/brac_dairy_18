@@ -1,12 +1,13 @@
 {
     'name': 'Milk Delivery',
-    'version': '18.0.1.0.1',
+    'version': '18.0.1.0.2',
     'category': 'Operations',
     'summary': 'Milk Tanker Requisition and Transfer Management',
     'description': """
         Manage milk tanker requisitions and transfers with approval workflow.
     """,
-    'author': 'BRAC Dairy',
+    'author': 'Mir Info Systems Ltd.',
+    'website': 'https://www.mirinfosys.com',
     'depends': [
         'base',
         'mail',
@@ -16,6 +17,8 @@
     ],
     'data': [
         'security/ir.model.access.csv',
+        'security/security.xml',
+        'security/multi_company_rules.xml',
         'data/tank_requisition_sequence.xml',
         'data/milk_transfer_sequence.xml',
         'views/action_menu_views.xml',

@@ -14,7 +14,7 @@
                             string="Create Payment"
                             class="btn-primary"
                             invisible="state != 'posted'"
-                            confirm="This will create a new bonus payment from this batch. Continue?"
+                            confirm="This will create a new bonus payment from this batch only. Continue?"
                             groups="base.group_user"
                             />
                 </header>
@@ -45,7 +45,7 @@
 
                         <!-- Payment Lines Tree View -->
                         <field name="payment_ids"
-                               context="{'default_payment_type': 'bonus', 'default_bonus_batch_id': id}"
+                               context="{'default_payment_type': 'bonus', 'default_bonus_batch_ids': [(6, 0, [id])]}"
                                readonly="1">
                             <list string="Bonus Payments"
                                   decoration-success="state == 'paid'"
@@ -136,7 +136,7 @@
         <record id="action_farmer_bonus_batch_create_payment" model="ir.actions.act_window">
             <field name="name">Create Bonus Payment</field>
             <field name="res_model">farmer.bonus.batch</field>
-            <field name="view_mode">tree,form</field>
+            <field name="view_mode">list,form</field>
             <field name="domain">[('state', '=', 'posted'), ('has_payments', '=', False)]</field>
             <field name="context">{'search_default_filter_no_payments': 1}</field>
             <field name="help" type="html">

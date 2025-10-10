@@ -16,7 +16,7 @@ class StockPicking(models.Model):
     invoice_number = fields.Char(string='Invoice Number', default='')
     invoice_date = fields.Date(string='Invoice Date', default=fields.Date.today())
     manufacturer_id = fields.Many2one('res.partner', string='Manufacturer')
-    insfaction_date = fields.Date(string='Inspection Date', default=fields.Date.today())
+    inspection_date = fields.Date(string='Inspection Date', default=fields.Date.today())
     vehicle_number = fields.Char(string='Vehicle Number')
     way_bill_no = fields.Char(string='Way Bill No.')
     way_bill_date = fields.Date(string='Way Bill Date.')

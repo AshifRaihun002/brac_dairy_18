@@ -34,6 +34,19 @@ class FarmerDue(models.Model):
     due_date = fields.Date(string='Due Date', required=True, default=fields.Date.context_today, tracking=True)
     due_amount = fields.Float(string='Due Amount', required=True, tracking=True,
                               help="Amount that the farmer owes")
+    paid_amount = fields.Float(string='Paid Amount', default=0.0, tracking=True)
+    remaining_amount = fields.Float(string='Remaining Amount', compute='_compute_remaining_amount', store=True)
+
+    @api.depends('due_amount', 'paid_amount')
+    def _compute_remaining_amount(self):
+        for record in self:
+            record.remaining_amount = record.due_amount - record.paid_amount
+            # Only auto-update to 'paid' if the due is in confirmed state and fully paid
+            if (record.remaining_amount <= 0 and 
+                record.state == 'confirmed' and 
+                record.paid_amount >= record.due_amount):
+                record.state = 'paid'
+
 
     # Additional Information
     description = fields.Text(string='Description', help="Reason for the due amount")
