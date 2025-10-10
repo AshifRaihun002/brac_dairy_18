@@ -23,7 +23,7 @@ class MilkTransfer(models.Model):
         for vals in vals_list:
             if vals.get('name', 'New') == 'New':
                 # Get company for potential company-specific sequence
-                company = self.env['res.company'].sudo().browse(vals.get('company_id')) or self.env.company
+                company = self.env['res.company'].sudo().browse(vals.get('chilling_center_id')) or self.env.company
                 clean_name = re.sub(r'[^\w\s]', ' ', company.name)
                 words = [word.strip() for word in clean_name.split() if word.strip()]
                 # Generate company prefix from company name initials
@@ -58,7 +58,7 @@ class MilkTransfer(models.Model):
         ('done', 'Done'),
         ('cancel', 'Cancelled'),
         ('mixed', 'Mixed States')
-    ], string="Overall Status", compute='_compute_overall_transfer_state', store=True)
+    ], string="Overall Status", default='draft', compute='_compute_overall_transfer_state', store=True)
     has_backorders = fields.Boolean(string="Has Backorders", compute='_compute_has_backorders', store=True)
     backorder_count = fields.Integer(string="Backorder Count", compute='_compute_has_backorders', store=True)
 
@@ -67,7 +67,7 @@ class MilkTransfer(models.Model):
         """Compute overall transfer state considering all pickings and backorders"""
         for record in self:
             if not record.picking_id:
-                record.overall_transfer_state = False
+                record.overall_transfer_state = 'draft'
                 continue
 
             # Get all related pickings
@@ -438,9 +438,9 @@ class MilkTransfer(models.Model):
     fat_factory_percent = fields.Float(string="Fat Factory (%)")
     fat_factory = fields.Float(string="Fat Factory", compute='_compute_fat_factory', store=True)
 
-    snf_chilling_percent = fields.Float(string="SNF Chilling (%)")
+    snf_chilling_percent = fields.Float(string="SNF Chilling (%)", compute='_compute_snf_chilling_percent', store=True)
     snf_chilling = fields.Float(string="SNF Chilling", compute='_compute_snf_chilling', store=True)
-    snf_factory_percent = fields.Float(string="SNF Factory (%)")
+    snf_factory_percent = fields.Float(string="SNF Factory (%)", compute='_compute_snf_factory_percent', store=True)
     snf_factory = fields.Float(string="SNF Factory", compute='_compute_snf_factory', store=True)
 
     @api.depends('chilling_center_qty_kg', 'fat_chilling_percent')
@@ -479,6 +479,24 @@ class MilkTransfer(models.Model):
             else:
                 record.snf_factory = 0.0
 
+    @api.depends('fat_chilling_percent', 'clr_chilling')
+    def _compute_snf_chilling_percent(self):
+        """Calculate SNF chilling percentage using the formula: snf = (fat / 5.0) + (clr / 4.0) + 0.14"""
+        for record in self:
+            if record.fat_chilling_percent and record.clr_chilling:
+                record.snf_chilling_percent = (record.fat_chilling_percent / 5.0) + (record.clr_chilling / 4.0) + 0.14
+            else:
+                record.snf_chilling_percent = 0.0
+
+    @api.depends('fat_factory_percent', 'clr_factory')
+    def _compute_snf_factory_percent(self):
+        """Calculate SNF factory percentage using the formula: snf = (fat / 5.0) + (clr / 4.0) + 0.14"""
+        for record in self:
+            if record.fat_factory_percent and record.clr_factory:
+                record.snf_factory_percent = (record.fat_factory_percent / 5.0) + (record.clr_factory / 4.0) + 0.14
+            else:
+                record.snf_factory_percent = 0.0
+
     transfer_date = fields.Date(string="Date", required=True, default=fields.Date.context_today)
 
     chilling_center_qty_ltr = fields.Float(
@@ -487,14 +505,17 @@ class MilkTransfer(models.Model):
         store=True
     )
 
-    @api.depends('chamber_fc_quantity_ltr', 'chamber_mc_quantity_ltr', 'chamber_rc_quantity_ltr')
+    @api.depends('chamber_fc_quantity_ltr', 'chamber_mc_quantity_ltr', 'chamber_rc_quantity_ltr', 'requisition_qty')
     def _compute_chilling_center_qty_ltr(self):
         for record in self:
-            record.chilling_center_qty_ltr = (
+            total = (
                 (record.chamber_fc_quantity_ltr or 0.0)
                 + (record.chamber_mc_quantity_ltr or 0.0)
                 + (record.chamber_rc_quantity_ltr or 0.0)
             )
+            if record.requisition_qty and total > record.requisition_qty:
+                raise UserError(f"Chilling Center Qty ({total}L) cannot be greater than Requisition Qty ({record.requisition_qty}L).")
+            record.chilling_center_qty_ltr = total
     # todo:  will be enabled if chilling_center_qty_ltr will be readable
     # @api.constrains('chilling_center_qty_ltr', 'chamber_fc_quantity_ltr', 'chamber_mc_quantity_ltr', 'chamber_rc_quantity_ltr')
     # def _check_chilling_center_qty_ltr(self):

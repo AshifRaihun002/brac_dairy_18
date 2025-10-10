@@ -299,20 +299,20 @@
                             <div class="o_kanban_record_body">
                                 <div class="row">
                                     <div class="col-6">
-                                        <i class="fa fa-money text-success"/> 
+                                        <i class="fa fa-money text-success" title="Total Amount"/> 
                                         <strong><field name="total_amount"/></strong>
                                         <field name="currency_id"/>
                                     </div>
                                     <div class="col-6">
-                                        <i class="fa fa-calendar"/> <field name="payment_date"/>
+                                        <i class="fa fa-calendar" title="Payment Date"/> <field name="payment_date"/>
                                     </div>
                                 </div>
                                 <div class="row mt-1">
                                     <div class="col-6">
-                                        <i class="fa fa-users"/> <field name="farmer_count"/> farmers
+                                        <i class="fa fa-users" title="Farmer Count"/> <field name="farmer_count"/> farmers
                                     </div>
                                     <div class="col-6">
-                                        <i class="fa fa-list"/> <field name="bonus_count"/> bonuses
+                                        <i class="fa fa-list" title="Bonus Count"/> <field name="bonus_count"/> bonuses
                                     </div>
                                 </div>
                             </div>

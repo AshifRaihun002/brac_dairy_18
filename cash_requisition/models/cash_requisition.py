@@ -75,15 +75,6 @@ class CashRequisition(models.Model):
         tracking=True
     )
 
-    # Company and Currency
-    company_id = fields.Many2one(
-        'res.company',
-        string='Company',
-        related='',
-        store=True,
-        readonly=True
-    )
-
     currency_id = fields.Many2one(
         'res.currency',
         string='Currency',
@@ -195,11 +186,8 @@ class CashRequisition(models.Model):
         for record in self:
             if record.state == 'merged':
                 raise UserError(_("Cannot cancel requisitions that have been merged to bulk requisitions."))
+
             record.write({'state': 'cancelled'})
-            record._log_approval_history(
-                action_type='cancelled',
-                note="Cash requisition cancelled."
-            )
             record.message_post(body="Cash requisition cancelled.")
 
     def action_reset_to_draft(self):

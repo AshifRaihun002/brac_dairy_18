@@ -9,7 +9,7 @@ class ResCompanyInherit(models.Model):
 
     litre_to_kg_factor = fields.Float(
         string="Litre to Kilogram (conversion factor)",
-        digits=(12, 2),
+        digits=(12, 3),
         default=1.027,
         help="Multiply litres by this factor to get kilograms (kg = litres × factor)."
     )
