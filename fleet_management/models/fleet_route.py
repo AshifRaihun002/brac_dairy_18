@@ -111,6 +111,13 @@ class FleetRoute(models.Model):
         ('name_company_unique', 'UNIQUE(name, company_id)', 'The Route ID must be unique per company!')
     ]
 
+    @api.constrains('start_location_id','end_location_id')
+    def _check_start_end_location(self):
+        for route in self:
+            if not route.start_location_id.is_factory:
+                raise ValidationError(_("The Start Location must be a Factory."))
+            if not route.end_location_id.is_factory:
+                raise ValidationError(_("The End Location must be a Factory."))
     @api.depends('stop_ids')
     def _compute_involved_locations(self):
         """
@@ -139,6 +146,10 @@ class FleetRoute(models.Model):
             if route.stop_ids:
                 # Sorting once for all calculations is more efficient
                 sorted_stops = route.stop_ids.sorted('sequence')
+                if not sorted_stops[0].from_company_id.is_factory:
+                    raise ValidationError(_("The Start Location must be a Factory."))
+                if not sorted_stops[-1].to_company_id.is_factory:
+                    raise ValidationError(_("The End Location must be a Factory."))
                 route.start_location_id = sorted_stops[0].from_company_id
                 route.end_location_id = sorted_stops[-1].to_company_id
                 # .mapped() is an efficient way to get a list of values

@@ -18,12 +18,12 @@ class FleetTripReportXlsx(models.AbstractModel):
         number_format = workbook.add_format({'border': 1, 'align': 'right', 'num_format': '#,##0.00'})
         date_format = workbook.add_format({'border': 1, 'align': 'center', 'num_format': 'dd-mm-yyyy'})
 
-        sheet = workbook.add_worksheet("Fleet Trip Report")
+        sheet = workbook.add_worksheet("Fleet Driver Detailed Report")
         sheet.freeze_panes(2, 0)
 
         # Headers for all 42 columns
         headers = [
-            "S.L", "PIN", "Name Of Driver", "Driver Status", "Father's Name", "Issue Date", "Expiry Date", "Driver/Helper",
+            "S.L", "PIN", "Joining Date", "Name Of Driver", "Driver Status", "Father's Name", "Issue Date", "Expiry Date", "Driver/Helper",
             "Driver Designation", "Address", "Contact Information", "Bank Name", "Branch Name", "Bank Account No",
             "Identification Type", "Identification No", "License Category"
         ]
@@ -36,22 +36,24 @@ class FleetTripReportXlsx(models.AbstractModel):
             vals = [
                 int(sl_no),
                 trip.pin or '',
+                trip.driver_joining_date or '',
                 trip.name or '',
-                trip.driver_status or '',
+                dict(trip._fields['driver_status'].selection).get(trip.driver_status, '') or '',
                 trip.party_father_name or '',
                 trip.issue_date or '',
                 trip.expiry_date or '',
-                trip.is_driver_helper or '',
-                trip.driver_designation or '',
+                dict(trip._fields['driver_designation'].selection).get(trip.driver_designation, '') or '',
                 trip.address or '',
                 trip.contact_information or '',
-                trip.bank_name or '',
+                trip.bank_name.name if trip.bank_name else '',
+                trip.branch_name or '',
                 trip.bank_account_no or '',
-                trip.identification_type or '',
+                dict(trip._fields['identification_type'].selection).get(trip.identification_type, '') or '',
                 trip.identification_no or '',
                 trip.license_category or '',
             ]
-        #
+
+            #
             for col, val in enumerate(vals):
                 if isinstance(val, (float, int)):
                     sheet.write(row, col, val, number_format)

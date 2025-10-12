@@ -36,9 +36,9 @@ class FleetDriverDetailedReportWizard(models.TransientModel):
         # if self.date_to:
         #     domain.append(('ending_date', '<=', self.date_to))
         if self.vehicle_id:
-            domain.append(('vehicle_id', '=', self.vehicle_id.id))
+            domain.append(('driver_trip_ids.vehicle_id', 'in', [self.vehicle_id.id]))
         if self.driver_id:
-            domain.append(('ID', '=', self.driver_id.id))
+            domain.append(('id', '=', self.driver_id.id))
         if self.company_id:
             domain.append(('company_id', '=', self.company_id.id))
 

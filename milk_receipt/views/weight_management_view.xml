@@ -34,9 +34,11 @@
             <field name="arch" type="xml">
                 <form string="Weight Management">
                     <header>
-                        <field name="state" widget="statusbar" statusbar_visible="draft,done"/>
-                        <button name="action_confirm_cip" string="Confirm" type="object" class="btn-primary"
-                                invisible="state != 'draft'"/>
+                        <field name="state" widget="statusbar" statusbar_visible="in_gross_weight,in_tare_weight,done"/>
+                        <button name="action_confirm_gross_weight" string="Confirm Gross Weight" type="object" class="btn-success"
+                                invisible="state != 'in_gross_weight'"/>
+                        <button name="action_confirm_tare_weight" string="Confirm Tare Weight" type="object" class="btn-info"
+                                invisible="state != 'in_tare_weight'"/>
                     </header>
                     <sheet>
                         <div class="oe_title">
@@ -54,7 +56,7 @@
                                 <field name="dispatch_weight"/>
                             </group>
                             <group string="Weight Summary">
-                                <field name="gross_weight" readonly="1"/>
+                                <field name="gross_weight" readonly="state == 'in_gross_weight'"/>
                                 <field name="total_tare_weight" readonly="1"/>
                                 <field name="dc_weight" readonly="1"/>
                                 <field name="net_weight" readonly="1"/>
@@ -84,6 +86,17 @@
 <!--                                    </form>-->
                                 </field>
                             </page>
+                            <page string="Challan Details">
+                            <field name="challan_ids" readonly="1">
+                                <list>
+                                    <field name="transfer_date"/>
+                                    <field name="chilling_center_id"/>
+                                    <field name="tanker_in_time"/>
+                                    <field name="tanker_out_time"/>
+                                    <field name="chilling_center_qty_ltr"/>
+                                </list>
+                            </field>
+                        </page>
                         </notebook>
                     </sheet>
                 </form>

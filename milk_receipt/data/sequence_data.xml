@@ -54,13 +54,20 @@
             <field name="company_id" eval="False"/>
         </record>
     </data>
-        <data noupdate="0">
+    <data noupdate="0">
         <!-- Define the sequence for indent.process -->
         <record id="weight_log_line_seq" model="ir.sequence">
             <field name="name">Weight Log Line</field>
             <field name="code">weight.log.line.sequence</field>
             <field name="prefix">WL/%(year)s/%(month)s/</field>
             <field name="padding">5</field>
+            <field name="company_id" eval="False"/>
+        </record>
+        <record id="seq_milk_qc_check" model="ir.sequence">
+            <field name="name">Milk QC Check Sequence</field>
+            <field name="code">milk.qc.check</field>
+            <field name="prefix">QC/%(year)s/%(month)s/</field>
+            <field name="padding">4</field>
             <field name="company_id" eval="False"/>
         </record>
     </data>

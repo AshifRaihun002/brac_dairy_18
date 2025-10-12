@@ -40,13 +40,13 @@
                             <tr>
                                 <th>Send Lock Number</th>
                                 <td>
-                                    <field name="chamber_fc_sended_lock_no"/>
+                                    <field name="chamber_fc_sended_lock_no" readonly="overall_transfer_state != 'draft'"/>
                                 </td>
                                 <td>
-                                    <field name="chamber_mc_sended_lock_no"/>
+                                    <field name="chamber_mc_sended_lock_no" readonly="overall_transfer_state != 'draft'"/>
                                 </td>
                                 <td>
-                                    <field name="chamber_rc_sended_lock_no"/>
+                                    <field name="chamber_rc_sended_lock_no" readonly="overall_transfer_state != 'draft'"/>
                                 </td>
                             </tr>
                         </table>
@@ -83,17 +83,22 @@
                         <field name="chamber_fc_is_partially_loaded" readonly="1" force_save="1"/>
                     </td>
                 </xpath>
+                <xpath expr="//sheet/group[4]/group[1]/table[1]/tr[2]/td[2]" position="attributes">
+                    <attribute name="readonly">chamber_fc_is_fully_loaded</attribute>
+                </xpath>
                 <xpath expr="//sheet/group[4]/group[1]/table[1]/tr[3]/td[2]" position="after">
                     <td>
                         <field name="chamber_mc_remaining_quantity_ltr" readonly="1" force_save="1"/>
                     </td>
-
                     <td>
                         <field name="chamber_mc_is_fully_loaded" readonly="1" force_save="1"/>
                     </td>
                     <td>
                         <field name="chamber_mc_is_partially_loaded" readonly="1" force_save="1"/>
                     </td>
+                </xpath>
+                <xpath expr="//sheet/group[4]/group[1]/table[1]/tr[3]/td[2]" position="attributes">
+                    <attribute name="readonly">chamber_mc_is_fully_loaded</attribute>
                 </xpath>
                 <xpath expr="//sheet/group[4]/group[1]/table[1]/tr[4]/td[2]" position="after">
                     <td>
@@ -107,7 +112,9 @@
                         <field name="chamber_rc_is_partially_loaded" readonly="1" force_save="1"/>
                     </td>
                 </xpath>
-
+                <xpath expr="//sheet/group[4]/group[1]/table[1]/tr[4]/td[2]" position="attributes">
+                    <attribute name="readonly">chamber_rc_is_fully_loaded</attribute>
+                </xpath>
 
                 <xpath expr="//sheet/group[5]" position="after">
                     <notebook>
