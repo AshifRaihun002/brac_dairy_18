@@ -36,11 +36,11 @@ class IndentProcess(models.Model):
         domain=lambda self: [('res_model', '=', self._name), ('company_id', '=', self.company_id.id)],
     )
     picking_ids = fields.One2many('stock.picking', 'indent_id', string='Picking', tracking=True)
-    picking_count = fields.Float('Picking Count', compute='_compute_picking_count')
+    picking_count = fields.Integer('Picking Count', compute='_compute_picking_count')
     purchase_requisition_ids = fields.One2many(
         'brac.purchase.requisition', 'indent_id', string='Purchase Requisition ID'
     )
-    purchase_requisition_count = fields.Float('Purchase Requisition Count', compute='_compute_purchase_requisition_count')
+    purchase_requisition_count = fields.Integer('Purchase Requisition Count', compute='_compute_purchase_requisition_count')
 
     @api.depends('picking_ids')
     def _compute_picking_count(self):
@@ -104,10 +104,6 @@ class IndentProcess(models.Model):
                 'default_line_ids': pr_lines_vals,
                 'default_indent_id': rec.id,
             }
-
-            # rec.indent_ref = requisition.name  # back reference if you want
-            # rec.message_post(body=_("Purchase Requisition %s created.") % requisition.name)
-
             return {
                 'name': _('Purchase Requisition'),
                 'type': 'ir.actions.act_window',
