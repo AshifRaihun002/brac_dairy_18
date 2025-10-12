@@ -26,12 +26,12 @@
                 <header>
                     <button name="action_confirm" string="Confirm" type="object" class="oe_highlight"
                             invisible="state != 'draft'"/>
-                    <!--                    <button name="action_submit_for_approval" string="Submit for Approval" type="object" class="oe_highlight" invisible="state != 'confirmed'"/>-->
+
                     <button name="action_approve" string="Approve" type="object" class="oe_highlight"
                             invisible="state != 'confirmed'"/>
 
-                    <button name="button_receive" string="Receive" type="object" class="btn-success" icon="fa-money"
-                            confirm="Are you sure want to receive?" invisible="not receiving_move_id or state == 'received'"/>
+                    <button name="button_send" string="Send" type="object" class="btn-success" icon="fa-money"
+                            confirm="Are you sure want to send?" invisible="state != 'merged'"/>
 
                     <button name="action_reset_to_draft" string="Reset to Draft" type="object"
                             invisible="state in ('draft', 'merged', 'approved', 'received')"/>
@@ -66,11 +66,9 @@
                         <group>
                             <field name="is_approved" invisible="1"/>
                             <field name="bulk_requisition_id" readonly="1" invisible="not bulk_requisition_id"/>
-                            <field name="receiving_move_id" readonly="1" invisible="not receiving_move_id"/>
-                            <field name="journal_id" invisible="not receiving_move_id"
-                                   readonly="state == 'received'"/>
-                            <field name="receiving_date" invisible="not receiving_move_id"
-                                   readonly="state == 'received'"/>
+                            <field name="journal_id" readonly="1"/>
+                            <field name="receiving_date" readonly="1"/>
+                            <field name="receiving_amount" readonly="1" force_save="1"/>
                         </group>
                     </group>
                     <group>
