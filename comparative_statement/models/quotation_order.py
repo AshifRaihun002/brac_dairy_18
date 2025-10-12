@@ -698,7 +698,11 @@ class QOLine(models.Model):
     local_price_unit_currency_id = fields.Many2one('res.currency', string='Local Currency', default=lambda self: self.env.company.currency_id, tracking=True)
     foreign_price_unit = fields.Float(string='Foreign Unit Price', tracking=True)
     foreign_price_unit_currency_id = fields.Many2one('res.currency', string='Foreign Currency', tracking=True)
-    vat_and_ait = fields.Selection([('included', 'Included'), ('excluded', 'Excluded')], default='included', string='VAT & AIT')
+    vat_and_ait = fields.Selection([('including_vat_tax', 'Including VAT and Tax'),
+         ('excluding_vat_tax', 'Excluding VAT and Tax'),
+         ('vat_exclude_tax_include', 'VAT Exclude Tax Included'),
+         ('vat_exempted_tax_include', 'VAT Exempted Tax Included'),
+         ('vat_include_tax_exempted', 'VAT Included Tax Exempted')], default='including_vat_tax', string='VAT & AIT')
     price_subtotal = fields.Float(string='Subtotal', compute='onchange_price_subtotal')
     foreign_price_subtotal = fields.Float(string='Foreign Subtotal', default=0.0, tracking=True)
     price_with_tax = fields.Float(string='Price with Tax', default=0.0, tracking=True)
