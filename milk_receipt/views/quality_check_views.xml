@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Quality Check Line Form View -->
+    <record id="view_quality_check_line_form" model="ir.ui.view">
+        <field name="name">quality.check.custom.line.form</field>
+        <field name="model">quality.check.custom.line</field>
+        <field name="arch" type="xml">
+            <form string="Quality Check">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="compartment_type" readonly="1"/>
+                            <field name="seal" readonly="1"/>
+                            <field name="sample_date_time"/>
+                        </group>
+                        <group>
+                            <field name="factory_temp" required="state != 'draft'"/>
+                            <field name="factory_quantity" required="state != 'draft'"/>
+                            <field name="state" widget="statusbar" statusbar_visible="draft,done,rejected" options="{'clickable': '1'}"/>
+                        </group>
+                    </group>
+                    
+                    <notebook>
+                        <page string="Property Test">
+                            <group>
+                                <group>
+                                    <field name="mbrt" required="state != 'draft'"/>
+                                    <field name="sp_gr" required="state != 'draft'"/>
+                                    <field name="factory_fat" required="state != 'draft'"/>
+                                </group>
+                                <group>
+                                    <field name="factory_clr" required="state != 'draft'"/>
+                                    <field name="factory_snf" readonly="1"/>
+                                    <field name="factory_acidity" required="state != 'draft'"/>
+                                </group>
+                            </group>
+                        </page>
+                        
+                        <page string="Adulteration Test">
+                            <group>
+                                <field name="factory_alcohol" widget="radio" required="state != 'draft'"/>
+                            </group>
+                        </page>
+                    </notebook>
+                    
+                    <footer>
+                        <button name="action_confirm" string="Confirm" type="object" class="btn-primary" invisible="state != 'draft'"/>
+                        <button name="action_reject" string="Reject" type="object" class="btn-danger" invisible="state != 'draft'"/>
+                        <button string="Close" class="btn-secondary" special="cancel"/>
+                    </footer>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="quality_check_view_form" model="ir.ui.view">
+        <field name="name">quality.check.custom.form</field>
+        <field name="model">quality.check.custom</field>
+        <field name="arch" type="xml">
+            <form string="Quality Check">
+                <header>
+                    <button name="action_start_qc" string="Start QC" type="object"
+                            class="oe_stat_button" icon="fa-flask"
+                            invisible="state != 'draft'"/>
+                    <button name="action_complete_qc" string="Complete QC" type="object"
+                            class="oe_stat_button" icon="fa-check"
+                            invisible="state != 'qc_in_progress'"/>
+                    <button name="action_reject_qc" string="Reject" type="object"
+                            class="oe_stat_button" icon="fa-times"
+                            invisible="state != 'qc_in_progress'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,qc_in_progress,qc_completed"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="seq" readonly="1"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="tanker_entry_id" readonly="1"/>
+                            <field name="chemist_name_id" required="state in ['qc_in_progress', 'qc_completed']"/>
+                            <field name="qc_purpose" required="state in ['qc_in_progress', 'qc_completed']"/>
+                            <field name="qc_technician_id" readonly="1"/>
+                            <field name="qc_datetime" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="qc_status" widget="statusbar" statusbar_visible="pending,pass,fail"/>
+                            <field name="qc_notes" placeholder="Add any additional notes here..."/>
+                        </group>
+                    </group>
+
+                    <field name="quality_check_line_ids" nolabel="1">
+                        <list editable="bottom" create="0" delete="0">
+                            <field name="compartment_type"/>
+                            <field name="seal"/>
+                            <field name="factory_temp" string="Temp (°C)"/>
+                            <field name="factory_quantity" string="Qty (Ltr)"/>
+                            <field name="factory_fat" string="FAT %"/>
+                            <field name="factory_snf" string="SNF %"/>
+                            <field name="factory_alcohol" string="Alcohol Test"/>
+<!--                            <field name="state" widget="statusbar" statusbar_visible="draft,done,rejected" options="{'clickable': '1'}"/>-->
+                            <field name="state" widget="badge"/>
+                        </list>
+                        <form>
+                            <field name="compartment_type" readonly="1"/>
+                            <field name="seal" readonly="1"/>
+                            <notebook>
+                                <page string="Property Test">
+                                    <group>
+                                        <group>
+                                            <field name="mbrt"/>
+                                            <field name="sp_gr"/>
+                                            <field name="factory_fat"/>
+                                        </group>
+                                        <group>
+                                            <field name="factory_clr"/>
+                                            <field name="factory_snf" readonly="1"/>
+                                            <field name="factory_acidity"/>
+                                        </group>
+                                    </group>
+                                </page>
+                                <page string="Adulteration Test">
+                                    <group>
+                                        <field name="factory_alcohol" widget="radio"/>
+                                    </group>
+                                </page>
+                            </notebook>
+                            <footer>
+                                <button name="action_confirm" string="Confirm" type="object" class="btn-primary"
+                                        invisible="state != 'draft'"/>
+                                <button name="action_reject" string="Reject" type="object" class="btn-danger"
+                                        invisible="state != 'draft'"/>
+                                <button string="Close" class="btn-secondary" special="cancel"/>
+                            </footer>
+                        </form>
+                    </field>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="quality_check_view_list" model="ir.ui.view">
+        <field name="name">quality.check.custom.list</field>
+        <field name="model">quality.check.custom</field>
+        <field name="arch" type="xml">
+            <list string="Quality Checks">
+                <field name="seq"/>
+                <field name="tanker_entry_id"/>
+                <field name="chemist_name_id"/>
+                <field name="qc_purpose"/>
+                <field name="qc_datetime"/>
+                <field name="qc_status"/>
+                <field name="state"/>
+            </list>
+        </field>
+    </record>
+</odoo>

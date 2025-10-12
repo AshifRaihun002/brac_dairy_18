@@ -52,6 +52,12 @@ class LineOfWeightLog(models.Model):
     #         record.is_readonly = record.capture_method == 'auto'
 
 
+class InheritMilkTransfer(models.Model):
+    _inherit = 'milk.transfer'
+
+    weight_management_id = fields.Many2one('weight.management', string='Weight Management')
+
+
 class WeightManagement(models.Model):
     _name = 'weight.management'
     _description = 'Weight Management for Tankers'
@@ -63,6 +69,37 @@ class WeightManagement(models.Model):
     # General Information (from Process 4.2 & 4.5)
     trip_id = fields.Many2one('fleet.trip', string="Current Trip")
     movement_type = fields.Selection(string='Movement Type', related='trip_id.movement_type', store=True)
+    challan_ids = fields.One2many('milk.transfer', 'weight_management_id', string="Challans",
+                                  compute='_compute_challan_ids')
+
+    state = fields.Selection([
+        ('in_gross_weight', 'Gross Weight'),
+        ('in_tare_weight', 'Tare Weight'),
+        ('done', 'Done'),
+    ], string='Status', default='in_gross_weight', readonly=True, tracking=True)
+
+    def action_confirm_gross_weight(self):
+        for rec in self:
+            if not rec.gross_weight>0:
+                raise UserError(_("Gross weight must be greater than 0."))
+
+            rec.state = 'in_tare_weight'
+            rec.trip_id.state = 'awaiting_qc'
+
+    def action_confirm_tare_weight(self):
+        # will enhance while unloading
+        for rec in self:
+            if not rec.total_tare_weight>0:
+                raise UserError(_("Tare weight must be greater than 0."))
+            rec.state = 'done'
+
+    @api.depends('trip_id')
+    def _compute_challan_ids(self):
+        for rec in self:
+            # rec.challan_ids = [6, 0, rec.trip_id.milk_transfer_ids.ids]
+            if rec.challan_ids:
+                rec.challan_ids = [[6, 0, []]]
+            rec.challan_ids = rec.trip_id.milk_transfer_ids.ids
 
     vehicle_id = fields.Many2one(
         'fleet.vehicle',
@@ -101,15 +138,16 @@ class WeightManagement(models.Model):
     gross_weight = fields.Float(string="Gross Weight (Kgs)")
 
     # This is computed from the lines below.
-    total_tare_weight = fields.Float(string="Total Tare Weight (Kgs)", store=True, compute='_compute_total_tare_weight',
+    total_tare_weight = fields.Float(string="Current Tare Weight (Kgs)", store=True,
+                                     compute='_compute_total_tare_weight',
                                      readonly=True)
 
     # This is computed from the two fields above.
     net_weight = fields.Float(string="Net Weight (Kgs)", compute='_compute_net_weight', store=True, readonly=True)
 
-    dc_weight = fields.Float(string="DC Weight (Kgs)",compute='_compute_dc_weight',store=True)
+    dc_weight = fields.Float(string="DC Weight (Kgs)", compute='_compute_dc_weight', store=True)
 
-    @api.depends('gross_weight','total_tare_weight','trip_id')
+    @api.depends('gross_weight', 'total_tare_weight', 'trip_id')
     def _compute_dc_weight(self):
         for rec in self:
             if rec.trip_id and rec.trip_id.milk_transfer_ids:
@@ -121,11 +159,6 @@ class WeightManagement(models.Model):
     # Relational Field for Tare Weights
     weight_log_line_ids = fields.One2many('weight.log.line', 'weight_management_id', string="Tare Weight Logs")
 
-    # State Management
-    state = fields.Selection([
-        ('draft', 'Draft'),
-        ('done', 'Done'),
-    ], string='Status', default='draft', readonly=True, tracking=True)
 
     @api.model_create_multi
     def create(self, val_lists):
@@ -141,8 +174,10 @@ class WeightManagement(models.Model):
         Calculates the sum of all tare weights from the log lines.
         """
         for record in self:
-            record.total_tare_weight = sum(line.weight_kgs for line in record.weight_log_line_ids)
-
+            if record.weight_log_line_ids:
+                record.total_tare_weight = sum(line.weight_kgs for line in record.weight_log_line_ids[-1])
+            else:
+                record.total_tare_weight=0
     # --- UPDATED COMPUTED METHOD for Net Weight ---
     @api.depends('gross_weight', 'total_tare_weight')
     def _compute_net_weight(self):

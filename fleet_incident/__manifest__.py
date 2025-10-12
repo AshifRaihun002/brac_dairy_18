@@ -29,6 +29,7 @@ Long description of module's purpose
         'views/views.xml',
         'views/inherited_views.xml',
         'wizard/incident_resolvement.xml',
+        # 'views/templates.xml',
         # 'views/rmt_release_note_views.xml',
         'wizard/fleet_vehicle_report_wizard.xml',
     ],
