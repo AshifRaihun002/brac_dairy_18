@@ -101,7 +101,7 @@ class QuotationOrder(models.Model):
     price_total_without_additional_cost = fields.Float(string='Subtotal', compute='_compute_price', store=True)
     additional_cost = fields.Float(string='Additional Cost', compute='_compute_price', store=True)
     price_total = fields.Float(string='Total Price', compute='_compute_price', store=True)
-    cs_position = fields.Char(string='Position', tracking=True, compute='compute_qo_update_position')
+    cs_position = fields.Char(string='Position', compute='compute_qo_update_position')
 
     @api.depends('cs_id.quotation_order_ids')
     def compute_qo_update_position(self):
@@ -111,11 +111,12 @@ class QuotationOrder(models.Model):
                 qo_ids = rec.cs_id.quotation_order_ids
                 if not qo_ids:
                     continue
-                sorted_qo = sorted(qo_ids, key=lambda x: x.price_total, reverse=True)
+                sorted_qo = sorted(qo_ids, key=lambda x: x.price_total)
                 for index, qo in enumerate(sorted_qo):
                     cs_position = num2words(index + 1, to='ordinal_num')
                     qo.write({'cs_position': cs_position})
-            rec.cs_position = ''
+            else:
+                rec.cs_position = ''
 
     @api.depends(
         'qo_vender_ids', 'qo_vender_ids.product_qty',

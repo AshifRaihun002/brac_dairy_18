@@ -133,7 +133,7 @@
                                     <field name="on_hand_qty" readonly="1" force_save="1"/>
                                     <field name="remarks" readonly="parent.state in ('approved', 'cancel')"
                                            force_save="1"/>
-                                    <button class="oe_highlight mx-auto" name="action_open_quants"
+                                    <button class="oe_highlight" name="action_open_quants"
                                             string="Check Availability" type="object" width="75"/>
                                 </list>
                             </field>
