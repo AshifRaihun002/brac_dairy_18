@@ -23,3 +23,8 @@ access_vendor_criteria_rating,access_vendor_criteria_rating,brac_receive.model_v
 
 access_vendor_store_criteria_rating,access_vendor_store_criteria_rating,brac_receive.model_stock_picking_store_rating,brac_receive.group_store_manager,1,1,1,1
 access_vendor_qc_criteria_rating,access_vendor_qc_criteria_rating,brac_receive.model_stock_picking_qc_rating,brac_receive.group_qc_manager,1,1,1,1
+,,,,,,,
+access_receive_summary_view,access_receive_summary_view,brac_receive.model_receive_summary,brac_receive.group_grn_only_view,1,0,0,0
+access_receive_summary_edit,access_receive_summary_edit,brac_receive.model_receive_summary,brac_receive.group_grn_view_edit,1,1,1,0
+access_receive_summary_admin,access_receive_summary_admin,brac_receive.model_receive_summary,brac_receive.group_grn_admin,1,1,1,1
+,,,,,,,

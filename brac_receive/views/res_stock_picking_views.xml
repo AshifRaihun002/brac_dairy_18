@@ -39,6 +39,22 @@
                     </field>
                 </page>
             </xpath>
+            <xpath expr="//notebook/page[@name='operations']" position="before">
+                <page string="Receiving Info" invisible="picking_type_code != 'incoming'">
+                    <field name="receive_summary_ids">
+                        <list create="true" delete="false" edit="true" editable="bottom">
+                            <field name="product_id"/>
+                            <field name="po_id"/>
+                            <field name="po_line_id"/>
+                            <field name="picking_id"/>
+                            <field name="po_qty"/>
+                            <field name="received_qty"/>
+                            <field name="dc_qty"/>
+                            <field name="approved_qty"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
             <xpath expr="//notebook" position="before">
                 <group string="Receiving Info" invisible="picking_type_code != 'incoming'">
                     <group>

@@ -74,6 +74,17 @@ class ComparativeStatement(models.Model):
         copy=True
     )
 
+    @api.depends('quotation_order_ids')
+    def po_update_position(self):
+        for rec in self:
+            qo_ids = rec.quotation_order_ids
+            if not qo_ids:
+                continue
+            sorted_qo = sorted(qo_ids, key=lambda x: x.price_total, reverse=True)
+            for index, qo in enumerate(sorted_qo):
+                cs_position = num2words(index + 1, to='ordinal_num')
+                qo.write({'cs_position': cs_position})
+
     @api.onchange('purchase_type', 'concern_dept', 'company_id')
     def _onchange_approval_config_id(self):
         for rec in self:
