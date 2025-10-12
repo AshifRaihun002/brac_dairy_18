@@ -101,6 +101,10 @@ class StockPicking(models.Model):
                            'qc_state': 'qc_done'})
 
         return True
+    def store_confirm(self):
+        if any(line.received_qty <= 0 for line in self.receive_summary_ids):
+             raise ValidationError(_("Receiving Quantity must be Gretter than Zero"))
+        super(StockPicking, self).store_confirm()
 
 class StockPickingQCRating(models.Model):
     _name = 'stock.picking.qc.rating'
@@ -144,9 +148,14 @@ class ReceiveSummary(models.Model):
     po_line_id = fields.Many2one('purchase.order.line', string='Purchase Order Line')
     picking_id = fields.Many2one('stock.picking', string='Stock Picking')
     po_qty = fields.Float(string='PO Qty')
+    uom_id = fields.Many2one(
+        comodel_name='uom.uom',
+        string='Unit of Measure',
+        required=False,
+    )
     received_qty = fields.Float(string='Receive Qty')
     dc_qty = fields.Float(string='DC Qty')
-    approved_qty = fields.Float(sting='Approved Qty', compute="_approve_qty")
+    approved_qty = fields.Float(sting='QC Approved Qty', compute="_approve_qty")
 
     move_id = fields.Many2one('stock.move', string='Stock Move', compute='_compute_move_id', store=True)
     fail_qty = fields.Float(string="Fail Qty", compute="_compute_fail_qty")
@@ -154,7 +163,8 @@ class ReceiveSummary(models.Model):
     @api.depends('received_qty', 'fail_qty')
     def _approve_qty(self):
         for rec in self:
-            rec.approved_qty = rec.received_qty - rec.fail_qty
+            qc_done = True
+            rec.approved_qty = sum(c.qty_line for c in rec.picking_id.check_ids if c.quality_state == 'pass' and c.product_id == rec.product_id)
             if rec.move_id and rec.approved_qty > 0:
                 # Find checks that belong to this specific move
                 matching_checks = rec.move_id.picking_id.check_ids.filtered(
@@ -166,13 +176,19 @@ class ReceiveSummary(models.Model):
                     rec.move_id.picked = True
                 else:
                     rec.move_id.picked = False
-
+            # for line in rec.receive_summary_ids:
+            #     if line.received_qty == line.approved_qty + line.fail_qty:
+            if rec.picking_id.qc_state == 'qc_pending':
+                if any(line.received_qty != line.approved_qty + line.fail_qty or line.received_qty == 0 for line in rec.picking_id.receive_summary_ids):
+                    rec.picking_id.qc_state = 'qc_pending'
+                else:
+                    rec.picking_id.qc_state = 'qc_done'
 
 
     @api.depends('move_id')
     def _compute_fail_qty(self):
         for rec in self:
-            rec.fail_qty = rec.move_id.fail_qty
+            rec.fail_qty = sum(c.qty_line for c in rec.picking_id.check_ids if c.quality_state == 'fail' and c.product_id == rec.product_id)
 
 
     @api.depends('po_line_id', 'picking_id')
@@ -191,5 +207,4 @@ class ReceiveSummary(models.Model):
         """If user changes Receive Qty, update linked stock move done qty."""
         for rec in self:
             if rec.move_id:
-                rec.move_id.write({'quantity':rec.received_qty,
-                                   'received_qty':rec.received_qty})
+                rec.move_id.write({'quantity':rec.received_qty})
