@@ -149,6 +149,7 @@ class TankerEntry(models.Model):
     # Status fields
     state = fields.Selection([
         ('draft', 'Draft'),
+        # ('confirm', 'Confirm'),
         ('awaiting_qc', 'Awaiting QC'),
         ('qc_in_progress', 'QC In Progress'),
         ('qc_completed', 'QC Completed'),
