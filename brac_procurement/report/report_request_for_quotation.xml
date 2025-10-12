@@ -16,7 +16,7 @@
     <template id="request_for_quotation_external_layout_standard">
         <div t-attf-class="header o_company_#{company.id}_layout" t-att-style="report_header_style">
             <div class="row">
-                <div class="col-3 mb4">
+                <div class="col-3">
                     <img t-if="company.logo" t-att-src="image_data_uri(company.logo)" style="max-height: 45px;"
                          alt="Logo"/>
 
@@ -145,27 +145,6 @@
                                 <p>Request For Quotation(RFQ)</p>
                             </div>
                             <br/>
-                            <!--                            <div class="col-3 text-right" style="font-size: 12px;">-->
-                            <!--                                <span>REQ No:-->
-                            <!--                                    <span t-field="o.req_ids"/>-->
-                            <!--                                </span>-->
-                            <!--                                <br/>-->
-                            <!--                                <span>Last date of Quotation Submission:-->
-                            <!--                                    <span t-field="o.tender_submission_date"/>-->
-                            <!--                                </span>-->
-                            <!--                                <br/>-->
-                            <!--                                <span>Date:-->
-                            <!--                                    <t t-foreach="o.req_ids" t-as="r">-->
-                            <!--                                        <span>-->
-                            <!--                                            <t t-esc="r.requisition_date.strftime('%d/%m/%Y')"/>-->
-                            <!--                                        </span>-->
-                            <!--                                    </t>-->
-                            <!--                                </span>-->
-                            <!--                                <br/>-->
-                            <!--                                <t t-esc="dict(o._fields['state'].selection).get(o.state)"/>-->
-                            <!--                                <br/>-->
-                            <!--                                <t t-esc="stage_date"/>-->
-                            <!--                            </div>-->
                         </div>
                         <div class="row">
                             <div class="col-9">
@@ -277,17 +256,6 @@
                                             <t t-set="serial_no" t-value="serial_no + 1"/>
 
                                         </t>
-<!--                                        <tr style="border: 1px solid #000;">-->
-<!--                                            <td style="text-align:left;" colspan="6">-->
-<!--                                                <strong>Grand Total (up to delivery place):</strong>-->
-<!--                                            </td>-->
-<!--                                            <td style="text-align:left;" colspan="2">-->
-<!--                                                &lt;!&ndash;                                                <strong>&ndash;&gt;-->
-<!--                                                &lt;!&ndash;                                                    <span t-esc="sum(line.subtotal for line in o.line_ids)"/>&ndash;&gt;-->
-<!--                                                &lt;!&ndash;                                                </strong>&ndash;&gt;-->
-<!--                                            </td>-->
-<!--                                        </tr>-->
-
                                     </tbody>
                                 </table>
                             </div>
@@ -295,14 +263,6 @@
 
                         <div class="row mt-3">
                             <div class="col-12">
-<!--                                <p>-->
-<!--                                    <b>In Word:-->
-<!--                                        &lt;!&ndash;                                        <t t-esc="order_line_total"/> &ndash;&gt;-->
-<!--                                    </b>-->
-<!--                                    <br/>-->
-<!--                                    <b style="color:red;">*</b>Note: For detailed specification additional papers may be-->
-<!--                                    affixed-->
-<!--                                </p>-->
                                 <h6>
                                     <U>
                                         <b>Terms &amp; Condition</b>

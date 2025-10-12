@@ -58,6 +58,7 @@ class PurchaseOrder(models.Model):
     po_approval_history_ids = fields.One2many(
         comodel_name='po.approval.history', inverse_name='po_id', string="Approval History", copy=True, auto_join=True
     )
+    concern_dept = fields.Many2one('hr.department', string='Concern Department', readonly=False, domain="[('is_procurement', '=', True)]")
 
     delivery_schedule_ids = fields.One2many(
         comodel_name='purchase.delivery.schedule', inverse_name='purchase_id', string="Delivery Schedules", copy=True
@@ -65,12 +66,13 @@ class PurchaseOrder(models.Model):
 
     approval_config_id = fields.Many2one(
         'approval.config', string='Approval TOA',
-        domain="[('approval_type', '=', 'po'), ('approval_subtype', '=', purchase_type)]"
+        domain="[('approval_type', '=', 'po'), ('approval_subtype', '=', purchase_type), ('company_id', '=', company_id), ('approval_dept', '=', concern_dept)]"
     )
     stage_id = fields.Many2one(
-        "approval.line", string="Approval Stage",
-        domain="[('config_id', '=', approval_config_id), ('config_id', '!=', False)]", copy=False, tracking=True
+        "approval.line", "Approval Stage", copy=False, tracking=True,
+        domain="[('config_id', '=', approval_config_id), ('config_id', '!=', False)]",
     )
+
     framework_agreement_id = fields.Many2one('framework.agreement', string='Framework Agreement')
     is_user_approver = fields.Boolean(string='Is User Approver', compute='_compute_is_user_approver', store=True)
     title = fields.Text(string="Title", help="Report Subject")
@@ -189,6 +191,17 @@ class PurchaseOrder(models.Model):
                 rec.stage_id = self.env["approval.line"].search([
                     ('config_id', '=', rec.approval_config_id.id)
                 ], limit=1).id
+
+    @api.onchange('purchase_type', 'concern_dept', 'company_id')
+    def _onchange_approval_config_id(self):
+        for rec in self:
+            domain = [
+                ('approval_type', '=', 'po'),
+                ('company_id', '=', rec.company_id.id),
+                ('approval_subtype', '=', rec.purchase_type),
+                ('approval_dept', '=', rec.concern_dept.id),
+            ]
+            return {'domain': {'approval_config_id': domain}}
 
     @api.constrains('currency_id')
     def currency_id_need_to_change_for_foreign_currency(self):

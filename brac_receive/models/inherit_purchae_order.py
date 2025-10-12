@@ -11,6 +11,10 @@ class PurchaseOrder(models.Model):
             for picking in order.picking_ids:
                 for line in order.order_line:
                     # Check if summary already exists (optional safeguard)
+
+                    if line.is_addition_cost:
+                        continue
+
                     existing_summary = self.env['receive.summary'].search([
                         ('po_id', '=', order.id),
                         ('po_line_id', '=', line.id),
