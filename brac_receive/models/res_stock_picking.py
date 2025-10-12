@@ -142,6 +142,6 @@ class ReceiveSummary(models.Model):
     po_line_id = fields.Many2one('purchase.order.line', string='Purchase Order Line')
     picking_id = fields.Many2one('stock.picking', string='Stock Picking')
     po_qty = fields.Float(string='PO Qty')
-    received_qty = fields.Float(string='PO Qty')
+    received_qty = fields.Float(string='Receive Qty')
     dc_qty = fields.Float(string='DC Qty')
-    approved_qty = fields.Float(sting='Approved')
+    approved_qty = fields.Float(sting='Approved Qty')

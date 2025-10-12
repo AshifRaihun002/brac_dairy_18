@@ -8,7 +8,7 @@
     'author': 'Mehedi Khan',
     'maintainer': 'Mehedi Khan',
     'license': 'OPL-1',
-    'depends': ['base', 'quality_control', 'comparative_statement', 'brac_dairy_report_header'],
+    'depends': ['base', 'quality_control', 'comparative_statement', 'brac_dairy_report_header','brac_procurement'],
     'data': [
         'security/access_group.xml',
         'security/ir.model.access.csv',

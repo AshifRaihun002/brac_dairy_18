@@ -604,7 +604,11 @@ class PurchaseOrderLine(models.Model):
     # foreign_price_subtotal = fields.Float(string='Subtotal(Local)', default=0.0, compute='compute_foreign_currency',
     #                                       compute_sudo=True, store=True)
     vat_and_ait = fields.Selection(
-        [('included', 'Included'), ('excluded', 'Excluded')], default='included', string='VAT & AIT'
+        [('including_vat_tax', 'Including VAT and Tax'),
+         ('excluding_vat_tax', 'Excluding VAT and Tax'),
+         ('vat_exclude_tax_include', 'VAT Exclude Tax Included'),
+         ('vat_exempted_tax_include', 'VAT Exempted Tax Included'),
+         ('vat_include_tax_exempted', 'VAT Included Tax Exempted')], default='including_vat_tax', string='VAT & AIT'
     )
     is_gift = fields.Boolean(string='Is Gift', default=False)
 
@@ -660,7 +664,7 @@ class PurchaseOrderLine(models.Model):
     @api.constrains("vat_and_ait", "taxes_id")
     def _check_vat_and_ait_tax(self):
         for line in self:
-            if line.vat_and_ait == "excluded" and not line.taxes_id:
+            if line.vat_and_ait == "excluding_vat_tax" and not line.taxes_id:
                 raise ValidationError(_(
                     "VAT & AIT is set to 'Excluded' for product '%s', "
                     "but no taxes are set. Please add taxes."
