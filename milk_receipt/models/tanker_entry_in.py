@@ -1,6 +1,6 @@
-from odoo import fields, models, api
+from odoo import fields, models, api, _
 from odoo.exceptions import UserError, ValidationError
-from datetime import datetime
+from datetime import datetime, timedelta
 
 
 class ChillingCenter(models.Model):
@@ -24,6 +24,7 @@ class TankerEntry(models.Model):
     _description = 'Tanker Gate Entry'
     _rec_name = 'seq'
     _order = 'id desc'
+    _inherit = ['portal.mixin', 'mail.thread', 'mail.activity.mixin']
 
     # Sequence field
     seq = fields.Char(string='Trip ID', default='New', copy=False)
@@ -65,6 +66,8 @@ class TankerEntry(models.Model):
 
     movement_type = fields.Selection( string='Movement Type', related='trip_id.movement_type', store=True)
 
+    # Quality Control
+    quality_check_ids = fields.One2many('quality.check.custom', 'tanker_entry_id', string='Quality Checks')
     # Related fields from trip
     vehicle_id = fields.Many2one(
         'fleet.vehicle',
@@ -146,8 +149,13 @@ class TankerEntry(models.Model):
     # Status fields
     state = fields.Selection([
         ('draft', 'Draft'),
-        ('confirm', 'Confirm'),
-        ('rejected', 'Rejected')
+        ('awaiting_qc', 'Awaiting QC'),
+        ('qc_in_progress', 'QC In Progress'),
+        ('qc_completed', 'QC Completed'),
+        ('in_progress', 'In Progress'),
+        ('done', 'Done'),
+        ('rejected', 'Rejected'),
+        ('cancelled', 'Cancelled')
     ], string='Status', default='draft', tracking=True)
 
     # Validation flags
@@ -169,7 +177,8 @@ class TankerEntry(models.Model):
         self.log_id = in_log.id
         self.trip_id.write({'state': 'awaiting_gross_weight', 'trip_end_time': self.gate_entry_datetime, 'gate_in_id': self.id})
         self.vehicle_id.write({'state': 'awaiting_gross_weight'})
-        self.write({'state': 'confirm'})
+        # self.write({'state': 'confirm'})
+        self.write({'state': 'awaiting_qc'})
 
 #     # Computed methods
 #     @api.depends('dispatch_datetime', 'entry_datetime')

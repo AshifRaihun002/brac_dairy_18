@@ -18,7 +18,8 @@
                     </div>
                     <group>
                         <group>
-                            <field name="trip_id" domain="[('state', 'in', ('in_progress','awaiting_gate_in'))]" options="{'no_create': True, 'no_open': False}"/>
+                            <field name="trip_id" domain="[('state', 'in', ('in_progress','awaiting_gate_in'))]"
+                                   options="{'no_create': True, 'no_open': False}"/>
                             <field name="vehicle_id"/>
                             <field name="driver_id"/>
                             <field name="helper_id"/>
@@ -69,6 +70,7 @@
                         <page string="Tanker Log">
                             <field name="log_id" readonly="1"/>
                         </page>
+
                     </notebook>
                 </sheet>
                 <chatter/>

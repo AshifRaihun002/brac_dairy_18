@@ -5,6 +5,15 @@ access_tanker_entry_in_security_officer,tanker.entry.in security officer,model_t
 access_tanker_entry_in_shift_manager,tanker.entry.in shift manager,model_tanker_entry_in,group_shift_manager,1,1,0,0
 access_tanker_entry_in_manager,tanker.entry.in manager,model_tanker_entry_in,group_dairy_manager,1,1,1,1
 milk_receipt.access_tanker_entry_out,access_tanker_entry_out,milk_receipt.model_tanker_entry_out,base.group_user,1,1,1,1
+
+access_quality_check_line_user,quality.check.custom.line user,model_quality_check_custom_line,base.group_user,1,1,1,1
+access_quality_check_line_qc,quality.check.custom.line qc,model_quality_check_custom_line,group_quality_control,1,1,1,0
+access_quality_check_line_manager,quality.check.custom.line manager,model_quality_check_custom_line,group_dairy_manager,1,1,1,1
+
+access_quality_check_user,quality.check.custom,model_quality_check_custom,base.group_user,1,1,1,1
+access_quality_check_qc,quality.check.custom qc,model_quality_check_custom,group_quality_control,1,1,1,0
+access_quality_check_manager,quality.check.custom manager,model_quality_check_custom,group_dairy_manager,1,1,1,1
+
 milk_receipt.access_weight_management,access_weight_management,milk_receipt.model_weight_management,base.group_user,1,1,1,1
 milk_receipt.access_weight_log_line,access_weight_log_line,milk_receipt.model_weight_log_line,base.group_user,1,1,1,1
 milk_receipt.access_milk_qc_check,access_milk_qc_check,milk_receipt.model_milk_qc_check,base.group_user,1,1,1,1

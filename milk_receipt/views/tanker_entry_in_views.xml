@@ -2,7 +2,7 @@
 <odoo>
     <!-- Tree View for Tanker Entry -->
     <record id="view_tanker_entry_in_tree" model="ir.ui.view">
-        <field name="name">tanker.entry.in.tree</field>
+        <field name="name">tanker.entry.in.list</field>
         <field name="model">tanker.entry.in</field>
         <field name="arch" type="xml">
             <list string="Tanker Entries" decoration-danger="state == 'rejected'"
