@@ -17,6 +17,8 @@ class ResAccountMove(models.Model):
     custom_conversion_rate = fields.Float(string="Conversion Rate", default=1.0)
     picking_ids = fields.Many2many('stock.picking', string='Pickings')
     pic_count = fields.Integer(string="Picking Count", compute="_compute_picking_count", store=True)
+    concern_dept = fields.Many2one('hr.department', string='Concern Department', readonly=False,
+                                   domain="[('is_procurement', '=', True)]")
 
     @api.depends('picking_ids')
     def _compute_picking_count(self):

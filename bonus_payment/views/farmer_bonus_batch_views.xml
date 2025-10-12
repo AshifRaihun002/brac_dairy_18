@@ -14,7 +14,7 @@
                             string="Create Payment"
                             class="btn-primary"
                             invisible="state != 'posted'"
-                            confirm="This will create a new bonus payment from this batch. Continue?"
+                            confirm="This will create a new bonus payment from this batch only. Continue?"
                             groups="base.group_user"
                             />
                 </header>
@@ -45,7 +45,7 @@
 
                         <!-- Payment Lines Tree View -->
                         <field name="payment_ids"
-                               context="{'default_payment_type': 'bonus', 'default_bonus_batch_id': id}"
+                               context="{'default_payment_type': 'bonus', 'default_bonus_batch_ids': [(6, 0, [id])]}"
                                readonly="1">
                             <list string="Bonus Payments"
                                   decoration-success="state == 'paid'"

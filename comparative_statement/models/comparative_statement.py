@@ -39,7 +39,8 @@ class ComparativeStatement(models.Model):
         domain=lambda self: [('res_model', '=', self._name), ('company_id', '=', self.company_id.id)],
     )
     approval_config_id = fields.Many2one(
-        'approval.config', string='Approval TOA', domain="[('approval_type', '=', 'cs'), ('company_id', '=', company_id)]"
+        'approval.config', string='Approval TOA',
+        domain="[('approval_type', '=', 'cs'), ('approval_subtype', '=', purchase_type), ('company_id', '=', company_id), ('approval_dept', '=', concern_dept)]"
     )
     stage_id = fields.Many2one(
         "approval.line", "Approval Stage", copy=False, tracking=True,
@@ -49,6 +50,18 @@ class ComparativeStatement(models.Model):
     is_user_approver = fields.Boolean(string='Is User Approver', compute='_compute_is_user_approver')
     approver = fields.Many2one('res.users', string='Approver', store=True)
     is_pnt_show = fields.Boolean(string='PTN', default=False)
+    purchase_type = fields.Selection(
+        [
+            ('local', 'Local Purchase'),
+            ('central', 'HO'),
+            ('factory', 'Factory'),
+        ],
+        string='Purchase Type',
+        default='central',
+        required=True
+    )
+    concern_dept = fields.Many2one('hr.department', string='Concern Department', readonly=False,
+                                   domain="[('is_procurement', '=', True)]")
     awarded_history_ids = fields.One2many(
         'product.awarded.history', 'cs_id', string='Awarded History', domain="[('cs_id', '=', id)]"
     )
@@ -61,6 +74,27 @@ class ComparativeStatement(models.Model):
         copy=True
     )
 
+    @api.depends('quotation_order_ids')
+    def po_update_position(self):
+        for rec in self:
+            qo_ids = rec.quotation_order_ids
+            if not qo_ids:
+                continue
+            sorted_qo = sorted(qo_ids, key=lambda x: x.price_total, reverse=True)
+            for index, qo in enumerate(sorted_qo):
+                cs_position = num2words(index + 1, to='ordinal_num')
+                qo.write({'cs_position': cs_position})
+
+    @api.onchange('purchase_type', 'concern_dept', 'company_id')
+    def _onchange_approval_config_id(self):
+        for rec in self:
+            domain = [
+                ('approval_type', '=', 'rfq'),
+                ('company_id', '=', rec.company_id.id),
+                ('approval_subtype', '=', rec.purchase_type),
+                ('approval_dept', '=', rec.concern_dept.id),
+            ]
+            return {'domain': {'approval_config_id': domain}}
     def copy(self, default=None):
         raise UserError(_('Duplicate Comparative Statement is not allowed'))
 

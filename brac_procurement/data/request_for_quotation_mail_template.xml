@@ -3,24 +3,27 @@
     <data noupdate="0">
         <record id="rfq_mail_template" model="mail.template">
             <field name="name">Request for Quotation Mail Template</field>
-            <field name="model_id" ref="brac_procurement.model_request_for_quotation"/>
-            <field name="email_to">${object.vendor_emails_to_selected()}</field>
-            <field name="subject">Request for Quotation send mail</field>
-            <field name="email_cc">${object.get_responsible_cc()}</field>
+            <field name="model_id" ref="brac_procurement.model_rfq_vendor_assignment"/>
+<!--            <field name="email_to">${object.vendor_emails_to_selected()}</field>-->
+<!--            <field name="subject">Request for Quotation send mail</field>-->
+<!--            <field name="email_cc">${object.get_responsible_cc()}</field>-->
 <!--            <field name="email_bcc">${object.get_vendor_emails()}</field>-->
             <field name="body_html" type="html">
                 <div>
                     Dear Sir / Concern,
 
                     <p>Hello,</p>
+                    <p>
+                        <t t-esc="object.rfq_id.body"/>
+                    </p>
                     <p>Please find the attached Request for Quotation.</p>
                     <p>The Request for Quotation is Defined For the Vendor:</p>
-                    <p>Date: <t t-out="object.requisition_date"/></p>
+                    <p>Date: <t t-out="object.rfq_id.requisition_date"/></p>
                 </div>
             </field>
-            <field name="report_template_ids"
-                   eval="[(4, ref('brac_procurement.action_report_request_for_quotation'))]"/>
-            <field name="auto_delete" eval="True"/>
+<!--            <field name="report_template_ids"-->
+<!--                   eval="[(4, ref('brac_procurement.action_report_request_for_quotation'))]"/>-->
+<!--            <field name="auto_delete" eval="True"/>-->
         </record>
 
         <record id="rfq_send_mail_template" model="mail.template">

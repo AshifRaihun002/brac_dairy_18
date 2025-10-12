@@ -10,6 +10,7 @@ from odoo.exceptions import ValidationError, UserError
 from odoo.exceptions import UserError, AccessError
 
 from ..utils import utils
+import base64
 
 
 class RequestForQuotationLine(models.Model):
@@ -233,7 +234,8 @@ class RequestForQuotation(models.Model):
         comodel_name='procurement.process', string='Procurement Process', ondelete='set null'
     )
     approval_config_id = fields.Many2one(
-        'approval.config', string='Approval TOA', domain="[('approval_type', '=', 'rfq')]"
+        'approval.config', string='Approval TOA',
+        domain="[('approval_type', '=', 'rfq'), ('approval_subtype', '=', purchase_type), ('company_id', '=', company_id), ('approval_dept', '=', concern_dept)]"
     )
     stage_id = fields.Many2one(
         "approval.line", "Approval Stage", copy=False, tracking=True,
@@ -255,10 +257,10 @@ class RequestForQuotation(models.Model):
     is_noal = fields.Boolean(string="Is NOAL", default=False)
     is_alternative_offer = fields.Boolean(string="Is Alternative Offer", default=False)
     terms_condition_id = fields.Many2one(
-        string='Terms AND Condition', comodel_name='brac.terms.condition', readonly=False,
+        string='Terms AND Condition', comodel_name='brac.terms.condition', readonly=False, compute='_compute_terms_condition_id',
         store=True, domain="[('terms_type', '=', procurement_method)]"
     )
-    description = fields.Html(string='Description', store=True)
+    description = fields.Html(string='Description', store=False, compute='update_description')
     performance_template_id = fields.Many2one(
         string='Select Ps INFO Template', comodel_name='performance.security.template', readonly=False, store=True
     )
@@ -283,6 +285,9 @@ class RequestForQuotation(models.Model):
     noal_template = fields.Html(string='NOAL Template', store=True)
     copy_from_requisition = fields.Boolean(string="Delivery Schedule same as Requisition", default=False, tracking=True)
     subject = fields.Char(string="Report Subject")
+    def get_subject(self):
+        self.ensure_one()
+        return self.subject
     body = fields.Text(string='Report body')
     per_security = fields.Boolean(string='Performance Security', default=False)
     per_security_doc = fields.Html(
@@ -336,6 +341,17 @@ class RequestForQuotation(models.Model):
         }
 
     def review_rfq(self):
+        purchase_orders = self.env['purchase.order'].search([
+            ('rfq_id','=', self.id),
+            ('state','!=', 'cancel')
+        ])
+        if purchase_orders:
+            po_names = ", ".join(purchase_orders.mapped('name'))
+            raise UserError(_(
+                "You cannot review this RFQ because the following Purchase Order(s) "
+                "have already been created from it:\n%s\n\n"
+                "Please cancel these Purchase Order(s) before reviewing."
+            ) % po_names)
         return {
             'type': 'ir.actions.act_window',
             'name': _('RFQ Review'),
@@ -413,7 +429,7 @@ class RequestForQuotation(models.Model):
             }, force_send=True
         )
 
-    def action_send_rfq_email(self):
+    def action_send_rfq_email(self, partner_id):
         self.ensure_one()
 
         # ✅ Load template
@@ -438,9 +454,26 @@ class RequestForQuotation(models.Model):
         vendor_ids = []  # partners for chatter logging
         vendor_emails_to_selected = []
 
-        if self.vendor_assignment_id and self.vendor_assignment_id.email:
-            vendor_emails_to_selected.append(self.vendor_assignment_id.email)
-            vendor_ids.append(self.vendor_assignment_id.id)  # for chatter logging
+        if partner_id and partner_id.email:
+            vendor_emails_to_selected.append(partner_id.email)
+            vendor_ids.append(partner_id.id)
+
+        else:
+            raise ValidationError(_('No email set for the selected Vendor'))
+        self.vendor_assignment_id = partner_id
+
+        # pdf = self.env.ref('brac_procurement.action_report_request_for_quotation')._render_qweb_pdf(self.id)[0]
+        # pdf = self.env.ref('brac_procurement.action_report_request_for_quotation')._render_qweb_pdf(self.id)[0]
+        # vals = {
+        #     'res_model': 'request.for.quotation',
+        #     'res_id': self.id,
+        #     'datas': base64.encodebytes(pdf),
+        #     'name': 'request_for_quotation.pdf',
+        #     'mimetype': 'application/pdf',
+        #     'type': 'binary',
+        # }
+        # atac_id = self.env['ir.attachment'].create(vals)
+        # for chatter logging
         # ths part for sned multiple email in same time in same time and make it as like collect all listed email from the vendor list
         # for vendor_assignment in self.vendor_assignment_ids:
         #     if vendor_assignment.email:
@@ -450,13 +483,15 @@ class RequestForQuotation(models.Model):
 
         # ✅ Build compose wizard context
         compose_ctx = {
-            'default_model': 'request.for.quotation',
+            'default_model': 'rfq.vendor.assignment',
             # 'default_res_ids': self.ids,
             # 'default_res_ids': self.ids,
             'default_use_template': bool(template),
             'default_template_id': template.id,
             'default_composition_mode': 'comment',
+            # 'default_attachment_ids': [attachment.id],
             'default_partner_ids': vendor_ids,
+            'default_subject': self.get_subject(),
             'default_email_to': ','.join(vendor_emails_to_selected),  # Vendors in TO
             'default_email_cc': ','.join(responsible_emails + company_emails),  # Responsible + Company
             # 'default_email_bcc': ','.join(vendor_emails_bcc),     # Optional if you want hidden BCC
@@ -474,6 +509,7 @@ class RequestForQuotation(models.Model):
             'context': compose_ctx,
         }
 
+
     @api.onchange('performance_template_id')
     def update_security_tem(self):
         for record in self:
@@ -482,7 +518,7 @@ class RequestForQuotation(models.Model):
             else:
                 record.security_description = ""
 
-    @api.depends('company_id')
+    @api.depends('company_id','procurement_method')
     def _compute_terms_condition_id(self):
         for record in self:
             if record.company_id:
@@ -504,7 +540,18 @@ class RequestForQuotation(models.Model):
                 rec.stage_id = self.env["approval.line"].search([('config_id', '=', rec.approval_config_id.id)],
                                                                 limit=1).id
 
-    @api.onchange('terms_condition_id')
+    @api.onchange('purchase_type', 'concern_dept', 'company_id')
+    def _onchange_approval_config_id(self):
+        for rec in self:
+            domain = [
+                ('approval_type', '=', 'rfq'),
+                ('company_id', '=', rec.company_id.id),
+                ('approval_subtype', '=', rec.purchase_type),
+                ('approval_dept', '=', rec.concern_dept.id),
+            ]
+            return {'domain': {'approval_config_id': domain}}
+
+    @api.depends('terms_condition_id')
     def update_description(self):
         for record in self:
             if record.terms_condition_id:
@@ -1003,6 +1050,24 @@ class RfqVendorAssignment(models.Model):
          'UNIQUE(rfq_id, vendor_id)',
          'Vendor already assigned to this RFQ!')
     ]
+
+    def send_email(self):
+        if fields.datetime.now() > self.rfq_id.tender_submission_date:
+            raise ValidationError(_("Quotation Submission Deadline Passed!!!"))
+        return self.rfq_id.action_send_rfq_email(self.vendor_id)
+
+    def print_rfq(self):
+        self.rfq_id.vendor_assignment_id = self.vendor_id
+        return self.env.ref('brac_procurement.action_report_request_for_quotation').report_action(self.rfq_id)
+
+        # return {
+        #     'type': 'ir.actions.act_window',
+        #     'res_model': 'mail.compose.message',
+        #     'view_mode': 'form',
+        #     'target': 'new',
+        #     'context': compose_ctx,
+        # }
+
 
 
 class MailTemplate(models.Model):

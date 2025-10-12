@@ -8,9 +8,9 @@
             <form string="Bonus Payment">
                 <header>
                     <button name="action_load_batch_lines" string="Load Batch Lines" type="object" 
-                            invisible="state != 'draft' or not bonus_batch_id" 
+                            invisible="state == 'paid' or not bonus_batch_ids" 
                             class="btn-primary" icon="fa-refresh"
-                            help="Load payment lines from selected bonus batch"/>
+                            help="Load payment lines from selected bonus batches"/>
                     <button name="action_confirm" string="Confirm Payment" type="object" 
                             invisible="state != 'draft'" 
                             class="oe_highlight" icon="fa-check"/>
@@ -36,9 +36,9 @@
                         </button>
                         <button name="action_view_bonus_batch" type="object" 
                                 class="oe_stat_button" icon="fa-cubes" 
-                                invisible="not bonus_batch_id">
+                                invisible="not bonus_batch_ids">
                             <div class="o_field_widget o_stat_info">
-                                <span class="o_stat_text">Bonus Batch</span>
+                                <span class="o_stat_text">Bonus Batches</span>
                             </div>
                         </button>
                         <button name="action_view_bonuses" type="object" 
@@ -76,15 +76,29 @@
                         </h1>
                     </div>
                     
+                    <!-- Batch Selection and Loading Instructions -->
+                    <div class="alert alert-info" role="alert" invisible="state == 'paid'">
+                        <strong>ℹ️ Batch Selection:</strong> 
+                        <ul class="mb-0">
+                            <li>Select multiple bonus batches from the same date range</li>
+                            <li>Each farmer will have separate payment lines per batch (no automatic merging)</li>
+                            <li>You can change batch selection even after loading lines</li>
+                            <li>Use "Merge Lines" button to manually combine lines for the same farmer</li>
+                            <li>Click "Load Batch Lines" to reload after changing batch selection</li>
+                        </ul>
+                    </div>
+                    
                     <group>
                         <group>
-                            <field name="bonus_batch_id" readonly="state != 'draft'" 
+                            <field name="bonus_batch_ids" readonly="state == 'paid'" 
                                    options="{'no_create': True, 'no_create_edit': True}"
-                                   widget="selection" invisible="payment_type != 'bonus'"/>
-                            <field name="batch_state" readonly="1" widget="badge"
-                                   decoration-success="batch_state == 'posted'"
-                                   decoration-info="batch_state == 'completed'"
-                                   invisible="payment_type != 'bonus'"/>
+                                   widget="many2many_tags" invisible="payment_type != 'bonus'"/>
+                            <field name="batch_states" readonly="1" widget="badge"
+                                   decoration-success="batch_states == 'Posted'"
+                                   decoration-info="batch_states == 'Completed'"
+                                   invisible="payment_type != 'bonus' or not bonus_batch_ids"/>
+                            <field name="batch_names" readonly="1"
+                                   invisible="payment_type != 'bonus' or not bonus_batch_ids"/>
 
                             <field name="bill_id" readonly="1"
                                    options="{'no_create': True, 'no_create_edit': True}"
@@ -134,12 +148,21 @@
                             <field name="payment_line_ids" readonly="state == 'paid'">
                                 <list string="Payment Lines" editable="bottom" 
                                       decoration-info="state == 'confirmed'"
-                                      decoration-success="state == 'paid'">
+                                      decoration-success="state == 'paid'"
+                                      delete="false">
                                     <field name="sequence" widget="handle"/>
                                     <field name="partner_id" 
                                            options="{'no_create': True, 'no_create_edit': True}"/>
-                                    <field name="amount" sum="Total Amount" 
+                                    <field name="batch_line_id" string="Batch Line" optional="hide"
+                                           options="{'no_create': True, 'no_create_edit': True}"/>
+                                    <field name="actual_amount" string="Actual Amount" 
+                                           widget="monetary" options="{'currency_field': 'currency_id'}"
+                                           decoration-bf="1"/>
+                                    <field name="amount" string="Paying Amount" sum="Total Amount" force_save="1"
                                            widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                                    <field name="due_amount" string="Due Amount" 
+                                           widget="monetary" options="{'currency_field': 'currency_id'}"
+                                           decoration-danger="due_amount &gt; 0"/>
                                     <field name="bonus_count" string="Bonuses"/>
                                     <field name="bonus_periods" string="Periods"/>
                                     <field name="description"/>
@@ -153,17 +176,24 @@
                                     <field name="bill_id" readonly="1" force_save="1" optional="hide"/>
                                     <!-- Critical: Include bonus_ids to prevent data loss on save -->
                                     <field name="bonus_ids" column_invisible="1" force_save="1"/>
+                                    <!-- Include batch_line_id as force_save to prevent loss -->
+                                    <field name="batch_line_id" column_invisible="1" force_save="1"/>
 
-                                    <!-- Action buttons -->
+                                    <!-- Simplified Action buttons -->
                                     <button name="action_view_bonuses" type="object" 
                                             string="View Bonuses" icon="fa-eye" 
                                             invisible="bonus_count == 0"/>
-                                    <button name="action_view_journal_entries" type="object" 
-                                            string="View Journal Entries" icon="fa-book" 
-                                            invisible="not has_journal_entries"/>
-                                    <button name="action_validate_amounts" type="object" 
-                                            string="Validate Amount" icon="fa-check-circle" 
-                                            invisible="bonus_count == 0"/>
+                                    <button name="action_view_batch_line" type="object" 
+                                            string="View Batch Line" icon="fa-list" 
+                                            invisible="not batch_line_id"/>
+                                    <button name="action_merge_with_farmer_lines" type="object"
+                                            string="Merge Lines" icon="fa-compress" 
+                                            invisible="state == 'paid'"
+                                            confirm="Merge this line with other lines for the same farmer?"/>
+                                    <button name="action_set_full_amount" type="object"
+                                            string="Pay Full" icon="fa-money" 
+                                            invisible="due_amount == 0 or state == 'paid'"
+                                            confirm="Set payment amount to full actual amount?"/>
                                 </list>
                             </field>
                         </page>
@@ -251,7 +281,7 @@
                   decoration-muted="state=='cancelled'">
                 <field name="name"/>
                 <field name="payment_date"/>
-                <field name="bonus_batch_id"/>
+                <field name="batch_names" string="Bonus Batches"/>
                 <field name="farmer_count" string="Farmers"/>
                 <field name="bonus_count" string="Bonuses"/>
                 <field name="total_amount" sum="Total Amount" 
@@ -265,6 +295,7 @@
                        decoration-success="state=='paid'"
                        decoration-muted="state=='cancelled'"/>
                 <field name="currency_id" column_invisible="1"/>
+                <field name="bonus_batch_ids" column_invisible="1"/>
             </list>
         </field>
     </record>
@@ -282,7 +313,7 @@
                 <field name="bonus_count"/>
                 <field name="state"/>
                 <field name="currency_id"/>
-                <field name="bonus_batch_id"/>
+                <field name="batch_names"/>
                 <templates>
                     <t t-name="card">
                         <div class="oe_kanban_global_click">
@@ -293,7 +324,7 @@
                                     </strong>
                                 </div>
                                 <span class="float-right badge badge-pill">
-                                    <field name="bonus_batch_id"/>
+                                    <field name="batch_names"/>
                                 </span>
                             </div>
                             <div class="o_kanban_record_body">
@@ -331,7 +362,9 @@
             <search>
                 <field name="name" string="Payment Reference"
                        filter_domain="[('name', 'ilike', self)]"/>
-                <field name="bonus_batch_id" string="Bonus Batch"/>
+                <field name="bonus_batch_ids" string="Bonus Batches"/>
+                <field name="batch_names" string="Batch Names"
+                       filter_domain="[('batch_names', 'ilike', self)]"/>
                 <field name="payment_method" string="Payment Method"/>
                 <field name="journal_id" string="Journal"/>
                 <field name="payment_date"/>
@@ -350,7 +383,7 @@
                         domain="[('payment_date', '&gt;=', datetime.datetime.now().strftime('%Y-01-01')), ('payment_date', '&lt;=', datetime.datetime.now().strftime('%Y-12-31'))]"/>
                 <group expand="0" string="Group By">
                     <filter string="Status" name="group_state" context="{'group_by': 'state'}"/>
-                    <filter string="Bonus Batch" name="group_batch" context="{'group_by': 'bonus_batch_id'}"/>
+                    <filter string="Batch Names" name="group_batches" context="{'group_by': 'batch_names'}"/>
                     <filter string="Payment Date" name="group_date" context="{'group_by': 'payment_date'}"/>
                     <filter string="Journal" name="group_journal" context="{'group_by': 'journal_id'}"/>
                     <filter string="Payment Method" name="group_method" context="{'group_by': 'payment_method'}"/>
@@ -402,11 +435,26 @@
                                 invisible="bonus_count == 0">
                             <field name="bonus_count" widget="statinfo" string="Bonuses"/>
                         </button>
+                        <button name="action_view_batch_line" type="object" 
+                                class="oe_stat_button" icon="fa-external-link" 
+                                invisible="not batch_line_id">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_text">Batch Line</span>
+                            </div>
+                        </button>
                         <button name="action_view_journal_entries" type="object" 
                                 class="oe_stat_button" icon="fa-book" 
                                 invisible="not has_journal_entries">
-                            <field name="journal_entries_count" widget="statinfo" string="Journal Entries"/>
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_text">Journal Entry</span>
+                            </div>
                         </button>
+                    </div>
+                    
+                    <!-- Payment Amount Alert -->
+                    <div class="alert alert-warning" role="alert" invisible="due_amount == 0">
+                        <strong>⚠️ Partial Payment:</strong> Due amount is <field name="due_amount" widget="monetary" style="display: inline;"/>. 
+                        <button name="action_set_full_amount" type="object" string="Pay Full Amount" class="btn btn-sm btn-primary ml-2"/>
                     </div>
                     
                     <group>
@@ -414,25 +462,46 @@
                             <field name="payment_id" readonly="1"/>
                             <field name="partner_id" 
                                    options="{'no_create': True, 'no_create_edit': True}"/>
-                            <field name="amount" widget="monetary"/>
-                            <field name="currency_id" readonly="1"/>
+                            <field name="batch_line_id" readonly="1"
+                                   options="{'no_create': True, 'no_create_edit': True}"/>
                         </group>
                         <group>
                             <field name="bonus_count" readonly="1"/>
                             <field name="bonus_periods" readonly="1"/>
                             <field name="payment_date" readonly="1"/>
                             <field name="has_journal_entries" readonly="1"/>
+                            <field name="batch_line_move_id" readonly="1"
+                                   options="{'no_create': True, 'no_create_edit': True}"
+                                   invisible="not has_journal_entries"/>
                         </group>
                     </group>
                     
-                    <group string="Bonus Amount Breakdown">
+                    <group string="Payment Amount Details">
+                        <group>
+                            <field name="actual_amount" readonly="1" widget="monetary" 
+                                   class="text-info font-weight-bold"/>
+                            <field name="amount" widget="monetary"/>
+                        </group>
+                        <group>
+                            <field name="due_amount" readonly="1" widget="monetary" 
+                                   decoration-danger="due_amount &gt; 0"/>
+                            <field name="currency_id" readonly="1"/>
+                        </group>
+                    </group>
+                    
+                    <group string="Bonus Amount Breakdown (From Batch Line)">
+                        <group>
+                            <field name="eligible_amount" readonly="1" 
+                                   widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                            <field name="non_eligible_amount" readonly="1" 
+                                   widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                            <field name="non_eligible_approved" readonly="1" widget="boolean_toggle"/>
+                        </group>
                         <group>
                             <field name="total_gross_bonus" readonly="1" 
                                    widget="monetary" options="{'currency_field': 'currency_id'}"/>
                             <field name="total_deductions" readonly="1" 
                                    widget="monetary" options="{'currency_field': 'currency_id'}"/>
-                        </group>
-                        <group>
                             <field name="total_net_bonus" readonly="1" 
                                    widget="monetary" options="{'currency_field': 'currency_id'}"/>
                         </group>

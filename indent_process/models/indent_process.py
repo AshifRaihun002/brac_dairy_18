@@ -317,7 +317,7 @@ class IndentLine(models.Model):
     def onchange_based_product_id(self):
         for rec in self:
             rec.product_specification = rec.product_id.product_tmpl_id.description
-            rec.product_uom = rec.product_id.uom_id.category_id.id
+            rec.product_uom = rec.product_id.uom_id.id
 
     @api.depends('indent_id')
     def _compute_transferred_qty(self):

@@ -1,6 +1,6 @@
 {
     'name': 'Purchase Order Discount',
-    'version': '18.0.1.0.2',
+    'version': '18.0.1.0.3',
     'category': 'Purchases',
     'summary': 'Add discount functionality to purchase orders',
     'description': """
@@ -15,6 +15,7 @@
         'security/ir.model.access.csv',
         'views/purchase_order_discount.xml',
         'views/direct_purchase_limit.xml',
+        'views/po_line_limit_config.xml',
         'views/purchae_limit_for_direct_purchase.xml',
     ],
     'installable': True,

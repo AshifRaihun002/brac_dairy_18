@@ -27,6 +27,8 @@
                             <field invisible="1" name="is_pnt_show"/>
                             <field name="name" readonly="1" force_save="1"/>
                             <field name="request_by_id" readonly="1" widget="many2one_avatar_user" force_save="1"/>
+                            <field force_save="1" name="purchase_type" readonly="state != 'draft'" widget="radio"/>
+                            <field name="concern_dept" readonly="state == 'done'"/>
                             <field name="approval_config_id" readonly="state != 'draft'" required="1" force_save="1"/>
                             <field name="date" readonly="1" force_save="1"/>
                             <field invisible="1" name="company_id"/>
@@ -47,6 +49,7 @@
                                     <field name="vendor_id"/>
                                     <field name="price_total_without_additional_cost"/>
                                     <field name="additional_cost"/>
+                                    <field name="cs_position"/>
                                     <field name="price_total"/>
                                 </list>
                             </field>
