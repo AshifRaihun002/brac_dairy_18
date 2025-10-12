@@ -19,7 +19,6 @@ class StockMove(models.Model):
                 raise ValidationError("Quantity can't more than Receipt qty")
         return super(StockMove, self)._compute_quantity()
 
-
     @api.depends('product_qty')
     def _compute_dc_qty(self):
         for rec in self:
