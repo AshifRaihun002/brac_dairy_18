@@ -35,6 +35,7 @@
     ],
     'data': [
         'data/sequence_data.xml',
+        'data/server_actions.xml',
         'security/ir.model.access.csv',
         'views/bonus_payment_views.xml',
         'views/menu_views.xml',

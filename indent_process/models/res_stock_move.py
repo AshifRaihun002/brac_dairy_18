@@ -8,3 +8,8 @@ class StockMove(models.Model):
 
     indent_id = fields.Many2one('indent.process', string='Indent Process')
     indent_line_id = fields.Many2one('indent.line', string='Indent Line')
+    priority = fields.Selection(
+        selection_add=[
+            ('1', 'Low'), ('2', 'High'), ('3', 'Urgent'),
+        ], ondelete={'1': 'set default', '2': 'set default', '3': 'set default'}
+    )

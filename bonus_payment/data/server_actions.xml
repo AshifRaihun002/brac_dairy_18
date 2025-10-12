@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Server Action for creating payments from selected bonus batches -->
+    <record id="action_create_payment_from_batches" model="ir.actions.server">
+        <field name="name">Create Payment from Selected Batches</field>
+        <field name="model_id" ref="farmer_bonus.model_farmer_bonus_batch"/>
+        <field name="binding_model_id" ref="farmer_bonus.model_farmer_bonus_batch"/>
+        <field name="binding_view_types">list</field>
+        <field name="state">code</field>
+        <field name="code">
+# Multi-select action to create payment from selected bonus batches
+if records:
+    action = records.action_create_payment_from_batches()
+    if action:
+        action_result = action
+        </field>
+    </record>
+
+
+</odoo>

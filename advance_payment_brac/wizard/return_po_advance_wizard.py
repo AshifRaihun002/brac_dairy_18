@@ -21,7 +21,7 @@ class AdvancePOReturnWizard(models.TransientModel):
         default='local_purchase',
         required=True
     )
-    local_currency = fields.Float(string="Conversion Rate", default=0.0)
+    local_currency = fields.Float(string="Conversion Rate", default=1.0)
 
 
     @api.constrains("return_amount")

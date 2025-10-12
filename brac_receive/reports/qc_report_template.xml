@@ -41,7 +41,7 @@
                             <tr>
                                 <td>
                                     <b>Manufacturing Date:</b>
-                                    <span t-esc="o.insfaction_date"/>
+                                    <span t-esc="o.inspection_date"/>
                                 </td>
                                 <td>
                                     <b>Sampling Date:</b>

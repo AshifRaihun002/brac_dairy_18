@@ -9,6 +9,29 @@ class InheritMilkTransfer(models.Model):
 
     qc_id = fields.Many2one('weight.management', string='Quality Check')
 
+    fc_fat_factory_percent = fields.Float(string="FC Fat Factory (%)")
+    fc_clr_factory = fields.Float(string="FC CLR Factory")
+    fc_snf_factory_percent = fields.Float(string="FC SNF Factory (%)",
+                                          store=True)
+
+    mc_fat_factory_percent = fields.Float(string="MC Fat Factory (%)")
+    mc_clr_factory = fields.Float(string="MC CLR Factory")
+    mc_snf_factory_percent = fields.Float(string="MC SNF Factory (%)",
+                                          store=True)
+    rc_fat_factory_percent = fields.Float(string="RC Fat Factory (%)")
+    rc_clr_factory = fields.Float(string="RC CLR Factory")
+    rc_snf_factory_percent = fields.Float(string="RC SNF Factory (%)",
+                                          store=True)
+
+    # @api.depends('fat_factory_percent', 'clr_factory')
+    # def _compute_snf_factory_percent(self):
+    #     """Calculate SNF chilling percentage using the formula: snf = (fat / 5.0) + (clr / 4.0) + 0.14"""
+    #     for record in self:
+    #         if record.fat_factory_percent and record.clr_factory:
+    #             record.snf_factory_percent = (record.fat_factory_percent / 5.0) + (record.clr_factory / 4.0) + 0.14
+    #         else:
+    #             record.snf_factory_percent = 0.0
+
 
 class MilkQCCheck(models.Model):
     """
@@ -115,6 +138,25 @@ class MilkQCCheck(models.Model):
     rc_sugar_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="RC Sugar Test")
     rc_salt_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="RC Salt Test")
     rc_result = fields.Selection([('pass', 'Pass'), ('fail', 'Fail')], string="RC Result", copy=False)
+
+    def confirm_fc_qc(self):
+        for rec in self:
+            # 1. fc milk volume cc wise
+            # 2. fc milk qty cc wise
+            # 3. fc fat % cc wise
+            # 4. fc total fat cc wise
+            # 5. fc total fat
+            # 6. fc CLR% cc wise
+            # 7. fc  CLR  cc wise = cc CLr% * cc milk qty
+            # 8. fc total CLR = sum(fc  CLR  cc wise)
+            # 9. fc clr factory
+            # 10. fc milk qty sum of cc
+            # 11. factory total clr = fc clr factory * fc milk qty sum of cc (9*10)
+            # 12. clr diff = factory total clr-fc total CLR 11-8
+            # 13. cc wise clr diff =  clr diff* CC CLR/fc total CLR
+            # 14. Adjusted cc clr = CC CLR - cc wise clr diff
+
+            pass
 
     @api.model_create_multi
     def create(self, vals_list):
