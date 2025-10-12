@@ -133,6 +133,8 @@ class TransportCategory(models.Model):
     name = fields.Char(string='Name')
     company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company)
 
+
+
 class ReceiveSummary(models.Model):
     _name = 'receive.summary'
     _description = 'Receive Summary'
@@ -144,4 +146,50 @@ class ReceiveSummary(models.Model):
     po_qty = fields.Float(string='PO Qty')
     received_qty = fields.Float(string='Receive Qty')
     dc_qty = fields.Float(string='DC Qty')
-    approved_qty = fields.Float(sting='Approved Qty')
+    approved_qty = fields.Float(sting='Approved Qty', compute="_approve_qty")
+
+    move_id = fields.Many2one('stock.move', string='Stock Move', compute='_compute_move_id', store=True)
+    fail_qty = fields.Float(string="Fail Qty", compute="_compute_fail_qty")
+
+    @api.depends('received_qty', 'fail_qty')
+    def _approve_qty(self):
+        for rec in self:
+            rec.approved_qty = rec.received_qty - rec.fail_qty
+            if rec.move_id and rec.approved_qty > 0:
+                # Find checks that belong to this specific move
+                matching_checks = rec.move_id.picking_id.check_ids.filtered(
+                    lambda check: check.move_line_id.move_id == rec.move_id and check.quality_state == 'pass'
+                )
+
+                # If there are matching checks, set picked = True
+                if matching_checks:
+                    rec.move_id.picked = True
+                else:
+                    rec.move_id.picked = False
+
+
+
+    @api.depends('move_id')
+    def _compute_fail_qty(self):
+        for rec in self:
+            rec.fail_qty = rec.move_id.fail_qty
+
+
+    @api.depends('po_line_id', 'picking_id')
+    def _compute_move_id(self):
+        """Find the matching stock move based on PO line + picking."""
+        for rec in self:
+            move = self.env['stock.move'].search([
+                ('purchase_line_id', '=', rec.po_line_id.id),
+                ('picking_id', '=', rec.picking_id.id),
+                ('product_id', '=', rec.product_id.id)
+            ], limit=1)
+            rec.move_id = move
+
+    @api.onchange('received_qty')
+    def _onchange_received_qty(self):
+        """If user changes Receive Qty, update linked stock move done qty."""
+        for rec in self:
+            if rec.move_id:
+                rec.move_id.write({'quantity':rec.received_qty,
+                                   'received_qty':rec.received_qty})
