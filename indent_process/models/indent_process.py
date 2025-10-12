@@ -20,7 +20,7 @@ class IndentProcess(models.Model):
         domain="[('usage', '=', 'internal'), '|', ('company_id', '=', False), ('company_id', '=', company_id)]"
     )
     warehouse_id = fields.Many2one('stock.warehouse', string="Destination Warehouse", tracking=True)
-    concern_dept_id = fields.Many2one('hr.department', string='Submitted To', domain="[('is_procurement', '=', True)]", tracking=True)
+    concern_dept_id = fields.Many2one('hr.department', string='Submitted To', tracking=True)
     indent_ref = fields.Char(string='Indent Reference', tracking=True)
     indent_line_ids = fields.One2many('indent.line', 'indent_id', string='Indent Lines', tracking=True, copy=True)
     approval_config_id = fields.Many2one(
