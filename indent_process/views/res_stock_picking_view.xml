@@ -9,7 +9,7 @@
                 <attribute name="invisible">state != 'done' and indent_id</attribute>
             </xpath>
             <xpath expr="//button[@name='button_validate'][2]" position="attributes">
-                <attribute name="invisible">indent_id</attribute>
+                <attribute name="invisible">indent_id or picking_type_code=='incoming'</attribute>
             </xpath>
         </field>
     </record>

@@ -100,6 +100,7 @@ class QuotationOrder(models.Model):
     price_total_without_additional_cost = fields.Float(string='Subtotal', compute='_compute_price', store=True)
     additional_cost = fields.Float(string='Additional Cost', compute='_compute_price', store=True)
     price_total = fields.Float(string='Total Price', compute='_compute_price', store=True)
+    cs_position = fields.Char(string='Position', tracking=True, readonly=True)
 
     @api.depends(
         'qo_vender_ids', 'qo_vender_ids.product_qty',
