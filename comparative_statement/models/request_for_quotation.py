@@ -88,8 +88,8 @@ class RFQOrders(models.Model):
                 cs_record = self.env['comparative.statement'].sudo().create({
                     'rfq_id': rfq.id,
                     'quotation_ids': cs_product_lines,
-                    'purchase_type': self.purchase_type,
-                    'concern_dept': self.concern_dept,
+                    'purchase_type': rfq.purchase_type,
+                    'concern_dept': rfq.concern_dept.id,
                 })
                 cs_record.update_position()
 

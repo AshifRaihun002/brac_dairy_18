@@ -115,6 +115,7 @@ class QuotationOrder(models.Model):
                 for index, qo in enumerate(sorted_qo):
                     cs_position = num2words(index + 1, to='ordinal_num')
                     qo.write({'cs_position': cs_position})
+            rec.cs_position = ''
 
     @api.depends(
         'qo_vender_ids', 'qo_vender_ids.product_qty',
