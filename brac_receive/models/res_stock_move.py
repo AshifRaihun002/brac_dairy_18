@@ -12,6 +12,7 @@ class StockMove(models.Model):
     unit_rate = fields.Float(string='Unit Rate', compute="_compute_purchase_line_unit_rate")
     comment = fields.Char(string='Comment', default='')
 
+
     def _compute_quantity(self):
         """Quantity can't more than Receipt qty"""
         for rec in self:
