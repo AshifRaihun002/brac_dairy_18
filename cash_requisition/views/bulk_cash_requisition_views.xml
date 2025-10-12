@@ -5,7 +5,7 @@
         <field name="name">bulk.cash.requisition.list</field>
         <field name="model">bulk.cash.requisition</field>
         <field name="arch" type="xml">
-            <list string="Master Cash Requisitions" decoration-info="state=='draft'" decoration-primary="state=='confirmed'" decoration-success="state in ('done', 'received')" decoration-muted="state=='cancelled'">
+            <list string="Master Cash Requisitions" decoration-primary="state=='confirmed'" decoration-success="state in ('done', 'received')" decoration-danger="state=='cancelled'" decoration-info="state == 'approved'">
                 <field name="name"/>
                 <field name="requisition_date"/>
                 <field name="chilling_center_id"/>
@@ -13,8 +13,9 @@
                 <field name="requisition_amount" sum="Total Requisition"/>
                 <field name="adjustment_amount" sum="Total Adjustment"/>
                 <field name="final_amount" sum="Total Final"/>
-
-                <field name="state" widget="badge" decoration-info="state=='draft'" decoration-primary="state=='confirmed'" decoration-success="state in ('done', 'received')" decoration-danger="state=='done'" decoration-muted="state=='cancelled'"/>
+                <field name="received_amount" sum="Total Received"/>
+                <field name="remaining_amount" sum="Total Remaining"/>
+                <field name="state" widget="badge" decoration-primary="state=='confirmed'" decoration-success="state in ('done', 'received')" decoration-danger="state=='cancelled'" decoration-info="state == 'approved'"/>
             </list>
         </field>
     </record>
@@ -38,15 +39,15 @@
                     <button name="button_receive" string="Receive" type="object" class="btn-success"
                             invisible="state != 'done'" icon="fa-money" confirm="Are you sure want to receive?"/>
 
-                    <button name="button_send_to_other_cc" string="Send to Other Chilling Center" type="object"
-                            class="btn-outline-success"
-                            invisible="state != 'received'" icon="fa-money" confirm="Are you sure want to send?"/>
+<!--                    <button name="button_send_to_other_cc" string="Send to Other Chilling Center" type="object"-->
+<!--                            class="btn-outline-success"-->
+<!--                            invisible="state != 'received'" icon="fa-money" confirm="Are you sure want to send?"/>-->
 
                     <button name="action_reset_to_draft" string="Reset to Draft" type="object"
-                            invisible="state in ('draft', 'done', 'received', 'sent')"/>
+                            invisible="state in ('draft', 'done', 'received')"/>
 
                     <button name="action_cancel" string="Cancel" type="object"
-                            invisible="state in ('cancelled', 'done', 'received', 'sent')"/>
+                            invisible="state in ('cancelled', 'done', 'received')"/>
 
                     <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,approved,received,done"/>
                 </header>
@@ -76,11 +77,12 @@
                             <field name="requisition_amount" readonly="1"/>
                             <field name="adjustment_amount" readonly="1"/>
                             <field name="final_amount" readonly="state != 'draft'"/>
-                            <field name="journal_id" invisible="state not in ('done', 'received')" required="state == 'done'"
-                                   options="{'no_create': True}" readonly="state not in ('draft', 'confirmed')"/>
+                            <field name="received_amount" readonly="1"/>
+                            <field name="remaining_amount"/>
+                            <field name="journal_id"
+                                   options="{'no_create': True}" invisible="state != 'done'"/>
                             <field name="receiving_date" invisible="state not in ('done', 'received')"
-                                   required="state == 'done'" readonly="state in ('received','sent')"/>
-                            <field name="sending_date" invisible="state != 'received'" required="state == 'received'"/>
+                                   required="state == 'done'" readonly="state in ('received')"/>
                             <button name="action_adjust_amount" string="Adjust Amount" type="object" class="oe_link"
                                     invisible="state != 'draft'"/>
                         </group>
