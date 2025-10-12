@@ -11,7 +11,7 @@
             </xpath>
             <xpath expr="//kanban/progressbar" position="after">
                 <field name="state" readonly="1"/>
-                <field name="bdfp_driver_id" />
+                <field name="bdfp_driver_id"/>
             </xpath>
 
             <xpath expr="//field[@name='driver_id']" position="replace">
@@ -39,7 +39,28 @@
                 <field name="bdfp_driver_id" domain="[('driver_designation','=','driver')]"/>
                 <field name="helper_id" domain="[('driver_designation','=','helper')]"/>
             </xpath>
+            <xpath expr="//div[@name='button_box']/button[@name='open_assignation_logs']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//div[@name='button_box']/button[@name='return_action_to_open']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//div[@name='button_box']/button[@name='return_action_to_open'][2]" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//div[@name='button_box']/button[@name='return_action_to_open'][5]" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
             <xpath expr="//field[@name='driver_id']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//field[@name='mobility_card']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//field[@name='future_driver_id']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//field[@name='plan_to_change_car']" position="attributes">
                 <attribute name="invisible">1</attribute>
             </xpath>
             <xpath expr="//field[@name='category_id']" position="before">
@@ -56,6 +77,22 @@
                 <field name="fuel_type"/>
                 <field name="general_kpl"/>
                 <field name="dhaka_kpl"/>
+                <field name="racking_sys"/>
+                <field name="steering_sys"/>
+                <field name="ac_status"/>
+
+            </xpath>
+            <xpath expr="//field[@name='acquisition_date']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_date']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//field[@name='write_off_date']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//field[@name='location']" position="attributes">
+                <attribute name="invisible">1</attribute>
             </xpath>
             <xpath expr="//notebook" position="inside">
                 <page string="Vehicle Chamber" name="vehicle_chamber" invisible="fleet_body_type != 'tanker'">
@@ -94,6 +131,16 @@
             </xpath>
 
 
+        </field>
+    </record>
+    <record id="hr_fleet_vehicle_view_form_inherited" model="ir.ui.view">
+        <field name="name">hr.fleet.vehicle.form.inherited</field>
+        <field name="model">fleet.vehicle</field>
+        <field name="inherit_id" ref="hr_fleet.fleet_vehicle_view_form_inherit_hr"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']/button[@name='action_open_employee']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
         </field>
     </record>
     <record id="operating_unit_view_form" model="ir.ui.view">

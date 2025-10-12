@@ -15,7 +15,7 @@ Long description of module's purpose
     # Check https://github.com/odoo/odoo/blob/15.0/odoo/addons/base/data/ir_module_category_data.xml
     # for the full list
     'category': 'Uncategorized',
-    'version': '18.0.1.0.4',
+    'version': '18.0.1.0.5',
     'license': 'LGPL-3',
 
     # any module necessary for this one to work correctly
@@ -29,6 +29,7 @@ Long description of module's purpose
         'views/views.xml',
         'views/inherited_views.xml',
         'wizard/incident_resolvement.xml',
+        # 'views/templates.xml',
         # 'views/rmt_release_note_views.xml',
         'wizard/fleet_vehicle_report_wizard.xml',
     ],

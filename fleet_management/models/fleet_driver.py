@@ -1,3 +1,5 @@
+from datetime import date
+from odoo import models, fields, api
 # models/hr_employee.py
 from email.policy import default
 
@@ -8,6 +10,7 @@ from datetime import date
 
 class HrEmployee(models.Model):
     _inherit = 'hr.employee'
+    _rec_names_search = ['driver_id','name']
 
     # --- Fields from your original model ---
     driver_id = fields.Char(string='Driver ID',default='New')
@@ -23,8 +26,10 @@ class HrEmployee(models.Model):
     ], string='Driver Designation')
 
     contact_information = fields.Char(string='Contact Information')  # Can be used for primary contact
+    branch_name = fields.Char(string="Branch", tracking=True)
     bank_name = fields.Many2one('res.bank', string='Bank Name')
-    branch_name = fields.Char(string='Branch Name')
+    branch_id = fields.Many2one('branch.configuration', string="Branch", tracking=True)
+    routing_number = fields.Char(string="Routing Number", tracking=True, related='branch_id.routing_number', store=True)
     bank_account_no = fields.Char(string='Bank Account No')
     is_causal = fields.Boolean(string='Is Causal',default=False,compute='_compute_is_causal')
     @api.depends('driver_designation')

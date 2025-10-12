@@ -57,11 +57,11 @@
                 <header>
                     <button name="action_confirm" string="Confirm" type="object" class="btn-primary"
                             invisible="state != 'draft'"/>
-                    <!--                    <button name="action_move_to_factory" string="Ready at Factory" type="object" class="btn-primary"-->
-                    <!--                            invisible="state != 'confirmed'"/>-->
-                    <!--                    <button name="action_gate_out" string="Confirm Gate Out" type="object" class="btn-primary"-->
-                    <!--                            invisible="state != 'at_factory'"-->
-                    <!--                            confirm="You are about to start this trip. This action cannot be undone. Do you want to proceed?"/>-->
+<!--                    <button name="action_move_to_factory" string="Ready at Factory" type="object" class="btn-primary"-->
+<!--                            invisible="state != 'confirmed'"/>-->
+<!--                    <button name="action_gate_out" string="Confirm Gate Out" type="object" class="btn-primary"-->
+<!--                            invisible="state != 'at_factory'"-->
+<!--                            confirm="You are about to start this trip. This action cannot be undone. Do you want to proceed?"/>-->
                     <!--                    <button name="action_gate_in" string="Confirm Gate In" type="object" class="btn-primary"-->
                     <!--                            invisible="state != 'in_progress'"/>-->
                     <button name="action_cancel" string="Cancel" type="object"
@@ -76,7 +76,8 @@
                     <!--                    <button name="action_workshop_out" string="Workshop Exit" type="object"-->
                     <!--                            invisible="state != 'in_progress'"/>-->
                     <button name="action_create_fuel_consumption" string="Create Fuel Consumption" type="object"
-                            invisible="state not in  ('in_progress','awaiting_gate_in','awaiting_gross_weight','awaiting_qc')" class="oe_highlight"/>
+                            invisible="state not in  ('in_progress','awaiting_gate_in','awaiting_gross_weight','awaiting_qc')"
+                            class="oe_highlight"/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,in_progress,finished"/>
                 </header>
                 <sheet>
@@ -113,12 +114,14 @@
                             <field name="route_ids" widget="many2many_tags"/>
                             <field name="subroute_id" readonly="1"/>
                             <field name="ending_date" string="Planned End Time"/>
-                            <field name="starting_odometer" required="state in ['confirmed', 'awaiting_gate_out']" readonly="state not in ['awaiting_gate_out']"/>
+                            <field name="starting_odometer" required="state in ['confirmed', 'awaiting_gate_out']"
+                                   readonly="state not in ['awaiting_gate_out']"/>
                             <field name="trip_start_time"/>
                             <field name="factory_gate_out_time"/>
                             <field name="trip_end_time"/>
                             <field name="trip_duration_time"/>
-                            <field name="ending_odometer" required="state in ['awaiting_gate_in']"  readonly="state not in ('awaiting_gate_in')"/>
+                            <field name="ending_odometer" required="state in ['awaiting_gate_in']"
+                                   readonly="state not in ('awaiting_gate_in')"/>
                         </group>
                         <group id="group_right">
                             <field name="company_id" invisible="1"/>
@@ -129,6 +132,7 @@
                             <field name="current_position" readonly="1"/>
                             <field name="next_position" readonly="1"/>
                             <field name="item_type" invisible="trip_type == 'staff_transport'"/>
+                            <field name="vehicle_capacity"/>
                             <field name="item_quantity" invisible="trip_type == 'staff_transport'"/>
                             <field name="item_value" invisible="trip_type == 'staff_transport'"/>
                             <field name="distance_covered"/>
@@ -283,9 +287,46 @@
                         icon="fa-tint">
                     <field name="consumption_count" widget="statinfo" string="Total Consumptions"/>
                 </button>
+                <button name="action_view_trip"
+                        type="object"
+                        class="oe_stat_button"
+                        icon="fa-road">
+                    <field name="trip_count" widget="statinfo" string="Total Trips"/>
+                </button>
+
             </xpath>
         </field>
     </record>
+    <record id="fuel_pump_list" model="ir.ui.view">
+        <field name="name">fuel.pump.list</field>
+        <field name="model">fuel.pump</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="name"/>
+                <field name="location"/>
+            </list>
+        </field>
+    </record>
+    <record id="fuel_pump_form" model="ir.ui.view">
+        <field name="name">fuel.pump.form</field>
+        <field name="model">fuel.pump</field>
+        <field name="arch" type="xml">
+            <form string="Fuel Pump">
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="location"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_view_fuel_pump" model="ir.actions.act_window">
+        <field name="name">Fuel Pump</field>
+        <field name="res_model">fuel.pump</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
     <record id="fuel_consumption_view_form" model="ir.ui.view">
         <field name="name">fuel.consumption.form</field>
         <field name="model">fuel.consumption</field>
@@ -327,10 +368,11 @@
                         <page name="Fuel Consumption Details">
                             <field name="fuel_consumption_lines">
                                 <list editable="bottom">
-                                    <field name="fuel_pump_name"/>
-                                    <field name="fuel_pump_location"/>
-                                    <field name="credit_fuel_taken"/>
-                                    <field name="cash_fuel_taken"/>
+                                    <field name="fuel_pump_id"/>
+                                    <field name="fuel_pump_location" readonly="1"/>
+                                    <field name="consumption_type" required="1"/>
+                                    <field name="credit_fuel_taken" invisible="consumption_type == 'cash'"/>
+                                    <field name="cash_fuel_taken" invisible="consumption_type == 'credit'"/>
                                 </list>
                             </field>
                         </page>
@@ -406,6 +448,13 @@
             parent="menu_fuel_consumption_root"
             action="action_fuel_consumption"
             sequence="10"/>
+    <menuitem
+            id="menu_fuel_pump"
+            name="Fuel Pump"
+            parent="menu_fuel_consumption_root"
+            action="action_view_fuel_pump"
+            sequence="20"/>
+
 
     <menuitem id="menu_fleet_trip" name="Fleet Trips" parent="menu_fleet_trip_root" action="action_fleet_trip"
               sequence="1"/>

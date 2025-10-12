@@ -49,6 +49,7 @@
                                     <field name="vendor_id"/>
                                     <field name="price_total_without_additional_cost"/>
                                     <field name="additional_cost"/>
+                                    <field name="cs_position"/>
                                     <field name="price_total"/>
                                 </list>
                             </field>

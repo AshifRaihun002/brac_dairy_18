@@ -15,10 +15,9 @@ class StockMove(models.Model):
     def _compute_quantity(self):
         """Quantity can't more than Receipt qty"""
         for rec in self:
-            if rec.quantity > rec.received_qty:
+            if rec.received_qty and rec.quantity > rec.received_qty and rec.picking_id.picking_type_code != 'incoming':
                 raise ValidationError("Quantity can't more than Receipt qty")
         return super(StockMove, self)._compute_quantity()
-
 
     @api.depends('product_qty')
     def _compute_dc_qty(self):
