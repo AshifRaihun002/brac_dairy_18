@@ -1,5 +1,5 @@
 from datetime import datetime
-from odoo import models, fields, api, _
+from odoo import models, fields, api, _, tools
 from odoo.exceptions import ValidationError, UserError
 
 
@@ -83,7 +83,7 @@ class IndentProcess(models.Model):
                         'indent_id': rec.id,
                         'indent_line_id': line.id,
                         'product_id': line.product_id.id,
-                        'specification': line.product_specification or '',
+                        'specification': tools.html2plaintext(line.product_specification or ''),
                         'product_uom_qty': line.remaining_qty,
                         'uom_id': line.product_id.uom_id.id,
                         'price_unit': line.unit_price or 0.0,
