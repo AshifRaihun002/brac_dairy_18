@@ -23,6 +23,12 @@ class InheritMilkTransfer(models.Model):
     rc_snf_factory_percent = fields.Float(string="RC SNF Factory (%)",
                                           store=True)
 
+
+    #chamber_fc_quantity_ltr
+    #chamber_fc_quantity_ltr
+    #chamber_fc_quantity_ltr
+
+
     # @api.depends('fat_factory_percent', 'clr_factory')
     # def _compute_snf_factory_percent(self):
     #     """Calculate SNF chilling percentage using the formula: snf = (fat / 5.0) + (clr / 4.0) + 0.14"""
