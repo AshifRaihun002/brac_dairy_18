@@ -88,6 +88,7 @@ class ComparativeStatement(models.Model):
         raise UserError(_('Duplicate Comparative Statement is not allowed'))
 
     def action_compare_quotation_lines(self):
+        self.ensure_one()
         qo_line_ids = []
         for quotation_order in self.quotation_order_ids:
             qo_line_ids.extend(quotation_order.qo_vender_ids.ids)  # use .ids

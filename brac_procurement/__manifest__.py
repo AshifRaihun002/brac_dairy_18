@@ -2,11 +2,11 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 {
     'name': 'Brac Purchase Requisition',
-    'version': '18.0.1.2.3',
+    'version': '18.0.1.2.4',
 
     'category': 'Purchase',
-    'summary': ' Purchase Requisition in Odoo 17',
-    'description': 'Purchase Requisition in Odoo 17',
+    'summary': ' Purchase Requisition in Odoo 18',
+    'description': 'Purchase Requisition in Odoo 18',
     'sequence': '1',
     'author': 'Mehedi Khan',
     'maintainer': 'MISL',
