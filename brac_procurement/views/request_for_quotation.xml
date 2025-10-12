@@ -159,7 +159,7 @@
                             <page string="Vendors" name="vendor_tab">
                                 <field name="vendor_assignment_ids">
                                     <list editable="bottom" string="Assigned Vendors" delete="true">
-                                        <field name="rfq_id" />
+                                        <field name="rfq_id" column_invisible="1"/>
                                         <field name="vendor_id"/>
                                         <field name="contact_person"/>
                                         <field name="email"/>

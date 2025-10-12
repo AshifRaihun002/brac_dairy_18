@@ -614,6 +614,7 @@ class QuotationOrder(models.Model):
                 'default_currency_id': self.foreign_currency_id.id if self.purchase_process == 'foreign_purchase' else self.env.user.company_id.currency_id.id,
                 'default_quotation_order_id': self.id,
                 'default_purchase_type': purchase_type[0].purchase_type if len(purchase_type)>0 else self.rfq_id.purchase_type,
+                'default_concern_dept': self.rfq_id.concern_dept.id if self.rfq_id.concern_dept else False,
                 'default_order_line': [(0, 0, {
                     'lot_id': line.lot_id.id,
                     'is_addition_cost': line.is_addition_cost if line.is_addition_cost else False,
