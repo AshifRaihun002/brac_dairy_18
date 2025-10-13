@@ -439,13 +439,18 @@ class FleetTrip(models.Model):
             # if trip.trip_type == 'maintenance' and trip.item_type != 'equipment':
             #     raise UserError("Item type must be 'Equipment' for maintenance trips.")
 
-    @api.depends('requisition_ids','trip.vehicle_id')
+    @api.depends('requisition_ids','trip.vehicle_id','trip.item_type')
     def _compute_item_quantity(self):
+        for trip in self:
+            item_quantity = sum(req.quantity for req in trip.requisition_ids)
+            # self._validate_capacity()
+            trip.item_quantity = item_quantity
+
+    def _validate_capacity(self):
         for trip in self:
             item_quantity = sum(req.quantity for req in trip.requisition_ids)
             if trip.vehicle_id and item_quantity > trip.vehicle_capacity and trip.item_type == 'raw_milk':
                 raise UserError("Item quantity exceeds vehicle capacity.")
-            trip.item_quantity = item_quantity
     # @api.depends('requisition_ids')
     # def _compute_item_value(self):
     #     for trip in self:
@@ -553,6 +558,7 @@ class FleetTrip(models.Model):
     def action_confirm(self):
         route_sudo = self.env['fleet.route'].sudo()
         for trip in self:
+            self._validate_capacity()
             if trip.chilling_center_ids and trip.start_location_id and trip.ending_location_id:
                 chilling_center_ids = set(trip.trip_requisition_ids.mapped('company_id').ids)
                 for req in trip.requisition_ids:
@@ -716,6 +722,7 @@ class FleetTrip(models.Model):
         Opens the wizard to add new requisitions to the current trip.
         """
         self.ensure_one()
+        self._validate_capacity()
         return {
             'type': 'ir.actions.act_window',
             'name': _('Extend Trip'),
