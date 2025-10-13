@@ -114,9 +114,9 @@ class FleetRoute(models.Model):
     @api.constrains('start_location_id','end_location_id')
     def _check_start_end_location(self):
         for route in self:
-            if not route.start_location_id.is_factory:
+            if route.start_location_id and not route.start_location_id.is_factory:
                 raise ValidationError(_("The Start Location must be a Factory."))
-            if not route.end_location_id.is_factory:
+            if route.end_location_id and not route.end_location_id.is_factory:
                 raise ValidationError(_("The End Location must be a Factory."))
     @api.depends('stop_ids')
     def _compute_involved_locations(self):

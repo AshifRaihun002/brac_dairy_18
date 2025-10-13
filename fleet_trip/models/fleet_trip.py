@@ -439,11 +439,11 @@ class FleetTrip(models.Model):
             # if trip.trip_type == 'maintenance' and trip.item_type != 'equipment':
             #     raise UserError("Item type must be 'Equipment' for maintenance trips.")
 
-    @api.depends('requisition_ids')
+    @api.depends('requisition_ids','trip.vehicle_id')
     def _compute_item_quantity(self):
         for trip in self:
             item_quantity = sum(req.quantity for req in trip.requisition_ids)
-            if item_quantity > trip.vehicle_capacity and trip.item_type == 'raw_milk':
+            if trip.vehicle_id and item_quantity > trip.vehicle_capacity and trip.item_type == 'raw_milk':
                 raise UserError("Item quantity exceeds vehicle capacity.")
             trip.item_quantity = item_quantity
     # @api.depends('requisition_ids')
@@ -573,7 +573,9 @@ class FleetTrip(models.Model):
                     # stops_in_order_for_route = trip.trip_requisition_ids.mapped('company_id')
                     # all_locations_for_route = [trip.start_location_id] + list(stops_in_order_for_route) + [
                     #     trip.ending_location_id]
-                    all_ccs = trip.chilling_center_ids
+                    all_ccs = list(trip.chilling_center_ids)
+                    all_ccs.insert(0, trip.start_location_id)
+                    all_ccs.append(trip.ending_location_id)
                     route_stops_vals = []
                     for i in range(len(all_ccs) - 1):
                         route_stops_vals.append((0, 0, {
@@ -585,7 +587,7 @@ class FleetTrip(models.Model):
                     if route_stops_vals:
                         self.trip_stops = [(5, 0, 0)]
                         new_subroute = self.env['fleet.route'].create({
-                            'route_name': f"Ad-hoc Route from {trip.name}",
+                            'route_name': f"Route from {trip.name}",
                             'active': False,  # Created as inactive for review
                             'start_location_id': trip.start_location_id.id,
                             'end_location_id': trip.ending_location_id.id,
