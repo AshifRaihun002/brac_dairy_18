@@ -28,7 +28,7 @@ class PurchaseOrder(models.Model):
                             'po_line_id': line.id,
                             'picking_id': picking.id,
                             'po_qty': line.product_qty,
-                            'uom_id': line.product_uom,
+                            'uom_id': line.product_uom.id,
                             'received_qty': 0.0,
                             'dc_qty': 0.0,
                             'approved_qty': 0.0,

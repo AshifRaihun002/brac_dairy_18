@@ -68,7 +68,7 @@
                             </group>
                             <group readonly="state in ('done', 'cancel', 'closed')">
                                 <field name="requisition_date" readonly="0"/>
-                                <field force_save="1" name="procurement_method" readonly="procurement_id != 'False'"/>
+                                <field force_save="1" name="procurement_method" readonly="state in ('done', 'closed', 'cancel')"/>
                                 <field name="company_id" readonly="0" force_save="1"/>
                                 <field name="res_person"/>
                                 <field name="remarks" readonly="state in ('done', 'cancel', 'closed')"/>
