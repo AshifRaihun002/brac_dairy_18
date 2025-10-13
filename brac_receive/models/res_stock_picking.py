@@ -138,6 +138,7 @@ class TransportCategory(models.Model):
     company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company)
 
 
+
 class ReceiveSummary(models.Model):
     _name = 'receive.summary'
     _description = 'Receive Summary'
