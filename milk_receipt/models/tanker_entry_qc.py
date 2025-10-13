@@ -22,12 +22,10 @@ class InheritMilkTransfer(models.Model):
     rc_clr_factory = fields.Float(string="RC CLR Factory")
     rc_snf_factory_percent = fields.Float(string="RC SNF Factory (%)",
                                           store=True)
-
-
-    #chamber_fc_quantity_ltr
-    #chamber_fc_quantity_ltr
-    #chamber_fc_quantity_ltr
-
+    factory_qc_line_ids = fields.One2many('milk.challan.factory.qc', 'challan_id', string="Factory QC Lines")
+    # chamber_fc_quantity_ltr
+    # chamber_fc_quantity_ltr
+    # chamber_fc_quantity_ltr
 
     # @api.depends('fat_factory_percent', 'clr_factory')
     # def _compute_snf_factory_percent(self):
@@ -37,6 +35,69 @@ class InheritMilkTransfer(models.Model):
     #             record.snf_factory_percent = (record.fat_factory_percent / 5.0) + (record.clr_factory / 4.0) + 0.14
     #         else:
     #             record.snf_factory_percent = 0.0
+
+
+class MilkChallanFactoryQc(models.Model):
+    """
+    Model to store Quality Control (QC) data for milk challans received at the factory.
+    This model holds the results of various tests performed on the milk, such as FAT and CLR percentages,
+    along with adjusted values and calculated differences.
+    """
+    _name = 'milk.challan.factory.qc'
+    _description = 'Milk Challan Factory QC'
+    _order = 'date desc, challan_id desc'
+    _rec_name = 'name'
+
+    # --- Challan Identification ---
+    name = fields.Char(string='Factory QC', default='New', copy=False)
+    challan_id = fields.Many2one('milk.transfer', string='Challan ID', )
+    qc_id = fields.Many2one('weight.management', string='Quality Check')
+    chamber = fields.Selection([
+        ('fc', 'Front Chamber'),
+        ('mc', 'Middle Chamber'),
+        ('rc', 'Rear Chamber')
+    ], string='Chamber', help="The chamber from which the milk sample was taken.")
+    date = fields.Date(string='Date', required=True, default=fields.Date.context_today,
+                       help="The date when the QC check was performed.")
+    company_id = fields.Many2one('res.company', string='Company', required=True,
+                                 default=lambda self: self.env.company,
+                                 help="The company associated with this QC record.")
+
+    # --- Core Measurements ---
+    milk_vol = fields.Float(string='Milk Volume (Ltr)', help="Total volume of milk in the challan, in Liters.")
+    fat_cc_percent = fields.Float(string='Chilling Center FAT %', digits='Product Price',
+                                  help="FAT percentage as per the collection center.")
+    clr_cc = fields.Float(string='Chilling Center CLR', help="Corrected Lactometer Reading from the collection center.")
+
+    # --- Total Calculated Values ---
+    total_fat_cc = fields.Float(string='Total Chilling Center FAT', digits='Product Price',
+                                help="Total FAT calculated from collection center data (Milk Vol * FAT CC %).")
+    total_clr_cc = fields.Float(string='Total Chilling Center CLR',
+                                help="Total CLR calculated from collection center data (Milk Vol * CLR CC).")
+
+    # --- Adjusted QC Values (Factory measurements) ---
+    adjusted_fat_percentage = fields.Float(string='Adjusted FAT %', digits='Product Price',
+                                           help="FAT percentage measured at the factory.")
+    adjusted_clr_percentage = fields.Float(string='Adjusted CLR', help="CLR percentage measured at the factory.")
+    adjusted_total_fat = fields.Float(string='Adjusted Total FAT', digits='Product Price',
+                                      help="Total FAT calculated from factory measurements.")
+    adjusted_total_clr = fields.Float(string='Adjusted Total CLR',
+                                      help="Total CLR calculated from factory measurements.")
+
+    # --- Difference Analysis ---
+    fat_diff = fields.Float(string='FAT Difference', digits='Product Price',
+                            help="Difference between collection center FAT and factory adjusted FAT.")
+    clr_diff = fields.Float(string='CLR Difference',
+                            help="Difference between collection center CLR and factory adjusted CLR.")
+
+    # --- State and Notes ---
+    state = fields.Selection([
+        ('draft', 'Draft'),
+        ('done', 'Done'),
+        ('cancel', 'Cancelled')
+    ], string='Status', default='draft', required=True, copy=False,
+        help="The status of the QC record.")
+    notes = fields.Text(string='Notes', help="Any additional comments or observations.")
 
 
 class MilkQCCheck(models.Model):
@@ -62,6 +123,7 @@ class MilkQCCheck(models.Model):
     qc_datetime = fields.Datetime(string='QC Date time', default=fields.Datetime.now, required=True, tracking=True)
     challan_ids = fields.One2many('milk.transfer', 'qc_id', string="Challans",
                                   compute='_compute_challan_ids')
+    factory_qc_line_ids = fields.One2many('milk.challan.factory.qc', 'qc_id', string="Factory QC Lines")
 
     @api.depends('trip_id')
     def _compute_challan_ids(self):
@@ -110,7 +172,7 @@ class MilkQCCheck(models.Model):
     fc_sugar_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="FC Sugar Test")
     fc_salt_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="FC Salt Test")
     fc_result = fields.Selection([('pass', 'Pass'), ('fail', 'Fail')], string="FC Result", copy=False)
-
+    fc_adjusted = fields.Boolean(string="FC Adjusted", default=False)
     # --- Middle Chamber (MC) QC Fields ---
     mc_is_tested = fields.Boolean(string="Test MC?", default=False,
                                   help="Check this if the Middle Chamber contains milk and needs QC.")
@@ -127,7 +189,7 @@ class MilkQCCheck(models.Model):
     mc_sugar_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="MC Sugar Test")
     mc_salt_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="MC Salt Test")
     mc_result = fields.Selection([('pass', 'Pass'), ('fail', 'Fail')], string="MC Result", copy=False)
-
+    mc_adjusted = fields.Boolean(string="MC Adjusted", default=False)
     # --- Rear Chamber (RC) QC Fields ---
     rc_is_tested = fields.Boolean(string="Test RC?", default=False,
                                   help="Check this if the Rear Chamber contains milk and needs QC.")
@@ -144,10 +206,79 @@ class MilkQCCheck(models.Model):
     rc_sugar_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="RC Sugar Test")
     rc_salt_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="RC Salt Test")
     rc_result = fields.Selection([('pass', 'Pass'), ('fail', 'Fail')], string="RC Result", copy=False)
+    rc_adjusted = fields.Boolean(string="RC Adjusted", default=False)
 
     def confirm_fc_qc(self):
         for rec in self:
             # 1. fc milk volume cc wise
+            fc_cc_details = {}
+            challans = rec.challan_ids.filtered(lambda x: x.chamber_fc_quantity_ltr > 0)
+            total_fc_vol = 0  # W
+            fc_fact_clr = rec.fc_clr  # V
+            fc_fact_fat = rec.fc_fat  # Y
+            total_fc_cc_clr = 0  # N
+            total_fc_cc_fat = 0  # J
+
+            # data building
+            for challan in challans:
+                fc_cc_details[challan.chilling_center_id] = {}
+                fc_cc_details[challan.chilling_center_id]['challan_id'] = challan.id
+                fc_cc_details[challan.chilling_center_id]['milk_vol'] = challan.chamber_fc_quantity_ltr
+                total_fc_vol += challan.chamber_fc_quantity_ltr
+                fc_cc_details[challan.chilling_center_id]['fat_cc_percent'] = challan.fat_chilling_percent
+                fc_cc_details[challan.chilling_center_id][
+                    'total_fat_cc'] = challan.chamber_fc_quantity_ltr * challan.fat_chilling_percent / 100
+
+                total_fc_cc_fat += challan.chamber_fc_quantity_ltr * challan.fat_chilling_percent / 100  # J
+                fc_cc_details[challan.chilling_center_id]['clr_cc'] = challan.clr_chilling
+                fc_cc_details[challan.chilling_center_id][
+                    'total_clr_cc'] = challan.clr_chilling * challan.chamber_fc_quantity_ltr
+                total_fc_cc_clr += challan.clr_chilling * challan.chamber_fc_quantity_ltr  # N
+
+            fc_fact_total_clr = fc_fact_clr * total_fc_vol  # O
+            fc_cc_diff = total_fc_cc_clr - fc_fact_total_clr
+            avg_cc_clr_percentage = total_fc_cc_clr / total_fc_vol
+            avg_cc_fat_percentage = (total_fc_cc_fat / total_fc_vol) * 100
+            fc_fact_total_fat = float(total_fc_vol * fc_fact_fat) / 100
+            fat_diff = total_fc_cc_fat - fc_fact_total_fat
+
+            # data calculation
+            vals_list = []
+            for cc, details in fc_cc_details.items():
+                details['clr_diff'] = int(fc_cc_diff * details.get('total_clr_cc')) / int(total_fc_cc_clr)
+                details['adjusted_total_clr'] = int(details.get('total_clr_cc') - details.get('clr_diff'))
+                details['adjusted_clr_percentage'] = int(details.get('total_clr_cc') - details.get('clr_diff')) / int(
+                    details.get('milk_vol'))
+                details['fat_diff'] = fat_diff * details.get('total_fat_cc') / total_fc_cc_fat
+                details['adjusted_total_fat'] = details.get('total_fat_cc') - details.get('fat_diff')
+                details['adjusted_fat_percentage'] = (details.get('total_fat_cc') - details.get(
+                    'fat_diff')) * 100 / details.get('milk_vol')
+
+                vals = {
+                    'qc_id': rec.id,
+                    'challan_id': int(details.get('challan_id')),
+                    'chamber': 'fc',
+                    'date': fields.Date.today(),
+                    'company_id': cc.id,
+                    'milk_vol': details.get('milk_vol'),
+                    'fat_cc_percent': details.get('fat_cc_percent'),
+                    'clr_cc': details.get('clr_cc'),
+                    'total_fat_cc': details.get('total_fat_cc'),
+                    'total_clr_cc': details.get('total_clr_cc'),
+                    'adjusted_fat_percentage': details.get('adjusted_fat_percentage'),
+                    'adjusted_clr_percentage': details.get('adjusted_clr_percentage'),
+                    'adjusted_total_fat': details.get('adjusted_total_fat'),
+                    'adjusted_total_clr': details.get('adjusted_total_clr'),
+                    'fat_diff': details.get('fat_diff'),
+                    'clr_diff': details.get('clr_diff'),
+                    'state': 'done',
+                }
+                vals_list.append(vals)
+
+            if vals_list:
+                qcs = self.env['milk.challan.factory.qc'].sudo().create(vals_list)
+                if qcs:
+                    rec.fc_adjusted = True
             # 2. fc milk qty cc wise
             # 3. fc fat % cc wise
             # 4. fc total fat cc wise
@@ -162,7 +293,153 @@ class MilkQCCheck(models.Model):
             # 13. cc wise clr diff =  clr diff* CC CLR/fc total CLR
             # 14. Adjusted cc clr = CC CLR - cc wise clr diff
 
-            pass
+    def confirm_mc_qc(self):
+        """
+        Calculates and creates QC records for the Middle Chamber (MC).
+        """
+        for rec in self:
+            mc_cc_details = {}
+            challans = rec.challan_ids.filtered(lambda x: x.chamber_mc_quantity_ltr > 0)
+            total_mc_vol = 0
+            mc_fact_clr = rec.mc_clr
+            mc_fact_fat = rec.mc_fat
+            total_mc_cc_clr = 0
+            total_mc_cc_fat = 0
+
+            # data building
+            for challan in challans:
+                mc_cc_details[challan.chilling_center_id] = {}
+                mc_cc_details[challan.chilling_center_id]['challan_id'] = challan.id
+                mc_cc_details[challan.chilling_center_id]['milk_vol'] = challan.chamber_mc_quantity_ltr
+                total_mc_vol += challan.chamber_mc_quantity_ltr
+                mc_cc_details[challan.chilling_center_id]['fat_cc_percent'] = challan.fat_chilling_percent
+                mc_cc_details[challan.chilling_center_id][
+                    'total_fat_cc'] = challan.chamber_mc_quantity_ltr * challan.fat_chilling_percent / 100
+                total_mc_cc_fat += challan.chamber_mc_quantity_ltr * challan.fat_chilling_percent / 100
+                mc_cc_details[challan.chilling_center_id]['clr_cc'] = challan.clr_chilling
+                mc_cc_details[challan.chilling_center_id][
+                    'total_clr_cc'] = challan.clr_chilling * challan.chamber_mc_quantity_ltr
+                total_mc_cc_clr += challan.clr_chilling * challan.chamber_mc_quantity_ltr
+
+            if not total_mc_vol or not total_mc_cc_clr or not total_mc_cc_fat:
+                continue
+
+            mc_fact_total_clr = mc_fact_clr * total_mc_vol
+            mc_cc_diff = total_mc_cc_clr - mc_fact_total_clr
+            mc_fact_total_fat = float(total_mc_vol * mc_fact_fat) / 100
+            fat_diff = total_mc_cc_fat - mc_fact_total_fat
+
+            # data calculation
+            vals_list = []
+            for cc, details in mc_cc_details.items():
+                details['clr_diff'] = (mc_cc_diff * details.get('total_clr_cc')) / total_mc_cc_clr
+                details['adjusted_total_clr'] = details.get('total_clr_cc') - details.get('clr_diff')
+                details['adjusted_clr_percentage'] = (details.get('total_clr_cc') - details.get(
+                    'clr_diff')) / details.get('milk_vol')
+                details['fat_diff'] = fat_diff * details.get('total_fat_cc') / total_mc_cc_fat
+                details['adjusted_total_fat'] = details.get('total_fat_cc') - details.get('fat_diff')
+                details['adjusted_fat_percentage'] = (details.get('total_fat_cc') - details.get(
+                    'fat_diff')) * 100 / details.get('milk_vol')
+
+                vals = {
+                    'qc_id': rec.id,
+                    'challan_id': int(details.get('challan_id')),
+                    'chamber': 'mc',
+                    'date': fields.Date.today(),
+                    'company_id': rec.company_id.id,
+                    'milk_vol': details.get('milk_vol'),
+                    'fat_cc_percent': details.get('fat_cc_percent'),
+                    'clr_cc': details.get('clr_cc'),
+                    'total_fat_cc': details.get('total_fat_cc'),
+                    'total_clr_cc': details.get('total_clr_cc'),
+                    'adjusted_fat_percentage': details.get('adjusted_fat_percentage'),
+                    'adjusted_clr_percentage': details.get('adjusted_clr_percentage'),
+                    'adjusted_total_fat': details.get('adjusted_total_fat'),
+                    'adjusted_total_clr': details.get('adjusted_total_clr'),
+                    'fat_diff': details.get('fat_diff'),
+                    'clr_diff': details.get('clr_diff'),
+                    'state': 'done',
+                }
+                vals_list.append(vals)
+
+            if vals_list:
+                qcs = self.env['milk.challan.factory.qc'].sudo().create(vals_list)
+                if qcs:
+                    rec.mc_adjusted = True
+
+    def confirm_rc_qc(self):
+        """
+        Calculates and creates QC records for the Rear Chamber (RC).
+        """
+        for rec in self:
+            rc_cc_details = {}
+            challans = rec.challan_ids.filtered(lambda x: x.chamber_rc_quantity_ltr > 0)
+            total_rc_vol = 0
+            rc_fact_clr = rec.rc_clr
+            rc_fact_fat = rec.rc_fat
+            total_rc_cc_clr = 0
+            total_rc_cc_fat = 0
+
+            # data building
+            for challan in challans:
+                rc_cc_details[challan.chilling_center_id] = {}
+                rc_cc_details[challan.chilling_center_id]['challan_id'] = challan.id
+                rc_cc_details[challan.chilling_center_id]['milk_vol'] = challan.chamber_rc_quantity_ltr
+                total_rc_vol += challan.chamber_rc_quantity_ltr
+                rc_cc_details[challan.chilling_center_id]['fat_cc_percent'] = challan.fat_chilling_percent
+                rc_cc_details[challan.chilling_center_id][
+                    'total_fat_cc'] = challan.chamber_rc_quantity_ltr * challan.fat_chilling_percent / 100
+                total_rc_cc_fat += challan.chamber_rc_quantity_ltr * challan.fat_chilling_percent / 100
+                rc_cc_details[challan.chilling_center_id]['clr_cc'] = challan.clr_chilling
+                rc_cc_details[challan.chilling_center_id][
+                    'total_clr_cc'] = challan.clr_chilling * challan.chamber_rc_quantity_ltr
+                total_rc_cc_clr += challan.clr_chilling * challan.chamber_rc_quantity_ltr
+
+            if not total_rc_vol or not total_rc_cc_clr or not total_rc_cc_fat:
+                continue
+
+            rc_fact_total_clr = rc_fact_clr * total_rc_vol
+            rc_cc_diff = total_rc_cc_clr - rc_fact_total_clr
+            rc_fact_total_fat = float(total_rc_vol * rc_fact_fat) / 100
+            fat_diff = total_rc_cc_fat - rc_fact_total_fat
+
+            # data calculation
+            vals_list = []
+            for cc, details in rc_cc_details.items():
+                details['clr_diff'] = (rc_cc_diff * details.get('total_clr_cc')) / total_rc_cc_clr
+                details['adjusted_total_clr'] = details.get('total_clr_cc') - details.get('clr_diff')
+                details['adjusted_clr_percentage'] = (details.get('total_clr_cc') - details.get(
+                    'clr_diff')) / details.get('milk_vol')
+                details['fat_diff'] = fat_diff * details.get('total_fat_cc') / total_rc_cc_fat
+                details['adjusted_total_fat'] = details.get('total_fat_cc') - details.get('fat_diff')
+                details['adjusted_fat_percentage'] = (details.get('total_fat_cc') - details.get(
+                    'fat_diff')) * 100 / details.get('milk_vol')
+
+                vals = {
+                    'qc_id': rec.id,
+                    'challan_id': int(details.get('challan_id')),
+                    'chamber': 'rc',
+                    'date': fields.Date.today(),
+                    'company_id': rec.company_id.id,
+                    'milk_vol': details.get('milk_vol'),
+                    'fat_cc_percent': details.get('fat_cc_percent'),
+                    'clr_cc': details.get('clr_cc'),
+                    'total_fat_cc': details.get('total_fat_cc'),
+                    'total_clr_cc': details.get('total_clr_cc'),
+                    'adjusted_fat_percentage': details.get('adjusted_fat_percentage'),
+                    'adjusted_clr_percentage': details.get('adjusted_clr_percentage'),
+                    'adjusted_total_fat': details.get('adjusted_total_fat'),
+                    'adjusted_total_clr': details.get('adjusted_total_clr'),
+                    'fat_diff': details.get('fat_diff'),
+                    'clr_diff': details.get('clr_diff'),
+                    'state': 'done',
+                }
+                vals_list.append(vals)
+
+            if vals_list:
+                qcs = self.env['milk.challan.factory.qc'].sudo().create(vals_list)
+                if qcs:
+                    rec.rc_adjusted = True
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -242,30 +519,47 @@ class MilkQCCheck(models.Model):
                 raise UserError(_("You must select at least one chamber to test."))
 
             overall_pass = True
+            if rec.fc_is_tested:
+                if not rec.fc_adjusted:
+                    raise UserError(_("You Must confirm QC for FC"))
+                if not rec.fc_result:
+                    raise UserError(_("You Must identify if FC pass or fail"))
+
+            if rec.mc_is_tested:
+                if not rec.mc_adjusted:
+                    raise UserError(_("You Must confirm QC for MC"))
+                if not rec.mc_result:
+                    raise UserError(_("You Must identify MC if pass or fail"))
+            if rec.rc_is_tested:
+                if not rec.rc_adjusted:
+                    raise UserError(_("You Must confirm QC for RC"))
+                if not rec.rc_result:
+                    raise UserError(_("You Must identify RC if pass or fail"))
 
             # Validate First Chamber if tested
-            if rec.fc_is_tested:
-                if rec._validate_chamber('fc'):
-                    rec.fc_result = 'pass'
-                else:
-                    rec.fc_result = 'fail'
-                    overall_pass = False
+            # if rec.fc_is_tested:
+            #     if rec._validate_chamber('fc'):
+            #         rec.fc_result = 'pass'
+            #     else:
+            #         rec.fc_result = 'fail'
+            #         overall_pass = False
 
             # Validate Middle Chamber if tested
-            if rec.mc_is_tested:
-                if rec._validate_chamber('mc'):
-                    rec.mc_result = 'pass'
-                else:
-                    rec.mc_result = 'fail'
-                    overall_pass = False
-
-            # Validate Rear Chamber if tested
-            if rec.rc_is_tested:
-                if rec._validate_chamber('rc'):
-                    rec.rc_result = 'pass'
-                else:
-                    rec.rc_result = 'fail'
-                    overall_pass = False
+            # if rec.mc_is_tested:
+            # if rec.mc_is_tested:
+            #     if rec._validate_chamber('mc'):
+            #         rec.mc_result = 'pass'
+            #     else:
+            #         rec.mc_result = 'fail'
+            #         overall_pass = False
+            #
+            # # Validate Rear Chamber if tested
+            # if rec.rc_is_tested:
+            #     if rec._validate_chamber('rc'):
+            #         rec.rc_result = 'pass'
+            #     else:
+            #         rec.rc_result = 'fail'
+            #         overall_pass = False
 
             if overall_pass:
                 rec.state = 'passed'
@@ -278,3 +572,16 @@ class MilkQCCheck(models.Model):
                 # For now, we just mark the vehicle as unavailable for unloading
                 rec.vehicle_id.state = 'unavailable'  # Assuming 'unavailable' is a state
                 rec.trip_id.state = 'finished'  # Or another appropriate terminal state
+
+# {res.company(6, ): {'adjusted_clr_percentage': 27.725, 'adjusted_fat_percentage': 4.037210264900663,
+#                     'adjusted_total_clr': 4436, 'adjusted_total_fat': 6.45953642384106, 'clr_cc': 28.0,
+#                     'clr_diff': 43.102826217678896, 'fat_cc_percent': 4.1, 'fat_diff': 0.10046357615893971,
+#                     'milk_vol': 160.0, 'total_clr_cc': 4480.0, 'total_fat_cc': 6.56},
+#  res.company(5, ): {'adjusted_clr_percentage': 26.74, 'adjusted_fat_percentage': 3.938741721854305,
+#                     'adjusted_total_clr': 6685, 'adjusted_total_fat': 9.846854304635762, 'clr_cc': 27.0,
+#                     'clr_diff': 64.94287432351173, 'fat_cc_percent': 4.0, 'fat_diff': 0.15314569536423736,
+#                     'milk_vol': 250.0, 'total_clr_cc': 6750.0, 'total_fat_cc': 10.0},
+#  res.company(4, ): {'adjusted_clr_percentage': 26.74, 'adjusted_fat_percentage': 3.7418046357615897,
+#                     'adjusted_total_clr': 5348, 'adjusted_total_fat': 7.4836092715231795, 'clr_cc': 27.0,
+#                     'clr_diff': 51.95429945880938, 'fat_cc_percent': 3.8, 'fat_diff': 0.11639072847682039,
+#                     'milk_vol': 200.0, 'total_clr_cc': 5400.0, 'total_fat_cc': 7.6}}

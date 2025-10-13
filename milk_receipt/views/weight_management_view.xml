@@ -56,7 +56,7 @@
                                 <field name="dispatch_weight"/>
                             </group>
                             <group string="Weight Summary">
-                                <field name="gross_weight" readonly="state == 'in_gross_weight'"/>
+                                <field name="gross_weight" readonly="state != 'in_gross_weight'"/>
                                 <field name="total_tare_weight" readonly="1"/>
                                 <field name="dc_weight" readonly="1"/>
                                 <field name="net_weight" readonly="1"/>

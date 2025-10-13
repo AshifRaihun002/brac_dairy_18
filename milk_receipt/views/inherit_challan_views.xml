@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="view_milk_transfer_form_inherit_qc" model="ir.ui.view">
+            <field name="name">milk.transfer.form.inherit.qc</field>
+            <field name="model">milk.transfer</field>
+            <field name="inherit_id" ref="fleet_trip.view_milk_transfer_form_inherit_fleet"/>
+            <field name="arch" type="xml">
+                <xpath expr="//notebook" position="inside">
+                    <page name="Factory Qc Values">
+                        <field mode="list" name="factory_qc_line_ids" readonly="1">
+                            <list>
+                                <field name="milk_vol"/>
+                                <field name="fat_cc_percent"/>
+                                <field name="clr_cc"/>
+                                <field name="total_fat_cc"/>
+                                <field name="total_clr_cc"/>
+                                <field name="fat_diff"/>
+                                <field name="clr_diff"/>
+                                <field name="adjusted_total_fat"/>
+                                <field name="adjusted_total_clr"/>
+                                <field name="adjusted_fat_percentage"/>
+                                <field name="adjusted_clr_percentage"/>
+                                <field name="notes"/>
+                            </list>
+                        </field>
+                    </page>
+                </xpath>
+            </field>
+        </record>
+    </data>
+</odoo>
