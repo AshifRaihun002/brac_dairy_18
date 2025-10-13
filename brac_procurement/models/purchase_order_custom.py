@@ -727,24 +727,26 @@ class PurchaseOrderLine(models.Model):
         for line in self:
             line.remaining_qty = line.product_qty - line.selected_qty
 
-    @api.constrains('requisition_line_id', 'price_unit', 'product_qty', 'price_subtotal')
-    def _check_requisition_amount(self):
-        for rec in self:
-            if not rec.requisition_line_id and rec.quotation_line_id:
-                continue
+    # based on the main steream we need to rework regarding this ***********************************************
 
-            po_unit_price = rec.price_unit
-            req_unit_price = rec.requisition_line_id.price_unit
-            if not (po_unit_price and req_unit_price):
-                continue
-            # compare po_unit_price and req_unit_price if po_unit_price > req_unit_price
-            compare_value = float_compare(po_unit_price, req_unit_price, precision_digits=2)
-            # if rec.requisition_line_id and utils.compare_po_and_req_unit_price(po_unit_price, req_unit_price):
-            if compare_value == 1:
-                raise ValidationError(_(
-                    'Po Unit price can not be bigger than Requisition unit price. Reference: {}'.format(
-                        rec.product_id.display_name))
-                )
+    # @api.constrains('requisition_line_id', 'price_unit', 'product_qty', 'price_subtotal')
+    # def _check_requisition_amount(self):
+    #     for rec in self:
+    #         if not rec.requisition_line_id and rec.quotation_line_id:
+    #             continue
+    #
+    #         po_unit_price = rec.price_unit
+    #         req_unit_price = rec.requisition_line_id.price_unit
+    #         if not (po_unit_price and req_unit_price):
+    #             continue
+    #         # compare po_unit_price and req_unit_price if po_unit_price > req_unit_price
+    #         compare_value = float_compare(po_unit_price, req_unit_price, precision_digits=2)
+    #         # if rec.requisition_line_id and utils.compare_po_and_req_unit_price(po_unit_price, req_unit_price):
+    #         if compare_value == 1:
+    #             raise ValidationError(_(
+    #                 'Po Unit price can not be bigger than Requisition unit price. Reference: {}'.format(
+    #                     rec.product_id.display_name))
+    #             )
 
     @api.constrains('framework_agreement_line_id', 'price_unit', 'product_qty', 'price_subtotal')
     def _check_qo_amount(self):
