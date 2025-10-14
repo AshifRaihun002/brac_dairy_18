@@ -40,7 +40,7 @@
                     <group>
                         <group string="Details">
                             <field name="vehicle_id"/>
-                            <field name="driver_name"/>
+                            <field name="driver_id"/>
                             <field name="helper_id"/>
                         </group>
                         <group string="Logistics">
