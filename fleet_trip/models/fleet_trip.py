@@ -54,7 +54,7 @@ class TransportRequisition(models.Model):
         if any(self.env['trip.requisition.line'].sudo().search(
                 [('requisition_id', 'in', self.ids), ('trip_id.state', 'not in', ('aborted', 'cancelled'))], limit=1)):
             raise UserError(_("One or more selected requisitions are already assigned to a trip."))
-        if any(self.filtered(lambda x: x.state not in ('approved','confirmed')).mapped('state')):
+        if any(self.filtered(lambda x: x.state not in ('approved', 'confirmed')).mapped('state')):
             raise UserError(_("All selected requisitions must be approved state to create a trip."))
         # if any(not req.route_id for req in self):
         #     raise UserError(_("All selected requisitions must have a route assigned to create a trip."))
@@ -127,7 +127,6 @@ class FleetVehicle(models.Model):
     fuel_consumption_ids = fields.One2many('fuel.consumption', 'vehicle_id', string='Fuel Consumption')
     consumption_count = fields.Integer(string='Consumption Count', compute='_compute_consumption_count')
     trip_count = fields.Integer(string='Trip Count', compute='_compute_trip_count')
-
 
     @api.depends('trip_ids')
     def _compute_trip_count(self):
@@ -226,7 +225,7 @@ class FuelConsumption(models.Model):
     total_fuel_taken = fields.Float(string='Total Fuel Taken (Lt)', compute='_compute_total_fuel_taken')
     total_fuel_taken_tk = fields.Float(string='Total Fuel Taken (tk)', compute='_compute_total_fuel_taken')
 
-    @api.depends('credit_fuel_taken', 'cash_fuel_taken','fuel_price')
+    @api.depends('credit_fuel_taken', 'cash_fuel_taken', 'fuel_price')
     def _compute_total_fuel_taken(self):
         for record in self:
             record.total_fuel_taken = record.credit_fuel_taken + record.cash_fuel_taken
@@ -248,12 +247,12 @@ class FuelConsumptionLine(models.Model):
 
     fuel_consumption_id = fields.Many2one('fuel.consumption', string='Fuel Consumption', ondelete='cascade')
     fuel_pump_id = fields.Many2one('fuel.pump', string='Fuel Pump')
-    fuel_pump_location = fields.Char(string='Fuel Pump Location',related='fuel_pump_id.location')
+    fuel_pump_location = fields.Char(string='Fuel Pump Location', related='fuel_pump_id.location')
 
     consumption_type = fields.Selection([
         ('credit', 'Credit'),
         ('cash', 'Cash'),
-    ], string='Consumption Type',default='credit')
+    ], string='Consumption Type', default='credit')
     credit_fuel_taken = fields.Float(string='Credit Fuel Taken (Lt)')
     cash_fuel_taken = fields.Float(string='Cash Fuel Taken (Lt)')
 
@@ -393,6 +392,15 @@ class FleetTrip(models.Model):
         ('outward', 'Outward'),
     ], string='Movement Type', default='inward', required=True)
 
+    def _validate_vehicle_state(self):
+        for trip in self:
+            if trip.vehicle_id.state != 'available':
+                raise UserError("Vehicle must be available to create a trip.")
+            if trip.driver_id.driver_status != 'available':
+                raise UserError("Driver must be available to create a trip.")
+            if trip.helper_id.driver_status != 'available':
+                raise UserError("Helper must be available to create a trip.")
+
     @api.constrains('vehicle_id', 'movement_type', 'trip_type')
     def _check_vehicle_movement(self):
         for trip in self:
@@ -423,6 +431,7 @@ class FleetTrip(models.Model):
         for rec in self:
             rec.item_type = 'raw_milk'
             rec.trip_type = 'milk_collection'
+
     vehicle_capacity = fields.Float(string='Vehicle Capacity', related='vehicle_id.capacity')
     item_quantity = fields.Float(string='Quantity', compute='_compute_item_quantity')
     item_value = fields.Float(string='Value', help="Monetary value of the items being transported.")
@@ -439,18 +448,20 @@ class FleetTrip(models.Model):
             # if trip.trip_type == 'maintenance' and trip.item_type != 'equipment':
             #     raise UserError("Item type must be 'Equipment' for maintenance trips.")
 
-    @api.depends('requisition_ids','trip.vehicle_id','trip.item_type')
+    @api.depends('requisition_ids', 'vehicle_id', 'item_type')
     def _compute_item_quantity(self):
         for trip in self:
-            item_quantity = sum(req.quantity for req in trip.requisition_ids)
-            # self._validate_capacity()
-            trip.item_quantity = item_quantity
+            if trip:
+                item_quantity = sum(req.quantity for req in trip.requisition_ids)
+                # self._validate_capacity()
+                trip.item_quantity = item_quantity
 
     def _validate_capacity(self):
         for trip in self:
             item_quantity = sum(req.quantity for req in trip.requisition_ids)
             if trip.vehicle_id and item_quantity > trip.vehicle_capacity and trip.item_type == 'raw_milk':
                 raise UserError("Item quantity exceeds vehicle capacity.")
+
     # @api.depends('requisition_ids')
     # def _compute_item_value(self):
     #     for trip in self:
@@ -559,6 +570,7 @@ class FleetTrip(models.Model):
         route_sudo = self.env['fleet.route'].sudo()
         for trip in self:
             self._validate_capacity()
+            self._validate_vehicle_state()
             if trip.chilling_center_ids and trip.start_location_id and trip.ending_location_id:
                 chilling_center_ids = set(trip.trip_requisition_ids.mapped('company_id').ids)
                 for req in trip.requisition_ids:
@@ -723,6 +735,7 @@ class FleetTrip(models.Model):
         """
         self.ensure_one()
         self._validate_capacity()
+        self._validate_vehicle_state()
         return {
             'type': 'ir.actions.act_window',
             'name': _('Extend Trip'),
