@@ -10,7 +10,7 @@
     'author': "Mir Info System, Md Raihan Alam",
 
     'category': 'Uncategorized',
-    'version': '18.0.0.0.3',
+    'version': '18.0.0.0.4',
     'license': 'LGPL-3',
 
     # any module necessary for this one to work correctly
@@ -29,6 +29,7 @@
         # 'views/templates.xml',
         'views/weight_management_view.xml',
         'views/tanker_qc_views.xml',
+        'views/inherit_challan_views.xml',
         'views/res_config_views.xml',
 
     ],

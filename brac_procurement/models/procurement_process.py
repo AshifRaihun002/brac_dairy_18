@@ -904,6 +904,10 @@ class ProcurementProcess(models.Model):
             ('code', '=', 'incoming'),
             ('warehouse_id.company_id', '=', self.company_id.id),
         ], limit=1)
+        concern_dept = False
+        if self.requisition_ids:
+            # Option 1: take the first requisition’s department
+            concern_dept = self.requisition_ids[0].concern_dept.id
 
         if not picking_type:
             raise ValidationError(_("No default receiving location found for company %s!") % self.company_id.name)
@@ -919,6 +923,7 @@ class ProcurementProcess(models.Model):
             'picking_type_id': picking_type.id,
             'rfq_id': self.rfq_id.id,
             'procurement_method': self.procurement_method,
+            'concern_dept': concern_dept,
         }
 
         # Prepare PO line values with validations
@@ -997,7 +1002,9 @@ class ProcurementProcess(models.Model):
             purchase_types = procurement.requisition_ids.mapped('purchase_type')
             if len(set(purchase_types)) > 1:
                 raise ValidationError(_("Multiple requisitions have different purchase types."))
-
+            concern_departments = procurement.requisition_ids.mapped('concern_dept')
+            if len(set(concern_departments)) > 1:
+                raise ValidationError(_("Multiple requisitions have different concern departments."))
             # Create the RFQ record
 
             rfq_name = self.env['ir.sequence'].next_by_code('request.for.quotation', datetime.today()) or '/'
@@ -1009,6 +1016,7 @@ class ProcurementProcess(models.Model):
                 'req_ids': procurement.requisition_ids,
                 # 'purchase_type': procurement.requisition_ids.purchase_type ,
                 'purchase_type': purchase_types[0] if purchase_types else False,
+                'concern_dept': concern_departments[0].id if concern_departments else False,
                 'state': 'draft',  # Initial state of the RFQ
                 'procurement_method': procurement.procurement_method,  # Set the procurement method
                 'procurement_id': procurement.id,  # Link to procurement process if necessary

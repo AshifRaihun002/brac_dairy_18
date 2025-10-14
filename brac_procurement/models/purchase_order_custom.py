@@ -58,6 +58,7 @@ class PurchaseOrder(models.Model):
     po_approval_history_ids = fields.One2many(
         comodel_name='po.approval.history', inverse_name='po_id', string="Approval History", copy=True, auto_join=True
     )
+    concern_dept = fields.Many2one('hr.department', string='Concern Department', readonly=False, domain="[('is_procurement', '=', True)]")
 
     delivery_schedule_ids = fields.One2many(
         comodel_name='purchase.delivery.schedule', inverse_name='purchase_id', string="Delivery Schedules", copy=True
@@ -65,12 +66,13 @@ class PurchaseOrder(models.Model):
 
     approval_config_id = fields.Many2one(
         'approval.config', string='Approval TOA',
-        domain="[('approval_type', '=', 'po'), ('approval_subtype', '=', purchase_type)]"
+        domain="[('approval_type', '=', 'po'), ('approval_subtype', '=', purchase_type), ('company_id', '=', company_id), ('approval_dept', '=', concern_dept)]"
     )
     stage_id = fields.Many2one(
-        "approval.line", string="Approval Stage",
-        domain="[('config_id', '=', approval_config_id), ('config_id', '!=', False)]", copy=False, tracking=True
+        "approval.line", "Approval Stage", copy=False, tracking=True,
+        domain="[('config_id', '=', approval_config_id), ('config_id', '!=', False)]",
     )
+
     framework_agreement_id = fields.Many2one('framework.agreement', string='Framework Agreement')
     is_user_approver = fields.Boolean(string='Is User Approver', compute='_compute_is_user_approver', store=True)
     title = fields.Text(string="Title", help="Report Subject")
@@ -189,6 +191,17 @@ class PurchaseOrder(models.Model):
                 rec.stage_id = self.env["approval.line"].search([
                     ('config_id', '=', rec.approval_config_id.id)
                 ], limit=1).id
+
+    @api.onchange('purchase_type', 'concern_dept', 'company_id')
+    def _onchange_approval_config_id(self):
+        for rec in self:
+            domain = [
+                ('approval_type', '=', 'po'),
+                ('company_id', '=', rec.company_id.id),
+                ('approval_subtype', '=', rec.purchase_type),
+                ('approval_dept', '=', rec.concern_dept.id),
+            ]
+            return {'domain': {'approval_config_id': domain}}
 
     @api.constrains('currency_id')
     def currency_id_need_to_change_for_foreign_currency(self):
@@ -604,7 +617,11 @@ class PurchaseOrderLine(models.Model):
     # foreign_price_subtotal = fields.Float(string='Subtotal(Local)', default=0.0, compute='compute_foreign_currency',
     #                                       compute_sudo=True, store=True)
     vat_and_ait = fields.Selection(
-        [('included', 'Included'), ('excluded', 'Excluded')], default='included', string='VAT & AIT'
+        [('including_vat_tax', 'Including VAT and Tax'),
+         ('excluding_vat_tax', 'Excluding VAT and Tax'),
+         ('vat_exclude_tax_include', 'VAT Exclude Tax Included'),
+         ('vat_exempted_tax_include', 'VAT Exempted Tax Included'),
+         ('vat_include_tax_exempted', 'VAT Included Tax Exempted')], default='including_vat_tax', string='VAT & AIT'
     )
     is_gift = fields.Boolean(string='Is Gift', default=False)
 
@@ -660,7 +677,7 @@ class PurchaseOrderLine(models.Model):
     @api.constrains("vat_and_ait", "taxes_id")
     def _check_vat_and_ait_tax(self):
         for line in self:
-            if line.vat_and_ait == "excluded" and not line.taxes_id:
+            if line.vat_and_ait == "excluding_vat_tax" and not line.taxes_id:
                 raise ValidationError(_(
                     "VAT & AIT is set to 'Excluded' for product '%s', "
                     "but no taxes are set. Please add taxes."
@@ -710,24 +727,26 @@ class PurchaseOrderLine(models.Model):
         for line in self:
             line.remaining_qty = line.product_qty - line.selected_qty
 
-    @api.constrains('requisition_line_id', 'price_unit', 'product_qty', 'price_subtotal')
-    def _check_requisition_amount(self):
-        for rec in self:
-            if not rec.requisition_line_id and rec.quotation_line_id:
-                continue
+    # based on the main steream we need to rework regarding this ***********************************************
 
-            po_unit_price = rec.price_unit
-            req_unit_price = rec.requisition_line_id.price_unit
-            if not (po_unit_price and req_unit_price):
-                continue
-            # compare po_unit_price and req_unit_price if po_unit_price > req_unit_price
-            compare_value = float_compare(po_unit_price, req_unit_price, precision_digits=2)
-            # if rec.requisition_line_id and utils.compare_po_and_req_unit_price(po_unit_price, req_unit_price):
-            if compare_value == 1:
-                raise ValidationError(_(
-                    'Po Unit price can not be bigger than Requisition unit price. Reference: {}'.format(
-                        rec.product_id.display_name))
-                )
+    # @api.constrains('requisition_line_id', 'price_unit', 'product_qty', 'price_subtotal')
+    # def _check_requisition_amount(self):
+    #     for rec in self:
+    #         if not rec.requisition_line_id and rec.quotation_line_id:
+    #             continue
+    #
+    #         po_unit_price = rec.price_unit
+    #         req_unit_price = rec.requisition_line_id.price_unit
+    #         if not (po_unit_price and req_unit_price):
+    #             continue
+    #         # compare po_unit_price and req_unit_price if po_unit_price > req_unit_price
+    #         compare_value = float_compare(po_unit_price, req_unit_price, precision_digits=2)
+    #         # if rec.requisition_line_id and utils.compare_po_and_req_unit_price(po_unit_price, req_unit_price):
+    #         if compare_value == 1:
+    #             raise ValidationError(_(
+    #                 'Po Unit price can not be bigger than Requisition unit price. Reference: {}'.format(
+    #                     rec.product_id.display_name))
+    #             )
 
     @api.constrains('framework_agreement_line_id', 'price_unit', 'product_qty', 'price_subtotal')
     def _check_qo_amount(self):

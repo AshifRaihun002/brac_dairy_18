@@ -74,17 +74,6 @@ class ComparativeStatement(models.Model):
         copy=True
     )
 
-    @api.depends('quotation_order_ids')
-    def po_update_position(self):
-        for rec in self:
-            qo_ids = rec.quotation_order_ids
-            if not qo_ids:
-                continue
-            sorted_qo = sorted(qo_ids, key=lambda x: x.price_total, reverse=True)
-            for index, qo in enumerate(sorted_qo):
-                cs_position = num2words(index + 1, to='ordinal_num')
-                qo.write({'cs_position': cs_position})
-
     @api.onchange('purchase_type', 'concern_dept', 'company_id')
     def _onchange_approval_config_id(self):
         for rec in self:
@@ -99,6 +88,7 @@ class ComparativeStatement(models.Model):
         raise UserError(_('Duplicate Comparative Statement is not allowed'))
 
     def action_compare_quotation_lines(self):
+        self.ensure_one()
         qo_line_ids = []
         for quotation_order in self.quotation_order_ids:
             qo_line_ids.extend(quotation_order.qo_vender_ids.ids)  # use .ids
@@ -503,7 +493,11 @@ class CSQuotationLine(models.Model):
     expected_delivery_date = fields.Date(string='Expected Delivery Date', tracking=True)
     payment_terms = fields.Char(string='Payment Terms')
     vat_and_ait = fields.Selection(
-        [('included', 'Included'), ('excluded', 'Excluded')], default='excluded', string='VAT & AIT'
+        [('including_vat_tax', 'Including VAT and Tax'),
+         ('excluding_vat_tax', 'Excluding VAT and Tax'),
+         ('vat_exclude_tax_include', 'VAT Exclude Tax Included'),
+         ('vat_exempted_tax_include', 'VAT Exempted Tax Included'),
+         ('vat_include_tax_exempted', 'VAT Included Tax Exempted')], default='including_vat_tax', string='VAT & AIT'
     )
     position = fields.Char(string='Position', tracking=True, compute='update_positions', store=True)
     vendor_specification = fields.Text(string='Vendor Specification')

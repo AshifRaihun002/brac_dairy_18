@@ -439,13 +439,18 @@ class FleetTrip(models.Model):
             # if trip.trip_type == 'maintenance' and trip.item_type != 'equipment':
             #     raise UserError("Item type must be 'Equipment' for maintenance trips.")
 
-    @api.depends('requisition_ids')
+    @api.depends('requisition_ids','trip.vehicle_id','trip.item_type')
     def _compute_item_quantity(self):
         for trip in self:
             item_quantity = sum(req.quantity for req in trip.requisition_ids)
-            if item_quantity > trip.vehicle_capacity and trip.item_type == 'raw_milk':
-                raise UserError("Item quantity exceeds vehicle capacity.")
+            # self._validate_capacity()
             trip.item_quantity = item_quantity
+
+    def _validate_capacity(self):
+        for trip in self:
+            item_quantity = sum(req.quantity for req in trip.requisition_ids)
+            if trip.vehicle_id and item_quantity > trip.vehicle_capacity and trip.item_type == 'raw_milk':
+                raise UserError("Item quantity exceeds vehicle capacity.")
     # @api.depends('requisition_ids')
     # def _compute_item_value(self):
     #     for trip in self:
@@ -553,6 +558,7 @@ class FleetTrip(models.Model):
     def action_confirm(self):
         route_sudo = self.env['fleet.route'].sudo()
         for trip in self:
+            self._validate_capacity()
             if trip.chilling_center_ids and trip.start_location_id and trip.ending_location_id:
                 chilling_center_ids = set(trip.trip_requisition_ids.mapped('company_id').ids)
                 for req in trip.requisition_ids:
@@ -573,7 +579,9 @@ class FleetTrip(models.Model):
                     # stops_in_order_for_route = trip.trip_requisition_ids.mapped('company_id')
                     # all_locations_for_route = [trip.start_location_id] + list(stops_in_order_for_route) + [
                     #     trip.ending_location_id]
-                    all_ccs = trip.chilling_center_ids
+                    all_ccs = list(trip.chilling_center_ids)
+                    all_ccs.insert(0, trip.start_location_id)
+                    all_ccs.append(trip.ending_location_id)
                     route_stops_vals = []
                     for i in range(len(all_ccs) - 1):
                         route_stops_vals.append((0, 0, {
@@ -585,7 +593,7 @@ class FleetTrip(models.Model):
                     if route_stops_vals:
                         self.trip_stops = [(5, 0, 0)]
                         new_subroute = self.env['fleet.route'].create({
-                            'route_name': f"Ad-hoc Route from {trip.name}",
+                            'route_name': f"Route from {trip.name}",
                             'active': False,  # Created as inactive for review
                             'start_location_id': trip.start_location_id.id,
                             'end_location_id': trip.ending_location_id.id,
@@ -714,6 +722,7 @@ class FleetTrip(models.Model):
         Opens the wizard to add new requisitions to the current trip.
         """
         self.ensure_one()
+        self._validate_capacity()
         return {
             'type': 'ir.actions.act_window',
             'name': _('Extend Trip'),

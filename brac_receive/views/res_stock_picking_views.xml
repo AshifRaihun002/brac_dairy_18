@@ -44,13 +44,16 @@
                     <field name="receive_summary_ids">
                         <list create="true" delete="false" edit="true" editable="bottom">
                             <field name="product_id"/>
-                            <field name="po_id"/>
-                            <field name="po_line_id"/>
-                            <field name="picking_id"/>
+                            <field name="po_id" column_invisible="1"/>
+                            <field name="po_line_id" column_invisible="1"/>
+                            <field name="picking_id" column_invisible="1"/>
                             <field name="po_qty"/>
+                            <field name="uom_id"/>
                             <field name="received_qty"/>
                             <field name="dc_qty"/>
                             <field name="approved_qty"/>
+                            <field name="fail_qty"/>
+                            <field name="move_id" column_invisible="1"/>
                         </list>
                     </field>
                 </page>
@@ -106,14 +109,14 @@
                 </group>
             </xpath>
 
-            <xpath expr="//notebook/page[@name='operations']/field[@name='move_ids_without_package']/list/field[@name='product_id']" position="after">
-                <field name="po_qty" column_invisible="parent.picking_type_code != 'incoming'" force_save="1"/>
-                <field name="unit_rate" column_invisible="parent.picking_type_code != 'incoming'" force_save="1"/>
-                <field name="received_qty" readonly="state in ('done','cancel')" column_invisible="parent.picking_type_code != 'incoming'" force_save="1"/>
-                <field name="dc_qty" readonly="state in ('done','cancel')" column_invisible="parent.picking_type_code != 'incoming'" force_save="1"/>
-                <field name="fail_qty" column_invisible="parent.picking_type_code != 'incoming'" force_save="1"/>
-                <field name="comment" column_invisible="parent.picking_type_code != 'incoming'" force_save="1"/>
-            </xpath>
+<!--            <xpath expr="//notebook/page[@name='operations']/field[@name='move_ids_without_package']/list/field[@name='product_id']" position="after">-->
+<!--                <field name="po_qty" column_invisible="parent.picking_type_code != 'incoming'" force_save="1"/>-->
+<!--                <field name="unit_rate" column_invisible="parent.picking_type_code != 'incoming'" force_save="1"/>-->
+<!--                <field name="received_qty" readonly="state in ('done','cancel')" column_invisible="parent.picking_type_code != 'incoming'" force_save="1"/>-->
+<!--                <field name="dc_qty" readonly="state in ('done','cancel')" column_invisible="parent.picking_type_code != 'incoming'" force_save="1"/>-->
+<!--                <field name="fail_qty" column_invisible="parent.picking_type_code != 'incoming'" force_save="1"/>-->
+<!--                <field name="comment" column_invisible="parent.picking_type_code != 'incoming'" force_save="1"/>-->
+<!--            </xpath>-->
         </field>
     </record>
 </odoo>

@@ -429,20 +429,21 @@ class RequestForQuotation(models.Model):
             }, force_send=True
         )
 
-    def action_send_rfq_email(self, partner_id):
+    def action_send_rfq_email(self):
         self.ensure_one()
+        context = self.env.context
 
-        # ✅ Load template
+        vendor_assignment = context.get('vendor_assignment_id')
+        vendor_assignment_id = self.env['res.partner'].browse(vendor_assignment) if vendor_assignment else False
+
         template = self.env.ref('brac_procurement.rfq_mail_template', raise_if_not_found=False)
         if not template:
             raise UserError(_("Email template not found!"))
 
-        # ✅ Responsible person email (hr.employee)
         responsible_emails = []
         if self.res_person and self.res_person.work_email:
             responsible_emails.append(self.res_person.work_email)
 
-        # ✅ Company emails
         company_emails = []
         if self.company_id and self.company_id.email:
             company_emails.append(self.company_id.email)
@@ -454,26 +455,9 @@ class RequestForQuotation(models.Model):
         vendor_ids = []  # partners for chatter logging
         vendor_emails_to_selected = []
 
-        if partner_id and partner_id.email:
-            vendor_emails_to_selected.append(partner_id.email)
-            vendor_ids.append(partner_id.id)
-
-        else:
-            raise ValidationError(_('No email set for the selected Vendor'))
-        self.vendor_assignment_id = partner_id
-
-        # pdf = self.env.ref('brac_procurement.action_report_request_for_quotation')._render_qweb_pdf(self.id)[0]
-        # pdf = self.env.ref('brac_procurement.action_report_request_for_quotation')._render_qweb_pdf(self.id)[0]
-        # vals = {
-        #     'res_model': 'request.for.quotation',
-        #     'res_id': self.id,
-        #     'datas': base64.encodebytes(pdf),
-        #     'name': 'request_for_quotation.pdf',
-        #     'mimetype': 'application/pdf',
-        #     'type': 'binary',
-        # }
-        # atac_id = self.env['ir.attachment'].create(vals)
-        # for chatter logging
+        if self.vendor_assignment_id and self.vendor_assignment_id.email:
+            vendor_emails_to_selected.append(self.vendor_assignment_id.email)
+            vendor_ids.append(self.vendor_assignment_id.id)  # for chatter logging
         # ths part for sned multiple email in same time in same time and make it as like collect all listed email from the vendor list
         # for vendor_assignment in self.vendor_assignment_ids:
         #     if vendor_assignment.email:
@@ -483,15 +467,12 @@ class RequestForQuotation(models.Model):
 
         # ✅ Build compose wizard context
         compose_ctx = {
-            'default_model': 'rfq.vendor.assignment',
-            # 'default_res_ids': self.ids,
+            'default_model': 'request.for.quotation',
             # 'default_res_ids': self.ids,
             'default_use_template': bool(template),
             'default_template_id': template.id,
             'default_composition_mode': 'comment',
-            # 'default_attachment_ids': [attachment.id],
             'default_partner_ids': vendor_ids,
-            'default_subject': self.get_subject(),
             'default_email_to': ','.join(vendor_emails_to_selected),  # Vendors in TO
             'default_email_cc': ','.join(responsible_emails + company_emails),  # Responsible + Company
             # 'default_email_bcc': ','.join(vendor_emails_bcc),     # Optional if you want hidden BCC
@@ -1042,6 +1023,7 @@ class RfqVendorAssignment(models.Model):
     responded = fields.Boolean(string='Responded', default=False)
     responded_date = fields.Datetime(string='Responded Date')
     notes = fields.Text(string='Notes')
+    company_id = fields.Many2one('res.company', string='Company', related='rfq_id.company_id', store=True)
 
     # Add any other fields you might need
 
@@ -1052,13 +1034,20 @@ class RfqVendorAssignment(models.Model):
     ]
 
     def send_email(self):
-        if fields.datetime.now() > self.rfq_id.tender_submission_date:
+        self.ensure_one()
+        if fields.Datetime.now() > self.rfq_id.tender_submission_date:
             raise ValidationError(_("Quotation Submission Deadline Passed!!!"))
-        return self.rfq_id.action_send_rfq_email(self.vendor_id)
+
+        rfq = self.env['request.for.quotation'].sudo().browse(self.rfq_id.id)
+        if not rfq.exists():
+            raise ValidationError(_("The related RFQ record no longer exists."))
+
+        action = rfq.with_context(vendor_assignment_id=self.vendor_id.id).action_send_rfq_email()
+        return action
 
     def print_rfq(self):
         self.rfq_id.vendor_assignment_id = self.vendor_id
-        return self.env.ref('brac_procurement.action_report_request_for_quotation').report_action(self.rfq_id)
+        return self.env.ref('brac_procurement.action_report_request_for_quotation_vendor').report_action(self)
 
         # return {
         #     'type': 'ir.actions.act_window',

@@ -1,5 +1,5 @@
 from datetime import datetime
-from odoo import models, fields, api, _
+from odoo import models, fields, api, _, tools
 from odoo.exceptions import ValidationError, UserError
 
 
@@ -20,7 +20,7 @@ class IndentProcess(models.Model):
         domain="[('usage', '=', 'internal'), '|', ('company_id', '=', False), ('company_id', '=', company_id)]"
     )
     warehouse_id = fields.Many2one('stock.warehouse', string="Destination Warehouse", tracking=True)
-    concern_dept_id = fields.Many2one('hr.department', string='Submitted To', domain="[('is_procurement', '=', True)]", tracking=True)
+    concern_dept_id = fields.Many2one('hr.department', string='Submitted To', tracking=True)
     indent_ref = fields.Char(string='Indent Reference', tracking=True)
     indent_line_ids = fields.One2many('indent.line', 'indent_id', string='Indent Lines', tracking=True, copy=True)
     approval_config_id = fields.Many2one(
@@ -36,11 +36,11 @@ class IndentProcess(models.Model):
         domain=lambda self: [('res_model', '=', self._name), ('company_id', '=', self.company_id.id)],
     )
     picking_ids = fields.One2many('stock.picking', 'indent_id', string='Picking', tracking=True)
-    picking_count = fields.Float('Picking Count', compute='_compute_picking_count')
+    picking_count = fields.Integer('Picking Count', compute='_compute_picking_count')
     purchase_requisition_ids = fields.One2many(
         'brac.purchase.requisition', 'indent_id', string='Purchase Requisition ID'
     )
-    purchase_requisition_count = fields.Float('Purchase Requisition Count', compute='_compute_purchase_requisition_count')
+    purchase_requisition_count = fields.Integer('Purchase Requisition Count', compute='_compute_purchase_requisition_count')
 
     @api.depends('picking_ids')
     def _compute_picking_count(self):
@@ -83,7 +83,7 @@ class IndentProcess(models.Model):
                         'indent_id': rec.id,
                         'indent_line_id': line.id,
                         'product_id': line.product_id.id,
-                        'specification': line.product_specification or '',
+                        'specification': tools.html2plaintext(line.product_specification or ''),
                         'product_uom_qty': line.remaining_qty,
                         'uom_id': line.product_id.uom_id.id,
                         'price_unit': line.unit_price or 0.0,
@@ -104,10 +104,6 @@ class IndentProcess(models.Model):
                 'default_line_ids': pr_lines_vals,
                 'default_indent_id': rec.id,
             }
-
-            # rec.indent_ref = requisition.name  # back reference if you want
-            # rec.message_post(body=_("Purchase Requisition %s created.") % requisition.name)
-
             return {
                 'name': _('Purchase Requisition'),
                 'type': 'ir.actions.act_window',

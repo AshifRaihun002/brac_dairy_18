@@ -30,7 +30,6 @@
                                 <field name="ownership_type"/>
                             </group>
                         </group>
-
                         <notebook>
                             <page string="Property Tests">
                                 <group>
@@ -46,9 +45,12 @@
                                             <field name="fc_acidity"/>
                                             <field name="fc_temp"/>
                                             <field name="fc_quantity"/>
+                                            <field name="fc_adjusted" invisible="1"/>
                                             <field name="fc_result"
                                                    decoration-success="fc_result == 'pass'"
                                                    decoration-danger="fc_result == 'fail'"/>
+                                            <button name="confirm_fc_qc" string="Confirm FC QC" type="object"
+                                                    invisible="fc_adjusted or not trip_id or state not in ('draft','in_progress') "/>
                                         </group>
                                     </group>
                                     <group string="Middle Chamber (MC)">
@@ -63,12 +65,14 @@
                                             <field name="mc_acidity"/>
                                             <field name="mc_temp"/>
                                             <field name="mc_quantity"/>
+                                            <field name="mc_adjusted" invisible="1"/>
                                             <field name="mc_result"
                                                    decoration-success="mc_result == 'pass'"
                                                    decoration-danger="mc_result == 'fail'"/>
+                                            <button name="confirm_mc_qc" string="Confirm MC QC" type="object"
+                                                    invisible="mc_adjusted or not trip_id or state not in ('draft','in_progress') "/>
                                         </group>
                                     </group>
-                                    <group>
                                         <group string="Rear Chamber (RC)">
                                             <field name="rc_is_tested" string="IS (FC) Tested"/>
                                             <group invisible="rc_is_tested == False">
@@ -81,12 +85,14 @@
                                                 <field name="rc_acidity"/>
                                                 <field name="rc_temp"/>
                                                 <field name="rc_quantity"/>
+                                                <field name="rc_adjusted" invisible="1"/>
                                                 <field name="rc_result"
                                                        decoration-success="rc_result == 'pass'"
                                                        decoration-danger="rc_result == 'fail'"/>
+                                                <button name="confirm_rc_qc" string="Confirm RC QC" type="object"
+                                                        invisible="not rc_adjusted or not trip_id or state not in ('draft','in_progress') "/>
                                             </group>
                                         </group>
-                                    </group>
                                 </group>
                             </page>
 
@@ -94,12 +100,12 @@
                                 <group>
 
                                     <group string="First Chamber (FC)">
-                                            <field name="fc_is_tested" string="IS (FC) Tested"/>
-                                            <group invisible="fc_is_tested == False">
-                                                <field name="fc_alcohol"/>
-                                                <field name="fc_sugar_test"/>
-                                                <field name="fc_salt_test"/>
-                                            </group>
+                                        <field name="fc_is_tested" string="IS (FC) Tested"/>
+                                        <group invisible="fc_is_tested == False">
+                                            <field name="fc_alcohol"/>
+                                            <field name="fc_sugar_test"/>
+                                            <field name="fc_salt_test"/>
+                                        </group>
                                     </group>
                                     <group string="Middle Chamber (MC)">
                                         <field name="mc_is_tested" string="IS (FC) Tested"/>
@@ -120,6 +126,38 @@
                                         </group>
                                     </group>
                                 </group>
+                            </page>
+                            <page string="Milk Delivery Challans">
+                                <field name="challan_ids" readonly="1">
+                                    <list editable="bottom" create="false">
+                                        <field name="name"/>
+                                        <field name="milk_receiving_date"/>
+                                        <field name="chilling_center_id"/>
+                                        <field name="clr_chilling"/>
+                                        <field name="acidity_chilling"/>
+                                        <field name="fat_chilling_percent"/>
+                                        <field name="snf_chilling_percent"/>
+                                        <field name="chilling_center_qty_ltr"/>
+                                    </list>
+                                </field>
+                            </page>
+                            <page name="Factory Qc Values">
+                                <field mode="list" name="factory_qc_line_ids" readonly="1">
+                                    <list>
+                                        <field name="milk_vol"/>
+                                        <field name="fat_cc_percent"/>
+                                        <field name="clr_cc"/>
+                                        <field name="total_fat_cc"/>
+                                        <field name="total_clr_cc"/>
+                                        <field name="fat_diff"/>
+                                        <field name="clr_diff"/>
+                                        <field name="adjusted_total_fat"/>
+                                        <field name="adjusted_total_clr"/>
+                                        <field name="adjusted_fat_percentage"/>
+                                        <field name="adjusted_clr_percentage"/>
+                                        <field name="notes"/>
+                                    </list>
+                                </field>
                             </page>
                         </notebook>
                     </sheet>
