@@ -1,6 +1,7 @@
 
 from odoo import models, _
 from datetime import datetime
+from collections import defaultdict
 
 class FleetVehicleFuelXlsx(models.AbstractModel):
     _name = "report.fleet_management.fleet_vehicle_report_xlsx"
@@ -56,11 +57,11 @@ class FleetVehicleFuelXlsx(models.AbstractModel):
         header_fmt = workbook.add_format({'bold': True, 'border': 1, 'align': 'center'})
         center_fmt = workbook.add_format({'border': 1, 'align': 'center'})
         number_fmt = workbook.add_format({'border': 1, 'align': 'right', 'num_format': '#,##0.00'})
-        text_fmt = workbook.add_format({'border': 1, 'align': 'left'})  # ✅ Add this line
+        text_fmt = workbook.add_format({'border': 1, 'align': 'left'})
 
         # Title and header rows
         company_title = "BRAC Dairy&Food Project"
-        report_title = "Driver/Vehicle Fuel Consumption And Balance Report"
+        report_title = "Vehicle Fuel Consumption And Balance Report"
 
         # Column headings (matching screenshot)
         headers = [

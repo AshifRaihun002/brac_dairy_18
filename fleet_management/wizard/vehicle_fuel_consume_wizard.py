@@ -14,6 +14,17 @@ class FleetVehicleReportWizard(models.TransientModel):
         return self.env.ref('fleet_management.action_fleet_vehicle_report_xlsx').report_action(self, data={
             'wizard_id': self.id,
             'fuel_consumptions': self.get_fuel_consumption_data().ids,
+            'date_from': self.date_from,
+            'date_to': self.date_to
+        })
+        
+    def action_download_driver_consumption_xlsx(self):
+        self.ensure_one()
+        return self.env.ref('fleet_management.action_fleet_driver_report_xlsx').report_action(self, data={
+            'wizard_id': self.id,
+            'fuel_consumptions': self.get_fuel_consumption_data().ids,
+            'date_from': self.date_from,
+            'date_to': self.date_to
         })
     def get_fuel_consumption_data(self):
         """
