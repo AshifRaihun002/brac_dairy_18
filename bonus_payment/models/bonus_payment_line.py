@@ -248,12 +248,9 @@ class BonusPaymentLine(models.Model):
     def _onchange_amount(self):
         """Validate amount changes"""
         if self.actual_amount and self.amount > self.actual_amount:
-            return {
-                'warning': {
-                    'title': _('Amount Exceeds Limit'),
-                    'message': _('Payment amount (%.2f) cannot exceed actual amount (%.2f).') % (self.amount, self.actual_amount)
-                }
-            }
+            raise ValidationError(_(
+                'Payment amount (%.2f) cannot exceed actual amount (%.2f).'
+            ) % (self.amount, self.actual_amount))
 
     @api.constrains('amount', 'actual_amount')
     def _check_amount_limit(self):
