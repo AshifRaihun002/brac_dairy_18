@@ -1,5 +1,6 @@
 from datetime import datetime
 from odoo import models, fields, api, _, tools
+from odoo.tools import float_round
 from odoo.exceptions import ValidationError, UserError
 
 
@@ -135,7 +136,7 @@ class IndentProcess(models.Model):
         for line in self.indent_line_ids:
             # if line.on_hand_qty <= 0:
             #     continue  # Skip items with no stock
-            qty_to_transfer = min(line.quantity, line.on_hand_qty)
+            qty_to_transfer = min(line.quantity, line.on_hand_qty, line.remaining_qty)
             move_vals = {
                 'name': line.product_id.display_name,
                 # 'indent_id': self.id,
@@ -321,7 +322,7 @@ class IndentLine(models.Model):
         for line in self:
             total_done = 0.0
 
-            if not line.indent_id:
+            if not line.indent_id or not line.product_id:
                 line.transferred_qty = 0.0
                 continue
 
@@ -333,19 +334,20 @@ class IndentLine(models.Model):
             ])
 
             for move in moves:
-                if move.picking_id.picking_type_id.code == 'internal':
-                    # Normal internal transfer (out)
-                    total_done += move.quantity
-                elif move.origin_returned_move_id:
-                    # Returned move (negative transfer)
+                if move.origin_returned_move_id:
+                    # Return move → subtract from transferred
                     total_done -= move.quantity
+                elif move.picking_id.picking_type_id.code == 'internal':
+                    # Normal internal transfer (out) → add
+                    total_done += move.quantity
 
-            line.transferred_qty = total_done
+            line.transferred_qty = min(total_done, line.quantity)
 
     @api.depends('quantity', 'transferred_qty')
     def _compute_remaining_qty(self):
         for line in self:
-            line.remaining_qty = max(line.quantity - line.transferred_qty, 0.0)
+            remaining = line.quantity - line.transferred_qty
+            line.remaining_qty = max(remaining, 0.0)
 
     @api.onchange('product_id')
     def _onchange_available_quantity(self):

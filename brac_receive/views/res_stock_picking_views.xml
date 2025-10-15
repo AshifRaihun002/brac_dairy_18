@@ -10,7 +10,7 @@
                 <attribute name="string">Receipt Date</attribute>
             </xpath>
             <xpath expr="//button[@name='button_validate'][2]" position="attributes">
-                <attribute name="invisible">picking_type_code == 'incoming'</attribute>
+                <attribute name="invisible">picking_type_code=='incoming' or picking_type_code == 'internal'</attribute>
             </xpath>
             <xpath expr="//header" position="inside">
                 <button name="action_generate_qc_history" type="object" string="QC Done"
