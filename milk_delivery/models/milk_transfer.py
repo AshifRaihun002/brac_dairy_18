@@ -560,21 +560,31 @@ class MilkTransfer(models.Model):
     milk_receiving_date = fields.Date(string="Milk Receive on Date", default=fields.Date.context_today)
     morning_shift_qty_ltr = fields.Float(string="Morning Shift Qty (ltr)")
     evening_shift_qty_ltr = fields.Float(string="Evening Shift Qty (ltr)")
-    previous_stock_kg = fields.Float(string="Previous Stock (Kg)", compute='_compute_previous_stock_kg', store=True)
-    @api.depends('default_location_id', 'chilling_center_id.litre_to_kg_factor')
+    previous_stock_kg = fields.Float(string="Previous Stock (Kg)", compute='_compute_previous_stock_kg', store=False)
+
+
+    @api.depends('default_location_id', 'chilling_center_id.litre_to_kg_factor', 'overall_transfer_state')
     def _compute_previous_stock_kg(self):
         """Compute previous stock (in Kg) of the milk product in the default location.
         Also compute previous_stock_ltr by converting kg -> litres using chilling_center.litre_to_kg_factor.
+        This field updates dynamically until the transfer is in 'done' state.
         """
         milk_product = self.env['product.product'].sudo().search([('is_milk', '=', True)], limit=1)
         for record in self:
+            # If transfer is done, keep the stored closing stock values
+            if record.overall_transfer_state == 'done' and record.closing_stock_ltr:
+                # Use closing stock as previous stock when done
+                record.previous_stock_kg = record.closing_stock_ltr * (record.chilling_center_id.litre_to_kg_factor or 1.027)
+                record.previous_stock_ltr = record.closing_stock_ltr
+                continue
+
             if not milk_product or not record.default_location_id:
                 record.previous_stock_kg = 0.0
                 record.previous_stock_ltr = 0.0
                 continue
 
             # Sum quants in the location (including children). Quants are stored in kg.
-            quants = self.env['stock.quant'].search([
+            quants = self.env['stock.quant'].sudo().search([
                 ('product_id', '=', milk_product.id),
                 ('location_id', 'child_of', record.default_location_id.id)
             ])
@@ -586,7 +596,8 @@ class MilkTransfer(models.Model):
             record.previous_stock_ltr = qty_kg / factor if factor else 0.0
 
     previous_stock_ltr = fields.Float(string="Previous Stock (ltr)", readonly=True,
-                                      compute='_compute_previous_stock_kg', store=True)
+                                      compute='_compute_previous_stock_kg', store=False)
+
     total_available_qty_ltr = fields.Float(string="Total Available Qty (ltr)",
                                            compute='_compute_total_available_qty_ltr')
 
