@@ -334,7 +334,7 @@ class IndentLine(models.Model):
             ])
 
             for move in moves:
-                if move.origin_returned_move_id:
+                if move.origin_returned_move_id and move.picking_id.picking_type_id.code == 'internal':
                     # Return move → subtract from transferred
                     total_done -= move.quantity
                 elif move.picking_id.picking_type_id.code == 'internal':
