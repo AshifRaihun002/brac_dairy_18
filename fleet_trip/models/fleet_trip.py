@@ -566,11 +566,12 @@ class FleetTrip(models.Model):
         })
 
     # --- Action Buttons ---
-    def action_confirm(self):
+    def action_confirm(self,from_extend=False):
         route_sudo = self.env['fleet.route'].sudo()
         for trip in self:
             self._validate_capacity()
-            self._validate_vehicle_state()
+            if not from_extend:
+                self._validate_vehicle_state()
             if trip.chilling_center_ids and trip.start_location_id and trip.ending_location_id:
                 chilling_center_ids = set(trip.trip_requisition_ids.mapped('company_id').ids)
                 for req in trip.requisition_ids:
@@ -735,7 +736,6 @@ class FleetTrip(models.Model):
         """
         self.ensure_one()
         self._validate_capacity()
-        self._validate_vehicle_state()
         return {
             'type': 'ir.actions.act_window',
             'name': _('Extend Trip'),
