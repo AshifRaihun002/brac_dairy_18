@@ -164,7 +164,7 @@ class ReceiveSummary(models.Model):
     def _approve_qty(self):
         for rec in self:
             qc_done = True
-            rec.approved_qty = sum(c.qty_line for c in rec.picking_id.check_ids if c.quality_state == 'pass' and c.product_id == rec.product_id)
+            rec.approved_qty = sum(c.qty_line for c in rec.picking_id.check_ids if c.quality_state == 'pass' and c.product_id == rec.product_id and c.test_type_id.technical_name == 'passfail')
             if rec.move_id and rec.approved_qty > 0:
                 # Find checks that belong to this specific move
                 matching_checks = rec.move_id.picking_id.check_ids.filtered(
