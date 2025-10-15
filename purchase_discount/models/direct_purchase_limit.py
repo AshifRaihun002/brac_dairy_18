@@ -12,6 +12,8 @@ class DirectPurchaseConfig(models.Model):
         help="Maximum allowed amount for direct purchases without additional approval"
     )
     is_active = fields.Boolean(string='Active', default=True)
+    concern_dept = fields.Many2one('hr.department', string='Concern Department', readonly=False,
+                                   domain="[('is_procurement', '=', True)]")
 
     _sql_constraints = [
         ('limit_positive', 'CHECK(direct_purchase_limit >= 0)',

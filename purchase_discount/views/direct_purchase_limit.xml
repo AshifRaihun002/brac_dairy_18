@@ -11,6 +11,7 @@
                         <group string="Direct Purchase Settings">
                             <field name="is_active"/>
                             <field name="direct_purchase_limit"/>
+                            <field name="concern_dept"/>
                         </group>
                         <group string="Company">
                             <field name="company_id" options="{'no_create': True, 'no_create_edit': True}"/>
@@ -29,6 +30,7 @@
             <list>
                 <field name="company_id"/>
                 <field name="is_active"/>
+                <field name="concern_dept"/>
                 <field name="direct_purchase_limit"/>
             </list>
         </field>

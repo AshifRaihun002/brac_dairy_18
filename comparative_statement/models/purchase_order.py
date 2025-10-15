@@ -51,7 +51,7 @@ class PurchaseOrder(models.Model):
                 continue
             for line in rec.order_line:
                 q_line = line.quotation_line_id
-                if q_line.is_addition_cost:
+                if q_line.is_addition_cost or line.is_global_discount_line:
                     # ignore this line, skip validation
                     continue
                 # Check if the line is linked to a quotation and if it's not awarded
