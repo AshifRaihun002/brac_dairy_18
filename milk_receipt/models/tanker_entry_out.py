@@ -157,6 +157,9 @@ class TankerOut(models.Model):
 
     def action_confirm_exit(self):
         self.ensure_one()
+        self.trip_id._validate_capacity()
+        if not self.trip_id.starting_odometer:
+            raise UserError("Please enter the Starting Odometer reading before Gate Out.")
         log_sudo = self.env['fleet.vehicle.log'].sudo()
         out_log = log_sudo._create_trip_log(trip_id=self.trip_id.id, company_id=self.env.company.id,
                                            event_type='gate_out', time_stamp=self.gate_out_datetime,

@@ -136,7 +136,7 @@
                         </group>
                         <notebook>
                             <page delete="fales" string="Procurement Lines">
-                                <field name="line_ids" force_save="1" readonly="state=='done'">
+                                <field name="line_ids" force_save="1" readonly="1">
                                     <list create="false" delete="false" editable="bottom" force_save="1">
                                         <field name="lot_number"/>
                                         <!--                                        <field column_invisible="1" name="budget_code"/>-->

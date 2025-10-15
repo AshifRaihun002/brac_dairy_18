@@ -9,10 +9,10 @@
     'author': "MISL",
 
     'category': 'Uncategorized',
-    'version': '18.0.0.9',
+    'version': '18.0.0.10',
     'license': 'LGPL-3',
 
-    'depends': ['base', 'mail', 'portal', 'organizational_structure', 'producer_management', 'product', 'stock', 'bdfp_stock', 'nm_approval', 'account', 'account_accountant', 'sale'],
+    'depends': ['base', 'mail', 'portal', 'organizational_structure', 'producer_management', 'product', 'stock', 'bdfp_stock', 'nm_approval', 'account', 'account_accountant', 'sale', 'sale_stock'],
 
     'data': [
         'security/ir.model.access.csv',

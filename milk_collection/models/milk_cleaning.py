@@ -15,6 +15,7 @@ class MilkCleaning(models.Model):
     date = fields.Date(string='Date', required=True, default=fields.Date.context_today, tracking=True)
     chilling_center_id = fields.Many2one('res.company', string="Chilling Center", required=True, tracking=True,
                                          domain="[('is_chilling_center', '=', True)]", default=lambda self: self.env.company.id)
+    warehouse_id = fields.Many2one('stock.warehouse', string="Collection Point", required=True, tracking=True)
     cip_start_time = fields.Datetime(string="CIP Start Time", tracking=True)
     seventy_five_hot_water = fields.Boolean(string="75c Hot Water", tracking=True, default=True)
     three_su_one_twenty = fields.Boolean(string="3% SU-120", tracking=True, default=True)

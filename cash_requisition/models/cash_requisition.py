@@ -44,7 +44,8 @@ class CashRequisition(models.Model):
         ('confirmed', 'Confirmed'),
         # ('submitted', 'Submitted for Approval'),
         ('approved', 'Approved'),
-        ('merged', 'Merged to Bulk'),
+        ('merged', 'Merged to Master Requisition'),
+        ('received', 'Received'),
         ('cancelled', 'Cancelled')
     ], string='Status', default='draft', tracking=True, required=True)
     
@@ -69,19 +70,10 @@ class CashRequisition(models.Model):
     # Bulk Requisition Link
     bulk_requisition_id = fields.Many2one(
         'bulk.cash.requisition',
-        string='Bulk Requisition',
+        string='Master Cash Requisition',
         readonly=True,
         ondelete='set null',
         tracking=True
-    )
-
-    # Company and Currency
-    company_id = fields.Many2one(
-        'res.company',
-        string='Company',
-        related='',
-        store=True,
-        readonly=True
     )
 
     currency_id = fields.Many2one(
@@ -90,9 +82,116 @@ class CashRequisition(models.Model):
         related='chilling_center_id.currency_id',
         readonly=True
     )
-    
+
     # Active flag
     active = fields.Boolean(string='Active', default=True)
+
+    journal_id = fields.Many2one(
+        'account.journal',
+        string='Receiving Journal',
+        domain="[('type', '=', ('bank','cash')), ('company_id', '=', chilling_center_id)]"
+    )
+    receiving_date = fields.Date(string='Receiving Date', default=fields.Date.context_today)
+    receiving_amount = fields.Monetary(string='Receiving Amount', currency_field='currency_id')
+
+    account_move_ids = fields.One2many('account.move', 'cash_requisition_id', 'Journal Entries', copy=False)
+    journal_entry_count = fields.Integer(compute='_compute_journal_entry_count', string='Journal Entries', store=True)
+
+    sending_date = fields.Date(string='Sending Date', tracking=True)
+    sending_journal_id = fields.Many2one(
+        'account.journal',
+        string='Sending Journal'
+    )
+
+
+    @api.depends('account_move_ids')
+    def _compute_journal_entry_count(self):
+        for record in self:
+            record.journal_entry_count = len(record.account_move_ids) if record.account_move_ids else 0
+
+    def action_view_journal_entries(self):
+        self.ensure_one()
+        return {
+            'name': _('Journal Entries'),
+            'view_mode': 'list,form',
+            'res_model': 'account.move',
+            'type': 'ir.actions.act_window',
+            'domain': [('id', 'in', self.account_move_ids.ids)],
+            'context': {'create': False, 'delete': False},
+        }
+
+    def button_receive(self):
+        self.ensure_one()
+
+        ho = self.env['res.company'].sudo().search([('is_head_office', '=', True)])
+        if not ho:
+            raise UserError(_("Head Office not found!"))
+
+        ho_current_account = ho.current_account_id
+        if not ho_current_account:
+            raise UserError(_("Head Office Current Account not found!"))
+
+        ho_journal = ho.cash_requisition_journal_id
+        if not ho_journal:
+            raise UserError(_("Head Office Cash Requisition Journal not found!"))
+
+        if not self.journal_id or not self.receiving_date:
+            raise UserError(_("Please select a journal and a date to Receive!"))
+
+
+        cc_move = self.env['account.move'].sudo().create({
+            'journal_id': self.journal_id.id,
+            'date': self.receiving_date,
+            'ref': f'Receiving for Cash Requisition - {self.name}',
+            'company_id': self.chilling_center_id.id,
+            'cash_requisition_id': self.id,
+            'line_ids': [
+                (0, 0, {
+                    'account_id': self.journal_id.default_account_id.id,
+                    'debit': self.amount,
+                    'credit': 0,
+                    'company_id': self.chilling_center_id.id,
+                    'cash_requisition_id': self.id
+                }),
+                (0, 0, {
+                    'account_id': ho_current_account.id,
+                    'credit': self.amount,
+                    'debit': 0,
+                    'company_id': self.chilling_center_id.id,
+                    'cash_requisition_id': self.id
+                })
+            ]
+        })
+
+        cc_move.action_post()
+
+        ho_move = self.env['account.move'].sudo().create({
+            'journal_id': ho_journal.id,
+            'date': self.receiving_date,
+            'ref': f'Head Office Journal Entry for Cash Requisition - {self.name}',
+            'company_id': ho.id,
+            'cash_requisition_id': self.id,
+            'line_ids': [
+                (0, 0, {
+                    'account_id': self.bulk_requisition_id.chilling_center_id.current_account_id.id,
+                    'debit': self.amount,
+                    'credit': 0,
+                    'company_id': ho.id,
+                    'cash_requisition_id': self.id
+                }),
+                (0, 0, {
+                    'account_id': self.chilling_center_id.current_account_id.id,
+                    'credit': self.amount,
+                    'debit': 0,
+                    'company_id': ho.id,
+                    'cash_requisition_id': self.id
+                })
+            ]
+        })
+
+        ho_move.action_post()
+
+        self.sudo().write({'state': 'received'})
 
     @api.depends('name', 'chilling_center_id')
     def _compute_approval_stage(self):
@@ -134,18 +233,6 @@ class CashRequisition(models.Model):
                 note="Cash requisition confirmed."
             )
             record.message_post(body="Cash requisition confirmed.")
-
-    # def action_submit_for_approval(self):
-    #     """Submit the cash requisition for approval"""
-    #     for record in self:
-    #         if record.state != 'confirmed':
-    #             raise UserError(_("Only confirmed requisitions can be submitted for approval."))
-    #         record.write({'state': 'submitted'})
-    #         record._log_approval_history(
-    #             action_type='submitted',
-    #             note="Cash requisition submitted for approval."
-    #         )
-    #         record.message_post(body="Cash requisition submitted for approval.")
 
     def action_approve(self):
         """Approve the cash requisition through approval workflow"""
@@ -195,11 +282,8 @@ class CashRequisition(models.Model):
         for record in self:
             if record.state == 'merged':
                 raise UserError(_("Cannot cancel requisitions that have been merged to bulk requisitions."))
+
             record.write({'state': 'cancelled'})
-            record._log_approval_history(
-                action_type='cancelled',
-                note="Cash requisition cancelled."
-            )
             record.message_post(body="Cash requisition cancelled.")
 
     def action_reset_to_draft(self):
@@ -233,25 +317,19 @@ class CashRequisition(models.Model):
         self.env['approval.history'].create(history_vals)
 
     def action_create_bulk_requisition_from_list(self):
-        """Create bulk requisition from selected requisitions in list view"""
-        # This will be called from list view action
         selected_ids = self.env.context.get('active_ids', [])
         if not selected_ids:
             raise UserError(_("Please select at least one approved requisition."))
         
         selected_requisitions = self.browse(selected_ids)
-        
-        # Validate all selected requisitions
+
+        if any(req.bulk_requisition_id for req in selected_requisitions):
+            raise UserError(_("Cannot merge requisitions that have already been merged to any Master requisition!"))
+
         non_approved = selected_requisitions.filtered(lambda r: r.state != 'approved')
         if non_approved:
             raise UserError(_("Only approved requisitions can be merged to bulk requisitions. Please check the selected records."))
-        
-        # Check if all requisitions are from the same company
-        # companies = selected_requisitions.mapped('chilling_center_id')
-        # if len(companies) > 1:
-        #     raise UserError(_("All selected requisitions must be from the same chilling center."))
-        
-        # Create bulk requisition
+
         total_amount = sum(selected_requisitions.mapped('amount'))
         
         bulk_vals = {
@@ -263,7 +341,6 @@ class CashRequisition(models.Model):
         
         bulk_requisition = self.env['bulk.cash.requisition'].create(bulk_vals)
 
-        # Mark selected requisitions as merged
         selected_requisitions.write({
             # 'state': 'merged',
             'bulk_requisition_id': bulk_requisition.id
@@ -277,3 +354,19 @@ class CashRequisition(models.Model):
             'res_id': bulk_requisition.id,
             'target': 'current',
         }
+
+    def button_send(self):
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Send Money',
+            'view_mode': 'form',
+            'res_model': 'sending.wizard',
+            'view_id': self.env.ref('cash_requisition.view_sending_wizard_form').id,
+            'target': 'new',
+            'context': {
+                'default_cash_requisition_id': self.id,
+                'default_amount_to_send': self.amount
+            }
+        }
+

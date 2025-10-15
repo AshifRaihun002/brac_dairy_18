@@ -1,6 +1,7 @@
 from odoo import api, fields, models, _
 from odoo.exceptions import ValidationError
 from odoo.exceptions import ValidationError, UserError
+from num2words import num2words
 
 
 class QuotationEvaluationCriteria(models.Model):
@@ -100,6 +101,22 @@ class QuotationOrder(models.Model):
     price_total_without_additional_cost = fields.Float(string='Subtotal', compute='_compute_price', store=True)
     additional_cost = fields.Float(string='Additional Cost', compute='_compute_price', store=True)
     price_total = fields.Float(string='Total Price', compute='_compute_price', store=True)
+    cs_position = fields.Char(string='Position', compute='compute_qo_update_position')
+
+    @api.depends('cs_id.quotation_order_ids')
+    def compute_qo_update_position(self):
+        """Quotation Order position update based on cs_id.quotation_order_ids"""
+        for rec in self:
+            if rec.cs_id and rec.cs_id.quotation_order_ids:
+                qo_ids = rec.cs_id.quotation_order_ids
+                if not qo_ids:
+                    continue
+                sorted_qo = sorted(qo_ids, key=lambda x: x.price_total)
+                for index, qo in enumerate(sorted_qo):
+                    cs_position = num2words(index + 1, to='ordinal_num')
+                    qo.write({'cs_position': cs_position})
+            else:
+                rec.cs_position = ''
 
     @api.depends(
         'qo_vender_ids', 'qo_vender_ids.product_qty',
@@ -597,6 +614,7 @@ class QuotationOrder(models.Model):
                 'default_currency_id': self.foreign_currency_id.id if self.purchase_process == 'foreign_purchase' else self.env.user.company_id.currency_id.id,
                 'default_quotation_order_id': self.id,
                 'default_purchase_type': purchase_type[0].purchase_type if len(purchase_type)>0 else self.rfq_id.purchase_type,
+                'default_concern_dept': self.rfq_id.concern_dept.id if self.rfq_id.concern_dept else False,
                 'default_order_line': [(0, 0, {
                     'lot_id': line.lot_id.id,
                     'is_addition_cost': line.is_addition_cost if line.is_addition_cost else False,
@@ -624,6 +642,8 @@ class QuotationOrder(models.Model):
             if not cs:
                 cs = self.env['comparative.statement'].sudo().create({
                     'rfq_id': rfq.id, 'request_by_id': self.env.user.id,
+                    'concern_dept': rfq.concern_dept,
+                    'purchase_type': rfq.purchase_type,
                 })
             cs_lines = []
             # prepare cs lines
@@ -654,6 +674,8 @@ class QuotationOrder(models.Model):
                 # create cs lines
                 cs = self.env['comparative.statement'].sudo().create({
                     'rfq_id': rfq.id, 'quotation_ids': cs_lines,
+                    'concern_dept': rfq.concern_dept,
+                    'purchase_type': rfq.purchase_type,
                 })
             cs.update_position()
             record.cs_id = cs.id
@@ -678,7 +700,11 @@ class QOLine(models.Model):
     local_price_unit_currency_id = fields.Many2one('res.currency', string='Local Currency', default=lambda self: self.env.company.currency_id, tracking=True)
     foreign_price_unit = fields.Float(string='Foreign Unit Price', tracking=True)
     foreign_price_unit_currency_id = fields.Many2one('res.currency', string='Foreign Currency', tracking=True)
-    vat_and_ait = fields.Selection([('included', 'Included'), ('excluded', 'Excluded')], default='included', string='VAT & AIT')
+    vat_and_ait = fields.Selection([('including_vat_tax', 'Including VAT and Tax'),
+         ('excluding_vat_tax', 'Excluding VAT and Tax'),
+         ('vat_exclude_tax_include', 'VAT Exclude Tax Included'),
+         ('vat_exempted_tax_include', 'VAT Exempted Tax Included'),
+         ('vat_include_tax_exempted', 'VAT Included Tax Exempted')], default='including_vat_tax', string='VAT & AIT')
     price_subtotal = fields.Float(string='Subtotal', compute='onchange_price_subtotal')
     foreign_price_subtotal = fields.Float(string='Foreign Subtotal', default=0.0, tracking=True)
     price_with_tax = fields.Float(string='Price with Tax', default=0.0, tracking=True)
@@ -755,7 +781,7 @@ class QOLine(models.Model):
 
     def _compute_cs_status(self):
         for rec in self:
-            cs_line = self.env['cs.line'].search([('qo_line', '=', rec.id), ('cs_id.state', '!=', 'cancel')])
+            cs_line = self.env['cs.line'].search([('qo_line', '=', rec.id), ('cs_id.state', '!=', 'cancel')], limit=1)
             if cs_line:
                 rec.cs_status = cs_line.cs_id.state
             else:

@@ -39,6 +39,7 @@
                 <field force_save="1" name="procurement_method"
                        readonly="rfq_id or state in ('purchase','done') or procurement_id !=0" required="True"
                        widget="selection"/>
+                <field name="concern_dept" force_save="1"/>
                 <field name="approval_config_id" readonly="state !='draft'" required="1"/>
             </xpath>
             <xpath expr="//field[@name='date_order']" position="attributes">
@@ -48,8 +49,8 @@
             </xpath>
             <xpath expr="//field[@name='procurement_method']" position="after">
                 <!--                readonly="quotation_order_id != 0"-->
-                <field force_save="1" invisible="procurement_method == 'direct_purchase'" name="rfq_id" readonly="1"
-                       required="procurement_method !='direct_purchase'" widget="many2one"/>
+                <field force_save="1" invisible="procurement_method in ('direct_purchase', 'dp-ss')" name="rfq_id" readonly="1"
+                       required="procurement_method not in ('direct_purchase', 'dp-ss')" widget="many2one"/>
                 <field invisible="1" name="framework_agreement_id"/>
                 <field invisible="procurement_method =='direct_purchase'" name="copy_from_rfq"
                        string="Delivery Schedule Same as RFQ"/>

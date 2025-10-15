@@ -15,6 +15,22 @@
                         </div>
                     </div>
                 </setting>
+
+                <setting id="cash_requisition_journal" string="Cash Requisition Journal &amp; Account" company_dependent="1">
+                    <div class="content-group">
+                        <div class="row">
+                            <label for="cash_requisition_journal_id" class="col-lg-4 o_light_label"/>
+                            <field name="cash_requisition_journal_id" class="w-50"
+                                   options="{'no_create': True, 'no_edit': True}"/>
+                        </div>
+
+                        <div class="row">
+                            <label for="brac_cash_requisition_account_id" class="col-lg-4 o_light_label"/>
+                            <field name="brac_cash_requisition_account_id" class="w-50"
+                                   options="{'no_create': True, 'no_edit': True}"/>
+                        </div>
+                    </div>
+                </setting>
             </xpath>
         </field>
     </record>

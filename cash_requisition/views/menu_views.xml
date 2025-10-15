@@ -15,7 +15,7 @@
 
     <!-- Bulk Cash Requisition Menu -->
     <menuitem id="menu_bulk_cash_requisition"
-              name="Bulk Cash Requisitions"
+              name="Master Cash Requisitions"
               parent="menu_cash_requisition_root"
               action="action_bulk_cash_requisition"
               sequence="20"/>

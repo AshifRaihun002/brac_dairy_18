@@ -39,7 +39,8 @@ class ComparativeStatement(models.Model):
         domain=lambda self: [('res_model', '=', self._name), ('company_id', '=', self.company_id.id)],
     )
     approval_config_id = fields.Many2one(
-        'approval.config', string='Approval TOA', domain="[('approval_type', '=', 'cs'), ('company_id', '=', company_id)]"
+        'approval.config', string='Approval TOA',
+        domain="[('approval_type', '=', 'cs'), ('approval_subtype', '=', purchase_type), ('company_id', '=', company_id), ('approval_dept', '=', concern_dept)]"
     )
     stage_id = fields.Many2one(
         "approval.line", "Approval Stage", copy=False, tracking=True,
@@ -49,6 +50,18 @@ class ComparativeStatement(models.Model):
     is_user_approver = fields.Boolean(string='Is User Approver', compute='_compute_is_user_approver')
     approver = fields.Many2one('res.users', string='Approver', store=True)
     is_pnt_show = fields.Boolean(string='PTN', default=False)
+    purchase_type = fields.Selection(
+        [
+            ('local', 'Local Purchase'),
+            ('central', 'HO'),
+            ('factory', 'Factory'),
+        ],
+        string='Purchase Type',
+        default='central',
+        required=True
+    )
+    concern_dept = fields.Many2one('hr.department', string='Concern Department', readonly=False,
+                                   domain="[('is_procurement', '=', True)]")
     awarded_history_ids = fields.One2many(
         'product.awarded.history', 'cs_id', string='Awarded History', domain="[('cs_id', '=', id)]"
     )
@@ -61,10 +74,21 @@ class ComparativeStatement(models.Model):
         copy=True
     )
 
+    @api.onchange('purchase_type', 'concern_dept', 'company_id')
+    def _onchange_approval_config_id(self):
+        for rec in self:
+            domain = [
+                ('approval_type', '=', 'rfq'),
+                ('company_id', '=', rec.company_id.id),
+                ('approval_subtype', '=', rec.purchase_type),
+                ('approval_dept', '=', rec.concern_dept.id),
+            ]
+            return {'domain': {'approval_config_id': domain}}
     def copy(self, default=None):
         raise UserError(_('Duplicate Comparative Statement is not allowed'))
 
     def action_compare_quotation_lines(self):
+        self.ensure_one()
         qo_line_ids = []
         for quotation_order in self.quotation_order_ids:
             qo_line_ids.extend(quotation_order.qo_vender_ids.ids)  # use .ids
@@ -469,7 +493,11 @@ class CSQuotationLine(models.Model):
     expected_delivery_date = fields.Date(string='Expected Delivery Date', tracking=True)
     payment_terms = fields.Char(string='Payment Terms')
     vat_and_ait = fields.Selection(
-        [('included', 'Included'), ('excluded', 'Excluded')], default='excluded', string='VAT & AIT'
+        [('including_vat_tax', 'Including VAT and Tax'),
+         ('excluding_vat_tax', 'Excluding VAT and Tax'),
+         ('vat_exclude_tax_include', 'VAT Exclude Tax Included'),
+         ('vat_exempted_tax_include', 'VAT Exempted Tax Included'),
+         ('vat_include_tax_exempted', 'VAT Included Tax Exempted')], default='including_vat_tax', string='VAT & AIT'
     )
     position = fields.Char(string='Position', tracking=True, compute='update_positions', store=True)
     vendor_specification = fields.Text(string='Vendor Specification')

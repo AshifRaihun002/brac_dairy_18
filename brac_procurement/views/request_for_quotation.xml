@@ -25,7 +25,6 @@
             <field name="arch" type="xml">
                 <form readonly="state in ('done', 'cancel', 'closed')" string="Request for Quotation">
                     <header>
-                        <field name="stage_id" widget="statusbar"/>
                         <button class="oe_highlight" groups="brac_procurement.group_rfq_manager"
                                 invisible="state in ('draft', 'done','cancel', 'closed') or not is_user_approver"
                                 name="approve_rfq" string="Approve" type="object"/>
@@ -48,6 +47,7 @@
                                 string="Review" type="object"/>
                         <field name="state" readonly="1" statusbar_visible="draft,approval_pending,receive,done"
                                widget="statusbar"/>
+                        <field name="stage_id" widget="statusbar"/>
                         <button class="oe_highlight" groups="brac_procurement.group_rfq_manager"
                                 invisible="state in ('cancel','draft','approval_pending', 'closed')"
                                 name="time_extension_wizard" string="Time Extention" type="object"/>
@@ -68,7 +68,7 @@
                             </group>
                             <group readonly="state in ('done', 'cancel', 'closed')">
                                 <field name="requisition_date" readonly="0"/>
-                                <field force_save="1" name="procurement_method" readonly="False"/>
+                                <field force_save="1" name="procurement_method" readonly="state in ('done', 'closed', 'cancel')"/>
                                 <field name="company_id" readonly="0" force_save="1"/>
                                 <field name="res_person"/>
                                 <field name="remarks" readonly="state in ('done', 'cancel', 'closed')"/>
@@ -159,6 +159,7 @@
                             <page string="Vendors" name="vendor_tab">
                                 <field name="vendor_assignment_ids">
                                     <list editable="bottom" string="Assigned Vendors" delete="true">
+                                        <field name="rfq_id" column_invisible="1"/>
                                         <field name="vendor_id"/>
                                         <field name="contact_person"/>
                                         <field name="email"/>
@@ -168,6 +169,8 @@
                                         <field name="responded" readonly="1" force_save="1"/>
                                         <field name="responded_date" readonly="1" force_save="1"/>
                                         <field name="notes"/>
+                                        <button name="send_email" type="object" string="Send Email" class="oe_highlight" invisible="parent.state not in ('done')"/>
+                                        <button name="print_rfq" type="object" string="Print RFQ" class="oe_highlight" invisible="parent.state not in ('done')"/>
                                     </list>
                                     <form>
                                         <group>

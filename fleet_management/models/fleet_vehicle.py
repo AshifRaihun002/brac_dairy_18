@@ -27,6 +27,10 @@ class FleetVehicle(models.Model):
     _inherit = 'fleet.vehicle'
     _rec_names_search = ['name', 'vehicle_code']
 
+    _sql_constraints = [
+        ('vehicle_code_unique', 'unique(vehicle_code)', 'Vehicle Code must be unique!'),
+    ]
+
     image_128 = fields.Image(related='model_id.image_128', readonly=True)
     # chamber_ids = fields.One2many('vehicle.chamber', 'vehicle_id', string='Chambers')
     helper_id = fields.Many2one('hr.employee', string='Helper')
@@ -35,10 +39,20 @@ class FleetVehicle(models.Model):
     operating_unit_id = fields.Many2one('operating.unit', string='Operating Unit')
     op_sub_unit_id = fields.Many2one('operating.unit', string='Op Sub-Unit')
     vehicle_group_id = fields.Many2one('fleet.vehicle.group', string='Veh. Group')
-    manuf_year = fields.Integer(string='Manuf. Yr')
     reg_date = fields.Date(string='Reg. Date')
+    manuf_year = fields.Char(string='Manuf. Yr',compute='_compute_manuf_year',store=True)
+    age = fields.Float(string='Age', compute='_compute_manuf_year', readonly=True,store=True)
+    @api.depends('reg_date')
+    def _compute_manuf_year(self):
+        current_year = fields.Datetime.now().year
+        for vehicle in self:
+            if vehicle.reg_date:
+                vehicle.manuf_year = str(vehicle.reg_date.year)
+                vehicle.age = current_year - vehicle.reg_date.year
+            else:
+                vehicle.manuf_year = '0'
+                vehicle.age = 0
     vehicle_rcv_date = fields.Date(string='Veh Rcv Date')
-    age = fields.Float(string='Age', compute='_compute_age', readonly=True, store=True) # Added store=True for efficiency
     engine_cc = fields.Float(string='Engine CC')
     fleet_body_type = fields.Selection([
         ('covered_van', 'Covered Van'),
@@ -49,6 +63,7 @@ class FleetVehicle(models.Model):
     ac_status = fields.Selection([
         ('ac', 'AC'),
         ('non_ac', 'Non-AC'),
+        ('n/a','N/A')
     ], string='AC Status')
     capacity = fields.Float(string='Capacity (Kg/Ltr/Persn)',compute='_compute_capacity')
 
@@ -174,14 +189,14 @@ class FleetVehicle(models.Model):
 
 
 
-    @api.depends('manuf_year')
-    def _compute_age(self):
-        current_year = fields.Datetime.now().year
-        for vehicle in self:
-            if vehicle.manuf_year and vehicle.manuf_year > 0:
-                vehicle.age = current_year - vehicle.manuf_year
-            else:
-                vehicle.age = 0.0
+    # @api.depends('manuf_year')
+    # def _compute_age(self):
+    #     current_year = fields.Datetime.now().year
+    #     for vehicle in self:
+    #         if vehicle.manuf_year and vehicle.manuf_year > 0:
+    #             vehicle.age = current_year - vehicle.manuf_year
+    #         else:
+    #             vehicle.age = 0.0
 
     # Override create and write methods to handle model_id
     # @api.model_create_multi

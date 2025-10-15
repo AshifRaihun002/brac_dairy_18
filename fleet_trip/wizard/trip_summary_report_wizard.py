@@ -41,14 +41,17 @@ class FleetTripAllowanceWizard(models.TransientModel):
             # ('state', '=', 'done'),
 
             total_allowance = sum(trips.mapped('driver_id.total_compensation_earned'))
+            get_param = self.env['ir.config_parameter'].sudo().get_param
+            driver_rate = float(get_param('fleet_trip.driver_per_km_compensation', 0.0))
             report_data.append({
                 'pin': driver.pin,
                 'driver_id': driver.id,
                 'driver_name': driver.name,
                 # 'employee_id': driver.employee_id,
                 'trip_count': len(trips),
-                'distance_covered': sum((driver.driver_trip_ids | driver.helper_trip_ids).mapped('distance_covered')),
-                'total_allowance': total_allowance or 0,
+                # 'distance_covered': sum((driver.driver_trip_ids | driver.helper_trip_ids).mapped('distance_covered')),
+                'distance_covered':sum(trips.mapped('distance_covered')),
+                'total_allowance': sum(trips.mapped('distance_covered'))*driver_rate,
                 # 'total_allowance': driver.total_compensation_earned or 0,
                 'company': driver.company_id.name,
             })

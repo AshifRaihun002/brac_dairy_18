@@ -7,3 +7,5 @@ access_tanker_entry_in_manager,tanker.entry.in manager,model_tanker_entry_in,gro
 milk_receipt.access_tanker_entry_out,access_tanker_entry_out,milk_receipt.model_tanker_entry_out,base.group_user,1,1,1,1
 milk_receipt.access_weight_management,access_weight_management,milk_receipt.model_weight_management,base.group_user,1,1,1,1
 milk_receipt.access_weight_log_line,access_weight_log_line,milk_receipt.model_weight_log_line,base.group_user,1,1,1,1
+milk_receipt.access_milk_qc_check,access_milk_qc_check,milk_receipt.model_milk_qc_check,base.group_user,1,1,1,1
+milk_receipt.access_milk_challan_factory_qc,access_milk_challan_factory_qc,milk_receipt.model_milk_challan_factory_qc,base.group_user,1,1,1,1

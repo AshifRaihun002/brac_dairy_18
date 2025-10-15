@@ -61,7 +61,7 @@ class RFQOrders(models.Model):
 
     def generate_cs(self):
         for rfq in self:
-            if rfq.cs_ids and rfq.cs_ids.state == 'done':
+            if any(cs_id.state == 'done' for cs_id in rfq.cs_ids):
                 raise UserError(_("This Comparative Statement has already been approved."))
             # Check if a Comparative Statement already exists for this RFQ
             existing_cs = self.env['comparative.statement'].sudo().search(
@@ -88,6 +88,8 @@ class RFQOrders(models.Model):
                 cs_record = self.env['comparative.statement'].sudo().create({
                     'rfq_id': rfq.id,
                     'quotation_ids': cs_product_lines,
+                    'purchase_type': rfq.purchase_type,
+                    'concern_dept': rfq.concern_dept.id,
                 })
                 cs_record.update_position()
 

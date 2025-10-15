@@ -1,13 +1,14 @@
 # -*- coding: utf-8 -*-
 
 from odoo import api, fields, models, _
-from odoo.exceptions import ValidationError
+from odoo.exceptions import ValidationError, UserError
 
 
 class FarmerBonusBatchLine(models.Model):
     """Farmer Bonus Batch Line - Individual farmer line for batch processing"""
     _name = 'farmer.bonus.batch.line'
     _description = 'Farmer Bonus Batch Line'
+    _inherit = ['mail.thread', 'mail.activity.mixin']
     _order = 'batch_id, sequence, id'
 
     # Basic Information
@@ -38,18 +39,23 @@ class FarmerBonusBatchLine(models.Model):
     chilling_center_id = fields.Many2one(
         'res.company',
         string='Chilling Center',
-        related='farmer_id.company_id',
         store=True,
-        readonly=True
+        readonly=True,
+        compute='_compute_chilling_center'
     )
 
-    # Payment Amount - this will be the total eligible amount
+    @api.depends('farmer_id')
+    def _compute_chilling_center(self):
+        for rec in self:
+            rec.chilling_center_id = rec.farmer_id.company_id if rec.farmer_id and rec.farmer_id.company_id else False
+
+    # Payment Amount - computed field that can be manually edited
     paying_amount = fields.Monetary(
         string='Paying Amount',
         currency_field='currency_id',
         compute='_compute_paying_amount',
         store=True,
-        help="Total amount to pay to this farmer (eligible + approved non-eligible)"
+        help="Total amount to pay to this farmer (eligible + approved non-eligible). Can be manually adjusted but cannot exceed maximum allowed."
     )
 
     currency_id = fields.Many2one(
@@ -100,13 +106,20 @@ class FarmerBonusBatchLine(models.Model):
         help="Sum of eligible bonus amounts (auto-approved)"
     )
 
-    # Non-Eligible Amount (requires approval)
-    non_eligible_amount = fields.Monetary(
-        string='Non-Eligible Amount',
+    # Original Non-Eligible Amount (computed from bonuses - read-only reference)
+    original_non_eligible_amount = fields.Monetary(
+        string='Original Non-Eligible Amount',
         currency_field='currency_id',
         compute='_compute_amounts',
         store=True,
-        help="Sum of non-eligible bonus amounts (requires manual approval)"
+        help="Original computed sum of non-eligible bonus amounts (reference for validation)"
+    )
+
+    # Non-Eligible Amount (requires approval) - now editable
+    non_eligible_amount = fields.Monetary(
+        string='Non-Eligible Amount',
+        currency_field='currency_id',
+        help="Sum of non-eligible bonus amounts (requires manual approval). Can be adjusted but cannot exceed original amount."
     )
 
     # Approval for non-eligible amount
@@ -156,6 +169,30 @@ class FarmerBonusBatchLine(models.Model):
         store=True
     )
 
+    approval_stage_id = fields.Many2one(
+        'approval.line',
+        string="Approval Stage",
+        compute="_compute_farmer_bonus_stage",
+        store=True,
+        readonly=True,
+        help="Current approval stage."
+    )
+
+    @api.depends('farmer_id')
+    def _compute_farmer_bonus_stage(self):
+        for rec in self:
+            if rec.non_eligible_amount != 0 and not rec.non_eligible_approved:
+                approval = self.env['approval.line'].search(
+                    [
+                        ('approval_type', '=', 'farmer_bonus'),
+                    ],
+                    order="sequence asc",
+                    limit=1,
+                )
+                rec.approval_stage_id = approval
+            else:
+                rec.approval_stage_id = False
+
     @api.depends('bonus_ids')
     def _compute_bonus_info(self):
         """Compute bonus count and period information"""
@@ -200,9 +237,16 @@ class FarmerBonusBatchLine(models.Model):
             unpaid_dues = sum(bonuses.mapped('unpaid_dues_amount'))
             line.total_deductions = absence_deductions + unpaid_dues
 
-            # Calculate eligible and non-eligible amounts
+            # Calculate eligible amount
             line.eligible_amount = sum(eligible_bonuses.mapped('amount_to_pay'))
-            line.non_eligible_amount = sum(non_eligible_bonuses.mapped('amount_to_pay'))
+
+            # Store original non-eligible amount for validation reference
+            original_amount = sum(non_eligible_bonuses.mapped('amount_to_pay'))
+            line.original_non_eligible_amount = original_amount
+
+            # Set non_eligible_amount to original if not manually set or if bonuses changed
+            if not line.non_eligible_amount or line.non_eligible_amount == 0:
+                line.non_eligible_amount = original_amount
 
     @api.depends('eligible_amount', 'non_eligible_amount', 'non_eligible_approved')
     def _compute_paying_amount(self):
@@ -216,7 +260,6 @@ class FarmerBonusBatchLine(models.Model):
                 paying_amount += line.non_eligible_amount
 
             line.paying_amount = paying_amount
-
     @api.depends('farmer_id', 'paying_amount', 'currency_id', 'bonus_count')
     def _compute_display_name(self):
         """Compute meaningful display names for batch lines"""
@@ -228,6 +271,7 @@ class FarmerBonusBatchLine(models.Model):
                 record.display_name = name
             else:
                 record.display_name = f'Batch Line {record.id}'
+
 
     @api.constrains('bonus_ids', 'farmer_id')
     def _check_bonus_farmer_consistency(self):
@@ -260,6 +304,73 @@ class FarmerBonusBatchLine(models.Model):
                         'Found bonuses from different batches.'
                     ) % record.batch_id.name)
 
+    @api.constrains('non_eligible_amount', 'original_non_eligible_amount')
+    def _check_non_eligible_amount_limit(self):
+        """Ensure non-eligible amount doesn't exceed original computed amount"""
+        for record in self:
+            if record.non_eligible_amount < 0:
+                raise ValidationError(_(
+                    'Non-eligible amount cannot be negative. '
+                    'Please enter a value between 0 and %s %s'
+                ) % (
+                    f'{record.original_non_eligible_amount:,.2f}',
+                    record.currency_id.symbol or ''
+                ))
+
+            # Check if exceeds original amount (even if original is 0)
+            if record.non_eligible_amount > record.original_non_eligible_amount:
+                raise ValidationError(_(
+                    'Non-eligible amount (%s %s) cannot exceed the original computed amount (%s %s). '
+                    'You can reduce the amount but not increase it beyond the original calculation.'
+                ) % (
+                    f'{record.non_eligible_amount:,.2f}',
+                    record.currency_id.symbol or '',
+                    f'{record.original_non_eligible_amount:,.2f}',
+                    record.currency_id.symbol or ''
+                ))
+
+    @api.onchange('non_eligible_amount')
+    def _onchange_non_eligible_amount(self):
+        """Validate non-eligible amount changes and provide user feedback"""
+        if self.non_eligible_amount < 0:
+            # Reset to original value
+            self.non_eligible_amount = self.original_non_eligible_amount
+            return {
+                'warning': {
+                    'title': _('Invalid Amount'),
+                    'message': _('Non-eligible amount cannot be negative. Value has been reset to original amount.')
+                }
+            }
+
+        # Check if exceeds original amount (even if original is 0)
+        if self.non_eligible_amount > self.original_non_eligible_amount:
+            # Reset to original value
+            self.non_eligible_amount = self.original_non_eligible_amount
+            return {
+                'warning': {
+                    'title': _('Amount Exceeds Limit'),
+                    'message': _(
+                        'The non-eligible amount cannot exceed the original computed amount (%s %s). '
+                        'Value has been reset to the maximum allowed amount.'
+                    ) % (
+                        f'{self.original_non_eligible_amount:,.2f}',
+                        self.currency_id.symbol or ''
+                    )
+                }
+            }
+
+        # If amount was reduced and approval was granted, provide info (but don't reset)
+        if self.non_eligible_approved and self.non_eligible_amount < self.original_non_eligible_amount:
+            return {
+                'warning': {
+                    'title': _('Approval May Need Review'),
+                    'message': _(
+                        'You have reduced the non-eligible amount from the originally approved amount. '
+                        'The approval status will remain, but you may want to review this change.'
+                    )
+                }
+            }
+
     def action_view_bonuses(self):
         """View related bonus records"""
         self.ensure_one()
@@ -281,24 +392,38 @@ class FarmerBonusBatchLine(models.Model):
 
     def action_approve_non_eligible(self):
         """Approve non-eligible amount for this line"""
-        self.ensure_one()
-        if not self.non_eligible_approved:
-            self.write({'non_eligible_approved': True})
-            return {
-                'type': 'ir.actions.client',
-                'tag': 'display_notification',
-                'params': {
-                    'title': _('Approved'),
-                    'message': _('Non-eligible amount approved for %s. Amount will be added to payment.') % self.farmer_id.name,
-                    'type': 'success',
-                }
-            }
+        for rec in self:
+            current_stage = rec.approval_stage_id
+            if not current_stage:
+                raise UserError("No approval stage configured.")
+
+            if rec.env.user not in current_stage.user_ids:
+                raise UserError("You are not allowed to approve this stage.")
+
+            next_stage = rec.env['approval.line'].search([
+                ('approval_type', '=', 'farmer_bonus'),
+                ('sequence', '>', current_stage.sequence)
+            ], order='sequence', limit=1)
+
+            if next_stage:
+                rec.write({
+                    'approval_stage_id': next_stage.id,
+                })
+            else:
+                if not rec.non_eligible_approved:
+                    rec.write({
+                        'non_eligible_approved': True,
+                    })
+                    # paying_amount will be auto-computed by the depends trigger
 
     def action_revoke_non_eligible_approval(self):
         """Revoke approval for non-eligible amount"""
         self.ensure_one()
         if self.non_eligible_approved:
-            self.write({'non_eligible_approved': False})
+            self.write({
+                'non_eligible_approved': False,
+            })
+            # paying_amount will be auto-computed by the depends trigger
             return {
                 'type': 'ir.actions.client',
                 'tag': 'display_notification',
@@ -313,3 +438,133 @@ class FarmerBonusBatchLine(models.Model):
         """Toggle non-eligible approval"""
         self.ensure_one()
         self.write({'non_eligible_approved': not self.non_eligible_approved})
+
+    # Journal Entry Management
+    move_id = fields.Many2one(
+        'account.move',
+        string='Journal Entry',
+        readonly=True,
+        help="Journal entry created for this batch line payment"
+    )
+
+    def _get_bonus_accounts(self):
+        """Get the accounts for bonus journal entry from company configuration"""
+        self.ensure_one()
+        company = self.chilling_center_id
+
+        # Get Collection Bonus Payable Account from company
+        bonus_payable_account = company.collection_bonus_payable_account_id
+        if not bonus_payable_account:
+            raise UserError(_("Collection Bonus Payable Account is not configured in company settings."))
+
+        # Get Customer Payable Account (usually from farmer partner or default payable)
+        customer_payable_account = self.farmer_id.property_account_payable_id
+
+        if not customer_payable_account:
+            raise UserError(_("Farmer Payable Account is not configured for the farmer or as default."))
+
+        return bonus_payable_account, customer_payable_account
+
+    def action_create_journal_entry(self):
+        """Create journal entry for this batch line"""
+        self.ensure_one()
+
+        if self.move_id:
+            raise UserError(_("Journal entry already exists for this batch line."))
+
+        if self.paying_amount <= 0:
+            raise UserError(_("Cannot create journal entry with zero or negative paying amount."))
+
+        # Get accounting configuration
+        bonus_payable_account, customer_payable_account = self._get_bonus_accounts()
+        journal = self.chilling_center_id.collection_bonus_journal_id
+
+        if not journal:
+            raise UserError(_("Please configure the Collection Bonus Journal for the company."))
+
+        # Prepare journal entry values - SAME ACCOUNTING TREATMENT AS FARMER BONUS
+        move_vals = {
+            'journal_id': journal.id,
+            'date': fields.Date.today(),
+            'ref': f"Farmer Bonus Batch: {self.batch_id.display_name}",
+            'company_id': self.chilling_center_id.id,
+            'currency_id': self.currency_id.id,
+            'line_ids': [
+                # Credit line - Customer Payable Account (Farmer's account)
+                (0, 0, {
+                    'name': f"Farmer Bonus - {self.farmer_id.name}",
+                    'account_id': customer_payable_account.id,
+                    'partner_id': self.farmer_id.id,
+                    'debit': 0.0,
+                    'credit': self.paying_amount,
+                    'currency_id': self.currency_id.id,
+                }),
+                # Debit line - Collection Bonus Payable Account
+                (0, 0, {
+                    'name': f"Farmer Bonus Payable - {self.farmer_id.name}",
+                    'account_id': bonus_payable_account.id,
+                    'partner_id': self.farmer_id.id,
+                    'debit': self.paying_amount,
+                    'credit': 0.0,
+                    'currency_id': self.currency_id.id,
+                }),
+            ]
+        }
+
+        # Create the journal entry
+        move = self.env['account.move'].create(move_vals)
+
+        try:
+            self.write({'move_id': move.id})
+
+            # Post message in chatter
+            self.message_post(
+                body=_("Journal entry %s created for payment amount %s %s") % (
+                    move.name,
+                    f'{self.paying_amount:,.2f}',
+                    self.currency_id.symbol
+                )
+            )
+
+            return move
+        except Exception as e:
+            move.unlink()
+            raise UserError(_("Failed to create journal entry: %s") % str(e))
+
+    def action_post_journal_entry(self):
+        """Post the journal entry for this batch line"""
+        self.ensure_one()
+
+        if not self.move_id:
+            raise UserError(_("No journal entry found. Please create journal entry first."))
+
+        if self.move_id.state == 'posted':
+            return True  # Already posted, no error
+
+        try:
+            self.move_id.action_post()
+
+            # Post message in chatter
+            self.message_post(
+                body=_("Journal entry %s posted successfully.") % self.move_id.name
+            )
+
+            return True
+        except Exception as e:
+            raise UserError(_("Failed to post journal entry: %s") % str(e))
+
+    def action_view_journal_entry(self):
+        """View the journal entry for this batch line"""
+        self.ensure_one()
+
+        if not self.move_id:
+            raise UserError(_("No journal entry found for this batch line."))
+
+        return {
+            'name': _('Journal Entry - %s') % self.farmer_id.name,
+            'type': 'ir.actions.act_window',
+            'res_model': 'account.move',
+            'res_id': self.move_id.id,
+            'view_mode': 'form',
+            'target': 'current',
+        }

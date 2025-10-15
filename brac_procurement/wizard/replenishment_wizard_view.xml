@@ -94,7 +94,7 @@
         <field name="report_type">qweb-pdf</field>
         <field name="report_name">replenishment_module.report_replenishment_summary</field>
         <field name="report_file">replenishment_module.report_replenishment_summary</field>
-        <field name="print_report_name">'Replenishment_Report_%s' % (datetime.now().strftime('%Y%m%d_%H%M%S'))</field>
+        <field name="print_report_name">'Replenishment_Report_%s' % (object.datetime.now().strftime('%Y%m%d_%H%M%S'))</field>
     </record>
     <menuitem action="action_replenishment_report_wizard" id="menu_purchase_replenishment_report"
               name="Replenishment Report" parent="purchase.menu_purchase_root" sequence="25"/>

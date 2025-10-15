@@ -54,6 +54,8 @@ class TransportRequisition(models.Model):
         if any(self.env['trip.requisition.line'].sudo().search(
                 [('requisition_id', 'in', self.ids), ('trip_id.state', 'not in', ('aborted', 'cancelled'))], limit=1)):
             raise UserError(_("One or more selected requisitions are already assigned to a trip."))
+        if any(self.filtered(lambda x: x.state not in ('approved', 'confirmed')).mapped('state')):
+            raise UserError(_("All selected requisitions must be approved state to create a trip."))
         # if any(not req.route_id for req in self):
         #     raise UserError(_("All selected requisitions must have a route assigned to create a trip."))
 
@@ -124,6 +126,23 @@ class FleetVehicle(models.Model):
     trip_ids = fields.One2many('fleet.trip', 'vehicle_id', string='Trips')
     fuel_consumption_ids = fields.One2many('fuel.consumption', 'vehicle_id', string='Fuel Consumption')
     consumption_count = fields.Integer(string='Consumption Count', compute='_compute_consumption_count')
+    trip_count = fields.Integer(string='Trip Count', compute='_compute_trip_count')
+
+    @api.depends('trip_ids')
+    def _compute_trip_count(self):
+        for record in self:
+            record.trip_count = len(record.trip_ids)
+
+    def action_view_trip(self):
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Trips'),
+            'res_model': 'fleet.trip',
+            'view_mode': 'list,form',
+            'domain': [('vehicle_id', '=', self.id)],
+            'context': {'default_vehicle_id': self.id}
+        }
 
     @api.depends('fuel_consumption_ids')
     def _compute_consumption_count(self):
@@ -144,6 +163,18 @@ class FleetVehicle(models.Model):
             'domain': [('vehicle_id', '=', self.id)],
             'context': {'default_vehicle_id': self.id}
         }
+
+
+class FuelPump(models.Model):
+    _name = 'fuel.pump'
+    _description = 'Fuel Pump'
+
+    name = fields.Char(string='Name', required=True)
+    location = fields.Char(string='Location', required=True)
+    # company_id = fields.Many2one('res.company', string='Company', required=True)
+    # fuel_type = fields.Selection([('petrol', 'Petrol'), ('diesel', 'Diesel')], string='Fuel Type', required=True)
+    # latitude = fields.Float(string='Latitude')
+    # longitude = fields.Float(string='Longitude')
 
 
 class FuelConsumption(models.Model):
@@ -194,7 +225,7 @@ class FuelConsumption(models.Model):
     total_fuel_taken = fields.Float(string='Total Fuel Taken (Lt)', compute='_compute_total_fuel_taken')
     total_fuel_taken_tk = fields.Float(string='Total Fuel Taken (tk)', compute='_compute_total_fuel_taken')
 
-    @api.depends('credit_fuel_taken', 'cash_fuel_taken')
+    @api.depends('credit_fuel_taken', 'cash_fuel_taken', 'fuel_price')
     def _compute_total_fuel_taken(self):
         for record in self:
             record.total_fuel_taken = record.credit_fuel_taken + record.cash_fuel_taken
@@ -215,8 +246,13 @@ class FuelConsumptionLine(models.Model):
     _inherit = ['mail.thread', 'mail.activity.mixin']
 
     fuel_consumption_id = fields.Many2one('fuel.consumption', string='Fuel Consumption', ondelete='cascade')
-    fuel_pump_name = fields.Char(string='Fuel Pump Name')
-    fuel_pump_location = fields.Char(string='Fuel Pump Location')
+    fuel_pump_id = fields.Many2one('fuel.pump', string='Fuel Pump')
+    fuel_pump_location = fields.Char(string='Fuel Pump Location', related='fuel_pump_id.location')
+
+    consumption_type = fields.Selection([
+        ('credit', 'Credit'),
+        ('cash', 'Cash'),
+    ], string='Consumption Type', default='credit')
     credit_fuel_taken = fields.Float(string='Credit Fuel Taken (Lt)')
     cash_fuel_taken = fields.Float(string='Cash Fuel Taken (Lt)')
 
@@ -356,6 +392,15 @@ class FleetTrip(models.Model):
         ('outward', 'Outward'),
     ], string='Movement Type', default='inward', required=True)
 
+    def _validate_vehicle_state(self):
+        for trip in self:
+            if trip.vehicle_id.state != 'available':
+                raise UserError("Vehicle must be available to create a trip.")
+            if trip.driver_id.driver_status != 'available':
+                raise UserError("Driver must be available to create a trip.")
+            if trip.helper_id.driver_status != 'available':
+                raise UserError("Helper must be available to create a trip.")
+
     @api.constrains('vehicle_id', 'movement_type', 'trip_type')
     def _check_vehicle_movement(self):
         for trip in self:
@@ -387,6 +432,7 @@ class FleetTrip(models.Model):
             rec.item_type = 'raw_milk'
             rec.trip_type = 'milk_collection'
 
+    vehicle_capacity = fields.Float(string='Vehicle Capacity', related='vehicle_id.capacity')
     item_quantity = fields.Float(string='Quantity', compute='_compute_item_quantity')
     item_value = fields.Float(string='Value', help="Monetary value of the items being transported.")
 
@@ -402,10 +448,19 @@ class FleetTrip(models.Model):
             # if trip.trip_type == 'maintenance' and trip.item_type != 'equipment':
             #     raise UserError("Item type must be 'Equipment' for maintenance trips.")
 
-    @api.depends('requisition_ids')
+    @api.depends('requisition_ids', 'vehicle_id', 'item_type')
     def _compute_item_quantity(self):
         for trip in self:
-            trip.item_quantity = sum(req.quantity for req in trip.requisition_ids)
+            if trip:
+                item_quantity = sum(req.quantity for req in trip.requisition_ids)
+                # self._validate_capacity()
+                trip.item_quantity = item_quantity
+
+    def _validate_capacity(self):
+        for trip in self:
+            item_quantity = sum(req.quantity for req in trip.requisition_ids)
+            if trip.vehicle_id and item_quantity > trip.vehicle_capacity and trip.item_type == 'raw_milk':
+                raise UserError("Item quantity exceeds vehicle capacity.")
 
     # @api.depends('requisition_ids')
     # def _compute_item_value(self):
@@ -511,9 +566,12 @@ class FleetTrip(models.Model):
         })
 
     # --- Action Buttons ---
-    def action_confirm(self):
+    def action_confirm(self,from_extend=False):
         route_sudo = self.env['fleet.route'].sudo()
         for trip in self:
+            self._validate_capacity()
+            if not from_extend:
+                self._validate_vehicle_state()
             if trip.chilling_center_ids and trip.start_location_id and trip.ending_location_id:
                 chilling_center_ids = set(trip.trip_requisition_ids.mapped('company_id').ids)
                 for req in trip.requisition_ids:
@@ -534,7 +592,9 @@ class FleetTrip(models.Model):
                     # stops_in_order_for_route = trip.trip_requisition_ids.mapped('company_id')
                     # all_locations_for_route = [trip.start_location_id] + list(stops_in_order_for_route) + [
                     #     trip.ending_location_id]
-                    all_ccs = trip.chilling_center_ids
+                    all_ccs = list(trip.chilling_center_ids)
+                    all_ccs.insert(0, trip.start_location_id)
+                    all_ccs.append(trip.ending_location_id)
                     route_stops_vals = []
                     for i in range(len(all_ccs) - 1):
                         route_stops_vals.append((0, 0, {
@@ -546,7 +606,7 @@ class FleetTrip(models.Model):
                     if route_stops_vals:
                         self.trip_stops = [(5, 0, 0)]
                         new_subroute = self.env['fleet.route'].create({
-                            'route_name': f"Ad-hoc Route from {trip.name}",
+                            'route_name': f"Route from {trip.name}",
                             'active': False,  # Created as inactive for review
                             'start_location_id': trip.start_location_id.id,
                             'end_location_id': trip.ending_location_id.id,
@@ -604,7 +664,8 @@ class FleetTrip(models.Model):
             'trip_start_time': now,
             'factory_gate_out_time': now
         })
-        self._create_trip_log(company_id=self.start_location_id, event_type='factory_out')
+        # self._create_trip_log(company_id=self.start_location_id, event_type='factory_out')
+        self._create_trip_log(event_type='factory_out')
 
     def action_gate_in(self):
         """Triggered upon return to the factory."""
@@ -674,6 +735,7 @@ class FleetTrip(models.Model):
         Opens the wizard to add new requisitions to the current trip.
         """
         self.ensure_one()
+        self._validate_capacity()
         return {
             'type': 'ir.actions.act_window',
             'name': _('Extend Trip'),

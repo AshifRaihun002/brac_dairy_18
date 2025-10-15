@@ -8,26 +8,27 @@
             <list string="Batch Lines" 
                   decoration-info="eligible_bonus_count > 0 and non_eligible_bonus_count == 0"
                   decoration-warning="non_eligible_bonus_count > 0 and not non_eligible_approved"
-                  decoration-success="non_eligible_approved">
-                <field name="batch_id"/>
-                <field name="farmer_id"/>
-                <field name="chilling_center_id"/>
-                <field name="eligible_amount" sum="Total Eligible" 
-                       widget="monetary" options="{'currency_field': 'currency_id'}"/>
-                <field name="non_eligible_amount" sum="Total Non-Eligible" 
+                  decoration-success="non_eligible_approved"
+                  editable="bottom">
+                <field name="batch_id" readonly="1"/>
+                <field name="farmer_id" readonly="1"/>
+                <field name="chilling_center_id" readonly="1"/>
+                <field name="eligible_amount" sum="Total Eligible"
+                       widget="monetary" options="{'currency_field': 'currency_id'}" readonly="1"/>
+                <field name="non_eligible_amount" sum="Total Non-Eligible"
                        widget="monetary" options="{'currency_field': 'currency_id'}"
-                       decoration-warning="non_eligible_amount > 0"/>
-                <field name="paying_amount" sum="Total Paying Amount" 
+                       decoration-warning="non_eligible_amount > 0" readonly="1"/>
+                <field name="paying_amount" sum="Total Paying Amount"
                        widget="monetary" options="{'currency_field': 'currency_id'}"
                        decoration-bf="1"/>
-                <field name="bonus_count" string="Total Bonuses"/>
-                <field name="eligible_bonus_count" string="Eligible"/>
-                <field name="non_eligible_bonus_count" string="Non-Eligible"/>
-                <field name="bonus_periods" string="Periods"/>
-                <field name="non_eligible_approved" widget="boolean_toggle" string="Approved"/>
+                <field name="bonus_count" string="Total Bonuses" readonly="1"/>
+                <field name="eligible_bonus_count" string="Eligible" readonly="1"/>
+                <field name="non_eligible_bonus_count" string="Non-Eligible" readonly="1"/>
+                <field name="bonus_periods" string="Periods" readonly="1"/>
+                <field name="non_eligible_approved" widget="boolean_toggle" string="Approved" readonly="1"/>
                 <field name="state" widget="badge"
                        decoration-info="state == 'confirmed'"
-                       decoration-success="state == 'posted'"/>
+                       decoration-success="state == 'posted'" readonly="1"/>
                 <field name="currency_id" column_invisible="1"/>
             </list>
         </field>
@@ -100,10 +101,11 @@
                         <group>
                             <field name="non_eligible_approved" widget="boolean_toggle"
                                    invisible="non_eligible_amount == 0"/>
-                            <field name="paying_amount" readonly="1" 
+                            <field name="paying_amount"
                                    widget="monetary" options="{'currency_field': 'currency_id'}"
                                    class="text-primary"
                                    style="font-size: 1.3em; font-weight: bold;"/>
+                            <field name="move_id" readonly="1"/>
                         </group>
                     </group>
                     

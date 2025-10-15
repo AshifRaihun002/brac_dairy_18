@@ -143,8 +143,4 @@ class BulkCashRequisitionAdjustmentWizard(models.TransientModel):
         
         message = f"Amount {adjustment_text} bulk requisition: {abs(new_adjustment)} {self.currency_id.symbol}. Note: {self.adjustment_note}"
         self.bulk_requisition_id.message_post(body=message)
-        
-        return {
-            'type': 'ir.actions.client',
-            'tag': 'reload',
-        }
+

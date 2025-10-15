@@ -48,7 +48,7 @@ class FleetRouteStop(models.Model):
     def _check_from_to_not_same(self):
         """Prevents a stop from starting and ending at the same location."""
         for stop in self:
-            if stop.from_company_id == stop.to_company_id:
+            if stop.from_company_id and stop.to_company_id and stop.from_company_id == stop.to_company_id:
                 raise ValidationError(_("The 'From' and 'To' locations for a leg cannot be the same."))
 
 
@@ -78,7 +78,7 @@ class FleetRoute(models.Model):
             return super().create(vals_list)
 
     code = fields.Char(string='Route Code', copy=False)
-    active = fields.Boolean(default=True)
+    active = fields.Boolean(default=False,readonly=True)
     route_type = fields.Selection([
         ('inward', 'Inward'),
         ('outward', 'Outward'),
@@ -111,6 +111,13 @@ class FleetRoute(models.Model):
         ('name_company_unique', 'UNIQUE(name, company_id)', 'The Route ID must be unique per company!')
     ]
 
+    # @api.constrains('start_location_id','end_location_id')
+    # def _check_start_end_location(self):
+    #     for route in self:
+    #         if route.start_location_id and not route.start_location_id.is_factory:
+    #             raise ValidationError(_("The Start Location must be a Factory."))
+    #         if route.end_location_id and not route.end_location_id.is_factory:
+    #             raise ValidationError(_("The End Location must be a Factory."))
     @api.depends('stop_ids')
     def _compute_involved_locations(self):
         """
@@ -129,6 +136,15 @@ class FleetRoute(models.Model):
                 ccs = all_companies.filtered(lambda x: x.is_chilling_center)
                 route.chilling_center_ids = [(6, 0, ccs.ids)]
 
+    def action_confirm(self):
+        for route in self:
+            route.active = True
+            sorted_stops = route.stop_ids.sorted('sequence')
+            if sorted_stops[0].from_company_id and not sorted_stops[0].from_company_id.is_factory:
+                raise ValidationError(_("The Start Location must be a Factory."))
+            if sorted_stops[-1].to_company_id and not sorted_stops[-1].to_company_id.is_factory:
+                raise ValidationError(_("The End Location must be a Factory."))
+
     @api.depends('stop_ids.sequence', 'stop_ids.distance_covered', 'stop_ids.time_elapsed')
     def _compute_route_details(self):
         """
@@ -139,6 +155,10 @@ class FleetRoute(models.Model):
             if route.stop_ids:
                 # Sorting once for all calculations is more efficient
                 sorted_stops = route.stop_ids.sorted('sequence')
+                # if sorted_stops[0].from_company_id and not sorted_stops[0].from_company_id.is_factory:
+                #     raise ValidationError(_("The Start Location must be a Factory."))
+                # if sorted_stops[-1].to_company_id and not sorted_stops[-1].to_company_id.is_factory:
+                #     raise ValidationError(_("The End Location must be a Factory."))
                 route.start_location_id = sorted_stops[0].from_company_id
                 route.end_location_id = sorted_stops[-1].to_company_id
                 # .mapped() is an efficient way to get a list of values
