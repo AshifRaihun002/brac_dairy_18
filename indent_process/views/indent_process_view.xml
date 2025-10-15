@@ -121,8 +121,7 @@
                                     <field name="product_id" options="{'no_create': True,'no_create_edit': True}"
                                            readonly="parent.state in ('approved', 'cancel')" force_save="1"
                                            required="1"/>
-                                    <field name="product_specification" required="1"
-                                           readonly="parent.state in ('approved', 'cancel')" force_save="1"/>
+                                    <field name="product_specification" readonly="1" force_save="1"/>
                                     <field name="quantity" required="1"
                                            readonly="parent.state in ('approved', 'cancel')" force_save="1"/>
                                     <field name="product_uom" required="1"
@@ -134,7 +133,7 @@
                                     <field name="remarks" readonly="parent.state in ('approved', 'cancel')"
                                            force_save="1"/>
                                     <button class="oe_highlight" name="action_open_quants"
-                                            string="Check Availability" type="object" width="75"/>
+                                            string="Check Availability" type="object"/>
                                 </list>
                             </field>
                         </page>
