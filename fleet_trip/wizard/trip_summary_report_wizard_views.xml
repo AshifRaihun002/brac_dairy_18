@@ -10,11 +10,24 @@
                         <field name="date_from"/>
                         <field name="date_to"/>
                         <field name="company_id"/>
-                        <field name="driver_ids" widget="many2many_tags"/>
+                        <field name="driver_ids" string="Drivers" widget="many2many_tags" readonly="helper_ids"/>
+                        <field name="helper_ids" string="Helpers" widget="many2many_tags" readonly="driver_ids"/>
+
                     </group>
                     <footer>
-                        <button string="Print Trip Summary Excel-Report" type="object" name="action_print_xlsx" class="btn-primary"/>
-                        <button string="Cancel" class="btn-secondary" special="cancel"/>
+                        <div class="row">
+                            <div class="w-auto col-4">
+                                <button string="Driver Wise Report" type="object" name="action_print_xlsx"
+                                        class="btn-primary" icon="fa-users"/>
+                            </div>
+                            <div class="w-auto col-4">
+                                <button string="Helper Wise Report" type="object" name="action_print_helper_xlsx"
+                                        class="btn-success" icon="fa-user-plus"/>
+                            </div>
+                            <div class="w-auto col-4">
+                                <button string="Cancel" class="btn-secondary" special="cancel"/>
+                            </div>
+                        </div>
                     </footer>
                 </sheet>
             </form>
@@ -43,5 +56,13 @@
         <field name="report_type">xlsx</field>
         <field name="report_name">fleet_trip.report_fleet_trip_allowance_xlsx</field>
         <field name="report_file">fleet_trip.report_fleet_trip_allowance_xlsx</field>
+    </record>
+
+    <record id="report_helper_trip_allowance_xlsx_action" model="ir.actions.report">
+        <field name="name">Helper Trip Allowance XLSX</field>
+        <field name="model">fleet.trip.allowance.wizard</field>
+        <field name="report_type">xlsx</field>
+        <field name="report_name">fleet_trip.report_helper_trip_allowance_xlsx</field>
+        <field name="report_file">fleet_trip.report_helper_trip_allowance_xlsx</field>
     </record>
 </odoo>

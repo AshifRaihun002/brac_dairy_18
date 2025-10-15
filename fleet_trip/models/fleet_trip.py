@@ -439,12 +439,13 @@ class FleetTrip(models.Model):
             # if trip.trip_type == 'maintenance' and trip.item_type != 'equipment':
             #     raise UserError("Item type must be 'Equipment' for maintenance trips.")
 
-    @api.depends('requisition_ids','trip.vehicle_id','trip.item_type')
+    @api.depends('requisition_ids','vehicle_id','item_type')
     def _compute_item_quantity(self):
         for trip in self:
-            item_quantity = sum(req.quantity for req in trip.requisition_ids)
-            # self._validate_capacity()
-            trip.item_quantity = item_quantity
+            if trip:
+                item_quantity = sum(req.quantity for req in trip.requisition_ids)
+                # self._validate_capacity()
+                trip.item_quantity = item_quantity
 
     def _validate_capacity(self):
         for trip in self:
@@ -834,6 +835,7 @@ class HrEmployee(models.Model):
         all_trips = self._get_all_trips()
 
         return {
+
             'name': _('All Trips'),
             'type': 'ir.actions.act_window',
             'res_model': 'fleet.trip',
