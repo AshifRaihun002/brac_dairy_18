@@ -92,6 +92,21 @@ class FleetTripAllowanceWizard(models.TransientModel):
         required=False,
     )
 
+    # driver wise trip allowance report download action:
+    def action_driver_wise_xlsx_report(self):
+        self.ensure_one()
+        data = {
+            'date_from': self.date_from,
+            'date_to': self.date_to,
+            'driver_ids': self.driver_ids.ids,
+        }
+        action = self.env.ref('fleet_trip.action_report_trip_allowance_xlsx').report_action(
+            docids=self.driver_ids.ids,
+            data=data
+        )
+        action.update({'close_on_report_download': True})
+        return action
+
     def get_helper_report_data(self):
         """Fetch helper-wise trip allowance data"""
         report_data = []
