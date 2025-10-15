@@ -6,3 +6,4 @@ from . import milk_given_producer_count_report
 from . import cc_wise_milk_collection_report
 from . import fat_based_filtration_report
 from . import dispatch_sheet_wizard_pdf_report
+from . import monthly_bonus_report_excel

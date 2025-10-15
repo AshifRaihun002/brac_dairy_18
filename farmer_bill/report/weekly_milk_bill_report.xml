@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_farmer_bill_report" model="ir.actions.report">
+        <field name="name">Farmer Bill Report</field>
+        <field name="model">farmer.bill</field>
+        <field name="report_type">qweb-html</field>
+        <field name="report_name">farmer_bill.farmer_bill_template</field>
+        <field name="report_file">farmer_bill.farmer_bill_template</field>
+        <field name="print_report_name">'Farmer Bill - %s' % (object.name)</field>
+        <field name="binding_model_id" ref="model_farmer_bill"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="farmer_bill_template">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="o">
+                <div class="page">
+                    <style>
+                        body { font-size: 10px; line-height: 1.2; }
+                        table { border-collapse: collapse; width: 100%; font-size: 9px; margin-bottom:8px; }
+                        th, td { border: 1px solid #000; padding: 4px; text-align: center; vertical-align: middle; }
+                        .table-header { background-color: #d9d9d9; font-weight:bold; }
+                        .signature-box { font-size:9px; text-align:center; padding:10px; }
+                    </style>
+
+                    <div style="text-align:center; margin-bottom:5px;">
+                        <h3><strong>BRAC Dairy &amp; Food Project</strong></h3>
+                        <div style="font-size:11px;">
+                            Head Office: Brac at 66 - 66, Bir Uttam A.K. Khandakar Road, Mohakhali, Dhaka-1212
+                            <br/>
+                            Phn: +88 02-9844180-5550
+                        </div>
+                        <h4><strong>Farmer Bill Report</strong></h4>
+                    </div>
+
+                    <table style="margin-bottom:10px; font-size:10px; border:0px;">
+                        <tr>
+                            <td><strong>Bill Reference:</strong></td>
+                            <td><span t-field="o.name"/></td>
+                            <td><strong>Date:</strong></td>
+                            <td><span t-field="o.date"/></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Chilling Center(s):</strong></td>
+                            <td>
+                                <t t-esc="', '.join(list(set([line.chilling_center_id.name for line in o.farmer_bill_line_ids if line.chilling_center_id])))"/>
+                            </td>
+                        </tr>
+                    </table>
+
+                    <table>
+                        <thead>
+                            <tr class="table-header">
+                                <th>S.No</th>
+                                <th>Code</th>
+                                <th>Name</th>
+                                <th>Category</th>
+                                <th>Milk Quantity</th>
+                                <th>Commission</th>
+                                <th>Carrying Cost</th>
+                                <th>Addition</th>
+                                <th>Deduction</th>
+                                <th>Gross Amt.</th>
+                                <th>Net Payable</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-set="counter" t-value="0"/>
+                            <t t-foreach="o.farmer_bill_line_ids" t-as="line">
+                                <t t-set="counter" t-value="counter + 1"/>
+                                <tr>
+                                    <td><t t-esc="counter"/></td>
+                                    <td><span t-field="line.producer_code"/></td>
+                                    <td><span t-field="line.producer_id.name"/></td>
+
+                                    <!-- Category logic -->
+                                    <td>
+                                        <t t-if="line.producer_id.is_farmer">
+                                            Farmer
+                                        </t>
+                                        <t t-elif="line.producer_id.is_society_manager">
+                                            Society Manager
+                                        </t>
+                                        <t t-else="">
+                                            Other
+                                        </t>
+                                    </td>
+
+                                    <td><t t-esc="'%.2f' % line.total_milk_qty"/></td>
+                                    <td><t t-esc="'%.2f' % line.commission_addition"/></td>
+                                    <td><t t-esc="'%.2f' % line.carrying_cost_addition"/></td>
+                                    <td><t t-esc="'%.2f' % line.total_addition"/></td>
+                                    <td><t t-esc="'%.2f' % line.total_deduction"/></td>
+                                    <td><t t-esc="'%.2f' % line.total_amount"/></td>
+                                    <td><t t-esc="'%.2f' % line.net_payable"/></td>
+                                </tr>
+                            </t>
+                        </tbody>
+                        <tfoot>
+                            <tr class="table-header">
+                                <td colspan="4">Total</td>
+                                <td><t t-esc="'%.2f' % sum(line.total_milk_qty for line in o.farmer_bill_line_ids)"/></td>
+                                <td><t t-esc="'%.2f' % sum(line.commission_addition for line in o.farmer_bill_line_ids)"/></td>
+                                <td><t t-esc="'%.2f' % sum(line.carrying_cost_addition for line in o.farmer_bill_line_ids)"/></td>
+                                <td><t t-esc="'%.2f' % sum(line.total_addition for line in o.farmer_bill_line_ids)"/></td>
+                                <td><t t-esc="'%.2f' % sum(line.total_deduction for line in o.farmer_bill_line_ids)"/></td>
+                                <td><t t-esc="'%.2f' % sum(line.total_amount for line in o.farmer_bill_line_ids)"/></td>
+                                <td><t t-esc="'%.2f' % sum(line.net_payable for line in o.farmer_bill_line_ids)"/></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </t>
+        </t>
+    </template>
+</odoo>
