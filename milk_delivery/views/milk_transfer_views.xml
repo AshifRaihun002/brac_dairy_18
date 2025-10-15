@@ -5,7 +5,7 @@
         <field name="name">milk.transfer.form</field>
         <field name="model">milk.transfer</field>
         <field name="arch" type="xml">
-            <form string="Milk Dispatch Challan" create="false" edit="false">
+            <form string="Milk Dispatch Challan" create="false" edit="false" delete="false">
                 <header>
                     <button name="action_create_stock_transfer" string="Create Stock Transfer" type="object"
                             class="oe_highlight" invisible="picking_id != False"/>
@@ -267,7 +267,7 @@
         <field name="name">milk.transfer.list</field>
         <field name="model">milk.transfer</field>
         <field name="arch" type="xml">
-            <list string="Milk Delivery" create="true" edit="true"
+            <list string="Milk Delivery" create="false" edit="false" delete="false"
                   decoration-danger="overall_transfer_state == 'cancel'"
                   decoration-success="overall_transfer_state == 'done'">
                 <field name="name" string="Challan No"/>
