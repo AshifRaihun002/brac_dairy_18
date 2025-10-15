@@ -148,7 +148,9 @@ class RequestForQuotation(models.Model):
     department_name = fields.Many2one(
         'hr.department', string='Department', default=lambda self: self.env.user.department_id.id
     )
-    requisition_date = fields.Date(string='Reqeust For Quotation Date', required=True, help='Requisition Date.')
+
+    requisition_date = fields.Date(string='Reqeust For Quotation Date', required=True, help='Requisition Date.', default=lambda self: fields.Date.today())
+
     req_ids = fields.Many2many('brac.purchase.requisition', string='Purchase Requisition', readonly=True)
 
     state = fields.Selection(
@@ -470,6 +472,7 @@ class RequestForQuotation(models.Model):
             'default_template_id': template.id,
             'default_composition_mode': 'comment',
             'default_partner_ids': vendor_ids,
+            'default_subject': self.subject,
             'default_email_to': ','.join(vendor_emails_to_selected),  # Vendors in TO
             'default_email_cc': ','.join(responsible_emails + company_emails),  # Responsible + Company
             # 'default_email_bcc': ','.join(vendor_emails_bcc),     # Optional if you want hidden BCC
