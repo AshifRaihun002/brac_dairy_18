@@ -450,12 +450,20 @@ class RequestForQuotation(models.Model):
         if self.company_id and self.company_id.child_ids:
             company_emails += [c.email for c in self.company_id.child_ids if c.email]
 
+        # ✅ Vendor emails
+        vendor_emails_to = []  # actual recipients (To)
         vendor_ids = []  # partners for chatter logging
         vendor_emails_to_selected = []
 
-        if vendor_assignment_id and vendor_assignment_id.email:
-            vendor_emails_to_selected.append(vendor_assignment_id.email)
-            vendor_ids.append(vendor_assignment)  # for chatter logging
+        if self.vendor_assignment_id and self.vendor_assignment_id.email:
+            vendor_emails_to_selected.append(self.vendor_assignment_id.email)
+            vendor_ids.append(self.vendor_assignment_id.id)  # for chatter logging
+        # ths part for sned multiple email in same time in same time and make it as like collect all listed email from the vendor list
+        # for vendor_assignment in self.vendor_assignment_ids:
+        #     if vendor_assignment.email:
+        #         vendor_emails_to.append(vendor_assignment.email)
+        #     if vendor_assignment.vendor_id:
+        #         vendor_ids.append(vendor_assignment.vendor_id.id)
 
         # ✅ Build compose wizard context
         compose_ctx = {
