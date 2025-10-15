@@ -9,8 +9,8 @@
             <xpath expr="//field[@name='order_line']/../.." position="before">
                 <group string="Order Discount">
                     <group string="Discount Configuration">
-                        <field name="discount_type" widget="radio"/>
-                        <group invisible="discount_type == 'no_discount'">
+                        <field name="discount_type" widget="radio" readonly="state in ('purchase','cancel','done')"/>
+                        <group invisible="discount_type == 'no_discount'" readonly="state in ('purchase','cancel','done')">
                             <field name="discount_amount"
                                    invisible="discount_type not in ('fixed','global')"
                                    string="Discount Amount"/>

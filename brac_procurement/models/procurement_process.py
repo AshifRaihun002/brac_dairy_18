@@ -167,14 +167,12 @@ class ProcurementProcessLine(models.Model):
                     "Entered Quantity: %(entered_qty)s\n"
                     "Minimum Allowed Quantity (based on %(percentage)s%%): %(min_qty)s"
                 ) % {
-                    'product_name': rec.product_id.display_name,
-                    'last_qty': rec.last_po_qty,
-                    'entered_qty': rec.product_uom_qty,
-                    'min_qty': round(min_allowed_qty, 2),
-                    'percentage': config.repeat_purchase_percentage
-                })
-
-
+                                          'product_name': rec.product_id.display_name,
+                                          'last_qty': rec.last_po_qty,
+                                          'entered_qty': rec.product_uom_qty,
+                                          'min_qty': round(min_allowed_qty, 2),
+                                          'percentage': config.repeat_purchase_percentage
+                                      })
 
     def _get_last_po_line_obj(self, product_id, partner_id):
         """This method is used to get last PO line object for specific vendor and product.
@@ -196,7 +194,6 @@ class ProcurementProcessLine(models.Model):
             domain, order='id desc', limit=1
         )
         return po_obj
-
 
     @api.onchange('product_id', 'product_uom_qty')
     def _onchange_product_id_update_po_info(self):
@@ -226,14 +223,12 @@ class ProcurementProcessLine(models.Model):
                     rec.po_unit_price = 0.0
                     rec.last_po_qty = 0.0
 
-
     @api.constrains('product_uom_qty')
     def _check_repeat_purchase_constraint(self):
         """Constraint to enforce repeat purchase validation on save"""
         for rec in self:
             if rec.is_repeat_purchase:
                 rec._check_repeat_purchase_validation()
-
 
     @api.onchange('pp_id.partner_id')
     def _onchange_partner_id_update_po_info(self):
@@ -250,7 +245,6 @@ class ProcurementProcessLine(models.Model):
                     rec.last_po_id = False
                     rec.po_unit_price = 0.0
                     rec.last_po_qty = 0.0
-
 
     @api.depends('product_uom_qty', 'price_unit')
     def _compute_subtotal(self):
@@ -529,6 +523,63 @@ class ProcurementProcess(models.Model):
             else:
                 record.is_show_generate_po = False
 
+    def _run_repeat_purchase_validation(self):
+        """Shared repeat purchase and previous PO validation logic for both confirm and PO generation"""
+        for procurement in self:
+            # ✅ Check for repeat purchase requirement
+            if procurement.is_report_purchase:
+                missing_refs = procurement.line_ids.filtered(lambda l: not l.last_po_id)
+                if missing_refs:
+                    product_names = ", ".join(missing_refs.mapped('product_id.display_name'))
+                    raise ValidationError(_(
+                        "Repeat Purchase validation failed:\n\n"
+                        "The following products do not have a Last Purchase Order reference:\n"
+                        "%s\n\n"
+                        "You cannot confirm or create a Repeat Purchase order without a previous PO reference."
+                    ) % product_names)
+
+            # ✅ Validate previous PO price consistency
+            if procurement.previous_po_id:
+                procurement._validate_previous_po_prices(procurement)
+
+            # ✅ Get configured repeat purchase percentage
+            config = self.env['repeat.purchase.config'].search([
+                ('company_id', '=', self.env.company.id),
+                ('is_active', '=', True)
+            ], limit=1)
+            repeat_percentage = config.repeat_purchase_percentage if config else 100
+
+            # ✅ Validate line quantities
+            error_messages = []
+            for line in procurement.line_ids:
+                if line.last_po_id and line.last_po_qty > 0:
+                    min_allowed_qty = (line.last_po_qty * repeat_percentage) / 100
+
+                    if line.product_uom_qty > min_allowed_qty:
+                        error_messages.append(_(
+                            "Product: %(product_name)s\n"
+                            "Previous PO Quantity: %(last_qty)s\n"
+                            "Your entered quantity: %(entered_qty)s\n"
+                            "Maximum allowed quantity: %(min_qty)s (based on %(percentage)s%%)\n"
+                            "Please reduce quantity to at least %(min_qty)s or contact administrator."
+                        ) % {
+                                                  'product_name': line.product_id.display_name,
+                                                  'last_qty': line.last_po_qty,
+                                                  'entered_qty': line.product_uom_qty,
+                                                  'min_qty': min_allowed_qty,
+                                                  'percentage': repeat_percentage
+                                              })
+
+            if error_messages:
+                raise ValidationError(
+                    _("Repeat Purchase Validation Failed:\n\n%s") % "\n\n".join(error_messages)
+                )
+
+            # ✅ Validate purchase type consistency
+            purchase_types = procurement.requisition_ids.mapped('purchase_type')
+            if len(set(purchase_types)) > 1:
+                raise ValidationError(_("Multiple requisitions have different purchase types."))
+
     def reset_lot(self):
         # Remove all lines in procurement.process.line associated with this procurement process
         for rec in self:
@@ -698,11 +749,12 @@ class ProcurementProcess(models.Model):
 
     def confirm(self):
         for record in self:
-            if record:
-                record.sudo().write({"state": "confirm"})
-            else:
+            if not record:
                 raise ValidationError(
-                    _("Invalid Fields: To Time \nReason: To Time field required to confirm your RFQ"))
+                    _("Invalid Fields: To Time \nReason: To Time field required to confirm your RFQ")
+                )
+            record._run_repeat_purchase_validation()
+            record.sudo().write({"state": "confirm"})
 
     def action_generate_lot(self):
         # Check if any requisition lines are selected
@@ -1126,15 +1178,15 @@ class ProcurementProcess(models.Model):
                             "Product: %(product_name)s\n"
                             "Previous PO Quantity: %(last_qty)s\n"
                             "Your entered quantity: %(entered_qty)s\n"
-                            "Minimum allowed quantity: %(min_qty)s (based on %(percentage)s%%)\n"
-                            "Please increase quantity to at least %(min_qty)s or contact administrator."
+                            "Max allowed quantity: %(min_qty)s (based on %(percentage)s%%)\n"
+                            "Please reduce quantity to at max %(min_qty)s or contact administrator."
                         ) % {
-                            'product_name': line.product_id.display_name,
-                            'last_qty': line.last_po_qty,
-                            'entered_qty': line.product_uom_qty,
-                            'min_qty': min_allowed_qty,
-                            'percentage': repeat_percentage
-                        })
+                                                  'product_name': line.product_id.display_name,
+                                                  'last_qty': line.last_po_qty,
+                                                  'entered_qty': line.product_uom_qty,
+                                                  'min_qty': min_allowed_qty,
+                                                  'percentage': repeat_percentage
+                                              })
 
             # If there are validation errors, show them and prevent PO generation
             if error_messages:

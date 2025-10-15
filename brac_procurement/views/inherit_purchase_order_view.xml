@@ -18,7 +18,7 @@
                 <attribute name="invisible">True</attribute>
             </xpath>
             <xpath expr="//button[@name='print_quotation'][2]" position="attributes">
-                <attribute name="invisible">True</attribute>
+                <attribute name="invisible">True</attribute>lot_id
             </xpath>
             <xpath expr="//button[@name='button_confirm'][2]" position="attributes">
                 <attribute name="invisible">state in ('draft','purchase','done','sent', 'cancel')</attribute>
@@ -126,7 +126,7 @@
                 </attribute>
             </xpath>
             <xpath expr="//field[@name='order_line']/list/field[@name='product_id']" position="before">
-                <field column_invisible="not parent.rfq_id" name="lot_id" required="parent.rfq_id != False"/>
+                <field column_invisible="not parent.rfq_id" name="lot_id" readonly="1" force_save="1"/>
                 <field column_invisible="1" name="rfq_id"/>
                 <field column_invisible="1" force_save="1" name="framework_agreement_id"/>
                 <field column_invisible="1" force_save="1" name="framework_agreement_line_id"/>
