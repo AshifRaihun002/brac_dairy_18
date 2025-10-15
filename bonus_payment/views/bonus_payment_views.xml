@@ -223,23 +223,23 @@
                         
                         <page string="Company Summary" name="company_summary">
                             <group string="Bonus Summary by Chilling Center">
-                                <field name="company_summary_ids" readonly="1" nolabel="1">
-                                    <list string="Company Bonus Summary" create="false" delete="false">
-                                        <field name="company_id" string="Chilling Center"/>
-                                        <field name="farmer_count" string="Farmers"/>
-                                        <field name="bonus_count" string="Bonuses"/>
+                                <field name="company_summary_ids" force_save="1" nolabel="1">
+                                    <list string="Company Bonus Summary" create="false" delete="false" editable="bottom">
+                                        <field name="company_id" string="Chilling Center" readonly="1"/>
+                                        <field name="farmer_count" string="Farmers" readonly="1"/>
+                                        <field name="bonus_count" string="Bonuses" readonly="1"/>
                                         <field name="total_gross_bonus" string="Gross Amount" 
-                                               sum="Total Gross" widget="monetary"/>
+                                               sum="Total Gross" widget="monetary" readonly="1"/>
                                         <field name="total_deductions" string="Deductions" 
-                                               sum="Total Deductions" widget="monetary"/>
+                                               sum="Total Deductions" widget="monetary" readonly="1"/>
                                         <field name="total_net_bonus" string="Net Amount" 
-                                               sum="Total Net" widget="monetary"/>
+                                               sum="Total Net" widget="monetary" readonly="1"/>
                                         <field name="total_amount" string="Payment Amount" 
                                                sum="Total Payment" widget="monetary" 
                                                decoration-bf="1"/>
-                                        <field name="bonus_periods" string="Periods"/>
+                                        <field name="bonus_periods" string="Periods" readonly="1"/>
                                         <field name="currency_id" column_invisible="1"/>
-                                        <field name="payment_date" optional="show"/>
+                                        <field name="payment_date" optional="show" readonly="1"/>
                                     </list>
                                 </field>
                             </group>
