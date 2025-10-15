@@ -304,7 +304,7 @@ class IndentLine(models.Model):
     product_specification = fields.Html(string='Product Specification')
     quantity = fields.Float(string='Quantity', default=1.0, tracking=True)
     product_uom = fields.Many2one('uom.uom', string='Unit', tracking=True)
-    unit_price = fields.Float(string='Avg Unit Price', tracking=True)
+    unit_price = fields.Float(string='Last PO Unit Price', tracking=True)
     transferred_qty = fields.Float(string='Issue Qty', compute='_compute_transferred_qty', store=False, tracking=False)
     remaining_qty = fields.Float(string='Remaining Qty', tracking=True, compute='_compute_remaining_qty', store=False)
     on_hand_qty = fields.Float(string='Available Qty', compute="_get_on_hand_qty", store=False)
