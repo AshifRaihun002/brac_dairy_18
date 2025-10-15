@@ -72,10 +72,12 @@ class TransportRequisition(models.Model):
         # if not unique_routes:
         #     raise UserError(_("No routes selected."))
         if unique_routes:
-            trip_vals['start_location_id'] = unique_routes[0].start_location_id.id if unique_routes[
-                0].start_location_id else False
-            trip_vals['ending_location_id'] = unique_routes[0].end_location_id.id if unique_routes[
-                0].end_location_id else False
+            # trip_vals['start_location_id'] = unique_routes[0].start_location_id.id if unique_routes[
+            #     0].start_location_id else False
+            trip_vals['start_location_id'] = self.env.user.company_id.id
+            # trip_vals['ending_location_id'] = unique_routes[0].end_location_id.id if unique_routes[
+            #     0].end_location_id else False
+            trip_vals['ending_location_id'] = self.env.user.company_id.id
             trip_vals['vehicle_id'] = unique_routes[0].default_vehicle_id.id if unique_routes[
                 0].default_vehicle_id else False
             trip_vals['driver_id'] = unique_routes[0].default_bdfp_driver_id.id if unique_routes[
@@ -448,7 +450,7 @@ class FleetTrip(models.Model):
             # if trip.trip_type == 'maintenance' and trip.item_type != 'equipment':
             #     raise UserError("Item type must be 'Equipment' for maintenance trips.")
 
-    @api.depends('requisition_ids', 'vehicle_id', 'item_type')
+    @api.depends('requisition_ids','vehicle_id','item_type')
     def _compute_item_quantity(self):
         for trip in self:
             if trip:

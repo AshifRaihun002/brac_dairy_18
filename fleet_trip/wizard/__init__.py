@@ -1,3 +1,4 @@
 from . import trip_summary_report_wizard
 from . import extend_trip_wizard
 from . import fleet_trip_summary_report_xlsx
+from . import helper_trip_allowance_xlsx

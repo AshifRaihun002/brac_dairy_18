@@ -162,6 +162,9 @@ class MilkTransfer(models.Model):
         if total_quantity <= 0:
             raise UserError("Please enter chamber quantities before creating stock transfer.")
 
+        if total_quantity > (self.previous_stock_ltr or 0):
+            raise UserError("Total quantity cannot be greater than Remaining stock.")
+
         # Find milk product - raise error if not found
         milk_product = self.env['product.product'].sudo().search([('is_milk', '=', True)], limit=1)
 

@@ -14,7 +14,7 @@ class FleetTripReportXlsx(models.AbstractModel):
             'border': 1, 'bg_color': '#D9D9D9'
         })
         text_format = workbook.add_format({'border': 1, 'align': 'left'})
-        center_format = workbook.add_format({'border': 1, 'align': 'center'})
+        center_format = workbook.add_format({'border': 1, 'align': 'center', 'valign': 'vcenter', 'bold': True, "bg_color": "cyan"})
         number_format = workbook.add_format({'border': 1, 'align': 'right', 'num_format': '#,##0.00'})
         date_format = workbook.add_format({'border': 1, 'align': 'center', 'num_format': 'dd-mm-yyyy'})
 
@@ -24,9 +24,11 @@ class FleetTripReportXlsx(models.AbstractModel):
         # Headers for all 42 columns
         headers = [
             "S.L", "PIN", "Joining Date", "Name Of Driver", "Driver Status", "Father's Name", "Issue Date", "Expiry Date", "Driver/Helper",
-            "Driver Designation", "Address", "Contact Information", "Bank Name", "Branch Name", "Bank Account No",
+            "Driver Designation", "Village Name", "Post Office", "Upzilla/PS", "District", "Contact Information", "Bank Name", "Branch Name", "Bank Account No",
             "Identification Type", "Identification No", "License Category"
         ]
+        sheet.merge_range(0, 0, 0, len(headers), 'Driver Detailed Report', center_format)
+
 
         sheet.write_row(1, 0, headers, header_format)
 
@@ -36,14 +38,17 @@ class FleetTripReportXlsx(models.AbstractModel):
             vals = [
                 int(sl_no),
                 trip.pin or '',
-                trip.driver_joining_date or '',
+                trip.join_date or '',
                 trip.name or '',
                 dict(trip._fields['driver_status'].selection).get(trip.driver_status, '') or '',
                 trip.party_father_name or '',
                 trip.issue_date or '',
                 trip.expiry_date or '',
                 dict(trip._fields['driver_designation'].selection).get(trip.driver_designation, '') or '',
-                trip.address or '',
+                trip.address_village or '',
+                trip.address_post_office or '',
+                trip.address_upzilla or '',
+                trip.address_district or '',
                 trip.contact_information or '',
                 trip.bank_name.name if trip.bank_name else '',
                 trip.branch_name or '',
