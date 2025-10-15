@@ -15,7 +15,9 @@ class RequestForQuotationReport(models.AbstractModel):
         subtotal = sum(line.subtotal for line in docs.line_ids)
         account_word = self.amount_to_word(subtotal)
         # get approval date
-        approval_date = docs.rfq_approval_history_ids[-1].date.strftime('%d/%m/%Y %I:%M %p')
+        approval_date = ""
+        if docs.rfq_approval_history_ids:
+            approval_date = docs.rfq_approval_history_ids[-1].date.strftime('%d/%m/%Y %I:%M %p')
 
         return {
             'doc_ids': docids,

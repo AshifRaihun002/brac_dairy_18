@@ -187,8 +187,6 @@
                                 </span>
                                 <br/>
                                 <t t-esc="dict(o._fields['state'].selection).get(o.state)"/>
-                                <br/>
-                                <t t-esc="stage_date"/>
                             </div>
                         </div>
                         <div class="col-12">
