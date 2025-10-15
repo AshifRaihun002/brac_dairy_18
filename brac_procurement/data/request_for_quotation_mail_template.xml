@@ -9,7 +9,7 @@
             <!--            <field name="email_bcc">${object.get_vendor_emails()}</field>-->
             <field name="body_html" type="html">
                 <div>
-                    Dear Sir / Concern,
+                    Dear Concern,
 
                     <p>Hello,</p>
                     <p>
