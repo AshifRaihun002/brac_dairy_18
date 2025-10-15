@@ -27,7 +27,7 @@
                 </xpath>
                 <xpath expr="//header" position="inside">
                     <button name="action_return_remainig_amount" string="Return Remaining Amount" type="object"
-                            invisible="state in ['draft','pending_approval','cancelled'] or not iou_remaining_amount"/>
+                            invisible="state in ['draft','pending_approval','cancelled','approved'] or iou_remaining_amount == 0"/>
                 </xpath>
                 <xpath expr="//field[@name='related_journal_entry_id']" position="after">
                     <field name="related_return_journal_entry_id" readonly="1"/>
