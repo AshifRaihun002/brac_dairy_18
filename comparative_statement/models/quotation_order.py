@@ -296,12 +296,12 @@ class QuotationOrder(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        # Create the records
-        quotation_orders = super(QuotationOrder, self).create(vals_list)
         # Process vals_list before creating records
         for vals in vals_list:
             if vals.get('name', 'New') == 'New':
                 vals['name'] = self.env['ir.sequence'].next_by_code('quotation.order') or 'New'
+        # Create the records
+        quotation_orders = super(QuotationOrder, self).create(vals_list)
 
         # Handle late submissions after creation
         for order in quotation_orders:
