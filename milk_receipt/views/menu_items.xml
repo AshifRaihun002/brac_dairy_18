@@ -24,6 +24,26 @@
     <menuitem id="menu_tanker_entry_in" name="Tanker Entries" parent="menu_tanker_entry" action="action_tanker_entry_in"
               sequence="10"/>
 
+    <!-- Quality Check Menu -->
+    <menuitem id="menu_quality_check" name="Quality Check" parent="menu_dairy_milk_receipt_root" sequence="20"/>
+
+    <!-- Quality Check Action -->
+    <record id="action_quality_check_custom" model="ir.actions.act_window">
+        <field name="name">Quality Checks</field>
+        <field name="res_model">quality.check.custom</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'default_state': 'draft'}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create a new quality check for milk testing
+            </p>
+        </field>
+    </record>
+
+    <!-- Quality Check Menu Item -->
+    <menuitem id="menu_quality_check_list" name="Quality Checks" parent="menu_quality_check"
+              action="action_quality_check_custom" groups="milk_receipt.group_quality_control" sequence="10"/>
+
     <!-- Security Officer Dashboard -->
     <!--        <menuitem id="menu_security_dashboard" name="Security Dashboard" parent="menu_tanker_entry" sequence="20" groups="group_security_officer"/>-->
 </odoo>
