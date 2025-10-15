@@ -7,6 +7,7 @@
         <field name="arch" type="xml">
             <form string="Fleet Route">
                 <header>
+                    <button name="action_confirm" type="object" string="Confirm" class="oe_highlight"/>
                 </header>
                 <sheet>
 <!--                    <div class="oe_button_box" name="button_box">-->

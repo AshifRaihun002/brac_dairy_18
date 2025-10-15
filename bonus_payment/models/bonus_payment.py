@@ -131,6 +131,7 @@ class BonusPayment(models.Model):
         string='Company Summary',
         compute='_compute_company_summary',
         store=True,
+        readonly=False,
         help="Company-wise payment summary"
     )
     
@@ -233,11 +234,12 @@ class BonusPayment(models.Model):
                 record.batch_states = ''
                 record.batch_names = ''
 
-    @api.model
-    def create(self, vals):
-        if vals.get('name', _('New')) == _('New'):
-            vals['name'] = self.env['ir.sequence'].next_by_code('bonus.payment') or _('New')
-        return super(BonusPayment, self).create(vals)
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get('name', _('New')) == _('New'):
+                vals['name'] = self.env['ir.sequence'].next_by_code('bonus.payment') or _('New')
+        return super(BonusPayment, self).create(vals_list)
     
     @api.depends('payment_line_ids.amount', 'payment_line_ids.bonus_count')
     def _compute_payment_totals(self):
@@ -249,12 +251,12 @@ class BonusPayment(models.Model):
 
     @api.depends('payment_line_ids.company_id', 'payment_line_ids.amount', 'payment_line_ids.bonus_ids')
     def _compute_company_summary(self):
-        """Compute company-wise payment summary"""
+        """Compute company-wise payment summary - smart update to avoid resetting manual changes"""
         for record in self:
-            # Clear existing summary records
-            record.company_summary_ids.unlink()
-            
             if not record.payment_line_ids:
+                # Only clear if there are no payment lines
+                if record.company_summary_ids:
+                    record.company_summary_ids.unlink()
                 continue
                 
             # Group payment lines by company
@@ -289,9 +291,21 @@ class BonusPayment(models.Model):
                     for period in line.bonus_periods.split(', '):
                         company_groups[company.id]['bonus_periods'].add(period.strip())
             
-            # Create summary records
-            summary_lines = []
-            for company_data in company_groups.values():
+            # Get existing summary records
+            existing_summaries = {s.company_id.id: s for s in record.company_summary_ids}
+            companies_to_keep = set(company_groups.keys())
+            existing_companies = set(existing_summaries.keys())
+            
+            # Delete summaries for companies no longer in payment lines
+            companies_to_delete = existing_companies - companies_to_keep
+            if companies_to_delete:
+                summaries_to_delete = record.company_summary_ids.filtered(
+                    lambda s: s.company_id.id in companies_to_delete
+                )
+                summaries_to_delete.unlink()
+            
+            # Update or create summary records
+            for company_id, company_data in company_groups.items():
                 company = company_data['company']
                 farmer_count = len(set(line.partner_id.id for line in company_data['lines']))
                 
@@ -302,7 +316,7 @@ class BonusPayment(models.Model):
                 else:
                     periods_str = ', '.join(periods[:3]) + f' (+{len(periods) - 3} more)'
                 
-                summary_lines.append((0, 0, {
+                summary_vals = {
                     'company_id': company.id,
                     'farmer_count': farmer_count,
                     'bonus_count': company_data['bonus_count'],
@@ -311,9 +325,16 @@ class BonusPayment(models.Model):
                     'total_deductions': company_data['total_deductions'],
                     'total_net_bonus': company_data['total_net_bonus'],
                     'bonus_periods': periods_str,
-                }))
-            
-            record.company_summary_ids = summary_lines
+                }
+                
+                # Update existing or create new
+                if company_id in existing_summaries:
+                    existing_summaries[company_id].write(summary_vals)
+                else:
+                    self.env['bonus.payment.company.summary'].create({
+                        **summary_vals,
+                        'payment_id': record.id,
+                    })
     
     @api.depends('move_id', 'payment_line_ids.bonus_ids.move_id')
     def _compute_reconciliation_info(self):
@@ -950,15 +971,20 @@ class BonusPaymentCompanySummary(models.Model):
         readonly=True
     )
 
-    def name_get(self):
-        """Return meaningful names for company summary"""
-        result = []
+    display_name = fields.Char(
+        string='Display Name',
+        compute='_compute_display_name',
+        store=False
+    )
+
+    @api.depends('company_id', 'total_amount', 'currency_id', 'farmer_count', 'bonus_count')
+    def _compute_display_name(self):
+        """Compute display name for company summary"""
         for record in self:
             name = f'{record.company_id.name} - {record.total_amount:,.2f} {record.currency_id.symbol or ""}'
             if record.farmer_count:
                 name += f' ({record.farmer_count} farmers, {record.bonus_count} bonuses)'
-            result.append((record.id, name))
-        return result
+            record.display_name = name
 
 
 class AccountMove(models.Model):
