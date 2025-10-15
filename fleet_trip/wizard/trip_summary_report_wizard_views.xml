@@ -17,7 +17,7 @@
                     <footer>
                         <div class="row">
                             <div class="w-auto col-4">
-                                <button string="Driver Wise Report" type="object" name="action_print_xlsx"
+                                <button string="Trip Summary Report" type="object" name="action_print_xlsx"
                                         class="btn-primary" icon="fa-users"/>
                             </div>
                             <div class="w-auto col-4">

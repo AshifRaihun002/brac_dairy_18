@@ -101,7 +101,7 @@ class TankerEntry(models.Model):
     # dc_no = fields.Char(
     #     string='DC No.',
     #     related='trip_id.dc_number',
-    #     
+    #
     #     store=True
     # )
     chilling_centers = fields.One2many(

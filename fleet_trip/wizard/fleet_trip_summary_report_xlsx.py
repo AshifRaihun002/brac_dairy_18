@@ -32,7 +32,7 @@ class FleetTripAllowanceXlsx(models.AbstractModel):
 
         # Table header
         row = 2
-        headers = ['Driver PIN', 'Driver Name', 'Trip Count', 'Distance', 'Trip Allowance (TK)', 'Company']
+        headers = ['Driver PIN', 'Driver Name', 'Trip Qty', 'Distance(KM)', 'Trip Allowance (TK)', 'Company']
         for col, h in enumerate(headers):
             sheet.write(row, col, h, header_fmt)
         row += 1
