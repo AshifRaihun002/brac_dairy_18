@@ -4,3 +4,6 @@ from . import adjustment_lines
 from . import advance_to_third_party
 from . import approval_config
 from . import attp_approval_history
+from . import account_payment
+from . import product_category
+from . import stock_move

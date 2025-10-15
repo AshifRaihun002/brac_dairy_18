@@ -1,0 +1,3 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+bdfp_vds_tds.access_vds_tds_category,access_vds_tds_category,bdfp_vds_tds.model_vds_tds_category,base.group_user,1,1,1,1
+bdfp_vds_tds.access_vds_tds_line,access_vds_tds_line,bdfp_vds_tds.model_vds_tds_line,base.group_user,1,1,1,1
