@@ -472,6 +472,7 @@ class RequestForQuotation(models.Model):
             'default_template_id': template.id,
             'default_composition_mode': 'comment',
             'default_partner_ids': vendor_ids,
+            'default_subject': self.subject,
             'default_email_to': ','.join(vendor_emails_to_selected),  # Vendors in TO
             'default_email_cc': ','.join(responsible_emails + company_emails),  # Responsible + Company
             # 'default_email_bcc': ','.join(vendor_emails_bcc),     # Optional if you want hidden BCC

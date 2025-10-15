@@ -942,6 +942,11 @@ class ProcurementProcess(models.Model):
         self.ensure_one()
 
         # Check if Single Source is selected and in done state
+        if self.po_id and self.po_id.state != 'cancel':
+            raise ValidationError(_(
+                "A Purchase Order already exists for this Procurement Process (PO: %s) "
+                "and it is not cancelled. You cannot create another PO."
+            ) % self.po_id.name)
         if not self.single_so_order_id:
             raise ValidationError(_("Please select a Single Source Request first!"))
 

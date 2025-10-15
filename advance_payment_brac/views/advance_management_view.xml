@@ -16,11 +16,11 @@
                             groups="advance_payment_brac.sale_advance_journal"/>
                     <button class="oe_highlight" groups="advance_payment_brac.sale_advance_approver"
                             string="Approve" type="object"
-                            invisible="state in ('draft', 'approved','cancel') or not is_user_approver"
+                            invisible="state in ('draft', 'approved','cancel','post','adjusted') or not is_user_approver"
                             name="approve_advance"/>
                     <button class="oe_highlight btn btn-info"
                             groups="advance_payment_brac.sale_advance_approver"
-                            invisible="state in ('draft','approved', 'cancel') or not is_user_approver"
+                            invisible="state in ('draft', 'approved','cancel','post','adjusted') or not is_user_approver"
                             name="send_back_note" string="Send Back" type="object"/>
 
                     <button name="button_cancel_advance" type="object" string="Cancel" class="btn-outline-danger"
