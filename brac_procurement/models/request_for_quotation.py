@@ -148,7 +148,9 @@ class RequestForQuotation(models.Model):
     department_name = fields.Many2one(
         'hr.department', string='Department', default=lambda self: self.env.user.department_id.id
     )
-    requisition_date = fields.Date(string='Reqeust For Quotation Date', required=True, help='Requisition Date.')
+
+    requisition_date = fields.Date(string='Reqeust For Quotation Date', required=True, help='Requisition Date.', default=lambda self: fields.Date.today())
+
     req_ids = fields.Many2many('brac.purchase.requisition', string='Purchase Requisition', readonly=True)
 
     state = fields.Selection(

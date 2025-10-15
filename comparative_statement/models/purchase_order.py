@@ -42,16 +42,13 @@ class PurchaseOrder(models.Model):
                 }) for line in rec.quotation_order_id.qo_vender_ids if line.is_award or line.is_addition_cost]
 
     def _check_quotation_award_status(self):
-        """Check if any purchase order line is linked to a non-awarded quotation line,
-        and ensure the procurement method is 'quotation_method'."""
-
         for rec in self:
             # Check if the procurement method is 'quotation_method'
             if not (rec.quotation_order_id and rec.quotation_order_id.procurement_method == 'quotation_method'):
                 continue
             for line in rec.order_line:
                 q_line = line.quotation_line_id
-                if q_line.is_addition_cost or line.is_global_discount_line:
+                if q_line.is_addition_cost or line.is_global_discount_line or line.is_gift:
                     # ignore this line, skip validation
                     continue
                 # Check if the line is linked to a quotation and if it's not awarded
