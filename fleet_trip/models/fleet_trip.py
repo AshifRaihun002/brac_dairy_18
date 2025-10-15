@@ -322,7 +322,7 @@ class FleetTrip(models.Model):
 
     trip_stops = fields.One2many('fleet.trip.stop', 'trip_id', string='Trip Stops')
 
-    @api.onchange('trip_requisition_ids')
+    @api.onchange('trip_requisition_ids','trip_requisition_ids.trip_sequence')
     def _onchange_trip_requisition_ids(self):
         for trip in self:
             if trip.trip_stops:
