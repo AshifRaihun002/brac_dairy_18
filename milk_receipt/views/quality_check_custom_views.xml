@@ -39,14 +39,15 @@
 
                     <field name="quality_check_line_ids" nolabel="1">
                         <list editable="bottom" create="0" delete="0">
-                            <field name="compartment_type"/>
-                            <field name="seal"/>
-                            <field name="factory_temp" string="Temp (°C)"/>
-                            <field name="factory_quantity" string="Qty (Ltr)"/>
-                            <field name="factory_fat" string="FAT %"/>
-                            <field name="factory_snf" string="SNF %"/>
-                            <field name="factory_alcohol" string="Alcohol Test"/>
-                            <field name="state" widget="statusbar" statusbar_visible="draft,done,rejected" options="{'clickable': '1'}"/>
+                            <field name="compartment_type" readonly="state !=  'draft'" />
+                            <field name="seal" readonly="state !=  'draft'" />
+                            <field name="factory_temp" string="Temp (°C)" readonly="state !=  'draft'" />
+                            <field name="factory_quantity" string="Qty (Ltr)" readonly="state !=  'draft'" />
+                            <field name="factory_fat" string="FAT %" readonly="state !=  'draft'" />
+                            <field name="factory_snf" string="SNF %" readonly="state !=  'draft'" />
+                            <field name="factory_alcohol" string="Alcohol Test" readonly="state !=  'draft'" />
+<!--                            <field name="state" widget="statusbar" statusbar_visible="draft,done,rejected" options="{'clickable': '1'}"/>-->
+                            <field name="state" readonly="state !=  'draft'" />
                         </list>
                         <form>
                             <field name="compartment_type" readonly="1"/>

@@ -13,8 +13,25 @@
                         <field name="vehicle_id"/>
                     </group>
                     <footer>
-                        <button name="action_download_fuel_consumption_xlsx" string="Download Fuel Consumption Report XLSX" type="object" class="btn-outline-success"/>
-                        <button string="Cancel" special="cancel" class="btn-secondary"/>
+<!--                        <group>-->
+                            <div class="row">
+                                <div class="w-auto col-4">
+                                    <button name="action_download_fuel_consumption_xlsx"
+                                            string="Download Vehicle-wise Report" type="object"
+                                            class="btn-outline-primary" icon="fa-file-excel"/>
+                                </div>
+
+                                <div class="w-auto col-4">
+                                    <button name="action_download_driver_consumption_xlsx"
+                                            string="Download Driver-wise Report" type="object"
+                                            class="btn-outline-success" icon="fa-users"/>
+                                </div>
+
+                                <div class="w-auto col-4">
+                                    <button string="Cancel" special="cancel" class="btn-secondary"/>
+                                </div>
+                            </div>
+<!--                        </group>-->
                     </footer>
                 </sheet>
             </form>
@@ -44,5 +61,13 @@
         <field name="report_type">xlsx</field>
         <field name="report_name">fleet_management.fleet_vehicle_report_xlsx</field>
         <field name="report_file">fuel_consumption_balance</field>
+    </record>
+
+    <record id="action_fleet_driver_report_xlsx" model="ir.actions.report">
+        <field name="name">Driver Fuel Consumption XLSX</field>
+        <field name="model">vehicle.consume.balance.report.wizard</field>
+        <field name="report_type">xlsx</field>
+        <field name="report_name">fleet_management.fleet_driver_report_xlsx</field>
+        <field name="report_file">driver_fuel_consumption</field>
     </record>
 </odoo>

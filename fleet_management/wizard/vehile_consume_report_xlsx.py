@@ -1,6 +1,7 @@
 
 from odoo import models, _
 from datetime import datetime
+from collections import defaultdict
 
 class FleetVehicleFuelXlsx(models.AbstractModel):
     _name = "report.fleet_management.fleet_vehicle_report_xlsx"
@@ -13,17 +14,22 @@ class FleetVehicleFuelXlsx(models.AbstractModel):
             wizard = self.env['vehicle.consume.balance.report.wizard'].browse(wizard)
         if hasattr(wizard, 'ids') and len(wizard.ids) == 1:
             wiz = wizard
-        else:
             wiz = self.env['vehicle.consume.balance.report.wizard'].browse(data.get('wizard_id')) if data else wizard
 
         if not wiz:
             raise ValueError("Wizard not found for report generation.")
 
+        # Get fuel consumption data from wizard
+        fuel_consumptions = data.get('fuel_consumptions', [])
+        if not fuel_consumptions:
+            # Fallback to searching if no data provided
+            fuel_consumptions = wiz.get_fuel_consumption_data().ids
+        else:
+            fuel_consumptions = self.env['fuel.consumption'].browse(fuel_consumptions)
+
         # find fuel model (same fallback as wizard)
-        if 'fleet.vehicle.log' in self.env:
-            FuelLog = self.env['fleet.vehicle.log']
-        elif 'fleet.vehicle.log' in self.env:
-            FuelLog = self.env['fleet.vehicle.log']
+        if 'fuel.consumption' in self.env:
+            FuelConsumption = self.env['fuel.consumption']
         else:
             raise models.UserError(_("Fuel log model not found. Expected 'fleet.vehicle.log'."))
 
@@ -34,31 +40,28 @@ class FleetVehicleFuelXlsx(models.AbstractModel):
         # ]
         domain = []
         if data.get('date_from'):
-            domain.append(('timestamp', '>=', data['date_from']))
+            domain.append(('create_date', '>=', data['date_from']))
         if data.get('date_to'):
-            domain.append(('timestamp', '<=', data['date_to']))
-
+            domain.append(('create_date', '<=', data['date_to']))
         if wiz.driver_id:
-            domain.append(('vehicle_id.driver_id', '=', wiz.driver_id.id))
+            domain.append(('driver_id', '=', wiz.driver_id.id))
         if wiz.vehicle_id:
             domain.append(('vehicle_id', '=', wiz.vehicle_id.id))
 
-        logs = FuelLog.search(domain, order='timestamp asc')
+        # Use fuel consumption data directly
+        logs = fuel_consumptions
 
         sheet = workbook.add_worksheet("Fuel Consumption")
         # formats
         title_fmt = workbook.add_format({'bold': True, 'align': 'center', 'font_size': 12, 'bg_color': 'cyan'})
         header_fmt = workbook.add_format({'bold': True, 'border': 1, 'align': 'center'})
-        text_fmt = workbook.add_format({'border': 1, 'align': 'left'})
         center_fmt = workbook.add_format({'border': 1, 'align': 'center'})
         number_fmt = workbook.add_format({'border': 1, 'align': 'right', 'num_format': '#,##0.00'})
+        text_fmt = workbook.add_format({'border': 1, 'align': 'left'})
 
         # Title and header rows
         company_title = "BRAC Dairy&Food Project"
-        report_title = "Driver/Vehicle Fuel Consumption And Balance Report"
-        # merge top rows for title
-        sheet.merge_range(0, 0, 0, 11, company_title, title_fmt)
-        sheet.merge_range(1, 0, 1, 11, report_title, title_fmt)
+        report_title = "Vehicle Fuel Consumption And Balance Report"
 
         # Column headings (matching screenshot)
         headers = [
@@ -68,39 +71,49 @@ class FleetVehicleFuelXlsx(models.AbstractModel):
             "Tot Fuel Consm(Ltr)", "Credit Fuel Taken(Ltr)", "Cash Fuel Taken(Ltr)",
             "Total Taken Fuel(Ltr)", "Total Taken Fuel(Tk)", "Fuel Balance(Ltr)"
         ]
+
+        # merge top rows for title
+        sheet.merge_range(0, 0, 0, len(headers), company_title, title_fmt)
+        sheet.merge_range(1, 0, 1, len(headers), report_title, title_fmt)
+
         start_row = 3
         for col, h in enumerate(headers):
             sheet.write(start_row, col, h, header_fmt)
-            # set some column widths to look nice
             sheet.set_column(col, col, 14)
 
         # Fill rows
         row = start_row + 1
         for log in logs:
-            # needed safe attribute access — field names assumed (adjust if your model uses other names)
-            mvmt_id = getattr(log, 'move_id', None) or getattr(log, 'movement_id', None) or (log.id and str(log.id)) or ''
-            out_date = log.get('out_date', False) if isinstance(log, dict) else getattr(log, 'out_date', False)
-            in_date = log.get('in_date', False) if isinstance(log, dict) else getattr(log, 'in_date', False)
-            driver_name = getattr(log, 'driver_id', False) and getattr(log.driver_id, 'name', '') or ''
-            vehicle_ref = getattr(log, 'vehicle_id', False) and (getattr(log.vehicle_id,'vehicle_code', False) or getattr(log.vehicle_id,'license_plate', '') or log.vehicle_id.name) or ''
-            general_kpl = log.vehicle_id.general_kpl if getattr(log, 'vehicle_id', False) else 0.0
-            dhaka_kpl = log.vehicle_id.dhaka_kpl if getattr(log, 'vehicle_id', False) else 0.0
-            route_name = getattr(log, 'route_name', False) or getattr(log, 'route_id', False) and getattr(log.route_id, 'name', '') or ''
-            kpl_type = getattr(log, 'kpl_type', '') or ''
-            distance = getattr(log, 'distance', 0.0) or 0.0
-            mov_qty = getattr(log, 'mov_qty', 0.0) or 0.0
-            trip_qty = getattr(log, 'trip_qty', 0.0) or 0.0
-            run_fuel = getattr(log, 'run_fuel', 0.0) or getattr(log, 'run_fuel_cons', 0.0) or 0.0
-            ac_fuel = getattr(log, 'ac_fuel', 0.0) or 0.0
-            tot_fuel = (run_fuel or 0.0) + (ac_fuel or 0.0)
-            credit_taken = getattr(log, 'credit_fuel', 0.0) or 0.0
-            cash_taken = getattr(log, 'cash_fuel', 0.0) or getattr(log, 'cash_taken', 0.0) or 0.0
-            total_taken = (credit_taken or 0.0) + (cash_taken or 0.0)
-            total_taken_tk = getattr(log, 'total_taken_tk', 0.0) or getattr(log, 'amount', 0.0) or 0.0
-            balance = total_taken - tot_fuel
+            # Map fields from fuel.consumption model to report columns
+            mvmt_id = log.name or str(log.id) or ''
+            # For fuel.consumption, we don't have out_date/in_date directly
+            # Use trip start/end times if available
+            out_date = None
+            in_date = None
+            if log.trip_id:
+                out_date = log.trip_id.trip_start_time
+                in_date = log.trip_id.trip_end_time
+            driver_name = log.driver_id.name if log.driver_id else ''
+            vehicle_ref = log.vehicle_id.vehicle_code if log.vehicle_id.vehicle_code else (log.vehicle_id.license_plate if log.vehicle_id.license_plate else log.vehicle_id.name)
+            general_kpl = log.vehicle_id.general_kpl if log.vehicle_id else 0.0
+            dhaka_kpl = log.vehicle_id.dhaka_kpl if log.vehicle_id else 0.0
+            route_name = log.trip_id.subroute_id.route_name if log.trip_id and log.trip_id.subroute_id else ''
+            kpl_type = ''  # Not available in fuel.consumption
+            distance = log.distance_covered or 0.0
+            mov_qty = 0.0  # Not available in fuel.consumption
+
+            trip_qty = len(log.vehicle_id.trip_ids) if log.vehicle_id else 0.0
+            run_fuel = log.run_fuel_cons or 0.0
+            ac_fuel = log.ac_fuel_cons or 0.0
+            tot_fuel = log.total_fuel_cons or 0.0
+            credit_taken = log.credit_fuel_taken or 0.0
+            cash_taken = log.cash_fuel_taken or 0.0
+            total_taken = log.total_fuel_taken or 0.0
+            total_taken_tk = log.total_fuel_taken_tk or 0.0
+            balance = log.fuel_balance or 0.0
 
             sheet.write(row, 0, mvmt_id, text_fmt)
-            sheet.write(row, 1, out_date.strftime('%d/%m/%Y') if out_date else (log.date.strftime('%d/%m/%Y') if getattr(log, 'date', False) else ''), center_fmt)
+            sheet.write(row, 1, out_date.strftime('%d/%m/%Y') if out_date else '', center_fmt)
             sheet.write(row, 2, in_date.strftime('%d/%m/%Y') if in_date else '', center_fmt)
             sheet.write(row, 3, driver_name, text_fmt)
             sheet.write(row, 4, vehicle_ref, text_fmt)
@@ -119,7 +132,6 @@ class FleetVehicleFuelXlsx(models.AbstractModel):
             sheet.write_number(row, 17, total_taken or 0.0, number_fmt)
             sheet.write_number(row, 18, total_taken_tk or 0.0, number_fmt)
             sheet.write_number(row, 19, balance or 0.0, number_fmt)
-            row += 1
 
         # add signatures area at the bottom (3 rows after data)
         sig_row = row + 2

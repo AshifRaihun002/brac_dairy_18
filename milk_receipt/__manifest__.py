@@ -14,7 +14,7 @@
     'license': 'LGPL-3',
 
     # any module necessary for this one to work correctly
-    'depends': ['product', 'stock', 'contacts', 'nm_approval', 'fleet', 'fleet_trip', ],
+    'depends': ['base', 'product', 'stock', 'contacts', 'nm_approval', 'fleet', 'fleet_management', 'fleet_trip', 'mail', 'portal', 'web', 'web_tour'],
 
     # always loaded
     'data': [
@@ -24,6 +24,9 @@
         'views/menu_items.xml',
         'views/tanker_entry_in_new.xml',
         'views/tanker_out_views.xml',
+        'views/quality_check_custom_views.xml',
+        'views/quality_check_custom_line_views.xml',
+        # 'views/templates.xml',
         'views/weight_management_view.xml',
         'views/tanker_qc_views.xml',
         'views/inherit_challan_views.xml',
