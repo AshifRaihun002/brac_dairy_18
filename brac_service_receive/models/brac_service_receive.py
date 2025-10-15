@@ -55,7 +55,7 @@ class ServiceReceiptNote(models.Model):
 
             # Check if already invoiced (based on invoice_origin)
             already_invoiced = AccountMove.search([
-                ('move_type', '=', 'in_invoice'), ('invoice_origin', '=', rec.name), ('state', '!=', 'cancel'),
+                ('move_type', '=', 'in_invoice'), ('invoice_origin', '=', rec.name), ('state', '!=', 'cancel'),('payment_state', '!=', 'paid')
             ], limit=1)
 
             if already_invoiced:
