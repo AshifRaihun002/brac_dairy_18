@@ -161,8 +161,9 @@ class ProducerStatusChange(models.Model):
         deactivation_count = 0
 
         for company in companies:
-            notification_days = company.farmer_notification_days or 3
-            inactivity_days = company.farmer_inactivity_days or 30
+            # Get values from res.config.settings via config_parameter
+            notification_days = int(self.env['ir.config_parameter'].sudo().get_param('res.company.farmer_notification_days', 3))
+            inactivity_days = int(self.env['ir.config_parameter'].sudo().get_param('res.company.farmer_inactivity_days', 30))
 
             # Validate configuration
             if notification_days >= inactivity_days:
