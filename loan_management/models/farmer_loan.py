@@ -22,7 +22,7 @@ class LoanManagement(models.Model):
     loan_type = fields.Selection([('internal', 'Internal'), ('external', 'External')], string='Loan Type', tracking=True)
     partner_id = fields.Many2one('res.partner', string="Farmer", tracking=True)
     description = fields.Text(string="Description", tracking=True)
-    principle_amount = fields.Float(string="Principle Amount", tracking=True)
+    principle_amount = fields.Float(string="Principal Amount", tracking=True)
     installment_amount = fields.Float(string="Installment Amount", tracking=True, compute="_compute_installment_amount",
                                       store=True)
     loan_date = fields.Date(string="Loan Request Date", tracking=True, default=fields.Date.context_today)
@@ -66,6 +66,18 @@ class LoanManagement(models.Model):
     loan_account_id = fields.Many2one('account.account', string="Loan Account", tracking=True, default=lambda self: self.chilling_center_id.loan_account_id.id)
     opening_balance = fields.Float(string="Already Adjusted Amount (If any)", tracking=True, default=0.0,
                                    help="Amount already adjusted for this Loan (If any)")
+
+    @api.constrains('installment_start_date')
+    def check_installment_start_date(self):
+        for rec in self:
+            if rec.installment_start_date and rec.installment_start_date < rec.loan_date:
+                raise ValidationError("Installment start date cannot be less than loan request date!")
+
+    @api.constrains('disburse_date')
+    def check_disburse_date(self):
+        for rec in self:
+            if rec.disburse_date and rec.disburse_date < rec.loan_date:
+                raise ValidationError("Disburse date cannot be less than loan request date!")
 
     @api.constrains('opening_balance')
     def check_opening_balance(self):
@@ -283,6 +295,8 @@ class LoanManagement(models.Model):
 
     def button_check_eligibility(self):
         for rec in self:
+            if rec.principle_amount <= 0 or rec.loan_period <= 0:
+                raise UserError(_("Principle Amount and Loan Period must be greater than 0!"))
             partner = rec.partner_id
 
             if not partner:
