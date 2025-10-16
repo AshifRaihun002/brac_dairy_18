@@ -221,10 +221,10 @@ class VdsTdsLine(models.Model):
     _description = 'VDS/TDS Line'
 
     payment_id = fields.Many2one('account.payment', string='Payment', ondelete='cascade')
-    vds_tds_calculation_amount = fields.Float(string='VDS/TDS Calculation Amount', tracking=True)
+    vds_tds_calculation_amount = fields.Float(string='VDS/TDS Calculation Amount')
 
-    vds_category_id = fields.Many2one('vds.tds.category', string='VDS Category', tracking=True)
-    tds_category_id = fields.Many2one('vds.tds.category', string='TDS Category', tracking=True)
+    vds_category_id = fields.Many2one('vds.tds.category', string='VDS Category')
+    tds_category_id = fields.Many2one('vds.tds.category', string='TDS Category')
 
     tax_base_amount = fields.Float(string='Tax Base Amount', default=0.0)
     accumulated_tax_base_amount = fields.Float(string='Accumulated Tax Base Amount', default=0.0)
