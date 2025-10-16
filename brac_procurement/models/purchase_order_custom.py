@@ -621,7 +621,7 @@ class PurchaseOrderLine(models.Model):
          ('excluding_vat_tax', 'Excluding VAT and Tax'),
          ('vat_exclude_tax_include', 'VAT Exclude Tax Included'),
          ('vat_exempted_tax_include', 'VAT Exempted Tax Included'),
-         ('vat_include_tax_exempted', 'VAT Included Tax Exempted')], default='including_vat_tax', string='VAT & AIT'
+         ('vat_include_tax_exempted', 'VAT Included Tax Exempted')], default='vat_include_tax_exempted', string='VAT & AIT'
     )
     is_gift = fields.Boolean(string='Is Gift', default=False)
 
@@ -729,24 +729,29 @@ class PurchaseOrderLine(models.Model):
 
     # based on the main steream we need to rework regarding this ***********************************************
 
-    # @api.constrains('requisition_line_id', 'price_unit', 'product_qty', 'price_subtotal')
-    # def _check_requisition_amount(self):
-    #     for rec in self:
-    #         if not rec.requisition_line_id and rec.quotation_line_id:
-    #             continue
-    #
-    #         po_unit_price = rec.price_unit
-    #         req_unit_price = rec.requisition_line_id.price_unit
-    #         if not (po_unit_price and req_unit_price):
-    #             continue
-    #         # compare po_unit_price and req_unit_price if po_unit_price > req_unit_price
-    #         compare_value = float_compare(po_unit_price, req_unit_price, precision_digits=2)
-    #         # if rec.requisition_line_id and utils.compare_po_and_req_unit_price(po_unit_price, req_unit_price):
-    #         if compare_value == 1:
-    #             raise ValidationError(_(
-    #                 'Po Unit price can not be bigger than Requisition unit price. Reference: {}'.format(
-    #                     rec.product_id.display_name))
-    #             )
+    def write(self, vals):
+        """Override the write method to add validation."""
+        res = super(PurchaseOrder, self).write(vals)
+        self._check_requisition_amount()  # Check award status before saving
+        return res
+
+    def _check_requisition_amount(self):
+        for rec in self:
+            if not rec.requisition_line_id and rec.quotation_line_id:
+                continue
+
+            po_unit_price = rec.price_unit
+            req_unit_price = rec.requisition_line_id.price_unit
+            if not (po_unit_price and req_unit_price):
+                continue
+            # compare po_unit_price and req_unit_price if po_unit_price > req_unit_price
+            compare_value = float_compare(po_unit_price, req_unit_price, precision_digits=2)
+            # if rec.requisition_line_id and utils.compare_po_and_req_unit_price(po_unit_price, req_unit_price):
+            if compare_value == 1:
+                raise ValidationError(_(
+                    'Po Unit price can not be bigger than Requisition unit price. Reference: {}'.format(
+                        rec.product_id.display_name))
+                )
 
     @api.constrains('framework_agreement_line_id', 'price_unit', 'product_qty', 'price_subtotal')
     def _check_qo_amount(self):

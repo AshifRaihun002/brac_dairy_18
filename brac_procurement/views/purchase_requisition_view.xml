@@ -10,6 +10,7 @@
                     <field name="name"/>
                     <field name="initiator"/>
                     <field name="purchase_type"/>
+                    <field name="product_cat_id"/>
                     <field name="concern_dept"/>
                     <field name="requisition_date"/>
                     <field name="state"/>
@@ -77,6 +78,7 @@
                                 <field name="requisition_date"/>
                                 <field invisible="1" name="is_review"/>
                                 <field name="remarks" readonly="state in ('done', 'cancel')"/>
+                                <field name="product_cat_id" readonly="state in ('done', 'cancel')" required="1"/>
                                 <field name="processing_status"/>
                                 <field name="store_location" readonly="state in ('done', 'cancel')" required="1"/>
                                 <field name="required_date" readonly="state in ('done', 'cancel')" required="1"/>
@@ -90,9 +92,10 @@
                                        widget="section_and_note_one2many">
                                     <list create="true" edit="true" editable="bottom" readonly="state == 'done'">
                                         <field force_save="1" name="purchase_order_line_ids" readonly="parent.is_review == True" optional="hide"/>
-                                        <field force_save="1" name="product_id" readonly="parent.is_review == True"/>
+                                        <field force_save="1" name="product_id" readonly="parent.is_review == True" options="{'no_create': True}" domain="[('categ_id', '=', parent.product_cat_id)]"/>
                                         <field force_save="1" name="specification"
                                                readonly="state == 'done'"/>
+                                        <field name="product_cat_id" readonly="1" force_save="1" options="{'no_create': True}"/>
                                         <field column_invisible="1" force_save="1" name="uom_category_id"
                                                readonly="parent.is_review == True"/>
                                         <field domain="[('category_id', '=', uom_category_id)]" force_save="1"
@@ -225,10 +228,12 @@
                 <list string="Purchase Requisition Lines" default_order="id desc">
                     <field name="requisition_id" widget="many2one_clickable"/>
                     <field name="product_id" widget="many2one_clickable"/>
+                    <field name="product_cat_id" readonly="1" force_save="1"/>
                     <field name="specification"/>
                     <field name="product_uom_qty"/>
                     <field name="selected_qty"/>
                     <field name="remaining_qty"/>
+                    <field name="po_quantity" string="PO Quantity"/>
                     <field name="uom_id"/>
                     <field name="price_unit"/>
                     <field name="last_po_id" readonly="1" force_save="1"/>

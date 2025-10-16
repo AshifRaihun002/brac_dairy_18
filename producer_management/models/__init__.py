@@ -8,3 +8,4 @@ from . import producer_activation
 from . import producer_survey
 from . import approval_history
 from . import model_farmer
+from . import res_config_settings

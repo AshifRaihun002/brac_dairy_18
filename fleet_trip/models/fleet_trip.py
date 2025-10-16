@@ -72,10 +72,12 @@ class TransportRequisition(models.Model):
         # if not unique_routes:
         #     raise UserError(_("No routes selected."))
         if unique_routes:
-            trip_vals['start_location_id'] = unique_routes[0].start_location_id.id if unique_routes[
-                0].start_location_id else False
-            trip_vals['ending_location_id'] = unique_routes[0].end_location_id.id if unique_routes[
-                0].end_location_id else False
+            # trip_vals['start_location_id'] = unique_routes[0].start_location_id.id if unique_routes[
+            #     0].start_location_id else False
+            trip_vals['start_location_id'] = self.env.user.company_id.id
+            # trip_vals['ending_location_id'] = unique_routes[0].end_location_id.id if unique_routes[
+            #     0].end_location_id else False
+            trip_vals['ending_location_id'] = self.env.user.company_id.id
             trip_vals['vehicle_id'] = unique_routes[0].default_vehicle_id.id if unique_routes[
                 0].default_vehicle_id else False
             trip_vals['driver_id'] = unique_routes[0].default_bdfp_driver_id.id if unique_routes[
@@ -320,7 +322,7 @@ class FleetTrip(models.Model):
 
     trip_stops = fields.One2many('fleet.trip.stop', 'trip_id', string='Trip Stops')
 
-    @api.onchange('trip_requisition_ids')
+    @api.onchange('trip_requisition_ids','trip_requisition_ids.trip_sequence')
     def _onchange_trip_requisition_ids(self):
         for trip in self:
             if trip.trip_stops:
@@ -448,7 +450,7 @@ class FleetTrip(models.Model):
             # if trip.trip_type == 'maintenance' and trip.item_type != 'equipment':
             #     raise UserError("Item type must be 'Equipment' for maintenance trips.")
 
-    @api.depends('requisition_ids', 'vehicle_id', 'item_type')
+    @api.depends('requisition_ids','vehicle_id','item_type')
     def _compute_item_quantity(self):
         for trip in self:
             if trip:
@@ -509,7 +511,7 @@ class FleetTrip(models.Model):
             else:
                 trip.distance_covered_from_odometer = 0
 
-    distance_covered = fields.Float(string='Distance Covered', help="Distance covered during the trip.", tracking=True)
+    distance_covered = fields.Float(string='Distance Covered', help="Distance covered during the trip.", tracking=True,default=lambda self: self.distance_covered_from_odometer)
     fuel_consumption_ids = fields.One2many('fuel.consumption', 'trip_id', string='Fuel Consumption')
     fuel_consumption_count = fields.Integer(
         compute='_compute_fuel_consumption_count',

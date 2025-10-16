@@ -12,7 +12,7 @@ class PurchaseOrder(models.Model):
                 for line in order.order_line:
                     # Check if summary already exists (optional safeguard)
 
-                    if line.is_addition_cost:
+                    if line.product_id.type == 'service' or line.is_addition_cost:
                         continue
 
                     existing_summary = self.env['receive.summary'].search([

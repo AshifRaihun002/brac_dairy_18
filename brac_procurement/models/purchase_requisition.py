@@ -1,3 +1,4 @@
+from itertools import product
 from urllib import parse
 from datetime import datetime, timedelta
 from markupsafe import Markup
@@ -36,6 +37,13 @@ class PurchaseRequisitionLine(models.Model):
     )
     specification = fields.Text(
         string='Specification', required=True
+    )
+    product_cat_id = fields.Many2one(
+        'product.category',
+        string='Product Category',
+        compute='_product_cat_get',
+        copy=False,
+        tracking=True
     )
     product_uom_qty = fields.Float(
         string='Quantity',
@@ -163,7 +171,7 @@ class PurchaseRequisitionLine(models.Model):
         'requisition_line_id',
         string='Procurement Process Lines'
     )
-    stock_qty = fields.Float(string='Stock Quantity', compute='get_sock_qty', store=True)
+    stock_qty = fields.Float(string='Stock Quantity', compute='get_stock_qty', store=True)
     prod_current_stock = fields.Float(string="Present Stock", related="product_id.qty_available",store=True)
 
     company_id = fields.Many2one(
@@ -188,6 +196,22 @@ class PurchaseRequisitionLine(models.Model):
         store=True,
         readonly=False
     )
+
+    @api.depends('product_id')
+    def _product_cat_get(self):
+        for line in self:
+            line.product_cat_id = line.product_id.categ_id.id if line.product_id else False
+
+
+    @api.constrains('product_id', 'order_id')
+    def _check_product_category(self):
+        """Also enforce on save (for imports, etc.)."""
+        for line in self:
+            if line.requisition_id.product_cat_id and line.product_id.categ_id != line.requisition_id.product_cat_id:
+                raise ValidationError(
+                    f"Product '{line.product_id.display_name}' must belong to "
+                    f"category '{line.requisition_id.product_cat_id.display_name}'."
+                )
 
     @api.depends('product_id')
     def _compute_last_po_data(self):
@@ -240,16 +264,21 @@ class PurchaseRequisitionLine(models.Model):
                 line.company_id = False
 
     @api.depends('product_id', 'product_uom_qty')
-    def get_sock_qty(self):
-        """Get Product and Warehouse-wise stock hand qty and store on REQ_lines"""
+    def get_stock_qty(self):
+        """Get Product and Warehouse-wise stock on hand and store on lines"""
         for rec in self:
-            warehouse_id = rec.requisition_id.warehouse_id.id
-            stock_quant_obj = rec.env['stock.quant'].sudo().search(
-                [('warehouse_id', '=', warehouse_id), ('product_id', '=', rec.product_id.id)],
-                limit=1
-            )
-            # Set stock_qty to quantity of the single found record, or 0.0 if no record found
-            rec.stock_qty = stock_quant_obj.quantity if stock_quant_obj else 0.0
+            rec.stock_qty = 0.0  # default
+            if not (rec.product_id and rec.requisition_id.concern_dept.location_id):
+                continue
+
+            location = rec.requisition_id.concern_dept.location_id
+
+            stock_quant = self.env['stock.quant'].sudo().search([
+                ('location_id', '=', location.id),
+                ('product_id', '=', rec.product_id.id)
+            ], limit=1)
+
+            rec.stock_qty = stock_quant.quantity if stock_quant else 0.0
 
     def unlink(self):
         for record in self:
@@ -588,6 +617,8 @@ class PurchaseRequisition(models.Model):
     )
 
     remarks = fields.Text(translate=True)
+    
+    product_cat_id = fields.Many2one('product.category', string='Product Category', tracaking=True, capy=False)
 
     warehouse_id = fields.Many2one('stock.warehouse', string='Warehouse')
 

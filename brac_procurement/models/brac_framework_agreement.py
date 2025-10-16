@@ -40,6 +40,8 @@ class FrameworkAgreement(models.Model):
         string='Procurement Method', tracking=True, default='framework_purchase', required=True
     )
     contract_date = fields.Date(string='Contract Date', required=True, help='Contract Date.')
+    concern_dept = fields.Many2one('hr.department', string='Concern Department', readonly=False,
+                                   domain="[('is_procurement', '=', True)]")
     start_date = fields.Date(string='Agreement Start Date', required=True, help='Agreement Start Date.')
     end_date = fields.Date(string='Agreement End Date', required=True, help='Agreement End Date.')
     delivery_validity_period = fields.Integer(
@@ -213,7 +215,7 @@ class FrameworkAgreement(models.Model):
                 'default_procurement_method': self.rfq_id.procurement_method,
                 'default_rfq_id': self.rfq_id.id,
                 'default_currency_id': self.quotation_order_id.foreign_currency_id.id if self.has_foreign else self.quotation_order_id.local_currency_id.id,
-                'default_bull_station_id': self.rfq_id.req_ids.bull_station_id.id,
+                'default_purchase_type': self.rfq_id.req_ids.purchase_type,
                 'default_purchase_process': 'foreign_purchase' if self.has_foreign else 'local_purchase',
                 'default_local_currency': self.local_currency if self.has_foreign else 0.0,
                 'default_framework_agreement_id': self.id,

@@ -1,0 +1,14 @@
+from odoo import models, fields, api, _
+
+
+class VdsTdsCategory(models.Model):
+    _name = 'vds.tds.category'
+    _inherit = ['mail.thread', 'mail.activity.mixin']
+    _description = 'VDS TDS Category'
+
+    name = fields.Char(string='Name', required=True, copy=False, tracking=True)
+    account_id = fields.Many2one('account.account', string='Mapping Account', tracking=True)
+    percentage = fields.Float(string='Percentage (%)', required=True, default=0, tracking=True)
+    account_tax_id = fields.Many2one('account.tax', string='Tax', tracking=True, required=True)
+    active = fields.Boolean(string='Active', default=True, tracking=True)
+

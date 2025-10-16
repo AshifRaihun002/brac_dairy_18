@@ -24,6 +24,8 @@ class ProducerTransfer(models.Model):
     )
 
     producer_code = fields.Char(string="Producer Code", related='producer_id.producer_code', store=True, readonly=True)
+    legacy_id = fields.Char(string="Legacy ID", compute='_compute_legacy_id', store=True, readonly=True)
+    new_legacy_id = fields.Char(string="New Legacy ID")
 
     mobile = fields.Char(string="Mobile", related='producer_id.mobile', store=True, readonly=True)
 
@@ -95,6 +97,11 @@ class ProducerTransfer(models.Model):
     def _compute_company_id(self):
         for record in self:
             record.company_id = record.producer_id.company_id if record.producer_id else False
+
+    @api.depends('producer_id')
+    def _compute_legacy_id(self):
+        for record in self:
+            record.legacy_id = record.producer_id.chilling_center_producer_code if record.producer_id else False
 
     @api.depends('company_id')
     def _compute_transfer_stage(self):
@@ -268,9 +275,11 @@ class ProducerTransfer(models.Model):
 
     def action_transfer(self):
         for rec in self:
+            if not rec.new_legacy_id:
+                raise UserError("You must provide a new legacy ID for the producer.")
             if rec.state != 'approved':
                 raise UserError("You must approve the transfer before completing it.")
-            rec.producer_id.sudo().write({'company_id': rec.new_chilling_center_id.id})
+            rec.producer_id.sudo().write({'company_id': rec.new_chilling_center_id.id, 'chilling_center_producer_code': rec.new_legacy_id})
             rec.state = "done"
 
 

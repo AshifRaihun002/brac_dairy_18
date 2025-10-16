@@ -1,6 +1,6 @@
 {
     'name': 'Milk Delivery',
-    'version': '18.0.1.0.2',
+    'version': '18.0.1.0.4',
     'category': 'Operations',
     'summary': 'Milk Tanker Requisition and Transfer Management',
     'description': """
@@ -26,9 +26,10 @@
         'views/milk_transfer_views.xml',
         'views/res_config_settings.xml',
         'report/print_challan_report_pdf.xml',
-'views/tanker_send_back_wizard_views.xml',
+        'views/tanker_send_back_wizard_views.xml',
         # 'report/milk_transfer_report.xml',
     ],
+    'license': 'LGPL-3',
     'installable': True,
     'auto_install': False,
 }

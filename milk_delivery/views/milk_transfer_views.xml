@@ -5,7 +5,7 @@
         <field name="name">milk.transfer.form</field>
         <field name="model">milk.transfer</field>
         <field name="arch" type="xml">
-            <form string="Milk Dispatch Challan">
+            <form string="Milk Dispatch Challan" create="false" delete="false">
                 <header>
                     <button name="action_create_stock_transfer" string="Create Stock Transfer" type="object"
                             class="oe_highlight" invisible="picking_id != False"/>
@@ -64,10 +64,10 @@
                     <group col="3">
                         <group string="Basic Information" name="basic_info">
                             <field name="chilling_center_id" string="Name of Chilling Center"
-                                   domain="[('id', 'in', allowed_company_ids)]" readonly='overall_transfer_state != "draft"'
+                                   domain="[('id', 'in', allowed_company_ids)]" readonly="1"
                                    options="{'no_create': True}"/>
                             <field name="transfer_date" readonly='overall_transfer_state != "draft"'/>
-                            <field name="warehouse_id" required="1" options="{'no_create': True}" readonly='overall_transfer_state != "draft"'/>
+                            <field name="warehouse_id" required="1" options="{'no_create': True}" readonly='1'/>
                             <field name="default_location_id" options="{'no_create': True}"/>
                             <field name="picking_id" readonly="1" invisible="picking_id == False"/>
                             <field name="reverse_picking_id" readonly="1" invisible="reverse_picking_id == False"/>
@@ -267,7 +267,7 @@
         <field name="name">milk.transfer.list</field>
         <field name="model">milk.transfer</field>
         <field name="arch" type="xml">
-            <list string="Milk Delivery" create="true" edit="true"
+            <list string="Milk Delivery" create="false" edit="false" delete="false"
                   decoration-danger="overall_transfer_state == 'cancel'"
                   decoration-success="overall_transfer_state == 'done'">
                 <field name="name" string="Challan No"/>

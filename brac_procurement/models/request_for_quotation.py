@@ -148,7 +148,9 @@ class RequestForQuotation(models.Model):
     department_name = fields.Many2one(
         'hr.department', string='Department', default=lambda self: self.env.user.department_id.id
     )
-    requisition_date = fields.Date(string='Requisition Date', required=True, help='Requisition Date.')
+
+    requisition_date = fields.Date(string='Reqeust For Quotation Date', required=True, help='Requisition Date.', default=lambda self: fields.Date.today())
+
     req_ids = fields.Many2many('brac.purchase.requisition', string='Purchase Requisition', readonly=True)
 
     state = fields.Selection(
@@ -257,10 +259,10 @@ class RequestForQuotation(models.Model):
     is_noal = fields.Boolean(string="Is NOAL", default=False)
     is_alternative_offer = fields.Boolean(string="Is Alternative Offer", default=False)
     terms_condition_id = fields.Many2one(
-        string='Terms AND Condition', comodel_name='brac.terms.condition', readonly=False, compute='_compute_terms_condition_id',
+        string='Terms AND Condition', comodel_name='brac.terms.condition', readonly=False,
         store=True, domain="[('terms_type', '=', procurement_method)]"
     )
-    description = fields.Html(string='Description', store=False, compute='update_description')
+    description = fields.Html(string='Description')
     performance_template_id = fields.Many2one(
         string='Select Ps INFO Template', comodel_name='performance.security.template', readonly=False, store=True
     )
@@ -285,9 +287,6 @@ class RequestForQuotation(models.Model):
     noal_template = fields.Html(string='NOAL Template', store=True)
     copy_from_requisition = fields.Boolean(string="Delivery Schedule same as Requisition", default=False, tracking=True)
     subject = fields.Char(string="Report Subject")
-    def get_subject(self):
-        self.ensure_one()
-        return self.subject
     body = fields.Text(string='Report body')
     per_security = fields.Boolean(string='Performance Security', default=False)
     per_security_doc = fields.Html(
@@ -473,6 +472,7 @@ class RequestForQuotation(models.Model):
             'default_template_id': template.id,
             'default_composition_mode': 'comment',
             'default_partner_ids': vendor_ids,
+            'default_subject': self.subject,
             'default_email_to': ','.join(vendor_emails_to_selected),  # Vendors in TO
             'default_email_cc': ','.join(responsible_emails + company_emails),  # Responsible + Company
             # 'default_email_bcc': ','.join(vendor_emails_bcc),     # Optional if you want hidden BCC
@@ -499,7 +499,7 @@ class RequestForQuotation(models.Model):
             else:
                 record.security_description = ""
 
-    @api.depends('company_id','procurement_method')
+    @api.depends('company_id')
     def _compute_terms_condition_id(self):
         for record in self:
             if record.company_id:
@@ -532,7 +532,7 @@ class RequestForQuotation(models.Model):
             ]
             return {'domain': {'approval_config_id': domain}}
 
-    @api.depends('terms_condition_id')
+    @api.onchange('terms_condition_id')
     def update_description(self):
         for record in self:
             if record.terms_condition_id:

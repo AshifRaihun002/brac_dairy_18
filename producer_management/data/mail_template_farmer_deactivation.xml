@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+
+        <!-- Email Template: Farmer Deactivation Warning -->
+        <record id="email_template_farmer_deactivation_warning" model="mail.template">
+            <field name="name">Farmer Deactivation Warning</field>
+            <field name="model_id" ref="base.model_res_partner"/>
+            <field name="subject">Important: Your Farmer Account Will Be Deactivated Soon</field>
+            <field name="email_from">${(object.company_id.email or user.email_formatted) | safe}</field>
+            <field name="email_to">${object.email | safe}</field>
+            <field name="lang">${object.lang}</field>
+            <field name="auto_delete" eval="True"/>
+            <field name="body_html" type="html">
+<div style="margin: 0px; padding: 0px; font-family: Arial, Helvetica, sans-serif; font-size: 14px;">
+    <p>Dear ${object.name},</p>
+
+    <p>We hope this message finds you well.</p>
+
+    <p>This is to inform you that your farmer account <strong>(Producer Code: ${object.producer_code or 'N/A'})</strong>
+    with <strong>${ctx.get('company_name', object.company_id.name or 'us')}</strong> has not had any milk collection
+    for an extended period.</p>
+
+    <p><strong style="color: #d9534f;">Warning:</strong> If no milk collection is recorded within the next
+    <strong>${ctx.get('notification_days', 3)} days</strong>, your account will be automatically deactivated.</p>
+
+    <p><strong>What you need to do:</strong></p>
+    <ul>
+        <li>Resume milk collection within the next ${ctx.get('notification_days', 3)} days to keep your account active</li>
+        <li>If you have any issues or concerns, please contact your chilling center immediately</li>
+    </ul>
+
+    <p><strong>Your Details:</strong></p>
+    <ul>
+        <li>Producer Name: ${object.name}</li>
+        <li>Producer Code: ${object.producer_code or 'N/A'}</li>
+        <li>Chilling Center: ${object.company_id.name or 'N/A'}</li>
+        <li>Mobile: ${object.mobile or object.mobile_number or 'N/A'}</li>
+    </ul>
+
+    <p>If you believe this is an error or have already provided milk collection, please contact us immediately.</p>
+
+    <p>Thank you for your cooperation.</p>
+
+    <p>Best regards,<br/>
+    ${object.company_id.name or 'BRAC Dairy'}<br/>
+    % if object.company_id.phone:
+        Phone: ${object.company_id.phone}<br/>
+    % endif
+    % if object.company_id.email:
+        Email: ${object.company_id.email}
+    % endif
+    </p>
+</div>
+            </field>
+        </record>
+
+        <!-- Email Template: Farmer Deactivated -->
+        <record id="email_template_farmer_deactivated" model="mail.template">
+            <field name="name">Farmer Account Deactivated</field>
+            <field name="model_id" ref="base.model_res_partner"/>
+            <field name="subject">Your Farmer Account Has Been Deactivated</field>
+            <field name="email_from">${(object.company_id.email or user.email_formatted) | safe}</field>
+            <field name="email_to">${object.email | safe}</field>
+            <field name="lang">${object.lang}</field>
+            <field name="auto_delete" eval="True"/>
+            <field name="body_html" type="html">
+<div style="margin: 0px; padding: 0px; font-family: Arial, Helvetica, sans-serif; font-size: 14px;">
+    <p>Dear ${object.name},</p>
+
+    <p>We regret to inform you that your farmer account <strong>(Producer Code: ${object.producer_code or 'N/A'})</strong>
+    with <strong>${ctx.get('company_name', object.company_id.name or 'us')}</strong> has been automatically deactivated.</p>
+
+    <p><strong>Reason for Deactivation:</strong></p>
+    <p>No milk collection has been recorded for the past <strong>${ctx.get('inactivity_days', 30)} days</strong>.</p>
+
+    <p><strong>Your Details:</strong></p>
+    <ul>
+        <li>Producer Name: ${object.name}</li>
+        <li>Producer Code: ${object.producer_code or 'N/A'}</li>
+        <li>Chilling Center: ${object.company_id.name or 'N/A'}</li>
+        <li>Mobile: ${object.mobile or object.mobile_number or 'N/A'}</li>
+        <li>Account Status: <span style="color: #d9534f; font-weight: bold;">Inactive</span></li>
+    </ul>
+
+    <p><strong>What happens now:</strong></p>
+    <ul>
+        <li>Your account is now inactive and you cannot make milk collections</li>
+        <li>To reactivate your account, please contact your chilling center</li>
+        <li>You may need to complete a reactivation process</li>
+    </ul>
+
+    <p>If you wish to resume milk collection and reactivate your account, please contact us at your earliest convenience.</p>
+
+    <p>Thank you for your understanding.</p>
+
+    <p>Best regards,<br/>
+    ${object.company_id.name or 'BRAC Dairy'}<br/>
+    % if object.company_id.phone:
+        Phone: ${object.company_id.phone}<br/>
+    % endif
+    % if object.company_id.email:
+        Email: ${object.company_id.email}
+    % endif
+    </p>
+</div>
+            </field>
+        </record>
+
+    </data>
+</odoo>
+

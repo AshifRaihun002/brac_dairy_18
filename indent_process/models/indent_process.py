@@ -1,5 +1,6 @@
 from datetime import datetime
 from odoo import models, fields, api, _, tools
+from odoo.tools import float_round
 from odoo.exceptions import ValidationError, UserError
 
 
@@ -135,7 +136,7 @@ class IndentProcess(models.Model):
         for line in self.indent_line_ids:
             # if line.on_hand_qty <= 0:
             #     continue  # Skip items with no stock
-            qty_to_transfer = min(line.quantity, line.on_hand_qty)
+            qty_to_transfer = min(line.quantity, line.on_hand_qty, line.remaining_qty)
             move_vals = {
                 'name': line.product_id.display_name,
                 # 'indent_id': self.id,
@@ -303,7 +304,7 @@ class IndentLine(models.Model):
     product_specification = fields.Html(string='Product Specification')
     quantity = fields.Float(string='Quantity', default=1.0, tracking=True)
     product_uom = fields.Many2one('uom.uom', string='Unit', tracking=True)
-    unit_price = fields.Float(string='Avg Unit Price', compute='_compute_available_quantity', tracking=True, store=True)
+    unit_price = fields.Float(string='Last PO Unit Price', tracking=True)
     transferred_qty = fields.Float(string='Issue Qty', compute='_compute_transferred_qty', store=False, tracking=False)
     remaining_qty = fields.Float(string='Remaining Qty', tracking=True, compute='_compute_remaining_qty', store=False)
     on_hand_qty = fields.Float(string='Available Qty', compute="_get_on_hand_qty", store=False)
@@ -321,7 +322,7 @@ class IndentLine(models.Model):
         for line in self:
             total_done = 0.0
 
-            if not line.indent_id:
+            if not line.indent_id or not line.product_id:
                 line.transferred_qty = 0.0
                 continue
 
@@ -333,24 +334,29 @@ class IndentLine(models.Model):
             ])
 
             for move in moves:
-                if move.picking_id.picking_type_id.code == 'internal':
-                    # Normal internal transfer (out)
-                    total_done += move.quantity
-                elif move.origin_returned_move_id:
-                    # Returned move (negative transfer)
+                if move.origin_returned_move_id and move.picking_id.picking_type_id.code == 'internal':
+                    # Return move → subtract from transferred
                     total_done -= move.quantity
+                elif move.picking_id.picking_type_id.code == 'internal':
+                    # Normal internal transfer (out) → add
+                    total_done += move.quantity
 
-            line.transferred_qty = total_done
+            line.transferred_qty = min(total_done, line.quantity)
 
     @api.depends('quantity', 'transferred_qty')
     def _compute_remaining_qty(self):
         for line in self:
-            line.remaining_qty = max(line.quantity - line.transferred_qty, 0.0)
+            remaining = line.quantity - line.transferred_qty
+            line.remaining_qty = max(remaining, 0.0)
 
-    @api.depends('product_id')
-    def _compute_available_quantity(self):
-        for record in self:
-            record.unit_price = record.product_id.standard_price
+    @api.onchange('product_id')
+    def _onchange_available_quantity(self):
+        for rec in self:
+            domain = [('company_id', '=', self.env.company.id)]
+            if rec.product_id:
+                domain.append(('product_id', '=', rec.product_id.id))
+            po_line_id = self.env['purchase.order.line'].search(domain, order='id desc', limit=1)
+            rec.unit_price = po_line_id.price_unit or 0.0
 
     @api.depends('indent_id.location_id', 'product_id')
     def _get_on_hand_qty(self):
@@ -358,7 +364,7 @@ class IndentLine(models.Model):
             available_lines = self.env['stock.quant'].sudo().search(
                 [('product_id', '=', rec.product_id.id), ('location_id', '=', rec.indent_id.concern_dept_id.location_id.id)]
             )
-            available_qty = sum(available_lines.mapped('quantity'))
+            available_qty = sum(available_lines.mapped('available_quantity'))
             rec.on_hand_qty = available_qty
 
     def action_open_quants(self):

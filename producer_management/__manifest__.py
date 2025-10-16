@@ -7,7 +7,7 @@
     'author': "MISL",
 
     'category': 'Uncategorized',
-    'version': '18.0.0.0.8',
+    'version': '18.0.0.1.2',
     'license': 'LGPL-3',
 
     'depends': ['base', 'contacts', 'nm_approval', 'organizational_structure'],
@@ -16,6 +16,9 @@
         'security/ir.model.access.csv',
         'security/record_rules.xml',
         'data/data_sequence.xml',
+        'data/ir_cron_farmer_deactivation.xml',
+        'data/mail_template_farmer_deactivation.xml',
+        'views/res_config_settings.xml',
         # 'data/producer_activation_sequence.xml',
         'views/producer_registration_views.xml',
         'views/producer_survey.xml',

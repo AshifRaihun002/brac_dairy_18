@@ -1,5 +1,9 @@
-from odoo import models, fields, api
+from odoo import models, fields, api, _
 from odoo.exceptions import UserError
+from datetime import timedelta
+import logging
+
+_logger = logging.getLogger(__name__)
 
 
 class ProducerStatusChange(models.Model):
@@ -21,7 +25,6 @@ class ProducerStatusChange(models.Model):
         "res.partner",
         string="Producer",
         required=True,
-        domain="['|', ('is_farmer', '=', True), ('is_society_manager', '=', True)]",
         tracking=True
     )
     producer_code = fields.Char(
@@ -142,6 +145,162 @@ class ProducerStatusChange(models.Model):
         'producer_status_change_id',
         string="Producer Status Change Approval History",
     )
+
+    # ========== SCHEDULER METHODS FOR AUTO-DEACTIVATION ==========
+
+    @api.model
+    def _process_inactive_farmers(self):
+        """
+        Combined scheduled action to check inactive farmers, send notifications,
+        and deactivate as needed. Runs once daily for efficiency.
+        """
+        _logger.info("Starting farmer inactivity check (notification & deactivation)...")
+
+        companies = self.env['res.company'].search([])
+        notification_count = 0
+        deactivation_count = 0
+
+        for company in companies:
+            # Get values from res.config.settings via config_parameter
+            notification_days = int(self.env['ir.config_parameter'].sudo().get_param('res.company.farmer_notification_days', 3))
+            inactivity_days = int(self.env['ir.config_parameter'].sudo().get_param('res.company.farmer_inactivity_days', 30))
+
+            # Validate configuration
+            if notification_days >= inactivity_days:
+                _logger.warning(
+                    f"Company {company.name}: Notification days ({notification_days}) "
+                    f"must be less than inactivity days ({inactivity_days}). Skipping."
+                )
+                continue
+
+            today = fields.Date.today()
+            deactivation_cutoff = today - timedelta(days=inactivity_days)
+            notification_threshold_days = inactivity_days - notification_days
+
+            # Find active farmers in this company
+            active_farmers_society_manager = self.env['res.partner'].search(['|',
+                ('is_farmer', '=', True),
+                ('is_society_manager', '=', True),
+                ('active_status', '=', 'active'),
+                ('company_id', '=', company.id)
+            ])
+
+            _logger.info(f"Processing {len(active_farmers_society_manager)} active farmers/society manager for {company.name}")
+
+            for farmer in active_farmers_society_manager:
+                # Skip farmers created recently (within inactivity period)
+                if farmer.create_date:
+                    farmer_creation_date = farmer.create_date.date()
+                    days_since_creation = (today - farmer_creation_date).days
+
+                    if days_since_creation < inactivity_days:
+                        continue
+
+                # Find last milk collection for this farmer
+                last_collection = self.env['milk.collection.line'].search([
+                    ('partner_id', '=', farmer.id),
+                    ('state', '=', 'complete')
+                ], order='collection_date desc', limit=1)
+
+                # Determine last activity date
+                if last_collection:
+                    last_activity_date = last_collection.collection_date
+                else:
+                    # No collection found, use creation date as last activity
+                    last_activity_date = farmer.create_date.date() if farmer.create_date else today
+
+                days_inactive = (today - last_activity_date).days
+
+                # Check if farmer should be deactivated
+                if last_activity_date <= deactivation_cutoff:
+                    # Deactivate the farmer
+                    farmer.write({'active_status': 'inactive'})
+
+                    # Log in chatter
+                    farmer.message_post(
+                        body=_(
+                            "Farmer automatically deactivated due to no milk collection "
+                            "for %s days. Last collection date: %s"
+                        ) % (
+                            days_inactive,
+                            last_collection.collection_date if last_collection else 'Never'
+                        ),
+                        subject=_("Automatic Deactivation"),
+                        message_type='notification'
+                    )
+
+                    # Send deactivation email
+                    self._send_deactivation_email(farmer, days_inactive, company)
+
+                    deactivation_count += 1
+                    _logger.info(
+                        f"Deactivated: {farmer.name} ({farmer.producer_code}) "
+                        f"- {days_inactive} days inactive"
+                    )
+
+                # Check if farmer should receive notification warning
+                elif days_inactive == notification_threshold_days:
+                    self._send_notification_email(farmer, notification_days, company)
+                    notification_count += 1
+                    _logger.info(
+                        f"Warning sent: {farmer.name} ({farmer.producer_code}) "
+                        f"- {days_inactive} days inactive, {notification_days} days until deactivation"
+                    )
+
+        _logger.info(
+            f"Farmer inactivity check completed. "
+            f"Notifications: {notification_count}, Deactivations: {deactivation_count}"
+        )
+        return True
+
+    def _send_notification_email(self, farmer, notification_days, company):
+        """Send notification email to farmer before deactivation"""
+        template = self.env.ref('producer_management.email_template_farmer_deactivation_warning', raise_if_not_found=False)
+
+        if not template:
+            _logger.warning("Email template 'email_template_farmer_deactivation_warning' not found")
+            return
+
+        if not farmer.email:
+            _logger.warning(f"Farmer {farmer.name} ({farmer.producer_code}) has no email address")
+            return
+
+        try:
+            template.with_context(
+                notification_days=notification_days,
+                company_name=company.name
+            ).send_mail(farmer.id, force_send=True)
+
+            # Log in chatter
+            farmer.message_post(
+                body=_("Deactivation warning email sent. Farmer will be deactivated in %s days if no milk collection is made.") % notification_days,
+                subject=_("Deactivation Warning Sent"),
+                message_type='notification'
+            )
+        except Exception as e:
+            _logger.error(f"Failed to send notification email to farmer {farmer.name}: {str(e)}")
+
+    def _send_deactivation_email(self, farmer, inactivity_days, company):
+        """Send email notification when farmer is deactivated"""
+        template = self.env.ref('producer_management.email_template_farmer_deactivated', raise_if_not_found=False)
+
+        if not template:
+            _logger.warning("Email template 'email_template_farmer_deactivated' not found")
+            return
+
+        if not farmer.email:
+            _logger.warning(f"Farmer {farmer.name} ({farmer.producer_code}) has no email address")
+            return
+
+        try:
+            template.with_context(
+                inactivity_days=inactivity_days,
+                company_name=company.name
+            ).send_mail(farmer.id, force_send=True)
+        except Exception as e:
+            _logger.error(f"Failed to send deactivation email to farmer {farmer.name}: {str(e)}")
+
+    # ========== END SCHEDULER METHODS ==========
 
     @api.depends("producer_id")
     def _compute_producer_type(self):

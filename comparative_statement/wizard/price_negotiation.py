@@ -13,6 +13,7 @@ class PriceNegotiation(models.TransientModel):
     product_qty = fields.Float(string='Quantity', digits='Product Unit of Measure')
     unit_price = fields.Float(string='Unit Price')
     new_price = fields.Float(string='New Price')
+    comment = fields.Text(string='Comment')
     cs_status = fields.Selection(
         string='Comparative Statement Status',
         selection=[('draft', 'Draft'),('approval_pending', 'Approval Pending'), ('done', 'Done'), ('cancel', 'Cancelled')],
@@ -39,7 +40,8 @@ class PriceNegotiation(models.TransientModel):
                     'qo_line_id': vals.get('qo_line_id'),
                     'user': self.env.user.id,
                     'old_price': qo_line_obj.price_unit,
-                    'new_price': vals.get('new_price')
+                    'new_price': vals.get('new_price'),
+                    'comment': vals.get('comment'),
                 }
             )
             qo_line_obj.price_unit = vals.get('new_price')
@@ -68,3 +70,4 @@ class PriceHistory(models.Model):
     user = fields.Many2one('res.users', string='User')
     old_price = fields.Float(string='Old Price')
     new_price = fields.Float(string='New Price')
+    comment = fields.Text(string="Comment")
