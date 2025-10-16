@@ -17,7 +17,7 @@
     'data': [
         'security/ir.model.access.csv',
         'views/vds_tds_category_view.xml',
-        # 'views/purchase_order_view.xml',
+        'views/purchase_order_view.xml',
         'views/account_payment.xml',
     ],
 }
