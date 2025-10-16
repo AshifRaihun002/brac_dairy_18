@@ -26,10 +26,11 @@ class FleetTripAllowanceWizard(models.TransientModel):
         'fleet_trip_allowance_wizard_driver_rel',
         'wizard_id', 'employee_id',
         string='Drivers',
-        domain=[
+        domain=lambda self: [
             ('is_driver_helper', '=', True),
             ('driver_status', '=', 'available'),
             ('driver_designation', '=', 'driver'),
+            ('company_id', '=', self.env.company.id),
         ],
         required=False,
     )
@@ -43,6 +44,14 @@ class FleetTripAllowanceWizard(models.TransientModel):
         drivers = self.env['hr.employee'].sudo().search([
             ('id', 'in', self.driver_ids.ids)
         ])
+
+        if not self.driver_ids:
+            drivers = self.env['hr.employee'].sudo().search([
+                ('is_driver_helper', '=', True),
+                ('driver_status', '=', 'available'),
+                ('driver_designation', '=', 'driver'),
+                ('company_id', '=', self.company_id.id),
+            ])
 
         get_param = self.env['ir.config_parameter'].sudo().get_param
         driver_rate = float(get_param('fleet_trip.driver_per_km_compensation', 0.0))
@@ -108,6 +117,7 @@ class FleetTripAllowanceWizard(models.TransientModel):
         action.update({'close_on_report_download': True})
         return action
 
+    # Helper Wise Trip Allowance Preparing Report Data:
     def get_helper_report_data(self):
         """Fetch helper-wise trip allowance data"""
         report_data = []
@@ -117,6 +127,14 @@ class FleetTripAllowanceWizard(models.TransientModel):
         helpers = self.env['hr.employee'].sudo().search([
             ('id', 'in', self.helper_ids.ids)
         ])
+
+        if not self.helper_ids:
+            helpers = self.env['hr.employee'].sudo().search([
+                ('is_driver_helper', '=', True),
+                ('driver_status', '=', 'available'),
+                ('driver_designation', '=', 'helper'),
+                ('company_id', '=', self.company_id.id),
+            ])
 
         get_param = self.env['ir.config_parameter'].sudo().get_param
         helper_rate = float(get_param('fleet_trip.helper_per_km_compensation', 0.0))
@@ -133,6 +151,7 @@ class FleetTripAllowanceWizard(models.TransientModel):
             total_allowance = total_trips * helper_rate
 
             total_locations = " - ".join(trips.chilling_center_ids.mapped('name')) if trips.chilling_center_ids else ''
+            total_distance = sum(trips.mapped('distance_covered'))
 
             report_data.append({
                 'pin': helper.pin,
@@ -141,6 +160,7 @@ class FleetTripAllowanceWizard(models.TransientModel):
                 'trip_count': total_trips,
                 'total_allowance': total_allowance,
                 'total_locations': total_locations,
+                'total_distance': total_distance,
                 'company': helper.company_id.name,
             })
 
