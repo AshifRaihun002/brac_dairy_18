@@ -16,15 +16,22 @@
                     </group>
                     <footer>
                         <div class="row">
-                            <div class="w-auto col-4">
+                            <div class="w-auto col-3">
+                                <button name="action_driver_wise_xlsx_report"
+                                        string="Driver Wise Report"
+                                        type="object"
+                                        class="btn-success"/>
+                            </div>
+
+                            <div class="w-auto col-3">
                                 <button string="Trip Summary Report" type="object" name="action_print_xlsx"
                                         class="btn-primary" icon="fa-users"/>
                             </div>
-                            <div class="w-auto col-4">
+                            <div class="w-auto col-3">
                                 <button string="Helper Wise Report" type="object" name="action_print_helper_xlsx"
                                         class="btn-success" icon="fa-user-plus"/>
                             </div>
-                            <div class="w-auto col-4">
+                            <div class="w-auto col-3">
                                 <button string="Cancel" class="btn-secondary" special="cancel"/>
                             </div>
                         </div>
@@ -49,6 +56,15 @@
               action="action_fleet_trip_allowance_wizard"/>
     <!--    groups="fleet_trip.group_fleet_trip_allowance"-->
 
+
+    <record id="action_report_trip_allowance_xlsx" model="ir.actions.report">
+        <field name="name">Driver Wise Trip Allowance Report XLSX</field>
+        <field name="model">fleet.trip.allowance.wizard</field>
+        <field name="report_type">xlsx</field>
+        <field name="report_name">fleet_trip.report_driver_trip_allowance_xlsx</field>
+        <field name="report_file">fleet_trip.report_driver_trip_allowance_xlsx</field>
+        <field name="print_report_name">'Trip Allowance - %s to %s' % (object.date_from, object.date_to)</field>
+    </record>
 
     <record id="report_fleet_trip_allowance_xlsx_action" model="ir.actions.report">
         <field name="name">Trip Allowance XLSX</field>

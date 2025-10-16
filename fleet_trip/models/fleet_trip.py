@@ -322,7 +322,7 @@ class FleetTrip(models.Model):
 
     trip_stops = fields.One2many('fleet.trip.stop', 'trip_id', string='Trip Stops')
 
-    @api.onchange('trip_requisition_ids')
+    @api.onchange('trip_requisition_ids','trip_requisition_ids.trip_sequence')
     def _onchange_trip_requisition_ids(self):
         for trip in self:
             if trip.trip_stops:
@@ -511,7 +511,7 @@ class FleetTrip(models.Model):
             else:
                 trip.distance_covered_from_odometer = 0
 
-    distance_covered = fields.Float(string='Distance Covered', help="Distance covered during the trip.", tracking=True)
+    distance_covered = fields.Float(string='Distance Covered', help="Distance covered during the trip.", tracking=True,default=lambda self: self.distance_covered_from_odometer)
     fuel_consumption_ids = fields.One2many('fuel.consumption', 'trip_id', string='Fuel Consumption')
     fuel_consumption_count = fields.Integer(
         compute='_compute_fuel_consumption_count',
