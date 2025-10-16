@@ -23,7 +23,7 @@ class FleetTripReportXlsx(models.AbstractModel):
 
         # Headers for all 42 columns
         headers = [
-            "S.L", "PIN", "Joining Date", "Name Of Driver", "Driver Status", "Father's Name", "Issue Date", "Expiry Date", "Driver/Helper",
+            "S.L", "PIN", "Joining Date", "Name Of Driver", "Driver Status", "Father's Name", "Issue Date", "Expiry Date",
             "Driver Designation", "Village Name", "Post Office", "Upzilla/PS", "District", "Contact Information", "Bank Name", "Branch Name", "Bank Account No",
             "Identification Type", "Identification No", "License Category"
         ]
@@ -60,12 +60,19 @@ class FleetTripReportXlsx(models.AbstractModel):
 
             #
             for col, val in enumerate(vals):
-                if isinstance(val, (float, int)):
+                if col == 0:
+                    sheet.write(row, col, int(val), workbook.add_format({
+                        'align': 'right',
+                        'border': 1,
+                    }))
+
+                elif isinstance(val, (float, int)):
                     sheet.write(row, col, val, number_format)
-                elif hasattr(val, 'strftime'):  # date/datetime check
+                elif hasattr(val, 'strftime'):
                     sheet.write(row, col, val, date_format)
                 else:
                     sheet.write(row, col, val, text_format)
+                sheet.set_column(col, col, 20)
 
             row += 1
             sl_no += 1
