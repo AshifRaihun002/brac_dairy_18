@@ -60,66 +60,6 @@ class PurchaseOrder(models.Model):
         """Compute total amounts, excluding discount creation logic."""
         super(PurchaseOrder, self)._amount_all()
 
-    # def _calculate_and_distribute_discount(self):
-    #     """Calculate discount and distribute or add global discount line"""
-    #     discount_lines = self.order_line.filtered(lambda l: l.is_global_discount_line)
-    #     if discount_lines:
-    #         discount_lines.unlink()
-    #
-    #     if self.discount_type == 'fixed' and self.discount_amount:
-    #         total_before_discount = self.amount_before_discount
-    #         total_discount = min(self.discount_amount, total_before_discount)
-    #         if total_before_discount > 0:
-    #             for line in self.order_line:
-    #                 if not line.is_global_discount_line:
-    #                     line_subtotal = line.product_qty * line.price_unit
-    #                     if line_subtotal > 0:
-    #                         line_proportion = line_subtotal / total_before_discount
-    #                         line_discount_amount = total_discount * line_proportion
-    #                         line.discount = (line_discount_amount / line_subtotal) * 100
-    #                     else:
-    #                         line.discount = 0.0
-    #         else:
-    #             for line in self.order_line:
-    #                 line.discount = 0.0
-    #
-    #     elif self.discount_type == 'percentage' and self.discount_percentage:
-    #         discount_rate = min(self.discount_percentage, 100)
-    #         for line in self.order_line:
-    #             if not line.is_global_discount_line:
-    #                 line.discount = discount_rate
-    #
-    #     elif self.discount_type == 'global' and self.discount_amount:
-    #         discount_product = self._get_discount_product()
-    #         discount_value = -abs(self.discount_amount)
-    #
-    #         if self.id:
-    #             # ✅ Order exists in DB → safe to use create()
-    #             self.env['purchase.order.line'].create({
-    #                 'order_id': self.id,
-    #                 'product_id': discount_product.id,
-    #                 'name': _('Global Discount'),
-    #                 'product_qty': 1,
-    #                 'product_uom': discount_product.uom_id.id,
-    #                 'price_unit': discount_value,
-    #                 'is_global_discount_line': True,
-    #             })
-    #         else:
-    #             # ⚡ Order not saved yet (onchange) → use .new()
-    #             new_line = self.order_line.new({
-    #                 'product_id': discount_product.id,
-    #                 'name': _('Global Discount'),
-    #                 'product_qty': 1,
-    #                 'product_uom': discount_product.uom_id.id,
-    #                 'price_unit': discount_value,
-    #                 'is_global_discount_line': True,
-    #             })
-    #             self.order_line += new_line
-    #
-    #     else:
-    #         for line in self.order_line:
-    #             if not line.is_global_discount_line:
-    #                 line.discount = 0.0
     def _calculate_and_distribute_discount(self):
         """Calculate and apply discounts (fixed, percentage, global) safely."""
         for order in self:
@@ -199,37 +139,66 @@ class PurchaseOrder(models.Model):
         """Manual method to apply discount"""
         self._calculate_and_distribute_discount()
 
-
-    # @api.onchange('discount_type', 'discount_amount', 'discount_percentage')
-    # def onchange_discount(self):
-    #     """Automatically apply discount when values change"""
-    #     if self.state in ['draft', 'sent']:
-    #         self._calculate_and_distribute_discount()
-
-    @api.depends('amount_total', 'procurement_method')
+    @api.depends('amount_total', 'procurement_method', 'concern_dept')
     def _compute_direct_purchase_limit(self):
-        """Compute if direct purchase limit is exceeded"""
-        for order in self:
-            if order.procurement_method == 'direct_purchase':
-                limit = self.env['direct.purchase.config'].get_direct_purchase_limit()
-                # Only check if limit exists (config is active), otherwise no limit exceeded
-                order.is_direct_purchase_limit_exceeded = limit and order.amount_total > limit
-            else:
-                order.is_direct_purchase_limit_exceeded = False
+        """Compute if the direct purchase limit is exceeded based on department configuration."""
+        DirectPurchaseConfig = self.env['direct.purchase.config']
 
-    @api.constrains('amount_total', 'procurement_method')
-    def _check_direct_purchase_limit(self):
-        """Validate direct purchase limit on save/confirm - Only when active model is purchase.order"""
         for order in self:
+            exceeded = False
+
             if order.procurement_method == 'direct_purchase':
-                limit = self.env['direct.purchase.config'].get_direct_purchase_limit()
-                # Only check limit if a valid limit exists (config is found and active)
-                if limit and order.amount_total > limit:
-                    raise ValidationError(_(
-                        "Direct Purchase total amount (%s %.2f) exceeds the configured limit (%s %.2f).\n"
-                        "Please reduce the amount or change procurement method."
-                    ) % (order.currency_id.symbol, order.amount_total,
-                         order.currency_id.symbol, limit))
+                # Find the active config for this company and (optionally) this department
+                config = DirectPurchaseConfig.search([
+                    ('company_id', '=', order.company_id.id),
+                    ('is_active', '=', True),
+                    '|',
+                    ('concern_dept', '=', False),  # global config
+                    ('concern_dept', '=', order.concern_dept.id)  # department-specific config
+                ], limit=1)
+
+                if config:
+                    limit = config.direct_purchase_limit
+                    # Apply if global config or matching department config
+                    if (not config.concern_dept or config.concern_dept.id == order.concern_dept.id) and limit:
+                        exceeded = order.amount_total > limit
+
+            order.is_direct_purchase_limit_exceeded = exceeded
+
+    @api.constrains('amount_total', 'procurement_method', 'concern_dept')
+    def _check_direct_purchase_limit(self):
+        """Validate direct purchase limit based on department configuration."""
+        for order in self:
+            if order.procurement_method != 'direct_purchase':
+                continue
+
+            # Fetch active configuration for this company and (optionally) matching department
+            config = self.env['direct.purchase.config'].search([
+                ('company_id', '=', order.company_id.id),
+                ('is_active', '=', True),
+                '|',
+                ('concern_dept', '=', False),
+                ('concern_dept', '=', order.concern_dept.id)
+            ], limit=1)
+
+            if not config:
+                # No config found, skip validation
+                continue
+
+            limit = config.direct_purchase_limit
+            # Validate only if department matches (or config is global)
+            if (not config.concern_dept or config.concern_dept.id == order.concern_dept.id) \
+                    and limit and order.amount_total > limit:
+                raise ValidationError(_(
+                    "Direct Purchase total amount (%(currency)s %(amount).2f) exceeds the configured limit "
+                    "(%(currency)s %(limit).2f) for department '%(dept)s'.\n\n"
+                    "Please reduce the amount or change the procurement method."
+                ) % {
+                      'currency': order.currency_id.symbol,
+                      'amount': order.amount_total,
+                      'limit': limit,
+                      'dept': order.concern_dept.name or _('N/A')
+                                      })
 
 class PurchaseOrderLine(models.Model):
     _inherit = 'purchase.order.line'

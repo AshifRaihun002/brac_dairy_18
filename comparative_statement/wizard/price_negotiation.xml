@@ -19,6 +19,9 @@
                                 <field name="new_price" invisible="cs_status == 'done'"/>
                                 <field name="cs_status" readonly="1" force_save="1"/>
                             </group>
+                            <group>
+                                <field name="comment" required="1"/>
+                            </group>
                         </group>
                     </sheet>
                 </form>

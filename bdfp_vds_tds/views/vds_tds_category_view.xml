@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="vds_tds_category_list" model="ir.ui.view">
+        <field name="name">vds.tds.category.list</field>
+        <field name="model">vds.tds.category</field>
+        <field name="arch" type="xml">
+            <list string="VDS/TDS Category" duplicate="0">
+                <field name="name"/>
+                <field name="percentage"/>
+                <field name="account_id" options="{'no_create': True}"/>
+                <field name="account_tax_id" options="{'no_create': True}"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_vds_tds_category_form" model="ir.ui.view">
+        <field name="name">vds.tds.category.form</field>
+        <field name="model">vds.tds.category</field>
+        <field name="arch" type="xml">
+            <form string="VDS/TDS Category" duplicate="0">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="percentage"/>
+                        </group>
+                        <group>
+                            <field name="account_id" options="{'no_create': True}"/>
+                            <field name="account_tax_id" options="{'no_create': True}"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_vds_tds_category" model="ir.actions.act_window">
+        <field name="name">VDS/TDS Category</field>
+        <field name="res_model">vds.tds.category</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create a new VDS/TDS Category
+            </p>
+        </field>
+    </record>
+
+    <menuitem id="vds_tds_category_menu"
+              name="VDS/TDS Category"
+              parent="account.account_account_menu"
+              action="action_vds_tds_category"
+    />
+</odoo>

@@ -120,26 +120,28 @@
                                         </td>
                                         <td style="border:1px solid #000;">
                                             <!-- QC No: if you link quality.check to move line -->
-                                            <t t-set = "check_name" t-value="''"/>
+                                            <t t-set="check_name" t-value="''"/>
                                             <t t-foreach="o.check_ids" t-as="check">
                                                 <t t-if="check.product_id == line.product_id"/>
                                                 <t t-set="check_name" t-value="check_name+ check.name"/>
                                             </t>
                                             <t t-esc="check_name"/>
                                         </td>
-<!--                                        <td style="border:1px solid #000;">-->
-<!--                                            <t t-foreach="o.check_ids" t-as="check">-->
-<!--                                                <t t-esc="check.control_date.strftime('%y-%m-%d')"/>,-->
-<!--                                            </t>-->
-<!--                                        </td>-->
+                                        <!--                                        <td style="border:1px solid #000;">-->
+                                        <!--                                            <t t-foreach="o.check_ids" t-as="check">-->
+                                        <!--                                                <t t-esc="check.control_date.strftime('%y-%m-%d')"/>,-->
+                                        <!--                                            </t>-->
+                                        <!--                                        </td>-->
                                         <td style="border:1px solid #000;">
-                                            <!-- QC No: if you link quality.check to move line -->
-                                            <t t-set = "check_date" t-value="''"/>
+                                            <!-- QC Dates for this product -->
+                                            <t t-set="check_date" t-value="''"/>
                                             <t t-foreach="o.check_ids" t-as="check">
-                                                <t t-if="check.product_id == line.product_id"/>
-                                                <t t-set="check_date" t-value="check_date+ str(check.control_date.date())"/>
+                                                <t t-if="check.product_id == line.product_id and check.control_date">
+                                                    <t t-set="check_date"
+                                                       t-value="check_date + str(check.control_date.strftime('%Y-%m-%d')) + ', '"/>
+                                                </t>
                                             </t>
-                                            <t t-esc="check_date"/>
+                                            <t t-esc="check_date or ''"/>
                                         </td>
                                         <td style="border:1px solid #000;">
                                             <t t-esc="line.product_id.default_code"/>
@@ -163,19 +165,21 @@
                                             <t t-esc="line.approved_qty"/>
                                         </td>
                                         <td style="border:1px solid #000; text-align:right;">
-<!--                                            <t t-esc="line.purchase_line_id.price_unit"/>-->
+                                            <!--                                            <t t-esc="line.purchase_line_id.price_unit"/>-->
                                             <t t-esc="round(line.po_line_id.price_unit, 2)"/>
                                         </td>
                                         <td style="border:1px solid #000;">included</td>
                                         <td style="border:1px solid #000;">included</td>
                                         <td style="border:1px solid #000; text-align:right;">
-                                            <t t-set="price_after_tax" t-value="round(line.po_line_id.price_total / (line.po_line_id.product_qty),2)"/>
+                                            <t t-set="price_after_tax"
+                                               t-value="round(line.po_line_id.price_total / (line.po_line_id.product_qty),2)"/>
                                             <t t-esc="price_after_tax"/>
                                         </td>
                                         <td style="border:1px solid #000; text-align:right;">
                                             <t t-esc="round((price_after_tax * line.approved_qty),2)"/>
                                         </td>
-                                        <t t-set="total" t-value="total+round((price_after_tax * line.approved_qty),2)"/>
+                                        <t t-set="total"
+                                           t-value="total+round((price_after_tax * line.approved_qty),2)"/>
                                     </tr>
                                 </t>
                             </tbody>

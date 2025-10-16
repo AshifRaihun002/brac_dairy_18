@@ -132,6 +132,7 @@
                                     <field name="user"/>
                                     <field name="old_price"/>
                                     <field name="new_price"/>
+                                    <field name="comment"/>
                                 </list>
                             </field>
                         </page>

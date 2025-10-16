@@ -65,7 +65,7 @@
                     <!--                    <button name="action_gate_in" string="Confirm Gate In" type="object" class="btn-primary"-->
                     <!--                            invisible="state != 'in_progress'"/>-->
                     <button name="action_cancel" string="Cancel" type="object"
-                            invisible="state in ['in_progress', 'finished', 'cancelled']"
+                            invisible="state not in ['draft', 'awaiting_gate_out']"
                             confirm="Are you sure you want to cancel this trip?"/>
                     <!--                    <button name="action_fuel_pump_in" string="Fuel Pump Entry" type="object"-->
                     <!--                            invisible="state != 'in_progress'"/>-->
@@ -121,7 +121,7 @@
                             <field name="trip_end_time"/>
                             <field name="trip_duration_time"/>
                             <field name="ending_odometer" required="state in ['awaiting_gate_in']"
-                                   readonly="state not in ('awaiting_gate_in')"/>
+                                   readonly="state not in ('awaiting_gate_in','in_progress')"/>
                         </group>
                         <group id="group_right">
                             <field name="company_id" invisible="1"/>

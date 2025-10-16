@@ -511,7 +511,7 @@ class FleetTrip(models.Model):
             else:
                 trip.distance_covered_from_odometer = 0
 
-    distance_covered = fields.Float(string='Distance Covered', help="Distance covered during the trip.", tracking=True)
+    distance_covered = fields.Float(string='Distance Covered', help="Distance covered during the trip.", tracking=True,default=lambda self: self.distance_covered_from_odometer)
     fuel_consumption_ids = fields.One2many('fuel.consumption', 'trip_id', string='Fuel Consumption')
     fuel_consumption_count = fields.Integer(
         compute='_compute_fuel_consumption_count',

@@ -69,7 +69,7 @@
                             <group readonly="state in ('done', 'cancel', 'closed')">
                                 <field name="requisition_date" readonly="0"/>
                                 <field force_save="1" name="procurement_method" readonly="state in ('done', 'closed', 'cancel')"/>
-                                <field name="company_id" readonly="0" force_save="1"/>
+                                <field name="company_id" readonly="1" force_save="1" options="{'no_create': True}"/>
                                 <field name="res_person"/>
                                 <field name="remarks" readonly="state in ('done', 'cancel', 'closed')"/>
                                 <field name="subject" readonly="state in ('done', 'cancel', 'closed')"/>
@@ -87,10 +87,10 @@
                                         <field column_invisible="True" name="rfq_id"/>
                                         <field force_save="1" name="lot_number" readonly="1"/>
                                         <!--                                        <field column_invisible="1" name="budget_code"/>-->
-                                        <field force_save="1" name="product_id" readonly="0"/>
+                                        <field force_save="1" name="product_id" readonly="0" options="{'no_create': True}"/>
                                         <field force_save="1" name="specification"
-                                               readonly="parent.state in ('draft','done','close','cancel') or parent.is_review != True"/>
-                                        <field force_save="1" name="product_uom_qty" readonly="0"/>
+                                               readonly="parent.state in ('done','close','cancel')"/>
+                                        <field force_save="1" name="product_uom_qty" readonly="0" options="{'no_create': True}"/>
                                         <field force_save="1" name="selected_qty" optional="hide" readonly="1"/>
                                         <field force_save="1" name="remaining_qty" optional="hide" readonly="1"/>
                                         <field force_save="1" name="price_unit" readonly="0"/>

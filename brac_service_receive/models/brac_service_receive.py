@@ -8,37 +8,11 @@ class ServiceReceiptNote(models.Model):
     _inherit = ['mail.thread', 'mail.activity.mixin']
     _order = 'date desc, id desc'
 
-    name = fields.Char(
-        string='SRN Number',
-        required=True,
-        copy=False,
-        default='New',
-        index=True
-    )
-    purchase_order_id = fields.Many2one(
-        'purchase.order',
-        string='Purchase Order',
-        required=True,
-        ondelete='cascade'
-    )
-    partner_id = fields.Many2one(
-        'res.partner',
-        string='Vendor',
-        related='purchase_order_id.partner_id',
-        store=True
-    )
-    date = fields.Datetime(
-        string='Receipt Date',
-        default=fields.Datetime.now,
-        tracking=True
-    )
-    user_id = fields.Many2one(
-        'res.users',
-        string='Responsible',
-        default=lambda self: self.env.user
-    )
-
-    # New field for completion type
+    name = fields.Char(string='SRN Number', required=True, copy=False, default='New', index=True)
+    purchase_order_id = fields.Many2one('purchase.order', string='Purchase Order', required=True)
+    partner_id = fields.Many2one('res.partner', string='Vendor', related='purchase_order_id.partner_id', store=True)
+    date = fields.Datetime(string='Receipt Date', default=fields.Datetime.now, tracking=True )
+    user_id = fields.Many2one('res.users', string='Responsible', default=lambda self: self.env.user)
     completion_type = fields.Selection([
         ('quantity', 'Quantity'),
         ('percentage', 'Percentage')
@@ -51,24 +25,78 @@ class ServiceReceiptNote(models.Model):
         ('cancel', 'Cancelled')
     ], string='Status', default='draft', tracking=True)
 
-    line_ids = fields.One2many(
-        'service.receipt.line',
-        'srn_id',
-        string='Service Lines'
-    )
+    line_ids = fields.One2many('service.receipt.line', 'srn_id', string='Service Lines')
+    company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company)
+    total_amount = fields.Float(string='Total Amount', compute='_compute_total_amount', store=True)
+    invoice_ids = fields.One2many('account.move', 'srn_id', string='Vendor Bill')
+    bill_count = fields.Integer(string='Bill Count', compute='_compute_bill_count', store=True)
 
-    company_id = fields.Many2one(
-        'res.company',
-        string='Company',
-        default=lambda self: self.env.company
-    )
+    def _compute_bill_count(self):
+        for rec in self:
+            rec.bill_count = self.env['account.move'].search_count([('srn_id', '=', rec.id)])
 
-    # Computed fields
-    total_amount = fields.Float(
-        string='Total Amount',
-        compute='_compute_total_amount',
-        store=True
-    )
+    def action_get_account_move(self):
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Vendor Bills',
+            'res_model': 'account.move',
+            'view_mode': 'list,form',
+            'domain': [('srn_id.id', '=', self.id)],
+            'context': "{'create': False}"
+        }
+
+
+    def action_create_invoice_from_srn(self):
+        AccountMove = self.env['account.move'].sudo()
+        for rec in self:
+            if rec.state != 'done':
+                raise UserError(_("Service Receipt %s is not in 'Done' state.") % rec.name)
+
+            # Check if already invoiced (based on invoice_origin)
+            already_invoiced = AccountMove.search([
+                ('move_type', '=', 'in_invoice'), ('invoice_origin', '=', rec.name), ('state', '!=', 'cancel'),('payment_state', '!=', 'paid')
+            ], limit=1)
+
+            if already_invoiced:
+                raise UserError(_("An invoice has already been created for picking %s.") % rec.name)
+
+            partner = rec.partner_id
+            invoice = AccountMove.create({
+                'move_type': 'in_invoice',
+                'partner_id': partner.id,
+                'invoice_origin': rec.name,
+                'srn_id': self.id,
+            })
+
+            invoice_lines = []
+
+            product_qty = {srn_line_id.product_id.id: {'quantity': 0.0, 'price_unit': 0.0} for srn_line_id in self.line_ids}
+            purchase_line_ids = self.line_ids.mapped('purchase_line_id.id')
+            for srn_line_id in self.line_ids:
+                product_qty[srn_line_id.product_id.id]['quantity'] += srn_line_id.quantity
+                product_qty[srn_line_id.product_id.id]['price_unit'] += srn_line_id.unit_price
+
+            for product in product_qty:
+                purchase_line = self.env['purchase.order.line'].sudo().search([('product_id', '=', product), ('id', 'in', purchase_line_ids)])
+                line_vals = purchase_line._prepare_account_move_line(move=invoice)
+                line_vals['quantity'] = product_qty[product].get('quantity', 0.0)
+                line_vals['price_unit'] = product_qty[product].get('price_unit', 0.0)
+                invoice_lines.append((0, 0, line_vals))
+
+            if invoice_lines:
+                invoice.write({'invoice_line_ids': invoice_lines})
+                AccountMove += invoice
+
+        if AccountMove:
+            return {
+                'type': 'ir.actions.act_window',
+                'res_model': 'account.move',
+                'view_mode': 'form',
+                'res_id': AccountMove[0].id,
+            }
+        return {'type': 'ir.actions.act_window_close'}
+
 
     @api.depends('line_ids.quantity', 'line_ids.unit_price', 'line_ids.completion_percentage',
                  'line_ids.purchase_line_id.price_subtotal', 'completion_type')
@@ -117,7 +145,7 @@ class ServiceReceiptNote(models.Model):
 
     def action_draft(self):
         for srn in self:
-            if srn.state != 'cancel':
+            if srn.state != 'done':
                 raise UserError(_("Only cancelled SRNs can be reset to draft."))
             srn.write({'state': 'draft'})
             srn.message_post(body=_("SRN reset to draft."))

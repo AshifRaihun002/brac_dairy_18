@@ -53,6 +53,7 @@
                             <field force_save="1" name="designation" readonly="1"/>
                             <field force_save="1" name="department_name" readonly="1"/>
                             <field force_save="1" name="extension" readonly="state =='done' or is_review==True"/>
+                            <field name="concern_dept" readonly="state =='done'"/>
                             <field force_save="1" name="rfq_id" options="{'no_create': True}"
                                    readonly="rfq_id or state=='done' or is_review==True"/>
                             <field invisible="1" name="is_review"/>
