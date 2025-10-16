@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.producer.manage</field>
+        <field name="model">res.config.settings</field>
+        <field name="priority" eval="20"/>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app data-string="Producer Management" string="Producer Management" name="producer_management" groups="base.group_system">
+                    <block title="Producer Management Configuration" id="producer_management_config">
+                        <setting string="Farmer Auto-Deactivation">
+                            <div class="text-muted content-group mt16">
+                                <span>Automatically deactivate farmers with no milk collection for a specified period</span>
+                            </div>
+                            <div class="content-group mt16">
+                                <label for="farmer_inactivity_days" string="Inactivity Days"/>
+                                <field name="farmer_inactivity_days" class="oe_inline text-center ps-2"/>
+                                <span> days without milk collection before deactivation</span>
+                            </div>
+                            <div class="content-group mt16">
+                                <label for="farmer_notification_days" string="Notification Days"/>
+                                <field name="farmer_notification_days" class="oe_inline text-center ps-2 "/>
+                                <span> days before deactivation to send warning email</span>
+                            </div>
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="producer_management_config_settings_action" model="ir.actions.act_window">
+        <field name="name">Settings</field>
+        <field name="res_model">res.config.settings</field>
+        <field name="view_mode">form</field>
+        <field name="target">inline</field>
+        <field name="context">{'module': 'producer_management', 'bin_size': False}</field>
+    </record>
+
+    <menuitem id="producer_management_configuration_menu"
+                name="Configuration"
+                parent="menu_form_root"
+                sequence="100"/>
+
+    <menuitem id="menu_producer_management_config"
+              name="Settings"
+              parent="producer_management_configuration_menu"
+              action="producer_management_config_settings_action"
+              groups="base.group_system"
+              sequence="100"/>
+</odoo>
