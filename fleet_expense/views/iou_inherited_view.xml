@@ -69,7 +69,7 @@
             <field name="name">iou.adjustment.list</field>
             <field name="model">iou.adjustment</field>
             <field name="arch" type="xml">
-                <list editable="bottom">
+                <list editable="bottom" create="false" delete="false">
                     <field name="adjustment_date"/>
                     <field name="iou_request_id"/>
                     <field name="expense_sheet_id"/>
@@ -83,7 +83,7 @@
             <field name="name">iou.adjustment.form</field>
             <field name="model">iou.adjustment</field>
             <field name="arch" type="xml">
-                <form>
+                <form create="false" delete="false">
                     <sheet>
                         <group>
                             <group>

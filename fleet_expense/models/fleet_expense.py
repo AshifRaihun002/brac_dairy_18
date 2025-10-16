@@ -25,7 +25,6 @@ class IOUAdjustment(models.Model):
     reason = fields.Text(string='Reason')
 
 
-
 class FleetIOU(models.Model):
     """ Inherits the IOU model for Fleet workflow. """
     _inherit = 'iou.request'
@@ -57,14 +56,14 @@ class FleetIOU(models.Model):
         string='Expense Sheet Count',
         compute='_compute_expense_sheet_count',
     )
-    returned_amount = fields.Float(string='Returned Amount',default=0.0)
+    returned_amount = fields.Float(string='Returned Amount', default=0.0)
     related_return_journal_entry_id = fields.Many2one('account.move', string='Return Journal Entry',
                                                       copy=False)
+
     @api.depends('settled_expense_sheet_ids')
     def _compute_expense_sheet_count(self):
         for record in self:
             record.expense_sheet_count = len(record.settled_expense_sheet_ids.ids)
-
 
     def _create_reverse_journal_entry(self):
         self.ensure_one()
@@ -96,7 +95,6 @@ class FleetIOU(models.Model):
             'related_return_journal_entry_id': journal_entry.id,
         })
 
-
     def action_view_expense_sheets(self):
         """
         This function is called when the 'Expense Sheets' smart button is clicked.
@@ -119,7 +117,8 @@ class FleetIOU(models.Model):
     #         if record.iou_remaining_amount:
     #             name = f"{name} ({record.iou_remaining_amount:.2f})"
     #         record.display_name = name
-    @api.depends('adjustment_line_ids.amount','iou_adjustment_amount','iou_remaining_amount','requested_amount','returned_amount')
+    @api.depends('adjustment_line_ids.amount', 'iou_adjustment_amount', 'iou_remaining_amount', 'requested_amount',
+                 'returned_amount')
     def _compute_iou_amounts(self):
         for record in self:
             if record.adjustment_line_ids:
@@ -160,10 +159,13 @@ class HrExpenseSheet(models.Model):
     will_settle_with_iou = fields.Boolean(string='Will Settle with IOU', default=False)
 
     iou_available_amount = fields.Float(string="IOU Available Amount", compute='_compute_iou_available_amount')
+
     def _calculate_default_iou_adjustment_amount(self):
         for record in self:
             record.iou_adjustment_amount = min(record.total_amount, record.iou_available_amount)
-    iou_adjustment_amount = fields.Float(string="IOU Adjustment Amount",default=_calculate_default_iou_adjustment_amount)
+
+    iou_adjustment_amount = fields.Float(string="IOU Adjustment Amount",
+                                         default=_calculate_default_iou_adjustment_amount)
 
     @api.constrains('iou_adjustment_amount')
     def _check_iou_adjustment_amount(self):
@@ -184,8 +186,6 @@ class HrExpenseSheet(models.Model):
     )
     iou_account_move_id = fields.Many2one('account.move', string='IOU Account Move')
 
-
-
     def action_view_iou_account_move(self):
         self.ensure_one()
         return {
@@ -203,6 +203,7 @@ class HrExpenseSheet(models.Model):
             record.iou_available_amount = sum(record.related_iou_ids.mapped('iou_remaining_amount'))
 
     def _create_iou_adjustment_vals(self, iou_id, amount, reason):
+
         return {
             'iou_request_id': iou_id.id,
             'expense_sheet_id': self.id,
@@ -264,12 +265,14 @@ class HrExpenseSheet(models.Model):
                             iou_adjustment_vals = self._create_iou_adjustment_vals(iou, iou.iou_remaining_amount,
                                                                                    f'Settling expense {sheet.name}')
                             amount_to_settle_iou -= iou.iou_remaining_amount
-                            self.env['iou.adjustment'].sudo().create(iou_adjustment_vals)
-                            iou.write({'state': 'settled'})
+                            if iou.iou_remaining_amount != 0:
+                                self.env['iou.adjustment'].sudo().create(iou_adjustment_vals)
+                                iou.write({'state': 'settled'})
                         elif amount_to_settle_iou < iou.iou_remaining_amount:
                             iou_adjustment_vals = self._create_iou_adjustment_vals(iou, amount_to_settle_iou,
                                                                                    f'Settling expense {sheet.name}')
-                            self.env['iou.adjustment'].sudo().create(iou_adjustment_vals)
+                            if amount_to_settle_iou!=0:
+                                self.env['iou.adjustment'].sudo().create(iou_adjustment_vals)
                             amount_to_settle_iou = 0
                         else:
                             raise UserError(_("Amount to settle IOU is greater than IOU remaining amount"))
