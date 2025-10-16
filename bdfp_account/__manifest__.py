@@ -9,10 +9,10 @@
     'author': "MISL",
 
     'category': 'Uncategorized',
-    'version': '18.0.0.9',
+    'version': '18.0.0.10',
     'license': 'LGPL-3',
 
-    'depends': ['base', 'mail', 'account', 'accountant'],
+    'depends': ['base', 'mail', 'account', 'accountant', 'purchase'],
 
     'data': [
         'data/sequence.xml',
@@ -20,9 +20,9 @@
         'views/res_config_settings_view.xml',
         'views/advance_to_third_party.xml',
         'views/account_move_view.xml',
-        # 'views/account_payment_view.xml',
+        'views/account_payment_view.xml',
         'views/product_category_view.xml',
-        # 'wizard/account_payment_register_view.xml',
+        'wizard/account_payment_register_view.xml',
         'wizard/payment_wizard_view.xml',
         'wizard/sent_back_wizard_view.xml',
     ],
