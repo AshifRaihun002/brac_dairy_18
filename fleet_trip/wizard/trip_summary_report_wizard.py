@@ -94,16 +94,17 @@ class FleetTripAllowanceWizard(models.TransientModel):
 
     # driver wise trip allowance report download action:
     def action_driver_wise_xlsx_report(self):
+        """Driver-wise Trip Allowance XLSX print action"""
         self.ensure_one()
+        report = self.env.ref('fleet_trip.action_report_trip_allowance_xlsx')
         data = {
-            'date_from': self.date_from,
-            'date_to': self.date_to,
+            'date_from': self.date_from.strftime('%Y-%m-%d'),
+            'date_to': self.date_to.strftime('%Y-%m-%d'),
             'driver_ids': self.driver_ids.ids,
         }
-        action = self.env.ref('fleet_trip.action_report_trip_allowance_xlsx').report_action(
-            docids=self.driver_ids.ids,
-            data=data
-        )
+
+        # Pass the wizard record itself, not driver_ids
+        action = report.report_action(self, data=data)
         action.update({'close_on_report_download': True})
         return action
 
