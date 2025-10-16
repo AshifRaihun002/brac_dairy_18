@@ -1,5 +1,5 @@
 from odoo import models, fields, api, _
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 from dateutil.relativedelta import relativedelta
 from calendar import monthrange
 from datetime import date, timedelta
@@ -36,8 +36,8 @@ class LoanManagement(models.Model):
                                           default='not_eligible', tracking=True)
     is_eligibility_checked = fields.Boolean(string="Is Eligibility Checked", default=False)
     loan_period = fields.Float(string="Loan Period (In Months)", tracking=True)
-    receiving_bank_journal_id = fields.Many2one('account.journal', string='Journal', check_company=True,
-                                                domain="[('type', 'in', ('bank', 'cash'))]")
+    receiving_bank_journal_id = fields.Many2one('account.journal', string='Journal',
+                                                domain="[('type', 'in', ('bank', 'cash')), '|', ('company_id', '=', False), ('company_id', '=', chilling_center_id)]")
     payment_move_id = fields.Many2one('account.move', string='Payment Journal Entry')
     disburse_date = fields.Date(string="Disburse Date", tracking=True)
     interest_rate = fields.Float(string="Interest Rate", tracking=True)
@@ -50,7 +50,7 @@ class LoanManagement(models.Model):
         string="Approval Stage",
         compute="_compute_approval_stage",
         store=True,
-        domain="[('config_id.approval_type', '=', loan_type), ('company_id', '=', chilling_center_id)]",
+        domain="[('config_id.approval_type', '=', loan_type), '|', ('config_id.company_id', '=', chilling_center_id), ('config_id.company_id', '=', False)]",
         readonly=True,
         copy=False,
         help="Current approval stage."
@@ -58,14 +58,20 @@ class LoanManagement(models.Model):
     loan_installment_line_ids = fields.One2many('loan.installment', 'loan_management_id', string="Loan Installments")
     installment_start_date = fields.Date(string="Installment Start Date", tracking=True)
     is_installment_generated = fields.Boolean(string="Is Installment Generated", default=False)
-    external_liability_account_id = fields.Many2one('account.account', string="External Liability Account",
-                                                    domain="[('account_type', 'in', ('liability_payable', 'liability_current', 'liability_non_current'))]")
+    external_liability_account_id = fields.Many2one('account.account', string="Liability Account",
+                                                    domain="[('company_ids', '=', chilling_center_id), ('account_type', 'in', ('liability_payable', 'liability_current', 'liability_non_current'))]")
     loan_payment_adjustment_recovery_move_ids = fields.One2many('account.move', 'loan_management_id', string="Loan Payment Adjustments")
     loan_payment_adjustment_recovery_move_count = fields.Integer(string="Loan Payment Adjustment Move Count", compute="_compute_loan_payment_adjustment_recovery_move_count", store=True)
     is_closed = fields.Boolean(string="Is Closed", default=False, compute="_compute_is_closed", store=True)
     loan_account_id = fields.Many2one('account.account', string="Loan Account", tracking=True, default=lambda self: self.chilling_center_id.loan_account_id.id)
     opening_balance = fields.Float(string="Already Adjusted Amount (If any)", tracking=True, default=0.0,
                                    help="Amount already adjusted for this Loan (If any)")
+
+    @api.constrains('opening_balance')
+    def check_opening_balance(self):
+        for rec in self:
+            if rec.opening_balance > rec.principle_amount:
+                raise ValidationError("Opening balance cannot be greater than principle amount!")
 
     @api.onchange('chilling_center_id')
     def onchange_chilling_center_id(self):
@@ -199,7 +205,9 @@ class LoanManagement(models.Model):
                 first_stage = self.env['approval.line'].sudo().search(
                     [
                         ('config_id.approval_type', '=', rec.loan_type),
-                        ('config_id.company_id', '=', rec.chilling_center_id.id)
+                        '|',
+                        ('config_id.company_id', '=', rec.chilling_center_id.id),
+                        ('config_id.company_id', '=', False),
                     ],
                     order="sequence asc",
                     limit=1
@@ -210,48 +218,48 @@ class LoanManagement(models.Model):
 
     def button_make_payment(self):
         self.ensure_one()
-        if self.total_amount == 0:
-            raise UserError(_('Total Amount to Pay must be greater than 0!'))
-
-        if not self.disburse_date:
-            raise UserError(_('Disburse Date is required'))
-
         if self.loan_type == 'external':
-            if not self.receiving_bank_journal_id or not self.partner_id.property_account_payable_id:
-                raise UserError("Please set the Receiving Bank Journal and Payable Account!")
+            self.message_post(body=_(f"External Loan has been disbursed successfully by {self.env.user.name}!"))
+        else:
+            if self.total_amount == 0:
+                raise UserError(_('Total Amount to Pay must be greater than 0!'))
 
-        if self.loan_type == 'internal':
-            if not self.receiving_bank_journal_id or not self.loan_account_id:
-                raise UserError("Please set the Receiving Bank Journal and Loan Account!")
+            if not self.disburse_date:
+                raise UserError(_('Disburse Date is required!'))
 
-        move = self.env['account.move'].sudo().create({
-            'journal_id': self.receiving_bank_journal_id.id,
-            'date': self.disburse_date or fields.Date.context_today(self),
-            'loan_management_id': self.id,
-            'line_ids': [
-                (0, 0, {
-                    'account_id': self.receiving_bank_journal_id.default_account_id.id,
-                    'debit': 0,
-                    'partner_id': self.partner_id.id,
-                    'name': f"{self.partner_id.name} - Loan - {self.name}",
-                    'credit': self.total_amount,
-                    'loan_management_id': self.id
-                }),
-                (0, 0, {
-                    'account_id': self.partner_id.property_account_payable_id.id if self.loan_type == 'external' else self.loan_account_id.id,
-                    'credit': 0,
-                    'partner_id': self.partner_id.id,
-                    'name': f"{self.partner_id.name} - Loan - {self.name}",
-                    'debit': self.total_amount,
-                    'loan_management_id': self.id
-                }),
-            ],
-        })
+            if self.loan_type == 'internal':
+                if not self.receiving_bank_journal_id or not self.loan_account_id:
+                    raise UserError("Please set the Receiving Bank Journal and Loan Account!")
 
-        move.action_post()
-        self.payment_move_id = move.id
+            move = self.env['account.move'].sudo().create({
+                'journal_id': self.receiving_bank_journal_id.id,
+                'date': self.disburse_date or fields.Date.context_today(self),
+                'loan_management_id': self.id,
+                'line_ids': [
+                    (0, 0, {
+                        'account_id': self.receiving_bank_journal_id.default_account_id.id,
+                        'debit': 0,
+                        'partner_id': self.partner_id.id,
+                        'name': f"{self.partner_id.name} - Loan - {self.name}",
+                        'credit': self.total_amount,
+                        'loan_management_id': self.id
+                    }),
+                    (0, 0, {
+                        'account_id': self.partner_id.property_account_payable_id.id if self.loan_type == 'external' else self.loan_account_id.id,
+                        'credit': 0,
+                        'partner_id': self.partner_id.id,
+                        'name': f"{self.partner_id.name} - Loan - {self.name}",
+                        'debit': self.total_amount,
+                        'loan_management_id': self.id
+                    }),
+                ],
+            })
+
+            move.action_post()
+            self.payment_move_id = move.id
+            self.message_post(body=_(f"Internal Loan has been disbursed successfully by {self.env.user.name}!"))
+
         self.state = 'disburse'
-        self.message_post(body=_(f"Loan has been disbursed successfully by {self.env.user.name}."))
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -343,7 +351,9 @@ class LoanManagement(models.Model):
             current_stage = rec.approval_stage_id
             next_stage = rec.env['approval.line'].sudo().search([
                 ('approval_type', '=', rec.loan_type),
+                '|',
                 ('company_id', '=', rec.chilling_center_id.id),
+                ('company_id', '=', False),
                 ('sequence', '>', current_stage.sequence)
             ], order='sequence', limit=1)
 
