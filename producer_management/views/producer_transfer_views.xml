@@ -13,8 +13,8 @@
                             invisible="state not in ['confirmed']"/>
                     <button name="action_go_back_approval" string="Send Back" type="object" class="btn-warning"
                             invisible="state not in ['confirmed']"/>
-                    <button name="action_transfer" string="Complete Transfer" type="object" class="btn-primary"
-                            invisible="state != 'approved'" confirm="Are you sure you want to complete this transfer? This action cannot be undone."/>
+                    <button name="action_transfer" string="Receive Transfer" type="object" class="btn-primary"
+                            invisible="state != 'approved' or new_chilling_center_id not in allowed_company_ids" confirm="Are you sure you want to complete this transfer? This action cannot be undone."/>
                     <button name="action_cancel" string="Cancel" type="object" class="btn-danger"
                             invisible="state in ['cancel','done', 'approved']"/>
                     <button name="action_set_to_draft" string="Set to Draft" type="object" class="btn-secondary"
@@ -43,6 +43,8 @@
                         <group string="Producer Information">
                             <field name="producer_id" readonly="state != 'draft'" options="{'no_create': True, 'no_edit': True}"/>
                             <field name="producer_code"/>
+                            <field name="legacy_id"/>
+                            <field name="new_legacy_id" readonly="state != 'approved' or new_chilling_center_id not in allowed_company_ids"/>
                             <field name="mobile"/>
                             <field name="address" widget="text" readonly="1" force_save="1"/>
                         </group>
@@ -50,7 +52,7 @@
                             <field name="transfer_date" readonly="state not in ['draft', 'confirmed']"/>
                             <field name="company_id" string="Current Chilling Center"/>
                             <field name="company_id_code"/>
-                            <field name="new_chilling_center_id" domain="[('is_chilling_center', '=', True),('id', 'in', allowed_company_ids), ('id', '!=', company_id)]" readonly="state not in ['draft', 'confirmed']" options="{'no_create': True}"/>
+                            <field name="new_chilling_center_id" domain="[('is_chilling_center', '=', True), ('id', '!=', company_id)]" readonly="state not in ['draft', 'confirmed']" options="{'no_create': True}"/>
                             <field name="is_approved" invisible="True"/>
                         </group>
                     </group>
