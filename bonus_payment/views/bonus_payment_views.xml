@@ -523,7 +523,7 @@
                                 <field name="net_bonus" widget="monetary"/>
                                 <field name="amount_to_pay" widget="monetary" decoration-bf="1"/>
                                 <field name="state" widget="badge"/>
-                                <field name="move_id" string="Journal Entry"/>
+<!--                                <field name="move_id" string="Journal Entry"/>-->
                             </list>
                         </field>
                     </group>

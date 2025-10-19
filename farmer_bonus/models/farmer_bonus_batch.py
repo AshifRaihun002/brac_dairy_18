@@ -263,12 +263,27 @@ class FarmerBonusBatch(models.Model):
             for farmer in farmers:
                 farmer_bonuses_created = 0
                 farmer_has_any_collection = False
+                farmer_bonuses_skipped = 0
 
                 for period_start, period_end, period_name in monthly_periods:
                     # Check if farmer has collections in this period using pre-fetched data
                     period_key = f"{farmer.id}_{period_start}_{period_end}"
 
                     if period_key in farmers_with_collections:
+                        # Check if a bonus already exists for this farmer and date range (excluding cancelled)
+                        existing_bonus = self.env['farmer.bonus'].search([
+                            ('farmer_id', '=', farmer.id),
+                            ('start_date', '=', period_start),
+                            ('end_date', '=', period_end),
+                            ('state', '!=', 'cancelled')
+                        ], limit=1)
+                        
+                        if existing_bonus:
+                            # Skip if bonus already exists (not cancelled)
+                            farmer_bonuses_skipped += 1
+                            processing_notes.append(f"Skipped {farmer.name} for {period_name} - bonus already exists ({existing_bonus.name}, state: {existing_bonus.state})")
+                            continue
+                        
                         bonus_data = {
                             'farmer_id': farmer.id,
                             'start_date': period_start,
@@ -286,10 +301,16 @@ class FarmerBonusBatch(models.Model):
                 # Track farmers with and without collections
                 if farmer_has_any_collection:
                     farmers_with_collections_count += 1
-                    processing_notes.append(f"Generated {farmer_bonuses_created} bonuses for {farmer.name}")
+                    if farmer_bonuses_created > 0:
+                        processing_notes.append(f"Generated {farmer_bonuses_created} bonuses for {farmer.name}")
+                    if farmer_bonuses_skipped > 0:
+                        processing_notes.append(f"  ({farmer_bonuses_skipped} bonuses skipped as they already exist)")
                 else:
                     farmers_skipped += 1
-                    processing_notes.append(f"Skipped {farmer.name} (no collections in any period)")
+                    if farmer_bonuses_skipped == 0:
+                        processing_notes.append(f"Skipped {farmer.name} (no collections in any period)")
+                    else:
+                        processing_notes.append(f"Skipped {farmer.name} ({farmer_bonuses_skipped} bonuses already exist, no new collections)")
 
             # Update processing notes and move to confirmed state
             final_notes = f"Batch processed successfully.\n"

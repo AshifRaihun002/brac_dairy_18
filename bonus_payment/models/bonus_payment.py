@@ -336,19 +336,20 @@ class BonusPayment(models.Model):
                         'payment_id': record.id,
                     })
     
-    @api.depends('move_id', 'payment_line_ids.bonus_ids.move_id')
+    @api.depends('move_id', 'payment_line_ids.batch_line_id.move_id')
     def _compute_reconciliation_info(self):
+        """Count reconciled journal entries from batch lines"""
         for record in self:
             if not record.move_id:
                 record.reconciled_entries_count = 0
                 continue
                 
-            # Count reconciled journal entries
-            bonus_moves = record.payment_line_ids.mapped('bonus_ids.move_id')
+            # Count reconciled journal entries from batch lines
+            batch_line_moves = record.payment_line_ids.mapped('batch_line_id.move_id')
             reconciled_count = 0
             
-            for bonus_move in bonus_moves:
-                if bonus_move.line_ids.filtered('reconciled'):
+            for batch_move in batch_line_moves:
+                if batch_move and batch_move.line_ids.filtered('reconciled'):
                     reconciled_count += 1
                     
             record.reconciled_entries_count = reconciled_count
@@ -744,7 +745,7 @@ class BonusPayment(models.Model):
         return lines
     
     def _reconcile_bonus_entries(self):
-        """Reconcile payment entry with original bonus journal entries"""
+        """Reconcile payment entry with batch line journal entries"""
         if not self.move_id:
             return
         
@@ -759,25 +760,26 @@ class BonusPayment(models.Model):
                 l.debit > 0
             )
             
-            # Get bonus move lines for this farmer
-            bonus_lines = self.env['account.move.line']
-            for bonus in payment_line.bonus_ids:
-                if bonus.move_id and bonus.move_id.state == 'posted':
-                    bonus_move_lines = bonus.move_id.line_ids.filtered(
+            # Get batch line move lines for this farmer
+            batch_line_moves = self.env['account.move.line']
+            if payment_line.batch_line_id and payment_line.batch_line_id.move_id:
+                batch_move = payment_line.batch_line_id.move_id
+                if batch_move.state == 'posted':
+                    batch_move_lines = batch_move.line_ids.filtered(
                         lambda l: l.partner_id == farmer and 
                         l.account_id == payable_account and 
                         l.credit > 0
                     )
-                    bonus_lines |= bonus_move_lines
+                    batch_line_moves |= batch_move_lines
             
             # Reconcile the lines
-            all_lines = payment_lines | bonus_lines
+            all_lines = payment_lines | batch_line_moves
             if all_lines and len(all_lines) > 1:
                 try:
                     all_lines.reconcile()
                 except Exception as e:
                     raise UserError(_(
-                        'Failed to reconcile payment with bonus entries for farmer %s: %s'
+                        'Failed to reconcile payment with batch line entries for farmer %s: %s'
                     ) % (farmer.name, str(e)))
     
     def _update_bonus_records(self):

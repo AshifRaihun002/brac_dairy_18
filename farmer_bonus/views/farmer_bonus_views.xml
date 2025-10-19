@@ -97,7 +97,6 @@
                                    style="font-size: 1.2em; padding: 5px; background-color: #d4edda; border-radius: 3px;"/>
                             <field name="payment_date" readonly="1"/>
                             <field name="active" invisible="1"/>
-                            <field name="move_id" invisible="0"/>
                             <field name="chilling_center_id" readonly="1"/>
                         </group>
                     </group>
@@ -195,7 +194,7 @@
                 <field name="unpaid_dues_amount" options="{'currency_field': 'currency_id'}" sum="Total Unpaid Dues" optional="show"/>
                 <field name="net_bonus" options="{'currency_field': 'currency_id'}" sum="Total Net Bonus" optional="show"/>
                 <field name="amount_to_pay" options="{'currency_field': 'currency_id'}" sum="Total Amount to Pay" decoration-bf="1"/>
-                <field name="move_id" optional="show" string="Journal Entry"/>
+<!--                <field name="move_id" optional="show" string="Journal Entry"/>-->
                 <field name="payment_date"/>
                 <field name="state" widget="badge" decoration-info="state=='draft'" decoration-success="state=='paid'"
                        decoration-warning="state=='confirmed'" decoration-muted="state=='approved'" decoration-primary="state=='posted'"/>
@@ -323,6 +322,7 @@
                 <field name="is_eligible" column_invisible="1"/>
                 <field name="name"/>
                 <field name="farmer_id"/>
+                <field name="month_name" optional="show"/>
                 <field name="start_date" optional="show"/>
                 <field name="end_date" optional="show"/>
                 <field name="chilling_center_id" optional="show"/>
@@ -330,7 +330,6 @@
                 <field name="net_bonus" sum="Net Bonus" options="{'currency_field': 'currency_id'}" optional="hide"/>
                 <field name="amount_to_pay" sum="Total Amount to Pay" options="{'currency_field': 'currency_id'}" decoration-bf="1"/>
                 <field name="payment_date" optional="show"/>
-                <field name="move_id" optional="show" string="Journal Entry"/>
                 <field name="state" widget="badge" 
                        decoration-info="state=='draft'" 
                        decoration-success="state=='paid'"
