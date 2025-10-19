@@ -25,6 +25,9 @@ class RFQDeliveryScheduleWizard(models.TransientModel):
 
     product_id = fields.Many2one('product.product', string='Product', required=True, ondelete='restrict')
     assign_person = fields.Many2one('hr.employee', string='Assigned Person', required=True, ondelete='restrict')
+    assign_person_phone = fields.Text(string="Assigned Person Number:")
+    delivery_man_outside = fields.Text(string="Delivery Person")
+    delivery_person_phone= fields.Text(string="Delivery Person Phone")
     original_qty = fields.Float(string='Quantity', required=True, readonly=True)
     selected_qty = fields.Float(string='Selected Quantity', readonly=True)
     remaining_qty = fields.Float('remaining qty', compute='_compute_remaining_qty')
@@ -34,6 +37,13 @@ class RFQDeliveryScheduleWizard(models.TransientModel):
     receive_date = fields.Datetime(string='Delivery Date', required=True)
     delivery_place = fields.Many2one('stock.warehouse', string='Delivery Location', auto_join=True)
     uom_id = fields.Many2one('uom.uom', string='Unit of Measure', compute='_compute_uom_id', store=True)
+
+    @api.onchange('assign_person')
+    def _onchange_assign_person(self):
+        if self.assign_person:
+            self.assign_person_phone = self.assign_person.mobile_phone or ''
+        else:
+            self.assign_person_phone = ''
 
     @api.depends('selected_qty', 'original_qty')
     def _compute_remaining_qty(self):
