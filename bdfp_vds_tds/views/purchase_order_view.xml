@@ -13,10 +13,17 @@
             <xpath expr="//page/field[@name='order_line']/list/field[@name='taxes_id']" position="attributes">
                 <attribute name="string">VAT(%)</attribute>
             </xpath>
+            <xpath expr="//page/field[@name='order_line']/list/field[@name='price_subtotal']" position="attributes">
+                <attribute name="string">Subtotal</attribute>
+            </xpath>
             <xpath expr="//page/field[@name='order_line']/list/field[@name='taxes_id']" position="after">
                 <field name="price_tax" string="VAT Amount"/>
                 <field name="tax_rate"/>
                 <field name="tax_amount"/>
+            </xpath>
+            <xpath expr="//page/field[@name='order_line']/list/field[@name='price_subtotal']" position="after">
+                <field name="price_total" string="Total Amount(With Vat and Tax"/>
+
             </xpath>
         </field>
     </record>
