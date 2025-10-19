@@ -67,6 +67,24 @@ class LoanManagement(models.Model):
     opening_balance = fields.Float(string="Already Adjusted Amount (If any)", tracking=True, default=0.0,
                                    help="Amount already adjusted for this Loan (If any)")
 
+    total_adjusted_amount = fields.Float(string='Total Adjusted Amount', tracking=True, default=0.0, compute='_compute_total_adjusted_amount', store=True)
+    total_cash_recovery_amount = fields.Float(string='Cash Recovery Amount', tracking=True, default=0.0)
+    remaining_amount =  fields.Float(string='Remaining Amount', tracking=True, default=0.0, compute='_compute_remaining_amount', store=True)
+
+    @api.depends('total_amount', 'total_adjusted_amount')
+    def _compute_remaining_amount(self):
+        for rec in self:
+            rec.remaining_amount = (rec.total_amount or 0.0) - (rec.total_adjusted_amount or 0.0)
+
+    @api.depends('loan_installment_line_ids.amount', 'loan_installment_line_ids.status')
+    def _compute_total_adjusted_amount(self):
+        for rec in self:
+            total = 0.0
+            adjusted_installments = rec.loan_installment_line_ids.filtered(lambda l: l.status == 'adjusted')
+            if adjusted_installments:
+                total += sum(adjusted_installments.mapped('amount'))
+            rec.total_adjusted_amount = total
+
     @api.constrains('installment_start_date')
     def check_installment_start_date(self):
         for rec in self:

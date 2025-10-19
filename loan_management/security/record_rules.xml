@@ -6,4 +6,11 @@
         <field name="domain_force">[('chilling_center_id', 'in', company_ids)]</field>
         <field name="groups" eval="[(4, ref('base.group_user'))]"/>
     </record>
+
+    <record id="staff_loan_management_multi_company_rule" model="ir.rule">
+        <field name="name">Staff Loan Management: multi-company</field>
+        <field name="model_id" ref="loan_management.model_staff_loan"/>
+        <field name="domain_force">[('chilling_center_id', 'in', company_ids)]</field>
+        <field name="groups" eval="[(4, ref('base.group_user'))]"/>
+    </record>
 </odoo>

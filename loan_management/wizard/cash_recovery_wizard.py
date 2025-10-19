@@ -139,4 +139,5 @@ class LoanInstallmentCashRecoveryWizard(models.TransientModel):
                 'status': 'adjusted',
                 'cash_recovery_cc_move_id': move.id
             })
+            loan.total_cash_recovery_amount += self.amount
 

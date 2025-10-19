@@ -11,10 +11,13 @@ class StaffLoan(models.Model):
     _inherit = ['mail.thread', 'mail.activity.mixin']
     _order = 'date desc, id desc'
 
+    def _get_default_ho_company(self):
+        return self.env['res.company'].sudo().search([('is_head_office', '=', True)])
+
     name = fields.Char(string='Staff Loan Reference', required=True, readonly=True, default='New', copy=False)
     date = fields.Date(string='Loan Date', required=True, default=fields.Date.context_today, tracking=True)
     employee_id = fields.Many2one('hr.employee', string='Staff', tracking=True)
-    principle_amount = fields.Float(string='Principle Amount', required=True, tracking=True)
+    principle_amount = fields.Float(string='Principal Amount', required=True, tracking=True)
     opening_amount = fields.Float(string='Opening Amount', tracking=True)
     chilling_center_id = fields.Many2one('res.company', string="Company", default=lambda self: self.env.company)
     cc_code = fields.Char(string="CC Code", related='chilling_center_id.cc_code', store=True)
@@ -26,7 +29,7 @@ class StaffLoan(models.Model):
         [('draft', 'Draft'), ('confirm', 'Confirm'), ('disburse', 'Disbursed'),
          ('cancel', 'Cancel')], default='draft', tracking=True, string="Status")
     journal_id = fields.Many2one('account.journal', string="Journal", domain="[('type', 'in', ('bank', 'cash')), '|', ('company_id', '=', False), ('company_id', '=', chilling_center_id)]", tracking=True)
-    interest_account_id = fields.Many2one('account.account', string="Interest Income Account", tracking=True, domain="[('company_ids', 'in', chilling_center_id)]")
+    interest_account_id = fields.Many2one('account.account', string="Interest Income Account", tracking=True, domain="[('company_ids', 'in', ho_company_id)]")
     advance_account_id = fields.Many2one('account.account', string="Advance Staff Loan Account", tracking=True, domain="[('company_ids', 'in', chilling_center_id)]")
     notes = fields.Html(string="Description")
     installment_amount = fields.Float(string="Installment Amount", compute="_compute_installment_amount", store=True)
@@ -40,6 +43,20 @@ class StaffLoan(models.Model):
     remaining_amount = fields.Float(string="Remaining Amount", compute="_compute_already_adjusted_amount", store=True)
     staff_loan_move_ids = fields.One2many('account.move', 'staff_loan_id', string='Loan Journal Entries')
     staff_loan_move_count = fields.Integer(string='Journal Entry Count', compute='compute_staff_loan_move_count', store=True)
+    ho_company_id = fields.Many2one('res.company', string='Head Office', default=_get_default_ho_company)
+    is_installment_generated = fields.Boolean(string="Is Installment Generated", default=False)
+
+    @api.constrains('installment_start_date')
+    def _check_installment_start_date(self):
+        for rec in self:
+            if rec.installment_start_date and rec.installment_start_date < rec.date:
+                raise UserError(_("Installment Start Date must be greater than or equal to Loan Date"))
+
+    @api.constrains('disbursement_date')
+    def _check_disbursement_date(self):
+        for rec in self:
+            if rec.disbursement_date and rec.disbursement_date < rec.date:
+                raise UserError(_("Disbursement Date must be greater than or equal to Loan Date"))
 
     @api.depends('staff_loan_move_ids')
     def compute_staff_loan_move_count(self):
@@ -89,7 +106,7 @@ class StaffLoan(models.Model):
 
                 seq = self.env['ir.sequence'].next_by_code('staff.loan') or '000000'
 
-                vals['name'] = f"{prefix}-STAFF-LOAN-{seq}"
+                vals['name'] = f"{prefix}-S-L-{seq}"
 
         return super().create(vals_list)
 
@@ -124,6 +141,9 @@ class StaffLoan(models.Model):
     def action_confirm(self):
         for rec in self:
             if rec.state == 'draft':
+                if rec.principle_amount <= 0 or rec.loan_period <= 0 or rec.interest_rate <= 0:
+                    raise UserError(_('Please set Principle Amount, Loan Period and Interest Rate!'))
+
                 rec.state = 'confirm'
 
     def action_disburse(self):
@@ -240,6 +260,7 @@ class StaffLoan(models.Model):
             current_date = due_date
 
         self.staff_installment_line_ids = lines
+        self.is_installment_generated = True
 
 
 class StaffLoanInstallmentLine(models.Model):
@@ -278,7 +299,7 @@ class StaffLoanInstallmentLine(models.Model):
 
                 seq = self.env['ir.sequence'].next_by_code('staff.loan') or '000000'
 
-                vals['name'] = f"{prefix}-STAFF-LOAN-INSTALLMENT-{partner.name or ''}-{seq}"
+                vals['name'] = f"{prefix}-S-L-INS-{partner.name or ''}-{seq}"
 
         return super().create(vals_list)
 
@@ -301,9 +322,10 @@ class StaffLoanInstallmentLine(models.Model):
 
         head_office = self.env['res.company'].sudo().search([('is_head_office', '=', True)], limit=1)
         ho_current_account = head_office.current_account_id
+        ho_interest_journal = head_office.interest_journal_id
 
-        if not head_office or not ho_current_account:
-            raise UserError(_("Head Office or Current Account not found!"))
+        if not head_office or not ho_current_account or not ho_interest_journal:
+            raise UserError(_("Head Office or Current Account or Interest Journal not found!"))
 
         for due_line in due_lines:
             cc_current_account = due_line.chilling_center_id.current_account_id
@@ -352,7 +374,7 @@ class StaffLoanInstallmentLine(models.Model):
 
             ho_move = self.env['account.move'].sudo().create({
                 'date': due_line.due_date,
-                'journal_id': due_line.staff_loan_id.journal_id.id,
+                'journal_id': ho_interest_journal.id,
                 'ref': f"Installment Adjustment for HO - {due_line.name}",
                 'company_id': head_office.id,
                 'staff_loan_installment_id': due_line.id,
