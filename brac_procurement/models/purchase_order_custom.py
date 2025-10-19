@@ -621,7 +621,7 @@ class PurchaseOrderLine(models.Model):
          ('excluding_vat_tax', 'Excluding VAT and Tax'),
          ('vat_exclude_tax_include', 'VAT Exclude Tax Included'),
          ('vat_exempted_tax_include', 'VAT Exempted Tax Included'),
-         ('vat_include_tax_exempted', 'VAT Included Tax Exempted')], default='vat_exclude_tax_include', string='VAT & AIT'
+         ('vat_include_tax_exempted', 'VAT Included Tax Exempted')], default='vat_exclude_tax_include', string='VAT & TAX'
     )
     is_gift = fields.Boolean(string='Is Gift', default=False)
 

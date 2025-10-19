@@ -216,7 +216,7 @@ class RequestForQuotation(models.Model):
     )
     brac_tender_submission_id = fields.One2many(
         comodel_name='rfq.additional.tender.submission.criteria',
-        inverse_name='rfq_id', string="Tender Submission Criteria", copy=True, auto_join=True
+        inverse_name='rfq_id', string="Quotation Submission Criteria", copy=True, auto_join=True
     )
     brac_tender_template_id = fields.Many2one(
         comodel_name='brac.tender.template', string="Tender Template", copy=True, ondelete='set null'
@@ -255,9 +255,9 @@ class RequestForQuotation(models.Model):
     tender_opening_date = fields.Datetime(string='Quotation Opening Date', tracking=True, default=datetime.today())
     offer_validity_date = fields.Integer(string='Offer Validity Days', default=1)
     submission_place = fields.Char(
-        string='Tender Submission Place', default="BRAC at 66, Bir Uttom A K Khandorkar Road, Mohakhalid Dhaka 1212"
+        string='Quotation Submission Place', default="BRAC at 66, Bir Uttom A K Khandorkar Road, Mohakhalid Dhaka 1212"
     )
-    opening_place = fields.Char(string='Tender Opening Place', compute='_compute_opening_place')
+    opening_place = fields.Char(string='Quotation Opening Place', compute='_compute_opening_place')
     is_noal = fields.Boolean(string="Is NOAL", default=False)
     is_alternative_offer = fields.Boolean(string="Is Alternative Offer", default=False)
     terms_condition_id = fields.Many2one(
@@ -983,7 +983,7 @@ class RfqAdditionalTenderSubmissionCriteria(models.Model):
     _name = 'rfq.additional.tender.submission.criteria'
     _description = 'Additional Tender Evaluation Criteria'
 
-    name = fields.Char(string='Tender Criteria', required=True, copy=False)
+    name = fields.Char(string='Quotation Criteria', required=True, copy=False)
     tender_submission_type = fields.Selection(
         [
             ('both', "Both"),
