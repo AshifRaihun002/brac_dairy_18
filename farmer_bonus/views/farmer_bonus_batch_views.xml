@@ -136,6 +136,12 @@
                                     <field name="paying_amount" sum="Total Paying Amount"
                                            widget="monetary" options="{'currency_field': 'currency_id'}"
                                            decoration-bf="1"/>
+                                    <field name="paid_amount" sum="Total Paid"
+                                           widget="monetary" options="{'currency_field': 'currency_id'}"
+                                           decoration-success="paid_amount > 0" readonly="1"/>
+                                    <field name="due_amount" sum="Total Due"
+                                           widget="monetary" options="{'currency_field': 'currency_id'}"
+                                           decoration-danger="due_amount > 0" decoration-bf="1" readonly="1"/>
                                     <field name="bonus_count" string="Total Bonuses"/>
                                     <field name="eligible_bonus_count" string="Eligible" optional="show"/>
                                     <field name="non_eligible_bonus_count" string="Non-Eligible" optional="show"/>

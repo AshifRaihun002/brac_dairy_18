@@ -371,19 +371,19 @@ class BonusPayment(models.Model):
         if self.payment_line_ids:
             self.payment_line_ids.unlink()
         
-        # Get batch lines with posted journal entries and paying amount > 0 from all selected batches
+        # Get batch lines with posted journal entries and due amount > 0 from all selected batches
         all_batch_lines = self.env['farmer.bonus.batch.line']
         for batch in self.bonus_batch_ids:
             batch_lines = batch.batch_line_ids.filtered(
-                lambda l: l.paying_amount > 0 and l.move_id and l.move_id.state == 'posted'
+                lambda l: l.due_amount > 0 and l.move_id and l.move_id.state == 'posted'
             )
             all_batch_lines |= batch_lines
         
         if not all_batch_lines:
             batch_names = ', '.join(self.bonus_batch_ids.mapped('name'))
             raise UserError(_(
-                'No batch lines with posted journal entries found in batches "%s".\n'
-                'Please ensure the batches have been posted and contain batch lines ready for payment.'
+                'No batch lines with outstanding due amounts found in batches "%s".\n'
+                'Please ensure the batches have been posted and contain batch lines with remaining amounts to pay.'
             ) % batch_names)
         
         # Create separate payment lines for each batch line (DO NOT merge farmers)
@@ -396,15 +396,28 @@ class BonusPayment(models.Model):
             # Use the bonus periods from batch line (already computed)
             period_description = batch_line.bonus_periods or 'Multiple periods'
             
+            # For initial payment (paid_amount == 0), use full paying_amount
+            # For subsequent payments, use only the due_amount
+            if batch_line.paid_amount == 0:
+                # First payment - use full amount
+                actual_amount = batch_line.paying_amount
+                amount = batch_line.paying_amount
+                description = f'Bonus payment for {period_description} - {batch_line.bonus_count} bonuses from batch: {batch.name}'
+            else:
+                # Subsequent payment - use only due amount
+                actual_amount = batch_line.due_amount
+                amount = batch_line.due_amount
+                description = f'Remaining bonus payment for {period_description} - {batch_line.bonus_count} bonuses from batch: {batch.name} (Paid: {batch_line.paid_amount:.2f}, Due: {batch_line.due_amount:.2f})'
+            
             lines.append((0, 0, {
                 'sequence': sequence,
                 'partner_id': farmer.id,
                 'company_id': batch_line.chilling_center_id.id if batch_line.chilling_center_id else farmer.company_id.id,
                 'batch_line_id': batch_line.id,  # Link to the specific batch line
                 'batch_line_ids': [(6, 0, [batch_line.id])],  # Link to this batch line only
-                'actual_amount': batch_line.paying_amount,
-                'amount': batch_line.paying_amount,  # Initial payment amount (full amount)
-                'description': f'Bonus payment for {period_description} - {batch_line.bonus_count} bonuses from batch: {batch.name}',
+                'actual_amount': actual_amount,
+                'amount': amount,
+                'description': description,
             }))
             sequence += 1
         
@@ -412,7 +425,8 @@ class BonusPayment(models.Model):
         
         # Set description
         batch_names = ', '.join(self.bonus_batch_ids.mapped('name'))
-        self.description = f'Payment for bonus batches [{batch_names}] - {len(all_batch_lines)} batch lines'
+        total_due = sum(all_batch_lines.mapped('due_amount'))
+        self.description = f'Payment for bonus batches [{batch_names}] - {len(all_batch_lines)} batch lines (Total Due: {total_due:,.2f})'
 
     def action_load_batch_lines(self):
         """Manual action to reload batch payment lines"""
@@ -767,19 +781,36 @@ class BonusPayment(models.Model):
                     ) % (farmer.name, str(e)))
     
     def _update_bonus_records(self):
-        """Update bonus records to paid state"""
+        """Update bonus records to paid state and update batch line due amounts"""
+        # Update batch line paid amounts first
+        for payment_line in self.payment_line_ids:
+            if payment_line.batch_line_id and payment_line.amount > 0:
+                payment_line.batch_line_id.update_paid_amount(payment_line.amount)
+        
+        # Get all bonuses from payment lines
         all_bonuses = self.payment_line_ids.mapped('bonus_ids')
         
-        all_bonuses.write({
-            'state': 'paid',
-            'payment_date': self.payment_date,
-        })
+        # Update bonuses to paid only if their batch line is fully paid
+        # This allows partial payments without marking bonuses as fully paid
+        bonuses_to_mark_paid = self.env['farmer.bonus']
+        for payment_line in self.payment_line_ids:
+            if payment_line.batch_line_id:
+                # If batch line is fully paid (due_amount == 0), mark all its bonuses as paid
+                if payment_line.batch_line_id.due_amount <= 0:
+                    bonuses_to_mark_paid |= payment_line.batch_line_id.bonus_ids
         
-        # Add message to each bonus
-        for bonus in all_bonuses:
-            bonus.message_post(
-                body=_('Bonus paid via payment %s on %s') % (self.name, self.payment_date)
-            )
+        # Mark bonuses as paid
+        if bonuses_to_mark_paid:
+            bonuses_to_mark_paid.write({
+                'state': 'paid',
+                'payment_date': self.payment_date,
+            })
+            
+            # Add message to each bonus
+            for bonus in bonuses_to_mark_paid:
+                bonus.message_post(
+                    body=_('Bonus fully paid via payment %s on %s') % (self.name, self.payment_date)
+                )
     
     def _check_batch_completion(self):
         """Check if all bonuses in batches are paid and update batch states"""
@@ -787,16 +818,16 @@ class BonusPayment(models.Model):
             return
         
         for batch in self.bonus_batch_ids:
-            # Check if all batch lines have been paid
+            # Check if all batch lines have been fully paid (due_amount == 0)
             unpaid_batch_lines = batch.batch_line_ids.filtered(
-                lambda bl: bl.paying_amount > 0 and any(b.state != 'paid' for b in bl.bonus_ids)
+                lambda bl: bl.due_amount > 0
             )
             
             if not unpaid_batch_lines:
-                # All bonuses in batch lines are paid, mark batch as completed
+                # All batch lines are fully paid, mark batch as completed
                 batch.write({'state': 'completed'})
                 batch.message_post(
-                    body=_('All bonuses in batch have been paid. Batch marked as completed via payment %s.') % self.name
+                    body=_('All bonuses in batch have been fully paid. Batch marked as completed via payment %s.') % self.name
                 )
     
     def action_cancel(self):
