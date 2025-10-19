@@ -114,6 +114,32 @@
                     </group>
 
                     <notebook>
+                        <page string="Chilling Center Summary" invisible="state == 'draft'" autofocus="autofocus">
+                            <field name="company_summary_ids" readonly="1">
+                                <list string="Chilling Center-wise Bonus Summary" decoration-info="eligible_percentage &gt; 80"
+                                      decoration-warning="eligible_percentage &lt; 50" decoration-muted="total_bonuses == 0">
+                                    <field name="company_id"/>
+                                    <field name="total_bonuses"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="eligible_bonuses" string="Total Eligible" optional="show"/>
+                                    <field name="non_eligible_bonuses" string="Total Non-Eligible" optional="show"/>
+                                    <field name="eligible_percentage" widget="percentpie"/>
+                                    <field name="non_eligible_percentage" widget="percentpie" optional="hide"/>
+                                    <!-- Gross Bonus Amounts (without deductions) -->
+                                    <field name="total_gross_amount" sum="Total Gross" string="Gross Total"/>
+                                    <field name="eligible_gross_amount" sum="Eligible Gross" optional="hide" string="Eligible Gross"/>
+                                    <field name="non_eligible_gross_amount" sum="Non-Eligible Gross" optional="hide" string="Non-Eligible Gross"/>
+                                    <!-- Net Bonus Amounts (with deductions) -->
+                                    <field name="total_bonus_amount" sum="Total Net" string="Net Total"/>
+                                    <field name="eligible_bonus_amount" sum="Eligible Net" string="Eligible Net" optional="hide"/>
+                                    <field name="non_eligible_bonus_amount" sum="Non-Eligible Net" string="Non-Eligible Net" optional="hide"/>
+                                    <!-- Amount to Pay (actual payment) -->
+                                    <field name="total_amount_to_pay" sum="Total to Pay" decoration-bf="1" string="Total to Pay"/>
+                                    <field name="eligible_amount_to_pay" sum="Eligible to Pay" decoration-bf="1" string="Eligible to Pay" optional="hide"/>
+                                    <field name="non_eligible_amount_to_pay" sum="Non-Eligible to Pay" decoration-bf="1" string="Non-Eligible to Pay" optional="hide"/>
+                                </list>
+                            </field>
+                        </page>
                         <page string="Batch Lines" invisible="state in ['draft', 'processing']" autofocus="autofocus">
                             <field name="batch_line_ids" readonly="state in ['posted', 'completed']">
                                 <list string="Farmer Batch Lines"
@@ -171,32 +197,7 @@
                                 </list>
                             </field>
                         </page>
-                        <page string="Chilling Center Summary" invisible="state == 'draft'">
-                            <field name="company_summary_ids" readonly="1">
-                                <list string="Chilling Center-wise Bonus Summary" decoration-info="eligible_percentage &gt; 80"
-                                      decoration-warning="eligible_percentage &lt; 50" decoration-muted="total_bonuses == 0">
-                                    <field name="company_id"/>
-                                    <field name="total_bonuses"/>
-                                    <field name="currency_id" column_invisible="1"/>
-                                    <field name="eligible_bonuses" string="Total Eligible" optional="show"/>
-                                    <field name="non_eligible_bonuses" string="Total Non-Eligible" optional="show"/>
-                                    <field name="eligible_percentage" widget="percentpie"/>
-                                    <field name="non_eligible_percentage" widget="percentpie" optional="hide"/>
-                                    <!-- Gross Bonus Amounts (without deductions) -->
-                                    <field name="total_gross_amount" sum="Total Gross" string="Gross Total"/>
-                                    <field name="eligible_gross_amount" sum="Eligible Gross" optional="hide" string="Eligible Gross"/>
-                                    <field name="non_eligible_gross_amount" sum="Non-Eligible Gross" optional="hide" string="Non-Eligible Gross"/>
-                                    <!-- Net Bonus Amounts (with deductions) -->
-                                    <field name="total_bonus_amount" sum="Total Net" string="Net Total"/>
-                                    <field name="eligible_bonus_amount" sum="Eligible Net" string="Eligible Net" optional="hide"/>
-                                    <field name="non_eligible_bonus_amount" sum="Non-Eligible Net" string="Non-Eligible Net" optional="hide"/>
-                                    <!-- Amount to Pay (actual payment) -->
-                                    <field name="total_amount_to_pay" sum="Total to Pay" decoration-bf="1" string="Total to Pay"/>
-                                    <field name="eligible_amount_to_pay" sum="Eligible to Pay" decoration-bf="1" string="Eligible to Pay" optional="hide"/>
-                                    <field name="non_eligible_amount_to_pay" sum="Non-Eligible to Pay" decoration-bf="1" string="Non-Eligible to Pay" optional="hide"/>
-                                </list>
-                            </field>
-                        </page>
+
                         <page string="Generated Bonuses" invisible="state == 'draft'">
                             <field name="bonus_ids" readonly="1">
                                 <list string="Generated Bonuses" decoration-info="state=='draft'"
