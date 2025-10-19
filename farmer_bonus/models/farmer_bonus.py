@@ -13,7 +13,7 @@ class FarmerBonus(models.Model):
 
     name = fields.Char(string='Sequence', required=True, default='New', readonly=True)
     farmer_id = fields.Many2one('res.partner', string='Farmer', required=True,
-                                domain=[('is_farmer', '=', True), ('active_status', '=', 'active')])
+                                domain=[('is_farmer', '=', True), ('is_society_manager','=', True), ('active_status', '=', 'active')])
     description = fields.Text(string='Description')
     start_date = fields.Date(string='Start Date', required=True)
     end_date = fields.Date(string='End Date', required=True)
@@ -563,7 +563,8 @@ class FarmerBonus(models.Model):
                 count = self.env['milk.collection.line'].search_count([
                     ('partner_id', '=', record.farmer_id.id),
                     ('collection_date', '>=', record.start_date),
-                    ('collection_date', '<=', record.end_date)
+                    ('collection_date', '<=', record.end_date),
+                    ('state', '=', 'complete'),
                 ])
                 record.milk_collection_count = count
             else:

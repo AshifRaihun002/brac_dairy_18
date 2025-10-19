@@ -114,7 +114,7 @@
                     </group>
 
                     <notebook>
-                        <page string="Batch Lines" invisible="state in ['draft', 'processing']">
+                        <page string="Batch Lines" invisible="state in ['draft', 'processing']" autofocus="autofocus">
                             <field name="batch_line_ids" readonly="state in ['posted', 'completed']">
                                 <list string="Farmer Batch Lines"
                                       editable="bottom"
@@ -174,14 +174,14 @@
                         <page string="Chilling Center Summary" invisible="state == 'draft'">
                             <field name="company_summary_ids" readonly="1">
                                 <list string="Chilling Center-wise Bonus Summary" decoration-info="eligible_percentage &gt; 80"
-                                      decoration-warning="eligible_percentage &lt; 50" decoration-muted="total_farmers == 0">
+                                      decoration-warning="eligible_percentage &lt; 50" decoration-muted="total_bonuses == 0">
                                     <field name="company_id"/>
-                                    <field name="total_farmers"/>
-                                    <field name="currency_id" column_invisible="1"/>
-                                    <field name="eligible_farmers" optional="show"/>
-                                    <field name="non_eligible_farmers" optional="show"/>
-                                    <field name="eligible_percentage" widget="percentpie"/>
                                     <field name="total_bonuses"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="eligible_bonuses" string="Total Eligible" optional="show"/>
+                                    <field name="non_eligible_bonuses" string="Total Non-Eligible" optional="show"/>
+                                    <field name="eligible_percentage" widget="percentpie"/>
+                                    <field name="non_eligible_percentage" widget="percentpie" optional="hide"/>
                                     <!-- Gross Bonus Amounts (without deductions) -->
                                     <field name="total_gross_amount" sum="Total Gross" string="Gross Total"/>
                                     <field name="eligible_gross_amount" sum="Eligible Gross" optional="hide" string="Eligible Gross"/>
@@ -377,3 +377,4 @@
     </record>
 
 </odoo>
+

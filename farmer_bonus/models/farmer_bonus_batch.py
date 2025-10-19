@@ -145,11 +145,8 @@ class FarmerBonusBatch(models.Model):
                     company_data[company.id] = {
                         'company_id': company.id,
                         'batch_id': batch.id,
-                        'total_farmers': set(),
                         'total_bonuses': 0,
-                        'eligible_farmers': set(),
                         'eligible_bonuses': 0,
-                        'non_eligible_farmers': set(),
                         'non_eligible_bonuses': 0,
                         # Net bonus amounts (existing)
                         'total_bonus_amount': 0,
@@ -166,7 +163,6 @@ class FarmerBonusBatch(models.Model):
                     }
                 
                 data = company_data[company.id]
-                data['total_farmers'].add(bonus.farmer_id.id)
                 data['total_bonuses'] += 1
                 
                 # Calculate all three amount types
@@ -175,13 +171,11 @@ class FarmerBonusBatch(models.Model):
                 data['total_amount_to_pay'] += bonus.amount_to_pay
                 
                 if bonus.is_eligible:
-                    data['eligible_farmers'].add(bonus.farmer_id.id)
                     data['eligible_bonuses'] += 1
                     data['eligible_bonus_amount'] += bonus.net_bonus
                     data['eligible_gross_amount'] += bonus.gross_bonus
                     data['eligible_amount_to_pay'] += bonus.amount_to_pay
                 else:
-                    data['non_eligible_farmers'].add(bonus.farmer_id.id)
                     data['non_eligible_bonuses'] += 1
                     data['non_eligible_bonus_amount'] += bonus.net_bonus
                     data['non_eligible_gross_amount'] += bonus.gross_bonus
@@ -193,11 +187,8 @@ class FarmerBonusBatch(models.Model):
                 vals = {
                     'company_id': company_id,
                     'batch_id': batch.id,
-                    'total_farmers': len(data['total_farmers']),
                     'total_bonuses': data['total_bonuses'],
-                    'eligible_farmers': len(data['eligible_farmers']),
                     'eligible_bonuses': data['eligible_bonuses'],
-                    'non_eligible_farmers': len(data['non_eligible_farmers']),
                     'non_eligible_bonuses': data['non_eligible_bonuses'],
                     # Net bonus amounts
                     'total_bonus_amount': data['total_bonus_amount'],
@@ -843,16 +834,11 @@ class FarmerBonusBatchSummary(models.Model):
     batch_id = fields.Many2one('farmer.bonus.batch', string='Batch', required=True, ondelete='cascade')
     company_id = fields.Many2one('res.company', string='Chilling Center', required=True)
     
-    # Farmer Statistics
-    total_farmers = fields.Integer(string='Total Farmers')
-    eligible_farmers = fields.Integer(string='Eligible Farmers')
-    non_eligible_farmers = fields.Integer(string='Non-Eligible Farmers')
-    
     # Bonus Count Statistics
     total_bonuses = fields.Integer(string='Total Bonuses')
-    eligible_bonuses = fields.Integer(string='Eligible Bonuses')
-    non_eligible_bonuses = fields.Integer(string='Non-Eligible Bonuses')
-    
+    eligible_bonuses = fields.Integer(string='Total Eligible')
+    non_eligible_bonuses = fields.Integer(string='Total Non-Eligible')
+
     # Amount Statistics - Net Bonus (with deductions)
     total_bonus_amount = fields.Monetary(string='Total Net Bonus Amount', currency_field='currency_id')
     eligible_bonus_amount = fields.Monetary(string='Eligible Net Bonus Amount', currency_field='currency_id')
@@ -869,19 +855,19 @@ class FarmerBonusBatchSummary(models.Model):
     non_eligible_amount_to_pay = fields.Monetary(string='Non-Eligible Amount to Pay', currency_field='currency_id')
     
     # Percentages
-    eligible_percentage = fields.Float(string='Eligible %', compute='_compute_percentages')
-    non_eligible_percentage = fields.Float(string='Non-Eligible %', compute='_compute_percentages')
-    
+    eligible_percentage = fields.Float(string='Eligible %', compute='_compute_percentages', store=True)
+    non_eligible_percentage = fields.Float(string='Non-Eligible %', compute='_compute_percentages', store=True)
+
     # Currency
     currency_id = fields.Many2one('res.currency', related='company_id.currency_id', readonly=True)
     
-    @api.depends('eligible_farmers', 'non_eligible_farmers', 'total_farmers')
+    @api.depends('eligible_bonuses', 'non_eligible_bonuses', 'total_bonuses')
     def _compute_percentages(self):
         """Compute eligibility percentages"""
         for record in self:
-            if record.total_farmers > 0:
-                record.eligible_percentage = (record.eligible_farmers / record.total_farmers) * 100
-                record.non_eligible_percentage = (record.non_eligible_farmers / record.total_farmers) * 100
+            if record.total_bonuses > 0:
+                record.eligible_percentage = (record.eligible_bonuses / record.total_bonuses) * 100
+                record.non_eligible_percentage = (record.non_eligible_bonuses / record.total_bonuses) * 100
             else:
                 record.eligible_percentage = 0
                 record.non_eligible_percentage = 0
