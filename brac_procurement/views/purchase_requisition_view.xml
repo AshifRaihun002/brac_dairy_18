@@ -78,7 +78,7 @@
                                 <field name="requisition_date"/>
                                 <field invisible="1" name="is_review"/>
                                 <field name="remarks" readonly="state in ('done', 'cancel')"/>
-                                <field name="product_cat_id" readonly="state in ('done', 'cancel')" required="1"/>
+                                <field name="product_cat_id" readonly="state in ('done', 'cancel')"/>
                                 <field name="processing_status"/>
                                 <field name="store_location" readonly="state in ('done', 'cancel')" required="1"/>
                                 <field name="required_date" readonly="state in ('done', 'cancel')" required="1"/>
@@ -92,7 +92,7 @@
                                        widget="section_and_note_one2many">
                                     <list create="true" edit="true" editable="bottom" readonly="state == 'done'">
                                         <field force_save="1" name="purchase_order_line_ids" readonly="parent.is_review == True" optional="hide"/>
-                                        <field force_save="1" name="product_id" readonly="parent.is_review == True" options="{'no_create': True}" domain="[('categ_id', '=', parent.product_cat_id)]"/>
+                                        <field force_save="1" name="product_id" readonly="parent.is_review == True" options="{'no_create': True}"/>
                                         <field force_save="1" name="specification"
                                                readonly="state == 'done'"/>
                                         <field name="product_cat_id" readonly="1" force_save="1" options="{'no_create': True}"/>

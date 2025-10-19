@@ -29,7 +29,8 @@
                         <button class="oe_highlight" invisible="state in ('draft', 'done', 'confirm', 'cancel')"
                                 name="reset_lot" string="LOT-Reset" type="object"/>
                         <button class="oe_highlight" groups="brac_procurement.group_rfq_request"
-                                invisible="state != 'confirm' or (procurement_method == 'dp-ss' and (not ssdp_id or ssdp_state == 'cancel')) or procurement_method == 'direct_purchase' or is_report_purchase == True"
+                                invisible="state != 'confirm' or (procurement_method == 'dp-ss' and (not ssdp_id or ssdp_state == 'cancel')) or procurement_method == 'direct_purchase' or is_report_purchase == True
+                                or fa_order_id != False"
                                 name="action_generate_rfq" string="RFQ-Generate" type="object"/>
                         <button class="oe_highlight" groups="brac_procurement.group_procurement_process_manager"
                                 invisible="state in ('done', 'cancel','confirm') or po_id !=False"
@@ -43,7 +44,7 @@
                                 string="Purchase Order For FA"
                                 type="object"
                                 invisible="procurement_method != 'framework_purchase' or state == 'done' or
-                                 not can_create_fa_po "/>
+                                 not can_create_fa_po or not fa_order_id"/>
                         <button
                                 name="create_po_from_single_source"
                                 class="oe_highlight"
