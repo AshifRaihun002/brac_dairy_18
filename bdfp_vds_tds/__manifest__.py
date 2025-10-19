@@ -9,7 +9,7 @@
     'author': "MISL",
 
     'category': 'Uncategorized',
-    'version': '18.0.0.4',
+    'version': '18.0.0.5',
     'license': 'LGPL-3',
 
     'depends': ['base', 'mail', 'account', 'purchase', 'bdfp_account', 'brac_procurement'],
@@ -19,5 +19,6 @@
         'views/vds_tds_category_view.xml',
         'views/purchase_order_view.xml',
         'views/account_payment.xml',
+        'views/account_move.xml',
     ],
 }

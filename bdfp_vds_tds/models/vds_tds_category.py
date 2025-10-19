@@ -7,10 +7,17 @@ class VdsTdsCategory(models.Model):
     _description = 'VDS TDS Category'
 
     name = fields.Char(string='Name', required=True, copy=False, tracking=True)
+    code = fields.Char(string='Code', required=True, copy=False, tracking=True)
     account_id = fields.Many2one('account.account', string='Mapping Account', tracking=True)
     percentage = fields.Float(string='Percentage (%)', required=True, default=0, tracking=True)
     account_tax_id = fields.Many2one('account.tax', string='Tax (Including)', tracking=True)
     excluding_account_tax_id = fields.Many2one('account.tax', string='Tax (Excluding)', tracking=True)
     active = fields.Boolean(string='Active', default=True, tracking=True)
     type = fields.Selection([('vds', 'VDS'), ('tds', 'TDS')], tracking=True, string='Type')
+
+
+    @api.depends('name', 'code')
+    def _compute_display_name(self):
+        for rec in self:
+            rec.display_name = f"{rec.name or ''} - {rec.code or ''}"
 

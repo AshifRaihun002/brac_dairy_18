@@ -10,6 +10,18 @@ class PurchaseOrderLine(models.Model):
     tax_rate = fields.Float('Tax Rate', digits=(16, 2))
     tax_amount = fields.Float('Tax Amount', digits=(16, 2), compute='_compute_tax_amount', store=True)
 
+    def _prepare_account_move_line(self, move=False):
+        result = super()._prepare_account_move_line(move=move)
+
+        result.update({
+            'vat_and_ait': self.vat_and_ait,
+            'vds_category_id': self.vds_category_id.id or False,
+            'tds_category_id': self.tds_category_id.id or False,
+            'tax_rate': self.tax_rate or 0.0,
+            'tax_amount': self.tax_amount or 0.0,
+        })
+        return result
+
     @api.depends('tax_rate', 'tds_category_id', 'price_subtotal', 'vat_and_ait', 'taxes_id')
     def _compute_tax_amount(self):
         for line in self:
@@ -96,16 +108,23 @@ class PurchaseOrderLine(models.Model):
                 }
             }
 
-    @api.onchange('vds_category_id', 'tds_category_id')
-    def _onchange_tax_category(self):
+    @api.onchange('vds_category_id')
+    def _onchange_vds_category(self):
         taxes = self.taxes_id
         if self.vds_category_id and self.vds_category_id.account_tax_id:
             taxes |= self.vds_category_id.account_tax_id
-
-        if self.tds_category_id and self.tds_category_id.account_tax_id:
-            taxes |= self.tds_category_id.account_tax_id
+        elif self.vds_category_id and self.vds_category_id.excluding_account_tax_id:
+            taxes |= self.vds_category_id.excluding_account_tax_id
 
         self.taxes_id = taxes
+
+    @api.onchange('tds_category_id')
+    def _onchange_tds_category(self):
+        for rec in self:
+            if rec.tds_category_id:
+                rec.tax_rate = rec.tds_category_id.percentage
+            else:
+                rec.tax_rate = 0
 
 
 # class AccountTax(models.Model):
