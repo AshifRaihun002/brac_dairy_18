@@ -332,7 +332,7 @@
                 <field name="eligible_bonus_count" string="Eligible" readonly="1"/>
                 <field name="non_eligible_bonus_count" string="Non-Eligible" readonly="1"/>
                 <field name="bonus_periods" string="Periods" readonly="1"/>
-                <field name="non_eligible_approved" widget="boolean_toggle" string="Approved" readonly="1"/>
+                <field name="non_eligible_approved" widget="boolean_toggle" string="Approved" invisible="1"/>
                 <field name="state" widget="badge"
                        decoration-info="state == 'confirmed'"
                        decoration-success="state == 'posted'" readonly="1"/>

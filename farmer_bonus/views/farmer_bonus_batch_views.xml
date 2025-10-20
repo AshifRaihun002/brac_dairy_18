@@ -229,6 +229,7 @@
                        decoration-success="state=='completed'"
                        decoration-danger="state=='cancelled'"/>
                 <field name="company_id" groups="base.group_multi_company"/>
+                <field name="currency_id" column_invisible="1"/>
             </list>
         </field>
     </record>
