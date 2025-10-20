@@ -158,12 +158,12 @@
                                            readonly="state in ['posted', 'completed'] or non_eligible_amount == 0"/>
 
                                     <button name="action_approve_non_eligible" string="Approve"
-                                            type="object"
+                                            type="object" column_invisible="parent.state != 'confirmed'"
                                             class="btn-primary" icon="fa-check"
                                             invisible="non_eligible_amount == 0 or non_eligible_approved or not approval_stage_id or state in ['completed']"/>
 
                                     <button name="action_reject_non_eligible" string="Reject"
-                                            type="object"
+                                            type="object" column_invisible="parent.state != 'confirmed'"
                                             class="btn-danger" icon="fa-times"
                                             invisible="non_eligible_amount == 0 or non_eligible_approved or not approval_stage_id or state in ['completed']"/>
 
