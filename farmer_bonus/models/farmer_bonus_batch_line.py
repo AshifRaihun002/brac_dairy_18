@@ -439,6 +439,29 @@ class FarmerBonusBatchLine(models.Model):
                     })
                     # paying_amount will be auto-computed by the depends trigger
 
+    def action_reject_non_eligible(self):
+        """Reject non-eligible amount - sets approval_stage_id to False"""
+        for rec in self:
+            rec.write({
+                'approval_stage_id': False,
+            })
+            
+            # Post message in chatter
+            rec.message_post(
+                body=_("Non-eligible amount rejected by %s. Approval stage cleared.") % self.env.user.name,
+                message_type='notification'
+            )
+            
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {
+                'title': _('Non-Eligible Amount Rejected'),
+                'message': _('Non-eligible amount has been rejected.'),
+                'type': 'warning',
+            }
+        }
+
     def action_revoke_non_eligible_approval(self):
         """Revoke approval for non-eligible amount"""
         self.ensure_one()

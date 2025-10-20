@@ -8,9 +8,7 @@
             <list string="Batch Lines" 
                   decoration-info="eligible_bonus_count > 0 and non_eligible_bonus_count == 0"
                   decoration-warning="non_eligible_bonus_count > 0 and not non_eligible_approved"
-                  decoration-success="non_eligible_approved"
-                  default_group_by="chilling_center_id"
-                  expand="1">
+                  decoration-success="non_eligible_approved">
                 <field name="batch_id" readonly="1"/>
                 <field name="farmer_id" readonly="1"/>
                 <field name="chilling_center_id" readonly="1"/>
@@ -33,10 +31,19 @@
                 <field name="non_eligible_bonus_count" string="Non-Eligible" readonly="1"/>
                 <field name="bonus_periods" string="Periods" readonly="1"/>
                 <field name="non_eligible_approved" widget="boolean_toggle" string="Approved" invisible="1"/>
+                <field name="approval_stage_id" widget="badge" optional="show" readonly="1"/>
                 <field name="state" widget="badge"
                        decoration-info="state == 'confirmed'"
                        decoration-success="state == 'posted'" readonly="1"/>
                 <field name="currency_id" column_invisible="1"/>
+                
+                <!-- Action buttons -->
+                <button name="action_approve_non_eligible" string="Approve" type="object"
+                        class="btn-primary" icon="fa-check"
+                        invisible="non_eligible_amount == 0 or non_eligible_approved or state in ['completed']"/>
+                <button name="action_reject_non_eligible" string="Reject" type="object"
+                        class="btn-danger" icon="fa-times"
+                        invisible="non_eligible_amount == 0 or not approval_stage_id or state in ['completed']"/>
             </list>
         </field>
     </record>
@@ -50,10 +57,14 @@
                 <header>
                     <button name="action_approve_non_eligible" string="Approve Non-Eligible" type="object"
                             class="btn-primary" icon="fa-check"
-                            invisible="non_eligible_amount == 0 or non_eligible_approved"/>
+                            invisible="non_eligible_amount == 0 or non_eligible_approved or not approval_stage_id or state in ['completed']"/>
+                    <button name="action_reject_non_eligible" string="Reject Non-Eligible" type="object"
+                            class="btn-danger" icon="fa-times"
+                            invisible="non_eligible_amount == 0 or non_eligible_approved or not approval_stage_id or state in ['completed']"/>
                     <button name="action_revoke_non_eligible_approval" string="Revoke Approval" type="object"
-                            class="btn-warning" icon="fa-times"
-                            invisible="not non_eligible_approved"/>
+                            class="btn-warning" icon="fa-undo" invisible="1"/>
+<!--                            invisible="not non_eligible_approved or state in ['completed']"/>-->
+                    <field name="approval_stage_id" widget="statusbar" domain="[('approval_type', '=', 'farmer_bonus')]"/>
                     <field name="state" widget="statusbar" readonly="1"/>
                 </header>
                 <sheet>
@@ -67,7 +78,7 @@
                     
                     <!-- Payment Status Alert -->
                     <div class="alert alert-success" role="alert" 
-                         invisible="due_amount > 0">
+                         invisible="due_amount > 0 or paying_amount == 0">
                         <strong>✅ Fully Paid:</strong> 
                         This batch line has been fully paid. Total paid: 
                         <field name="paid_amount" widget="monetary" readonly="1"/>.
@@ -99,7 +110,7 @@
                         <group>
                             <field name="batch_id" readonly="1"/>
                             <field name="farmer_id" 
-                                   options="{'no_create': True, 'no_create_edit': True}"/>
+                                   options="{'no_create': True, 'no_create_edit': True}" readonly="1"/>
                             <field name="chilling_center_id" readonly="1"/>
                             <field name="currency_id" readonly="1"/>
                         </group>
@@ -211,7 +222,7 @@
                 
                 <separator/>
                 
-                <group expand="0" string="Group By">
+                <group expand="1" string="Group By">
                     <filter string="Batch" name="group_by_batch" 
                             context="{'group_by': 'batch_id'}"/>
                     <filter string="Farmer" name="group_by_farmer" 

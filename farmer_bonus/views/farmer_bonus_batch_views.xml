@@ -71,10 +71,11 @@
                             <field name="chilling_center_ids" widget="many2many_tags"
                                    readonly="state != 'draft'"/>
                             <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="active" invisible="1"/>
                         </group>
-                        <group string="Other Options">
-                            <field name="active"/>
-                        </group>
+<!--                        <group string="Other Options">-->
+<!--                            -->
+<!--                        </group>-->
                     </group>
 
                     <group string="Processing Information"
@@ -115,6 +116,7 @@
                         <page string="Batch Lines" invisible="state in ['draft', 'processing']" autofocus="autofocus">
                             <field name="batch_line_ids" readonly="state in ['posted', 'completed']">
                                 <list string="Farmer Batch Lines"
+                                      create="0" delete="0"
                                       editable="bottom"
                                       decoration-info="eligible_bonus_count > 0 and non_eligible_bonus_count == 0"
                                       decoration-warning="non_eligible_bonus_count > 0 and not non_eligible_approved"
@@ -148,10 +150,15 @@
                                            string="Approve Non-Eligible" column_invisible="1"
                                            readonly="state in ['posted', 'completed'] or non_eligible_amount == 0"/>
 
-                                    <button name="action_approve_non_eligible" string="Approve Non-Eligible"
+                                    <button name="action_approve_non_eligible" string="Approve"
                                             type="object"
                                             class="btn-primary" icon="fa-check"
-                                            invisible="non_eligible_amount == 0 or non_eligible_approved"/>
+                                            invisible="non_eligible_amount == 0 or non_eligible_approved or not approval_stage_id or state in ['completed']"/>
+
+                                    <button name="action_reject_non_eligible" string="Reject"
+                                            type="object"
+                                            class="btn-danger" icon="fa-times"
+                                            invisible="non_eligible_amount == 0 or non_eligible_approved or not approval_stage_id or state in ['completed']"/>
 
                                     <field name="approval_stage_id" widget="badge" optional="show"
                                            decoration-info="state == 'confirmed'"
