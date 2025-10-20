@@ -35,15 +35,12 @@ class FleetTripAllowanceWizard(models.TransientModel):
         required=False,
     )
 
+    # Trip Summary Preparation: Driver Wise Trip Allowance Preparing Report Data:
     def get_detailed_report_data(self):
         """Fetch driver-wise trip allowance data"""
         report_data = []
         date_start = datetime.combine(self.date_from, datetime.min.time())
         date_end = datetime.combine(self.date_to, datetime.max.time())
-
-        drivers = self.env['hr.employee'].sudo().search([
-            ('id', 'in', self.driver_ids.ids)
-        ])
 
         if not self.driver_ids:
             drivers = self.env['hr.employee'].sudo().search([
@@ -52,6 +49,8 @@ class FleetTripAllowanceWizard(models.TransientModel):
                 ('driver_designation', '=', 'driver'),
                 ('company_id', '=', self.company_id.id),
             ])
+        else:
+            drivers = self.driver_ids
 
         get_param = self.env['ir.config_parameter'].sudo().get_param
         driver_rate = float(get_param('fleet_trip.driver_per_km_compensation', 0.0))
@@ -78,6 +77,7 @@ class FleetTripAllowanceWizard(models.TransientModel):
 
         return {'report_data': report_data}
 
+    # Trip Summary : Driver Wise Trip Allowance Summary XLSX print action:
     def action_print_xlsx(self):
         report = self.env.ref('fleet_trip.report_fleet_trip_allowance_xlsx_action')
         data = self.get_detailed_report_data()
@@ -116,6 +116,8 @@ class FleetTripAllowanceWizard(models.TransientModel):
         action = report.report_action(self, data=data)
         action.update({'close_on_report_download': True})
         return action
+
+
 
     # Helper Wise Trip Allowance Preparing Report Data:
     def get_helper_report_data(self):

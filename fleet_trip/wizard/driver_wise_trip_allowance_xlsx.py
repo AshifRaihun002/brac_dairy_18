@@ -50,7 +50,18 @@ class TripAllowanceXlsx(models.AbstractModel):
         subtotal_data_format = workbook.add_format({'bold': True, 'border': 1, 'bg_color': '#F2F2F2', 'align': 'right', 'num_format': '#,##0.00', 'valign': 'vcenter'})
 
         # --- Driver loop ---
-        for driver in drivers['driver_ids']:
+        if not drivers['driver_ids']:
+            drivers = self.env['hr.employee'].sudo().search([
+                ('is_driver_helper', '=', True),
+                ('driver_status', '=', 'available'),
+                ('driver_designation', '=', 'driver'),
+                ('company_id', '=', drivers['company_id'].id),
+            ])
+
+        else:
+            drivers = drivers['driver_ids']
+
+        for driver in drivers:
             trips = self._get_trip_data(driver, date_from, date_to)
             if not trips:
                 continue
@@ -84,6 +95,7 @@ class TripAllowanceXlsx(models.AbstractModel):
 
             # Table headers
             row = 6
+            sheet.set_row(row, 29)
             headers = [
                 'Movmnt', 'Out Date & Time', 'In Date & Time', 'Run time(Hrs)', 'Vehicle Reg',
                 'Route Name', 'Total Locations', 'Item Type', 'Mov Qty', 'Trip Qty',
@@ -148,6 +160,7 @@ class TripAllowanceXlsx(models.AbstractModel):
                 driver_total_item_qty += trip.item_quantity
                 driver_total_dist += distance
                 driver_total_allowance += trip_allowance
+                sheet.set_row(row, 29)
                 row += 1
 
             # --- Totals ---
