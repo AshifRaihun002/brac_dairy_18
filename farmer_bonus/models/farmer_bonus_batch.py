@@ -376,17 +376,17 @@ class FarmerBonusBatch(models.Model):
             message_type='notification'
         )
         
-        return {
-            'type': 'ir.actions.client',
-            'tag': 'display_notification',
-            'params': {
-                'title': _('Confirmation Completed'),
-                'message': f'Successfully processed {len(draft_bonuses)} bonuses from batch {self.name}',
-                'type': 'success',
-                'sticky': False,
-                'next': {'type': 'ir.actions.client', 'tag': 'reload'}
-            }
-        }
+        # return {
+        #     'type': 'ir.actions.client',
+        #     'tag': 'display_notification',
+        #     'params': {
+        #         'title': _('Confirmation Completed'),
+        #         'message': f'Successfully processed {len(draft_bonuses)} bonuses from batch {self.name}',
+        #         'type': 'success',
+        #         'sticky': False,
+        #         'next': {'type': 'ir.actions.client', 'tag': 'reload'}
+        #     }
+        # }
 
     def _generate_batch_lines(self):
         """Generate batch lines by grouping bonuses by farmer"""
@@ -504,45 +504,6 @@ class FarmerBonusBatch(models.Model):
 
         return farmers_with_collections
 
-    def action_view_eligible_bonuses(self):
-        """View eligible bonuses from this batch"""
-        self.ensure_one()
-        
-        return {
-            'name': f'Eligible Bonuses - {self.name}',
-            'type': 'ir.actions.act_window',
-            'res_model': 'farmer.bonus',
-            'view_mode': 'list,form',
-            'domain': [
-                ('batch_id', '=', self.id),
-                ('is_eligible', '=', True)
-            ],
-            'context': {
-                'default_batch_id': self.id,
-                'search_default_group_farmer': 1,
-            },
-            'target': 'current',
-        }
-
-    def action_view_non_eligible_bonuses(self):
-        """View non-eligible bonuses from this batch"""
-        self.ensure_one()
-        
-        return {
-            'name': f'Non-Eligible Bonuses - {self.name}',
-            'type': 'ir.actions.act_window',
-            'res_model': 'farmer.bonus',
-            'view_mode': 'list,form',
-            'domain': [
-                ('batch_id', '=', self.id),
-                ('is_eligible', '=', False)
-            ],
-            'context': {
-                'default_batch_id': self.id,
-                'search_default_group_farmer': 1,
-            },
-            'target': 'current',
-        }
 
     def action_cancel(self):
         """Cancel the batch and all related bonuses"""
@@ -628,65 +589,6 @@ class FarmerBonusBatch(models.Model):
     #         'target': 'current',
     #     }
 
-    def action_view_approved_bonuses(self):
-        """View approved bonuses from this batch"""
-        self.ensure_one()
-        
-        return {
-            'name': f'Approved Bonuses - {self.name}',
-            'type': 'ir.actions.act_window',
-            'res_model': 'farmer.bonus',
-            'view_mode': 'list,form',
-            'domain': [
-                ('batch_id', '=', self.id),
-                ('state', '=', 'approved')
-            ],
-            'context': {
-                'default_batch_id': self.id,
-                'search_default_group_farmer': 1,
-            },
-            'target': 'current',
-        }
-
-    def action_view_posted_bonuses(self):
-        """View posted bonuses from this batch"""
-        self.ensure_one()
-        
-        return {
-            'name': f'Posted Bonuses - {self.name}',
-            'type': 'ir.actions.act_window',
-            'res_model': 'farmer.bonus',
-            'view_mode': 'list,form',
-            'domain': [
-                ('batch_id', '=', self.id),
-                ('state', '=', 'posted')
-            ],
-            'context': {
-                'default_batch_id': self.id,
-                'search_default_group_farmer': 1,
-            },
-            'target': 'current',
-        }
-
-    def action_view_paid_bonuses(self):
-        """View paid bonuses from this batch"""
-        self.ensure_one()
-        
-        return {
-            'name': f'Paid Bonuses - {self.name}',
-            'type': 'ir.actions.act_window',
-            'res_model': 'farmer.bonus',
-            'view_mode': 'list,form',
-            'domain': [
-                ('batch_id', '=', self.id),
-                ('state', '=', 'paid')
-            ],
-            'context': {
-                'default_batch_id': self.id,
-                'search_default_group_farmer': 1,
-            },
-            'target': 'current',
-        }
 
     def action_view_journal_entries(self):
         """View journal entries created from batch lines"""
@@ -755,50 +657,18 @@ class FarmerBonusBatch(models.Model):
             message_type='notification'
         )
         
-        return {
-            'type': 'ir.actions.client',
-            'tag': 'display_notification',
-            'params': {
-                'title': _('Journal Posting Completed'),
-                'message': f'Successfully created and posted {successfully_posted} journal entries from batch {self.name}',
-                'type': 'success' if not failed_posts else 'warning',
-                'sticky': bool(failed_posts),
-                'next': {'type': 'ir.actions.client', 'tag': 'reload'}
-            }
-        }
-    
-    def action_pay_posted_bonuses(self):
-        """Pay all posted bonuses in this batch"""
-        self.ensure_one()
-        
-        posted_bonuses = self.bonus_ids.filtered(lambda b: b.state == 'posted')
-        if not posted_bonuses:
-            raise UserError(_("No posted bonuses found in this batch to pay."))
-        
-        # Mark all posted bonuses as paid
-        for bonus in posted_bonuses:
-            bonus.action_pay()
-        
-        # Move batch to completed state
-        self.write({'state': 'completed'})
-        
-        # Post message in chatter
-        self.message_post(
-            body=f"Batch payment completed. Paid {len(posted_bonuses)} posted bonuses. Total amount: {sum(posted_bonuses.mapped('net_bonus'))}. Batch is now completed.",
-            message_type='notification'
-        )
-        
-        return {
-            'type': 'ir.actions.client',
-            'tag': 'display_notification',
-            'params': {
-                'title': _('Payment Completed'),
-                'message': f'Successfully paid {len(posted_bonuses)} bonuses from batch {self.name}',
-                'type': 'success',
-                'sticky': False,
-                'next': {'type': 'ir.actions.client', 'tag': 'reload'}
-            }
-        }
+        # return {
+        #     'type': 'ir.actions.client',
+        #     'tag': 'display_notification',
+        #     'params': {
+        #         'title': _('Journal Posting Completed'),
+        #         'message': f'Successfully created and posted {successfully_posted} journal entries from batch {self.name}',
+        #         'type': 'success' if not failed_posts else 'warning',
+        #         'sticky': bool(failed_posts),
+        #         'next': {'type': 'ir.actions.client', 'tag': 'reload'}
+        #     }
+        # }
+
 
     # def action_approve_all_confirmed_bonuses(self):
     #     """Approve all confirmed bonuses in this batch (for non-eligible bonuses requiring manual approval)"""

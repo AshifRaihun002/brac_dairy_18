@@ -525,15 +525,6 @@ class FarmerBonus(models.Model):
             # record.write({'state': 'approved'})
             # record.message_post(body=f"Farmer bonus manually approved despite eligibility issues: {record.eligibility_reason}")
 
-    def action_post_journal(self):
-        """Move bonus to posted state - journal entries are managed by batch lines"""
-        for record in self:
-            if record.state != 'approved':
-                raise UserError("Only approved bonuses can be posted.")
-            
-            record.write({'state': 'posted'})
-            record._log_approval_history(action_type='posted', note="Bonus posted - ready for payment.")
-            record.message_post(body="Bonus posted and ready for payment.")
     
     def action_pay(self):
         """Mark the farmer bonus as paid - only for posted bonuses"""

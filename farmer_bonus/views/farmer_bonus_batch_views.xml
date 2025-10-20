@@ -13,8 +13,8 @@
                             class="oe_highlight" invisible="state != 'processing'"/>
                     <button string="Post Approved Bonuses" name="action_post_approved_bonuses" type="object"
                             class="oe_highlight" invisible="state != 'confirmed'"/>
-                    <button string="Pay Posted Bonuses" name="action_pay_posted_bonuses" type="object"
-                            class="oe_highlight" invisible="state != 'posted'"/>
+<!--                    <button string="Pay Posted Bonuses" name="action_pay_posted_bonuses" type="object"-->
+<!--                            class="oe_highlight" invisible="state != 'posted'"/>-->
                     <button string="Cancel" name="action_cancel" type="object"
                             invisible="state not in ('draft', 'processing')"/>
                     <button string="Reset to Draft" name="action_reset_to_draft" type="object"
@@ -24,45 +24,11 @@
                 </header>
                 <sheet>
                     <div class="oe_button_box" name="button_box">
-                        <button name="action_view_all_bonuses" type="object"
-                                class="oe_stat_button" icon="fa-users"
-                                invisible="state == 'draft'">
-                            <field string="Total Farmers" name="total_farmers" widget="statinfo"/>
-                        </button>
-                        <button name="action_view_eligible_bonuses" type="object"
-                                class="oe_stat_button" icon="fa-check-circle"
-                                invisible="state == 'draft' or eligible_bonus_count == 0">
-                            <field string="Eligible" name="eligible_bonus_count" widget="statinfo"/>
-                        </button>
-                        <button name="action_view_non_eligible_bonuses" type="object"
-                                class="oe_stat_button" icon="fa-exclamation-triangle"
-                                invisible="state == 'draft' or non_eligible_bonus_count == 0">
-                            <field string="Non-Eligible" name="non_eligible_bonus_count" widget="statinfo"/>
-                        </button>
-<!--                        <button name="action_view_confirmed_bonuses" type="object" -->
-<!--                                class="oe_stat_button" icon="fa-check"-->
-<!--                                invisible="state == 'draft'">-->
-<!--                            <field string="Confirmed" name="confirmed_bonus_count" widget="statinfo"/>-->
-<!--                        </button>-->
-                        <button name="action_view_approved_bonuses" type="object"
-                                class="oe_stat_button" icon="fa-thumbs-up"
-                                invisible="state == 'draft' or approved_bonus_count == 0">
-                            <field string="Approved" name="approved_bonus_count" widget="statinfo"/>
-                        </button>
-                        <button name="action_view_posted_bonuses" type="object"
-                                class="oe_stat_button" icon="fa-send"
-                                invisible="state == 'draft' or posted_bonus_count == 0">
-                            <field string="Posted" name="posted_bonus_count" widget="statinfo"/>
-                        </button>
+
                         <button name="action_view_journal_entries" type="object"
                                 class="oe_stat_button" icon="fa-book"
                                 invisible="state == 'draft' or journal_entries_count == 0">
                             <field string="Journal Entries" name="journal_entries_count" widget="statinfo"/>
-                        </button>
-                        <button name="action_view_paid_bonuses" type="object"
-                                class="oe_stat_button" icon="fa-money"
-                                invisible="state == 'draft' or paid_bonus_count == 0">
-                            <field string="Paid" name="paid_bonus_count" widget="statinfo"/>
                         </button>
                         <button name="action_view_all_bonuses" type="object"
                                 class="oe_stat_button" icon="fa-dollar"
@@ -222,7 +188,7 @@
                                        readonly="state != 'draft'"/>
                             </group>
                         </page>
-                        <page string="Processing Notes" invisible="not processing_notes">
+                        <page string="Processing Notes" groups="base.group_no_one" invisible="not processing_notes">
                             <field name="processing_notes" readonly="1" nolabel="1"/>
                         </page>
                     </notebook>
