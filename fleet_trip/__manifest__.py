@@ -32,6 +32,7 @@ Long description of module's purpose
         'views/fleet_driver_activity_log_view.xml',
         'report/driver_activity_log_report_action.xml',
         'wizard/extend_trip_wizard_view.xml',
+        'wizard/create_trip_view.xml',
         'wizard/trip_summary_report_wizard_views.xml',
 
     ],

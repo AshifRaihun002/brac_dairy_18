@@ -8,9 +8,9 @@ class LoanInstallmentCashRecoveryWizard(models.TransientModel):
 
     installment_id = fields.Many2one('loan.installment', string="Installment", required=True, readonly=True)
     date = fields.Date(string="Date", default=fields.Date.context_today, required=True)
-    journal_id = fields.Many2one('account.journal', string="Journal", domain="[('type', 'in', ('bank', 'cash'))]",
+    journal_id = fields.Many2one('account.journal', string="Journal", domain="[('type', 'in', ('bank', 'cash')), ('company_id', '=', chilling_center_id)]",
                                  required=True)
-    account_id = fields.Many2one('account.account', string="Account")
+    account_id = fields.Many2one('account.account', string="Account", domain="[('company_ids', '=', chilling_center_id)]")
     amount = fields.Float(string="Amount", required=True)
     remarks = fields.Text(string="Remarks")
     chilling_center_id = fields.Many2one('res.company', string='Chilling Center',
@@ -27,8 +27,9 @@ class LoanInstallmentCashRecoveryWizard(models.TransientModel):
 
         ho_current_account = head_office.current_account_id
         cc_current_account = self.chilling_center_id.current_account_id
-        if not ho_current_account or not cc_current_account:
-            raise UserError(_("Head Office or Chilling Center Current Account not found!"))
+        ho_loan_journal = head_office.loan_journal_id
+        if not ho_current_account or not cc_current_account or not ho_loan_journal:
+            raise UserError(_("Head Office or Chilling Center Current Account or HO Loan Journal not found!"))
 
         external_liability_account = loan.external_liability_account_id
         if not external_liability_account and loan.loan_type == 'external':
@@ -71,7 +72,7 @@ class LoanInstallmentCashRecoveryWizard(models.TransientModel):
 
             ho_move = self.env['account.move'].sudo().create({
                 'date': self.date,
-                'journal_id': self.journal_id.id,
+                'journal_id': ho_loan_journal.id,
                 'ref': f"Installment Cash Recovery for HO - {loan.name} - {installment.name}",
                 'company_id': head_office.id,
                 'loan_installment_cash_recovery_id': installment.id,

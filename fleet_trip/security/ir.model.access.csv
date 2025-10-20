@@ -9,3 +9,5 @@ access_fuel_consumption_user,fuel.consumption.user,model_fuel_consumption,fleet.
 access_fuel_consumption_line_user,fuel.consumption.line.user,model_fuel_consumption_line,fleet.fleet_group_user,1,1,1,1
 access_fuel_pump_user,fuel.pump.user,model_fuel_pump,fleet.fleet_group_user,1,1,1,1
 fleet_trip.access_fleet_driver_activity_log,access_fleet_driver_activity_log,fleet_trip.model_fleet_driver_activity_log,fleet.fleet_group_user,1,1,1,1
+fleet_trip.access_create_trip_lines,access_create_trip_lines,fleet_trip.model_create_trip_lines,base.group_user,1,1,1,1
+fleet_trip.access_create_trips_wizard,access_create_trips_wizard,fleet_trip.model_create_trips_wizard,base.group_user,1,1,1,1

@@ -26,9 +26,10 @@
         'views/milk_transfer_views.xml',
         'views/res_config_settings.xml',
         'report/print_challan_report_pdf.xml',
-'views/tanker_send_back_wizard_views.xml',
+        'views/tanker_send_back_wizard_views.xml',
         # 'report/milk_transfer_report.xml',
     ],
+    'license': 'LGPL-3',
     'installable': True,
     'auto_install': False,
 }

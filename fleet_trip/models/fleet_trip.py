@@ -39,9 +39,47 @@ class TransportRequisition(models.Model):
     driver_id = fields.Many2one('hr.employee', string="Driver", related='tanker_id.bdfp_driver_id', store=True)
     driver_contact = fields.Char(string="Driver Contact", related='driver_id.phone', store=True)
 
+    allowed_trip_ids = fields.Many2many('fleet.trip', string='Allowed Trips')
     # in your models/milk_tanker_requisition.py
 
     def action_create_trip_from_selection(self):
+        """
+                UPDATED: Server action method to open a wizard to create one or more draft trips.
+                """
+        if not self:
+            raise UserError(_("No requisitions selected."))
+
+        # --- Validation ---
+        if any(self.env['trip.requisition.line'].sudo().search(
+                [('requisition_id', 'in', self.ids), ('trip_id.state', 'not in', ('aborted', 'cancelled'))], limit=1)):
+            raise UserError(_("One or more selected requisitions are already assigned to an active trip."))
+
+        if any(self.filtered(lambda x: x.state not in ('approved', 'confirmed')).mapped('state')):
+            raise UserError(
+                _("All selected requisitions must be in an 'Approved' or 'Confirmed' state to create a trip."))
+
+        # --- Open Wizard ---
+        # We build a new context to explicitly pass the selected IDs
+        ctx = {
+            # This is the standard key your default_get method looks for
+            'active_ids': self.ids,
+            'active_model': 'milk.tanker.requisition',
+
+            # This is a more direct way to set the default value of the field
+            'default_requisition_ids': [(6, 0, self.ids)],
+        }
+
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Create Trips'),
+            'res_model': 'create.trips.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            # Pass the new context we just built
+            'context': ctx,
+        }
+
+    def action_create_trip_from_selection_old(self):
         """
         UPDATED: Server action method to create draft trips.
         This version creates 'trip.requisition.line' records to link

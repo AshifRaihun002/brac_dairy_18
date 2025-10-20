@@ -7,6 +7,37 @@ class PurchaseOrderLine(models.Model):
 
     vds_category_id = fields.Many2one('vds.tds.category', string='VDS Category')
     tds_category_id = fields.Many2one('vds.tds.category', string='TDS Category')
+    tax_rate = fields.Float('Tax Rate', digits=(16, 2))
+    tax_amount = fields.Float('Tax Amount', digits=(16, 2), compute='_compute_tax_amount')
+
+    @api.depends('tax_rate', 'tds_category_id', 'price_subtotal', 'vat_and_ait', 'taxes_id')
+    def _compute_tax_amount(self):
+        for line in self:
+            if line.vat_and_ait == 'including_vat_tax':
+                accum_base = line.price_subtotal
+                line.tax_amount = accum_base * (line.tax_rate / 100.0)
+
+            elif line.vat_and_ait == 'vat_exempted_tax_include':
+                accum_base = line.price_subtotal
+                line.tax_amount = accum_base * (line.tax_rate / 100.0)
+
+            elif line.vat_and_ait == 'vat_include_tax_exempted':
+                line.tax_amount = 0.0
+
+            elif line.vat_and_ait == 'vat_exclude_tax_include':
+                accum_base = line.price_subtotal
+                line.tax_amount = accum_base * (line.tax_rate / 100.0)
+
+            elif line.vat_and_ait == 'excluding_vat_tax':
+                line_amount = line.price_subtotal
+                divisor = (100 - line.tax_rate) if line.tax_rate else 1
+                base = (line_amount * 100) / divisor if line_amount else 0.0
+                accum_base = base
+                line.tax_amount = accum_base * (line.tax_rate / 100.0)
+
+            else:
+                line.tax_amount = 0
+
 
     @api.depends('product_qty', 'price_unit', 'taxes_id', 'discount')
     def _compute_amount(self):
