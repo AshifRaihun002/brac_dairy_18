@@ -68,6 +68,9 @@ class FarmerBonusBatch(models.Model):
     # Journal Entries Count
     journal_entries_count = fields.Integer(string='Journal Entries', compute='_compute_statistics', store=True)
     
+    # Batch Lines Count
+    batch_line_count = fields.Integer(string='Batch Lines', compute='_compute_statistics', store=True)
+    
     # Processing Information
     processed_date = fields.Datetime(string='Processed Date', readonly=True)
     processed_by = fields.Many2one('res.users', string='Processed By', readonly=True)
@@ -126,6 +129,9 @@ class FarmerBonusBatch(models.Model):
             # Calculate journal entries count from batch lines (not individual bonuses)
             journal_entries = record.batch_line_ids.mapped('move_id').filtered(lambda m: m and m.id)
             record.journal_entries_count = len(journal_entries)
+            
+            # Calculate batch lines count
+            record.batch_line_count = len(record.batch_line_ids)
 
     @api.depends('bonus_ids', 'bonus_ids.chilling_center_id', 'bonus_ids.net_bonus', 'bonus_ids.gross_bonus', 'bonus_ids.amount_to_pay', 'bonus_ids.is_eligible')
     def _compute_company_summary(self):
@@ -608,6 +614,23 @@ class FarmerBonusBatch(models.Model):
             'domain': [('id', 'in', journal_entries.ids)],
             'context': {
                 'search_default_group_by_journal': 1,
+            },
+            'target': 'current',
+        }
+
+    def action_view_batch_lines(self):
+        """View batch lines from this batch"""
+        self.ensure_one()
+        
+        return {
+            'name': _(f'Batch Lines - {self.name}'),
+            'type': 'ir.actions.act_window',
+            'res_model': 'farmer.bonus.batch.line',
+            'view_mode': 'list,form',
+            'domain': [('batch_id', '=', self.id)],
+            'context': {
+                'default_batch_id': self.id,
+                'search_default_group_by_chilling_center': 1,
             },
             'target': 'current',
         }

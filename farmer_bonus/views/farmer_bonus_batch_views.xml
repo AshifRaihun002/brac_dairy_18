@@ -25,6 +25,12 @@
                 <sheet>
                     <div class="oe_button_box" name="button_box">
 
+                         <button name="action_view_batch_lines" type="object"
+                                class="oe_stat_button" icon="fa-list-ul"
+                                invisible="state == 'draft' or batch_line_count == 0">
+                            <field string="Total Farmers" name="batch_line_count" widget="statinfo"/>
+                        </button>
+
                         <button name="action_view_journal_entries" type="object"
                                 class="oe_stat_button" icon="fa-book"
                                 invisible="state == 'draft' or journal_entries_count == 0">

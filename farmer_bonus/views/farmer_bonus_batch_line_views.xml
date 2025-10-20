@@ -8,8 +8,7 @@
             <list string="Batch Lines" 
                   decoration-info="eligible_bonus_count > 0 and non_eligible_bonus_count == 0"
                   decoration-warning="non_eligible_bonus_count > 0 and not non_eligible_approved"
-                  decoration-success="non_eligible_approved"
-                  editable="bottom">
+                  decoration-success="non_eligible_approved">
                 <field name="batch_id" readonly="1"/>
                 <field name="farmer_id" readonly="1"/>
                 <field name="chilling_center_id" readonly="1"/>
@@ -171,12 +170,65 @@
         </field>
     </record>
 
+    <!-- Farmer Bonus Batch Line Search View -->
+    <record id="view_farmer_bonus_batch_line_search" model="ir.ui.view">
+        <field name="name">farmer.bonus.batch.line.search</field>
+        <field name="model">farmer.bonus.batch.line</field>
+        <field name="arch" type="xml">
+            <search string="Batch Lines">
+                <field name="batch_id"/>
+                <field name="farmer_id"/>
+                <field name="chilling_center_id"/>
+                
+                <filter string="Eligible Only" name="filter_eligible" 
+                        domain="[('eligible_bonus_count', '>', 0)]"/>
+                <filter string="Non-Eligible Only" name="filter_non_eligible" 
+                        domain="[('non_eligible_bonus_count', '>', 0)]"/>
+                <filter string="Approved Non-Eligible" name="filter_approved" 
+                        domain="[('non_eligible_approved', '=', True)]"/>
+                <filter string="Pending Approval" name="filter_pending_approval" 
+                        domain="[('non_eligible_amount', '>', 0), ('non_eligible_approved', '=', False)]"/>
+                
+                <separator/>
+                
+                <filter string="Fully Paid" name="filter_fully_paid" 
+                        domain="[('due_amount', '=', 0), ('paid_amount', '>', 0)]"/>
+                <filter string="Partially Paid" name="filter_partially_paid" 
+                        domain="[('paid_amount', '>', 0), ('due_amount', '>', 0)]"/>
+                <filter string="Unpaid" name="filter_unpaid" 
+                        domain="[('paid_amount', '=', 0), ('paying_amount', '>', 0)]"/>
+                <filter string="Has Due Amount" name="filter_due" 
+                        domain="[('due_amount', '>', 0)]"/>
+                
+                <separator/>
+                
+                <filter string="Confirmed" name="filter_confirmed" 
+                        domain="[('state', '=', 'confirmed')]"/>
+                <filter string="Posted" name="filter_posted" 
+                        domain="[('state', '=', 'posted')]"/>
+                
+                <separator/>
+                
+                <group expand="1" string="Group By">
+                    <filter string="Batch" name="group_by_batch" 
+                            context="{'group_by': 'batch_id'}"/>
+                    <filter string="Farmer" name="group_by_farmer" 
+                            context="{'group_by': 'farmer_id'}"/>
+                    <filter string="Chilling Center" name="group_by_chilling_center"
+                            context="{'group_by': 'chilling_center_id'}"/>
+                    <filter string="State" name="group_by_state" 
+                            context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
     <!-- Action for Batch Lines -->
     <record id="action_farmer_bonus_batch_line" model="ir.actions.act_window">
         <field name="name">Batch Lines</field>
         <field name="res_model">farmer.bonus.batch.line</field>
         <field name="view_mode">list,form</field>
-        <field name="context">{}</field>
+        <field name="context">{'search_default_group_by_batch': 1}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">
                 No batch lines found
