@@ -8,7 +8,7 @@
             <list string="Batch Lines" 
                   decoration-info="eligible_bonus_count > 0 and non_eligible_bonus_count == 0"
                   decoration-warning="non_eligible_bonus_count > 0 and not non_eligible_approved"
-                  decoration-success="non_eligible_approved">
+                  decoration-success="non_eligible_approved" expand="True" default_group_by="chilling_center_id">
                 <field name="batch_id" readonly="1"/>
                 <field name="farmer_id" readonly="1"/>
                 <field name="chilling_center_id" readonly="1"/>
@@ -30,20 +30,18 @@
                 <field name="eligible_bonus_count" string="Eligible" readonly="1"/>
                 <field name="non_eligible_bonus_count" string="Non-Eligible" readonly="1"/>
                 <field name="bonus_periods" string="Periods" readonly="1"/>
-                <field name="non_eligible_approved" widget="boolean_toggle" string="Approved" invisible="1"/>
+                <field name="total_gross_bonus" sum="Total Gross Bonus" optional="hide"
+                       widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                <field name="total_deductions" sum="Total Deductions" optional="hide"
+                          widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                <field name="total_net_bonus" sum="Total Net Bonus" widget="monetary"
+                        optional="hide" options="{'currency_field': 'currency_id'}"/>
+                <field name="non_eligible_approved" widget="boolean_toggle" string="Approved" column_invisible="1"/>
                 <field name="approval_stage_id" widget="badge" optional="show" readonly="1"/>
                 <field name="state" widget="badge"
                        decoration-info="state == 'confirmed'"
                        decoration-success="state == 'posted'" readonly="1"/>
                 <field name="currency_id" column_invisible="1"/>
-                
-                <!-- Action buttons -->
-                <button name="action_approve_non_eligible" string="Approve" type="object"
-                        class="btn-primary" icon="fa-check"
-                        invisible="non_eligible_amount == 0 or non_eligible_approved or state in ['completed']"/>
-                <button name="action_reject_non_eligible" string="Reject" type="object"
-                        class="btn-danger" icon="fa-times"
-                        invisible="non_eligible_amount == 0 or not approval_stage_id or state in ['completed']"/>
             </list>
         </field>
     </record>

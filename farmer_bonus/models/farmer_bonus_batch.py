@@ -622,11 +622,14 @@ class FarmerBonusBatch(models.Model):
         """View batch lines from this batch"""
         self.ensure_one()
         
+        # Use explicit views list to avoid mismatches between a single view_id and multiple view modes.
+        list_view = self.env.ref('farmer_bonus.view_farmer_bonus_batch_line_list')
         return {
             'name': _(f'Batch Lines - {self.name}'),
             'type': 'ir.actions.act_window',
             'res_model': 'farmer.bonus.batch.line',
             'view_mode': 'list,form',
+            'views': [(list_view.id, 'list'), (False, 'form')],
             'domain': [('batch_id', '=', self.id)],
             'context': {
                 'default_batch_id': self.id,
