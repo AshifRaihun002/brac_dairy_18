@@ -19,7 +19,7 @@ class ProducerTransfer(models.Model):
     producer_id = fields.Many2one(
         comodel_name="res.partner",
         string="Producer (SM/Farmer)",
-        domain=[('active_status', '=', 'active')],
+        domain=[('|'),('is_farmer', '=', True),('is_society_manager', '=', True), ('active_status', '=', 'active')],
         required=True
     )
 
