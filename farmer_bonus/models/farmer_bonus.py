@@ -52,7 +52,8 @@ class FarmerBonus(models.Model):
         ('confirmed', 'Confirmed'),
         ('approved', 'Approved'),  # State for non-eligible farmers requiring manual approval
         ('posted', 'Posted'),  # Journal entries posted, ready for payment
-        ('paid', 'Paid')
+        ('paid', 'Paid'),
+        ('cancelled', 'Cancelled')
     ], string='State', default='draft', tracking=True)
 
     # bonus calculations
@@ -554,6 +555,20 @@ class FarmerBonus(models.Model):
             record._compute_farmer_bonus_stage()
             record._log_approval_history(action_type='draft', note="Farmer bonus reset to draft.")
             record.message_post(body="Farmer bonus reset to draft. Any dues payments have been reversed.")
+
+    def action_cancel(self):
+        """Cancel the farmer bonus"""
+        for record in self:
+            if record.state == 'paid':
+                raise UserError("Paid bonuses cannot be cancelled. Please contact administrator.")
+
+            # Reverse any dues payments that were made from this bonus
+            if record.applied_due_ids and record.state in ('confirmed', 'approved', 'posted'):
+                record._reverse_dues_payment()
+
+            record.write({'state': 'cancelled'})
+            # record._log_approval_history(action_type='cancel', note="Farmer bonus cancelled.")
+            # record.message_post(body="Farmer bonus cancelled. Any dues payments have been reversed.")
 
     @api.depends('farmer_id', 'start_date', 'end_date')
     def _compute_milk_collection_count(self):

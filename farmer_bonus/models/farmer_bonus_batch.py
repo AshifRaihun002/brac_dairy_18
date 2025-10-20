@@ -545,15 +545,45 @@ class FarmerBonusBatch(models.Model):
         }
 
     def action_cancel(self):
-        """Cancel the batch"""
+        """Cancel the batch and all related bonuses"""
         for record in self:
             if record.state == 'completed':
                 raise UserError(_("Completed batches cannot be cancelled."))
+
+            # Cancel all related bonuses that are not already cancelled or paid
+            bonuses_to_cancel = record.bonus_ids.filtered(lambda b: b.state not in ('cancelled', 'paid'))
+            if bonuses_to_cancel:
+                for bonus in bonuses_to_cancel:
+                    bonus.action_cancel()
+                record.message_post(
+                    body=f"Batch cancelled. {len(bonuses_to_cancel)} bonuses were also cancelled.",
+                    message_type='notification'
+                )
+
             record.write({'state': 'cancelled'})
 
     def action_reset_to_draft(self):
-        """Reset batch to draft state"""
+        """Reset batch to draft state and reset all related bonuses"""
         for record in self:
+            # Reset all related bonuses that are not paid
+            bonuses_to_reset = record.bonus_ids.filtered(lambda b: b.state != 'paid')
+            if bonuses_to_reset:
+                for bonus in bonuses_to_reset:
+                    if bonus.state == 'cancelled':
+                        # For cancelled bonuses, just reset to draft
+                        bonus.write({'state': 'draft'})
+                        bonus._compute_farmer_bonus_stage()
+                        bonus._log_approval_history(action_type='draft', note="Farmer bonus reset to draft from cancelled state.")
+                        bonus.message_post(body="Farmer bonus reset to draft from cancelled state.")
+                    else:
+                        # For other states, use the normal action_draft which handles dues reversal
+                        bonus.action_draft()
+
+                record.message_post(
+                    body=f"Batch reset to draft. {len(bonuses_to_reset)} bonuses were also reset to draft.",
+                    message_type='notification'
+                )
+
             record.write({
                 'state': 'draft',
                 'processed_date': False,

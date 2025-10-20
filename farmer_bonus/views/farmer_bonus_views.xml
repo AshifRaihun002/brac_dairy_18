@@ -26,11 +26,13 @@
                             invisible="state != 'approved'" class="oe_highlight" icon="fa-book"/>
                     <button name="action_pay" string="Make Payment" type="object"
                             invisible="state != 'posted'" class="oe_highlight" icon="fa-money"/>
+                    <button name="action_cancel" string="Cancel" type="object"
+                            invisible="state in ['draft', 'cancelled', 'paid']" icon="fa-times"/>
                     <button name="action_draft" string="Reset to Draft" type="object"
-                            invisible="state not in ['confirmed','approved','posted','paid']" icon="fa-undo"/>
+                            invisible="state not in ['confirmed','approved','posted','paid','cancelled']" icon="fa-undo"/>
                     <field name="approval_stage_id" widget="statusbar" domain="[('approval_type', '=', 'farmer_bonus')]"
                            invisible="is_eligible"/>
-                    <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,approved,posted,paid"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,approved,posted,paid,cancelled"/>
                 </header>
                 <sheet>
                     <!-- Eligibility alert -->
