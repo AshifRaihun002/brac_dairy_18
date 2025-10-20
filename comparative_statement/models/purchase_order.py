@@ -37,6 +37,7 @@ class PurchaseOrder(models.Model):
                     # 'foreign_currency': line.price_unit if rec.quotation_order_id.purchase_process != 'local_purchase' else 0.0,
                     # 'foreign_currency_id': line.foreign_price_unit_currency_id.id,
                     # 'foreign_price_subtotal': line.foreign_price_subtotal,
+                    'vat_and_ait':line.vat_and_ait,
                     'name': line.specification,
                     'quotation_line_id': line.id
                 }) for line in rec.quotation_order_id.qo_vender_ids if line.is_award or line.is_addition_cost]

@@ -13,6 +13,9 @@
                             <field force_save="1" name="product_id" readonly="1"/>
                             <field name="uom_id"/>
                             <field name="assign_person" required="1"/>
+                            <field name="assign_person_phone"/>
+                            <field name="delivery_man_outside"/>
+                            <field name="delivery_person_phone"/>
                             <field name="receive_date" required="1"/>
                             <field name="selected_qty"/>
                             <field name="delivery_qty"/>

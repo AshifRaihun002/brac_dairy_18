@@ -820,6 +820,21 @@ class PurchaseRequisition(models.Model):
             'context': "{'create': False}"
         }
 
+    @api.onchange('requisition_id')
+    def _onchange_requisition_id(self):
+        """Apply category-based product domain dynamically."""
+        if self.requisition_id and self.requisition_id.product_cat_id:
+            return {
+                'domain': {
+                    'product_id': [('categ_id', '=', self.requisition_id.product_cat_id.id)]
+                }
+            }
+        else:
+            # No category selected → allow all products
+            return {
+                'domain': {'product_id': []}
+            }
+
     def get_pp_action(self):
         return {
             'type': 'ir.actions.act_window',

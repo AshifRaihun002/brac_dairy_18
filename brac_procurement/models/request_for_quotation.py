@@ -216,7 +216,7 @@ class RequestForQuotation(models.Model):
     )
     brac_tender_submission_id = fields.One2many(
         comodel_name='rfq.additional.tender.submission.criteria',
-        inverse_name='rfq_id', string="Tender Submission Criteria", copy=True, auto_join=True
+        inverse_name='rfq_id', string="Quotation Submission Criteria", copy=True, auto_join=True
     )
     brac_tender_template_id = fields.Many2one(
         comodel_name='brac.tender.template', string="Tender Template", copy=True, ondelete='set null'
@@ -248,14 +248,16 @@ class RequestForQuotation(models.Model):
     )
     is_user_approver = fields.Boolean(string='Is User Approver', compute='_compute_is_user_approver')
     tender_submission_date = fields.Datetime(
-        string='Quotation Submission Deadline', required=False, default=datetime.today(), tracking=True
+        string='Quotation Submission Deadline',
+        tracking=True,
+        default=lambda self: datetime.today() + timedelta(days=7)
     )
-    tender_opening_date = fields.Datetime(string='Tender Opening Date', tracking=True)
+    tender_opening_date = fields.Datetime(string='Quotation Opening Date', tracking=True, default=datetime.today())
     offer_validity_date = fields.Integer(string='Offer Validity Days', default=1)
     submission_place = fields.Char(
-        string='Tender Submission Place', default="BRAC at 66, Bir Uttom A K Khandorkar Road, Mohakhalid Dhaka 1212"
+        string='Quotation Submission Place', default="BRAC at 66, Bir Uttom A K Khandorkar Road, Mohakhalid Dhaka 1212"
     )
-    opening_place = fields.Char(string='Tender Opening Place')
+    opening_place = fields.Char(string='Quotation Opening Place', compute='_compute_opening_place')
     is_noal = fields.Boolean(string="Is NOAL", default=False)
     is_alternative_offer = fields.Boolean(string="Is Alternative Offer", default=False)
     terms_condition_id = fields.Many2one(
@@ -314,6 +316,21 @@ class RequestForQuotation(models.Model):
         compute='_compute_assigned_vendor_ids',
         store=True
     )
+
+
+    @api.depends('company_id', 'company_id.street', 'company_id.city', 'company_id.country_id')
+    def _compute_opening_place(self):
+        """Compute opening place based on the company's address."""
+        for record in self:
+            if record.company_id:
+                address_parts = [
+                    record.company_id.street or '',
+                    record.company_id.city or '',
+                    record.company_id.country_id.name if record.company_id.country_id else ''
+                ]
+                record.opening_place = ', '.join([part for part in address_parts if part])
+            else:
+                record.opening_place = ''
 
     @api.depends('vendor_assignment_ids.vendor_id')
     def _compute_assigned_vendor_ids(self):
@@ -633,12 +650,12 @@ class RequestForQuotation(models.Model):
     def confirm(self):
         for record in self:
             # Check if the tender committee is empty
-            if not record.tender_committee_id:
-                # Raise an error if no records in tender_committee_id
-                raise ValidationError(_(
-                    "Invalid Fields: \n"
-                    "Reason: To confirm the RFQ, you must add at least one Tender Committee entry."
-                ))
+            # if not record.tender_committee_id:
+            #     # Raise an error if no records in tender_committee_id
+            #     raise ValidationError(_(
+            #         "Invalid Fields: \n"
+            #         "Reason: To confirm the RFQ, you must add at least one Tender Committee entry."
+            #     ))
             # If tender_committee_id has entries, confirm the RFQ
             record.sudo().write({"state": "approval_pending"})
 
@@ -966,7 +983,7 @@ class RfqAdditionalTenderSubmissionCriteria(models.Model):
     _name = 'rfq.additional.tender.submission.criteria'
     _description = 'Additional Tender Evaluation Criteria'
 
-    name = fields.Char(string='Tender Criteria', required=True, copy=False)
+    name = fields.Char(string='Quotation Criteria', required=True, copy=False)
     tender_submission_type = fields.Selection(
         [
             ('both', "Both"),

@@ -83,7 +83,7 @@
 
                     <button name="button_generate_installment_schedule" string="Generate Installment" type="object"
                             class="btn-outline-success" icon="fa-pencil-square-o"
-                            invisible="state != 'disburse'"
+                            invisible="state != 'disburse' or is_installment_generated"
                             confirm="Are you sure you want to generate installment for this loan?"/>
 
                     <button name="action_cancel" string="Cancel" type="object"
@@ -98,6 +98,7 @@
                     <widget name="web_ribbon" title="Closed" bg_color="bg-success"
                             invisible="not is_closed"/>
                     <field name="is_closed" invisible="1"/>
+                    <field name="is_installment_generated" invisible="1"/>
 
                     <div class="oe_button_box" name="button_box">
                         <button name="action_view_staff_loan_move"
@@ -119,38 +120,39 @@
 
                     <group>
                         <group string="Loan Information">
-                            <field name="date" required="1"/>
+                            <field name="date" required="1" readonly="state in ('disburse', 'cancel')"/>
                             <field name="employee_id" required="1" domain="[('company_id', '=', chilling_center_id)]"
-                                   options="{'no_create': True, 'no_edit': True}"/>
-                            <field name="principle_amount" required="1"/>
-                            <field name="opening_amount"/>
+                                   options="{'no_create': True, 'no_edit': True}" readonly="state in ('disburse', 'cancel')"/>
+                            <field name="principle_amount" required="1" readonly="state in ('disburse', 'cancel')"/>
+                            <field name="opening_amount" readonly="state in ('disburse', 'cancel')"/>
                             <field name="total_amount" readonly="1"/>
-                            <field name="interest_rate"/>
-                            <field name="loan_period"/>
-                            <field name="installment_amount" readonly="1"/>
-                            <field name="total_interest" readonly="1"/>
-                            <field name="already_adjusted_amount" readonly="1"/>
-                            <field name="remaining_amount" readonly="1"/>
+                            <field name="interest_rate" readonly="state in ('disburse', 'cancel')"/>
+                            <field name="loan_period" readonly="state in ('disburse', 'cancel')"/>
+                            <field name="installment_amount" readonly="1" style="color: #0088C4; font-weight: bold"/>
+                            <field name="total_interest" readonly="1"  style="color: #BF00FF; font-weight: bold"/>
+                            <field name="already_adjusted_amount" readonly="1"  style="color: #FF8C00; font-weight: bold"/>
+                            <field name="remaining_amount" readonly="1"  style="color: #00AB4D; font-weight: bold"/>
                         </group>
 
                         <group string="Chilling Center">
-                            <field name="chilling_center_id" required="1"
+                            <field name="chilling_center_id" required="1" readonly="1" force_save="1"
                                    options="{'no_create': True, 'no_edit': True}"/>
                             <field name="cc_code" readonly="1"/>
+                            <field name="ho_company_id" readonly="1" force_save="1"/>
                         </group>
 
                         <group string="Accounting Information">
-                            <field name="disbursement_date"/>
-                            <field name="installment_start_date"/>
-                            <field name="journal_id" options="{'no_create': True, 'no_edit': True}"/>
-                            <field name="interest_account_id" options="{'no_create': True, 'no_edit': True}"/>
-                            <field name="advance_account_id" options="{'no_create': True, 'no_edit': True}"/>
+                            <field name="disbursement_date" readonly="state in ('disburse', 'cancel')"/>
+                            <field name="installment_start_date" readonly="state in ('disburse', 'cancel')"/>
+                            <field name="journal_id" options="{'no_create': True, 'no_edit': True}" readonly="state in ('disburse', 'cancel')"/>
+                            <field name="interest_account_id" options="{'no_create': True, 'no_edit': True}" readonly="state in ('disburse', 'cancel')"/>
+                            <field name="advance_account_id" options="{'no_create': True, 'no_edit': True}" readonly="state in ('disburse', 'cancel')"/>
                             <field name="disbursement_move_id" options="{'no_create': True, 'no_edit': True}"
                                    readonly="1" force_save="1" invisible="disbursement_move_id == False"/>
                         </group>
 
                         <group string="Notes">
-                            <field name="notes" placeholder="Write a description..."/>
+                            <field name="notes" placeholder="Write a description..." readonly="state in ('disburse', 'cancel')"/>
                         </group>
                     </group>
 
@@ -160,11 +162,12 @@
                                 <list editable="bottom" string="Installment Lines"
                                       decoration-info="status == 'not_adjusted'"
                                       decoration-success="status == 'adjusted'" delete="false" create="false">
-                                    <field name="opening_principal" width="200%"/>
-                                    <field name="installment" width="200%" sum="Total Installment"/>
-                                    <field name="interest" width="200%" sum="Total Interest"/>
-                                    <field name="due_date" width="200%"/>
-                                    <field name="closing_principal" width="200%"/>
+                                    <field name="name" width="100%"/>
+                                    <field name="opening_principal" width="150%" readonly="1"/>
+                                    <field name="installment" width="150%" readonly="1"/>
+                                    <field name="interest" width="150%" readonly="1"/>
+                                    <field name="due_date" width="150%" readonly="1"/>
+                                    <field name="closing_principal" width="150%" readonly="1"/>
                                     <field name="status" readonly="1" force_save="1" widget="badge"
                                            decoration-info="status == 'not_adjusted'"
                                            decoration-success="status == 'adjusted'"/>
