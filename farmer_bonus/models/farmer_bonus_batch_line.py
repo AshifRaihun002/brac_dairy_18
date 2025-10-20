@@ -451,16 +451,6 @@ class FarmerBonusBatchLine(models.Model):
                 body=_("Non-eligible amount rejected by %s. Approval stage cleared.") % self.env.user.name,
                 message_type='notification'
             )
-            
-        return {
-            'type': 'ir.actions.client',
-            'tag': 'display_notification',
-            'params': {
-                'title': _('Non-Eligible Amount Rejected'),
-                'message': _('Non-eligible amount has been rejected.'),
-                'type': 'warning',
-            }
-        }
 
     def action_revoke_non_eligible_approval(self):
         """Revoke approval for non-eligible amount"""

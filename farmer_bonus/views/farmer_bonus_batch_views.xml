@@ -87,7 +87,7 @@
                     </group>
 
                     <notebook>
-                        <page string="Chilling Center Summary" invisible="state == 'draft'" autofocus="autofocus">
+                        <page string="Chilling Center Summary" invisible="state == 'draft'">
                             <field name="company_summary_ids" readonly="1">
                                 <list string="Chilling Center-wise Bonus Summary" decoration-info="eligible_percentage &gt; 80"
                                       decoration-warning="eligible_percentage &lt; 50" decoration-muted="total_bonuses == 0">
@@ -125,6 +125,13 @@
                                     <field name="farmer_id" readonly="1"
                                            options="{'no_create': True, 'no_create_edit': True}"/>
                                     <field name="chilling_center_id" optional="show"/>
+                                    <field name="total_gross_bonus" sum="Total Gross" optional="hide"
+                                           widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                                    <field name="total_deductions" sum="Total Deductions" optional="hide"
+                                           widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                                    <field name="total_net_bonus" sum="Total Net" optional="hide"
+                                           widget="monetary" options="{'currency_field': 'currency_id'}"/>
+
                                     <field name="eligible_amount" sum="Total Eligible"
                                            widget="monetary" options="{'currency_field': 'currency_id'}"/>
                                     <field name="original_non_eligible_amount" string="Non-Eligible amount"
