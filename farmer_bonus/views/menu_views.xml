@@ -23,7 +23,7 @@
     <menuitem id="farmer_bonus_summary_menu"
               name="Bonus Summary"
               parent="farmer_bonus_management_menu"
-              action="farmer_bonus_summary_action"
+              action="farmer_bonus_batch_summary_action"
               sequence="15"/>
 
     <!-- Bonus Batch Menu Item -->

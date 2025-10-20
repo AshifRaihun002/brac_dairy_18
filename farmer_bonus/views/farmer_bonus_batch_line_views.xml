@@ -8,7 +8,9 @@
             <list string="Batch Lines" 
                   decoration-info="eligible_bonus_count > 0 and non_eligible_bonus_count == 0"
                   decoration-warning="non_eligible_bonus_count > 0 and not non_eligible_approved"
-                  decoration-success="non_eligible_approved">
+                  decoration-success="non_eligible_approved"
+                  default_group_by="chilling_center_id"
+                  expand="1">
                 <field name="batch_id" readonly="1"/>
                 <field name="farmer_id" readonly="1"/>
                 <field name="chilling_center_id" readonly="1"/>
@@ -209,7 +211,7 @@
                 
                 <separator/>
                 
-                <group expand="1" string="Group By">
+                <group expand="0" string="Group By">
                     <filter string="Batch" name="group_by_batch" 
                             context="{'group_by': 'batch_id'}"/>
                     <filter string="Farmer" name="group_by_farmer" 
