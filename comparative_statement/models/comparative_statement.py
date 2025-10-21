@@ -78,7 +78,7 @@ class ComparativeStatement(models.Model):
     def _onchange_approval_config_id(self):
         for rec in self:
             domain = [
-                ('approval_type', '=', 'rfq'),
+                ('approval_type', '=', 'cs'),
                 ('company_id', '=', rec.company_id.id),
                 ('approval_subtype', '=', rec.purchase_type),
                 ('approval_dept', '=', rec.concern_dept.id),
@@ -86,6 +86,36 @@ class ComparativeStatement(models.Model):
             return {'domain': {'approval_config_id': domain}}
     def copy(self, default=None):
         raise UserError(_('Duplicate Comparative Statement is not allowed'))
+
+
+    def action_review_cs(self):
+        """Open the Review Wizard for the CS."""
+        self.ensure_one()
+
+        # Prevent review if related POs are already approved (similar to your RFQ logic)
+        # purchase_orders = self.env['purchase.order'].search([
+        #     ('cs_id', '=', self.id),
+        #     ('state', '!=', 'cancel')
+        # ])
+        # if purchase_orders:
+        #     po_names = ", ".join(purchase_orders.mapped('name'))
+        #     raise UserError(_(
+        #         "You cannot review this Comparative Statement because the following Purchase Order(s) "
+        #         "have already been created from it:\n%s\n\n"
+        #         "Please cancel these Purchase Order(s) before reviewing."
+        #     ) % po_names)
+
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Comparative Statement Review'),
+            'res_model': 'cs.review.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {
+                'active_id': self.id,
+                'active_model': 'comparative.statement',
+            },
+        }
 
     def action_compare_quotation_lines(self):
         self.ensure_one()

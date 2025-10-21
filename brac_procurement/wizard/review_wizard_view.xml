@@ -17,6 +17,32 @@
             </form>
         </field>
     </record>
+    <record id="view_cs_review_wizard_form" model="ir.ui.view">
+        <field name="name">cs.review.wizard.form</field>
+        <field name="model">cs.review.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Review Comparative Statement">
+                <sheet>
+                    <group>
+                        <field name="note" placeholder="Add reason or note for review..." nolabel="1"/>
+                    </group>
+                </sheet>
+                <footer>
+                    <button name="action_cs_review" type="object" string="Confirm Review" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="cs_review_wizard_action" model="ir.actions.act_window">
+        <field name="name">Comparative Statement Review</field>
+        <field name="res_model">cs.review.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="view_cs_review_wizard_form"/>
+        <field name="target">new</field>
+    </record>
+
     <record id="req_review_wizard_action" model="ir.actions.act_window">
         <field name="name">REQ Review</field>
         <field name="res_model">req.review.wizard</field>
