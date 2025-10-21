@@ -52,7 +52,7 @@ class QuotationOrder(models.Model):
     rfq_id = fields.Many2one('request.for.quotation', string='Request For Quotation')
     procurement_method = fields.Selection(related='rfq_id.procurement_method', store=True)
     expected_delivery_date = fields.Date(string='Expected Delivery Date', tracking=True)
-    payment_terms = fields.Char(string='Payment Terms')
+    payment_terms = fields.Selection([('bank', 'Bank'), ('cash', 'Cash')], string='Payment Terms', default='bank')
     position = fields.Char(string='Position', tracking=True)
     cs_id = fields.Many2one('comparative.statement', string='CS', copy=False)
     qo_vender_ids = fields.One2many(
@@ -102,6 +102,23 @@ class QuotationOrder(models.Model):
     additional_cost = fields.Float(string='Additional Cost', compute='_compute_price', store=True)
     price_total = fields.Float(string='Total Price', compute='_compute_price', store=True)
     cs_position = fields.Char(string='Position', compute='compute_qo_update_position')
+    is_advance_payment = fields.Boolean(string='Advance Payment', default=False)
+    advance_type = fields.Selection([('fix_amount', 'Fix Amount'), ('percentage', 'Percentage')], default='fix_amount', string='Advance Type')
+    advance_percentage = fields.Float(string='Advance Percentage', default=0.0)
+    advance_amount = fields.Float(string='Advance Amount', default=1.0)
+
+    @api.onchange('is_advance_payment', 'advance_percentage')
+    def onchange_is_advance_payment(self):
+        for rec in self:
+            if not rec.is_advance_payment:
+                continue
+            if rec.advance_type != 'percentage':
+                continue
+            try:
+                advance_amount = (rec.advance_percentage * rec.price_total) / 100
+                rec.advance_amount = advance_amount
+            except ZeroDivisionError:
+                rec.advance_amount = 0.0
 
     @api.depends('cs_id.quotation_order_ids')
     def compute_qo_update_position(self):
@@ -149,8 +166,12 @@ class QuotationOrder(models.Model):
     def _compute_available_vendors(self):
         for record in self:
             if record.rfq_id:
+                created_vendor_ids = record.rfq_id.quotation_order_ids.mapped('vendor_id').ids
                 vendor_ids = record.rfq_id.vendor_assignment_ids.mapped('vendor_id').ids
-                record.available_vendor_ids = [(6, 0, vendor_ids)]
+                # Remove already created vendors
+                available_vendor_ids = list(set(vendor_ids) - set(created_vendor_ids))
+
+                record.available_vendor_ids = [(6, 0, available_vendor_ids)]
             else:
                 record.available_vendor_ids = False
 
@@ -615,6 +636,10 @@ class QuotationOrder(models.Model):
                 'default_quotation_order_id': self.id,
                 'default_purchase_type': purchase_type[0].purchase_type if len(purchase_type)>0 else self.rfq_id.purchase_type,
                 'default_concern_dept': self.rfq_id.concern_dept.id if self.rfq_id.concern_dept else False,
+                'default_is_advance_payment': True if self.is_advance_payment else False,
+                'default_advance_type': 'fix_amount' if self.is_advance_payment and self.advance_type=='fix_amount' else 'percentage',
+                'default_advance_percentage': self.advance_percentage if self.is_advance_payment and self.advance_type=='percentage' else 0.0,
+                'default_advance_amount': self.advance_amount if self.is_advance_payment else 0.0,
                 'default_order_line': [(0, 0, {
                     'lot_id': line.lot_id.id,
                     'is_addition_cost': line.is_addition_cost if line.is_addition_cost else False,
