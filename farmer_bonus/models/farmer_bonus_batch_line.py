@@ -512,7 +512,8 @@ class FarmerBonusBatchLine(models.Model):
 
         domain = [
             ('farmer_id', '=', self.farmer_id.id),
-            ('state', 'not in', ['paid', 'cancelled', 'draft']),
+            ('id', 'in', self.applied_due_ids.ids),
+            ('state', 'not in', ['cancelled', 'draft']),
             ('active', '=', True)
         ]
 
