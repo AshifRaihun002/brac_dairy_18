@@ -76,7 +76,10 @@ class BonusPayment(models.Model):
 
     company_ids = fields.Many2many(
         'res.company',
-        string='Chilling Centers'
+        string='Chilling Centers',
+        compute='_compute_company_ids',
+        store=True,
+        readonly=False
     )
     
     currency_id = fields.Many2one(
@@ -91,7 +94,6 @@ class BonusPayment(models.Model):
     journal_id = fields.Many2one(
         'account.journal',
         string='Payment Journal',
-        domain=[('type', 'in', ['bank', 'cash'])],
         readonly=True,
         help="Bank or cash journal for payment processing"
     )
@@ -150,9 +152,9 @@ class BonusPayment(models.Model):
         readonly=True,
     )
     
-    payment_method = fields.Char(
+    payment_method = fields.Selection(
+        selection=[('bank', 'Bank'), ('cash', 'Cash'), ('bkash', 'Bkash')],
         string='Payment Method',
-        readonly=True,
         help="Method used for payment (e.g., Bank Transfer, Cash, Mobile Banking)"
     )
     
@@ -241,6 +243,17 @@ class BonusPayment(models.Model):
                 vals['name'] = self.env['ir.sequence'].next_by_code('bonus.payment') or _('New')
         return super(BonusPayment, self).create(vals_list)
     
+    @api.depends('bonus_batch_ids', 'bonus_batch_ids.chilling_center_ids')
+    def _compute_company_ids(self):
+        """Load chilling centers from selected bonus batches"""
+        for record in self:
+            if record.bonus_batch_ids:
+                # Get all unique chilling centers from selected batches
+                chilling_centers = record.bonus_batch_ids.mapped('chilling_center_ids')
+                record.company_ids = [(6, 0, chilling_centers.ids)]
+            else:
+                record.company_ids = [(5, 0, 0)]  # Clear the field
+
     @api.depends('payment_line_ids.amount', 'payment_line_ids.bonus_count')
     def _compute_payment_totals(self):
         for record in self:
@@ -1034,3 +1047,4 @@ class AccountMoveLine(models.Model):
     _inherit = 'account.move.line'
 
     farmer_payment_id = fields.Many2one('bonus.payment', string='Payment')
+

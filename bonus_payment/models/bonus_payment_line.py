@@ -31,7 +31,12 @@ class BonusPaymentLine(models.Model):
         domain=[('is_company', '=', False)],
         help="Farmer receiving the bonus payment"
     )
-
+    account_holder_name = fields.Char(related='partner_id.account_holder_name', string='Account Holder Name')
+    account_number = fields.Char(related='partner_id.account_number', string='Account Number')
+    bank_id = fields.Many2one(related='partner_id.bank_id', string='Bank')
+    branch_id = fields.Many2one(related='partner_id.branch_id', string='Branch')
+    bkash_account_number = fields.Char(related='partner_id.bkash_account_number', string='Bkash Account Number')
+    bkash_account_holder_name = fields.Char(related='partner_id.bkash_account_holder_name', string='Bkash Account Holder Name')
     # Link to Batch Line (source of data)
     batch_line_id = fields.Many2one(
         'farmer.bonus.batch.line',

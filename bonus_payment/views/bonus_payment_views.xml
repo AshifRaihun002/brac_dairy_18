@@ -106,7 +106,7 @@
                             <field name="payment_date" readonly="state != 'draft'"/>
                         </group>
                         <group>
-                            <field name="journal_id" readonly="state != 'draft'" 
+                            <field name="journal_id" readonly="state != 'draft'"  domain="[('type', 'in', ['bank', 'cash']), ('company_id', '=', company_id)]"
                                    options="{'no_create': True, 'no_create_edit': True}"/>
                             <field name="payment_method" readonly="state != 'draft'"
                                    placeholder="e.g., Bank Transfer, Mobile Banking"/>
@@ -143,6 +143,16 @@
                                     <field name="sequence" widget="handle"/>
                                     <field name="partner_id" 
                                            options="{'no_create': True, 'no_create_edit': True}"/>
+                                    <field name="account_holder_name" string="Account Holder" 
+                                           optional="hide"/>
+                                    <field name="account_number" string="Account Number" optional="hide"/>
+                                    <field name="bank_id" string="Bank" optional="hide"
+                                           options="{'no_create': True, 'no_create_edit': True}"/>
+                                    <field name="branch_id" string="Bank Branch" optional="hide"
+                                           options="{'no_create': True, 'no_create_edit': True}"/>
+                                    <field name="bkash_account_holder_name" string="bKash Account Holder"
+                                           optional="hide"/>
+                                    <field name="bkash_account_number" string="bKash Number" optional="hide"/>
                                     <field name="batch_line_id" string="Batch Line" optional="hide"
                                            options="{'no_create': True, 'no_create_edit': True}"/>
                                     <field name="actual_amount" string="Actual Amount" 
