@@ -22,7 +22,6 @@ class AdjustmentLines(models.Model):
 
             move_vals = {
                 'name': '/',
-                'state': 'draft',
                 'ref': f"Adjustment for {line.name}",
                 'date': fields.Date.context_today(self),
                 'journal_id': line.advance_id.journal_id.id,

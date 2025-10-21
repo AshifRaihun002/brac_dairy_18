@@ -68,9 +68,9 @@
                             <field name="bonus_time_range_id"
                                    options="{'no_create': True}"
                                    readonly="state != 'draft'" domain="[('purpose', '=', 'bonus')]"/>
-                            <field name="chilling_center_ids" widget="many2many_tags"
+                            <field name="chilling_center_ids" widget="many2many_tags" domain="[('id', 'in', allowed_company_ids)]"
                                    readonly="state != 'draft'"/>
-                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="company_id" groups="base.group_multi_company" readonly="1"/>
                             <field name="active" invisible="1"/>
                         </group>
 <!--                        <group string="Other Options">-->
@@ -131,7 +131,9 @@
                                            widget="monetary" options="{'currency_field': 'currency_id'}"/>
                                     <field name="total_net_bonus" sum="Total Net" optional="hide"
                                            widget="monetary" options="{'currency_field': 'currency_id'}"/>
-
+                                    <field name="unpaid_dues_amount" string="Farmer Dues"
+                                           widget="monetary" options="{'currency_field': 'currency_id'}" optional="show"
+                                           readonly="1"/>
                                     <field name="eligible_amount" sum="Total Eligible"
                                            widget="monetary" options="{'currency_field': 'currency_id'}"/>
                                     <field name="original_non_eligible_amount" string="Non-Eligible amount"
@@ -146,7 +148,7 @@
                                     <field name="paid_amount" sum="Total Paid"
                                            widget="monetary" options="{'currency_field': 'currency_id'}"
                                            decoration-success="paid_amount > 0" readonly="1"/>
-                                    <field name="due_amount" sum="Total Due"
+                                    <field name="due_amount" sum="Total Due" string="Due Payment"
                                            widget="monetary" options="{'currency_field': 'currency_id'}"
                                            decoration-danger="due_amount > 0" decoration-bf="1" readonly="1"/>
                                     <field name="bonus_count" string="Total Bonuses"/>

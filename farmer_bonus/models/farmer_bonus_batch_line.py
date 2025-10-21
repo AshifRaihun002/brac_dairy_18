@@ -1,7 +1,10 @@
 # -*- coding: utf-8 -*-
 
+import logging
 from odoo import api, fields, models, _
 from odoo.exceptions import ValidationError, UserError
+
+_logger = logging.getLogger(__name__)
 
 
 class FarmerBonusBatchLine(models.Model):
@@ -170,6 +173,41 @@ class FarmerBonusBatchLine(models.Model):
         help="Sum of all deductions"
     )
 
+    # Farmer Dues Management
+    unpaid_dues_amount = fields.Monetary(
+        string='Unpaid Dues Amount',
+        currency_field='currency_id',
+        compute='_compute_unpaid_dues_amount',
+        store=True,
+        help="Total unpaid dues amount for the farmer"
+    )
+    
+    applied_due_ids = fields.Many2many(
+        'farmer.due',
+        'farmer_bonus_batch_line_due_rel',
+        'batch_line_id',
+        'due_id',
+        string='Applied Dues',
+        readonly=True,
+        help="Specific dues that will be deducted from this batch line"
+    )
+    
+    dues_payment_amount = fields.Monetary(
+        string='Dues Payment Amount',
+        default=0.0,
+        readonly=True,
+        currency_field='currency_id',
+        help="Actual amount paid to dues from this batch line"
+    )
+    
+    dues_deduction = fields.Monetary(
+        string='Dues Deduction',
+        currency_field='currency_id',
+        compute='_compute_dues_deduction',
+        store=True,
+        help="Amount that will be deducted for dues from eligible amount"
+    )
+
     # State
     state = fields.Selection(
         related='batch_id.state',
@@ -253,8 +291,9 @@ class FarmerBonusBatchLine(models.Model):
             unpaid_dues = sum(bonuses.mapped('unpaid_dues_amount'))
             line.total_deductions = absence_deductions + unpaid_dues
 
-            # Calculate eligible amount
-            line.eligible_amount = sum(eligible_bonuses.mapped('amount_to_pay'))
+            # Calculate eligible amount (use pre_due_bonus instead of amount_to_pay)
+            # This gives us the amount before dues deduction
+            line.eligible_amount = sum(eligible_bonuses.mapped('pre_due_bonus'))
 
             # Store original non-eligible amount for validation reference
             original_amount = sum(non_eligible_bonuses.mapped('amount_to_pay'))
@@ -264,18 +303,72 @@ class FarmerBonusBatchLine(models.Model):
             if not line.non_eligible_amount or line.non_eligible_amount == 0:
                 line.non_eligible_amount = original_amount
 
-    @api.depends('eligible_amount', 'non_eligible_amount', 'non_eligible_approved')
-    def _compute_paying_amount(self):
-        """Compute paying amount based on eligible and approved non-eligible amounts"""
+    @api.depends('farmer_id', 'bonus_ids')
+    def _compute_unpaid_dues_amount(self):
+        """Compute the sum of unpaid due amounts for the farmer and store the specific dues"""
         for line in self:
-            # Always include eligible amount
-            paying_amount = line.eligible_amount
+            if line.farmer_id and line.bonus_ids:
+                # Get date range from bonuses
+                start_dates = line.bonus_ids.mapped('start_date')
+                end_dates = line.bonus_ids.mapped('end_date')
+                
+                if start_dates and end_dates:
+                    # Search for unpaid dues for this farmer
+                    dues = self.env['farmer.due'].search([
+                        ('farmer_id', '=', line.farmer_id.id),
+                        ('state', 'not in', ['paid', 'cancelled', 'draft']),
+                        ('active', '=', True)
+                    ], order='due_date asc')
+                    
+                    # Calculate total amount and store the specific dues used
+                    total_amount = 0.0
+                    applicable_dues = self.env['farmer.due']
+                    
+                    for due in dues:
+                        if due.remaining_amount > 0:
+                            total_amount += due.remaining_amount
+                            applicable_dues |= due
+                    
+                    line.unpaid_dues_amount = total_amount
+                    # Always update applied_due_ids (removed state check)
+                    line.applied_due_ids = [(6, 0, applicable_dues.ids)]
+                else:
+                    line.unpaid_dues_amount = 0.0
+                    line.applied_due_ids = [(6, 0, [])]
+            else:
+                line.unpaid_dues_amount = 0.0
+                line.applied_due_ids = [(6, 0, [])]
 
-            # Add non-eligible amount only if approved
+    @api.depends('unpaid_dues_amount', 'eligible_amount', 'non_eligible_amount', 'non_eligible_approved')
+    def _compute_dues_deduction(self):
+        """Compute the TOTAL dues deduction amount based on available bonus amounts
+        This shows the total that will be/has been deducted from this batch line"""
+        for line in self:
+            # Calculate total available bonus amount
+            total_available = line.eligible_amount
+            
+            # If non-eligible is approved, add it to available amount
             if line.non_eligible_approved:
-                paying_amount += line.non_eligible_amount
+                total_available += line.non_eligible_amount
+            
+            # Total deduction is minimum of unpaid dues and total available
+            line.dues_deduction = min(line.unpaid_dues_amount, total_available)
 
-            line.paying_amount = paying_amount
+    @api.depends('eligible_amount', 'non_eligible_amount', 'non_eligible_approved', 'dues_deduction')
+    def _compute_paying_amount(self):
+        """Compute paying amount = (eligible + approved non-eligible) - dues deduction"""
+        for line in self:
+            # Total bonus amount (eligible + approved non-eligible)
+            total_bonus = line.eligible_amount
+            
+            if line.non_eligible_approved:
+                total_bonus += line.non_eligible_amount
+            
+            # Subtract dues deduction
+            paying_amount = total_bonus - line.dues_deduction
+            
+            # Ensure paying amount is not negative
+            line.paying_amount = max(paying_amount, 0.0)
 
     @api.depends('paying_amount', 'paid_amount')
     def _compute_due_amount(self):
@@ -413,8 +506,178 @@ class FarmerBonusBatchLine(models.Model):
             }
         }
 
+    def action_view_unpaid_dues(self):
+        """Action to view unpaid dues for this farmer"""
+        self.ensure_one()
+
+        domain = [
+            ('farmer_id', '=', self.farmer_id.id),
+            ('id', 'in', self.applied_due_ids.ids),
+            ('state', 'not in', ['cancelled', 'draft']),
+            ('active', '=', True)
+        ]
+
+        return {
+            'name': f'Unpaid Dues - {self.farmer_id.name}',
+            'type': 'ir.actions.act_window',
+            'res_model': 'farmer.due',
+            'view_mode': 'list,form',
+            'domain': domain,
+            'context': {
+                'default_farmer_id': self.farmer_id.id,
+                'default_chilling_center_id': self.chilling_center_id.id,
+                'create': False,
+            },
+            'target': 'current',
+        }
+
+    def _process_dues_payment(self):
+        """Process payment of farmer dues - deduct from bonus and update farmer.due records
+        This can be called multiple times (eligible, then non-eligible approval)
+        It pays the INCREMENTAL amount (dues_deduction - already_paid)"""
+        self.ensure_one()
+        
+        if not self.applied_due_ids:
+            _logger.warning(f"Batch line {self.id}: No applied_due_ids found, skipping dues payment")
+            return
+        
+        # Calculate how much MORE we need to pay (total deduction - already paid)
+        already_paid = self.dues_payment_amount or 0.0
+        total_should_pay = self.dues_deduction
+        incremental_payment = total_should_pay - already_paid
+        
+        _logger.info(f"Batch line {self.id} dues payment: already_paid={already_paid}, "
+                    f"total_should_pay={total_should_pay}, incremental={incremental_payment}")
+        
+        if incremental_payment <= 0:
+            _logger.info(f"Batch line {self.id}: No incremental payment needed (incremental={incremental_payment})")
+            return  # Nothing more to pay
+        
+        remaining_to_pay = incremental_payment
+        payment_reference = f"Batch Line Payment: {self.batch_id.name} - {self.farmer_id.name}"
+        total_paid_this_time = 0.0
+        
+        # Pay dues in order (FIFO - oldest first)
+        # But skip dues that are already fully paid
+        for due in self.applied_due_ids.sorted('due_date'):
+            if remaining_to_pay <= 0:
+                break
+            
+            if due.remaining_amount <= 0:
+                _logger.info(f"Skipping due {due.id} - already fully paid")
+                continue  # This due is already fully paid
+            
+            # Calculate payment for this due
+            payment_for_this_due = min(remaining_to_pay, due.remaining_amount)
+            
+            _logger.info(f"Processing due {due.id} (name={due.name}): "
+                        f"due_amount={due.due_amount}, paid_amount={due.paid_amount}, "
+                        f"remaining={due.remaining_amount}, payment_to_apply={payment_for_this_due}")
+            
+            # Update the due record - this should trigger _compute_remaining_amount
+            # which will auto-set state='paid' when remaining_amount becomes 0
+            old_paid = due.paid_amount
+            new_paid_amount = due.paid_amount + payment_for_this_due
+            
+            _logger.info(f"Writing to due {due.id}: paid_amount {old_paid} -> {new_paid_amount}")
+            
+            due.write({
+                'paid_amount': new_paid_amount,
+                'payment_reference': payment_reference
+            })
+            
+            # Force recompute and refresh
+            due.invalidate_recordset(['remaining_amount', 'state'])
+            due._compute_remaining_amount()
+            
+            _logger.info(f"After write - due {due.id}: paid_amount={due.paid_amount}, "
+                        f"remaining={due.remaining_amount}, state={due.state}")
+            
+            # Log payment in due's chatter
+            due.message_post(
+                body=_("Payment of %s %s from farmer bonus batch. Reference: %s. Remaining: %s %s") % (
+                    f'{payment_for_this_due:,.2f}',
+                    self.currency_id.symbol or '',
+                    payment_reference,
+                    f'{due.remaining_amount:,.2f}',
+                    self.currency_id.symbol or ''
+                )
+            )
+            
+            total_paid_this_time += payment_for_this_due
+            remaining_to_pay -= payment_for_this_due
+        
+        # Update the total amount paid to dues (cumulative)
+        old_dues_payment = self.dues_payment_amount
+        self.dues_payment_amount = already_paid + total_paid_this_time
+        
+        _logger.info(f"Batch line {self.id} dues_payment_amount updated: "
+                    f"{old_dues_payment} -> {self.dues_payment_amount}")
+        
+        # Log the overall dues processing
+        if total_paid_this_time > 0:
+            self.message_post(
+                body=_("Dues deducted and paid: %s %s to due records. Total dues paid: %s %s. Net payment to farmer: %s %s") % (
+                    f'{total_paid_this_time:,.2f}',
+                    self.currency_id.symbol or '',
+                    f'{self.dues_payment_amount:,.2f}',
+                    self.currency_id.symbol or '',
+                    f'{self.paying_amount:,.2f}',
+                    self.currency_id.symbol or ''
+                )
+            )
+
+    def _reverse_dues_payment(self):
+        """Reverse dues payments when batch line is reset"""
+        self.ensure_one()
+        
+        if not self.applied_due_ids or self.dues_payment_amount <= 0:
+            return
+            
+        payment_reference = f"Batch Line Payment: {self.batch_id.name} - {self.farmer_id.name}"
+        total_to_reverse = self.dues_payment_amount
+        remaining_to_reverse = total_to_reverse
+        
+        # Reverse payments for dues that were paid from this batch line (in reverse order - LIFO)
+        for due in self.applied_due_ids.sorted('due_date', reverse=True):
+            if remaining_to_reverse <= 0:
+                break
+            
+            # Find how much was paid to this due from this batch line
+            # We reverse up to the amount that was paid or remaining to reverse
+            reversal_amount = min(due.paid_amount, remaining_to_reverse)
+            
+            if reversal_amount > 0:
+                new_paid_amount = due.paid_amount - reversal_amount
+                due.write({
+                    'paid_amount': new_paid_amount,
+                })
+                
+                # Log reversal in due's chatter
+                due.message_post(
+                    body=_("Payment reversal of %s %s due to batch line reset. Reference: %s") % (
+                        f'{reversal_amount:,.2f}',
+                        self.currency_id.symbol or '',
+                        payment_reference
+                    )
+                )
+                
+                remaining_to_reverse -= reversal_amount
+        
+        # Reset the dues payment amount tracking
+        self.dues_payment_amount = 0.0
+        
+        if total_to_reverse > 0:
+            self.message_post(
+                body=_("Dues payment reversed: %s %s reversed from %s due record(s)") % (
+                    f'{total_to_reverse:,.2f}',
+                    self.currency_id.symbol or '',
+                    len(self.applied_due_ids)
+                )
+            )
+
     def action_approve_non_eligible(self):
-        """Approve non-eligible amount for this line"""
+        """Approve non-eligible amount for this line and process dues payment"""
         for rec in self:
             current_stage = rec.approval_stage_id
             if not current_stage:
@@ -433,11 +696,32 @@ class FarmerBonusBatchLine(models.Model):
                     'approval_stage_id': next_stage.id,
                 })
             else:
+                # Final approval
                 if not rec.non_eligible_approved:
+                    # Store previous dues payment amount before approval
+                    previous_dues_payment = rec.dues_payment_amount
+
                     rec.write({
                         'non_eligible_approved': True,
                     })
-                    # paying_amount will be auto-computed by the depends trigger
+                
+                    # Process additional dues payment after non-eligible approval
+                    # This will pay the INCREMENTAL amount (new total - already paid)
+                    if rec.applied_due_ids and rec.dues_deduction > previous_dues_payment:
+                        rec._process_dues_payment()
+
+                        # Calculate how much additional was paid
+                        additional_paid = rec.dues_payment_amount - previous_dues_payment
+
+                        if additional_paid > 0:
+                            rec.message_post(
+                                body=_("Non-eligible amount approved. Additional dues of %s %s paid from non-eligible bonus. Total dues paid: %s %s") % (
+                                    f'{additional_paid:,.2f}',
+                                    rec.currency_id.symbol or '',
+                                    f'{rec.dues_payment_amount:,.2f}',
+                                    rec.currency_id.symbol or ''
+                                )
+                            )
 
     def action_reject_non_eligible(self):
         """Reject non-eligible amount - sets approval_stage_id to False"""
@@ -453,9 +737,13 @@ class FarmerBonusBatchLine(models.Model):
             )
 
     def action_revoke_non_eligible_approval(self):
-        """Revoke approval for non-eligible amount"""
+        """Revoke approval for non-eligible amount and reverse dues payment"""
         self.ensure_one()
         if self.non_eligible_approved:
+            # Reverse dues payment if any
+            if self.applied_due_ids and self.dues_payment_amount > 0:
+                self._reverse_dues_payment()
+            
             self.write({
                 'non_eligible_approved': False,
             })
@@ -465,10 +753,47 @@ class FarmerBonusBatchLine(models.Model):
                 'tag': 'display_notification',
                 'params': {
                     'title': _('Approval Revoked'),
-                    'message': _('Non-eligible amount approval revoked for %s.') % self.farmer_id.name,
+                    'message': _('Non-eligible amount approval revoked for %s. Dues payment reversed.') % self.farmer_id.name,
                     'type': 'warning',
                 }
             }
+
+    def action_reset_to_draft(self):
+        """Reset batch line to draft state and reverse dues payment"""
+        self.ensure_one()
+        
+        # Reverse dues payment if any
+        if self.applied_due_ids and self.dues_payment_amount > 0:
+            self._reverse_dues_payment()
+        
+        # Reset approval state
+        self.write({
+            'non_eligible_approved': False,
+            'approval_stage_id': False,
+        })
+        
+        self.message_post(
+            body=_("Batch line reset to draft by %s. All dues payments reversed.") % self.env.user.name
+        )
+    
+    def action_confirm_eligible(self):
+        """Confirm eligible bonuses and process dues deduction from eligible amount
+        This should be called when batch is confirmed for eligible bonuses"""
+        self.ensure_one()
+        
+        # Process dues payment for eligible amount
+        # This will deduct from eligible amount and update farmer.due records
+        if self.applied_due_ids and self.eligible_amount > 0:
+            # Calculate how much to pay from eligible only
+            amount_from_eligible = min(self.unpaid_dues_amount, self.eligible_amount)
+            if amount_from_eligible > 0:
+                self._process_dues_payment()
+                self.message_post(
+                    body=_("Eligible bonuses confirmed. Dues of %s %s deducted from eligible amount.") % (
+                        f'{amount_from_eligible:,.2f}',
+                        self.currency_id.symbol or ''
+                    )
+                )
 
     def toggle_non_eligible_approval(self):
         """Toggle non-eligible approval"""
