@@ -423,7 +423,57 @@ class FarmerBonusBatch(models.Model):
             sequence += 10
         
         if batch_line_vals:
-            self.env['farmer.bonus.batch.line'].create(batch_line_vals)
+            created_lines = self.env['farmer.bonus.batch.line'].create(batch_line_vals)
+
+            # Instead of calling compute methods individually, just flush and invalidate
+            # to trigger Odoo's automatic computation in batch mode
+            created_lines.flush_recordset()
+            created_lines.invalidate_recordset([
+                'bonus_count', 'eligible_bonus_count', 'non_eligible_bonus_count', 'bonus_periods',
+                'eligible_amount', 'non_eligible_amount', 'total_gross_bonus', 'total_net_bonus', 'total_deductions',
+                'unpaid_dues_amount', 'applied_due_ids', 'dues_deduction', 'paying_amount'
+            ])
+
+            # Trigger computation by accessing one field - Odoo will compute all depends in batch
+            _ = created_lines.mapped('dues_deduction')
+
+            # Process dues payment for each line that has eligible amount
+            dues_processed_count = 0
+            total_dues_paid = 0.0
+
+            import logging
+            _logger = logging.getLogger(__name__)
+
+            # Filter lines that need dues payment BEFORE looping (more efficient)
+            lines_with_dues = created_lines.filtered(
+                lambda l: l.applied_due_ids and l.eligible_amount > 0 and l.dues_deduction > 0
+            )
+
+            if lines_with_dues:
+                _logger.info(f"Batch {self.id}: Processing dues payment for {len(lines_with_dues)} farmers")
+
+                for line in lines_with_dues:
+                    _logger.info(f"  Line {line.id} - {line.farmer_id.name}: "
+                                f"eligible={line.eligible_amount}, dues={len(line.applied_due_ids)}, "
+                                f"deduction={line.dues_deduction}")
+
+                    line._process_dues_payment()
+                    dues_processed_count += 1
+                    total_dues_paid += line.dues_payment_amount
+
+                # Log dues payment summary
+                self.message_post(
+                    body=(
+                        f"Dues payment processed for {dues_processed_count} farmers "
+                        f"from eligible bonuses. Total dues paid: {total_dues_paid:,.2f} "
+                        f"{self.currency_id.symbol or ''}."
+                    ),
+                    message_type='notification'
+                )
+                _logger.info(f"Batch {self.id}: Completed dues processing. "
+                           f"{dues_processed_count} farmers, total: {total_dues_paid}")
+            else:
+                _logger.info(f"Batch {self.id}: No farmers with dues to process from eligible bonuses")
 
     def _generate_monthly_periods(self):
         """Generate monthly periods from the bonus time range"""

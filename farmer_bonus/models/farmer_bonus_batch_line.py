@@ -330,18 +330,15 @@ class FarmerBonusBatchLine(models.Model):
                             applicable_dues |= due
                     
                     line.unpaid_dues_amount = total_amount
-                    # Only update applied_due_ids if in draft state
-                    if line.state == 'draft':
-                        line.applied_due_ids = [(6, 0, applicable_dues.ids)]
+                    # Always update applied_due_ids (removed state check)
+                    line.applied_due_ids = [(6, 0, applicable_dues.ids)]
                 else:
                     line.unpaid_dues_amount = 0.0
-                    if line.state == 'draft':
-                        line.applied_due_ids = [(6, 0, [])]
+                    line.applied_due_ids = [(6, 0, [])]
             else:
                 line.unpaid_dues_amount = 0.0
-                if line.state == 'draft':
-                    line.applied_due_ids = [(6, 0, [])]
-    
+                line.applied_due_ids = [(6, 0, [])]
+
     @api.depends('unpaid_dues_amount', 'eligible_amount', 'non_eligible_amount', 'non_eligible_approved')
     def _compute_dues_deduction(self):
         """Compute the TOTAL dues deduction amount based on available bonus amounts
@@ -700,14 +697,30 @@ class FarmerBonusBatchLine(models.Model):
             else:
                 # Final approval
                 if not rec.non_eligible_approved:
+                    # Store previous dues payment amount before approval
+                    previous_dues_payment = rec.dues_payment_amount
+
                     rec.write({
                         'non_eligible_approved': True,
                     })
                 
-                # Process dues payment after approval (eligible or non-eligible)
-                # dues_deduction is already computed, now we update farmer.due records
-                if rec.applied_due_ids and rec.dues_deduction > 0:
-                    rec._process_dues_payment()
+                    # Process additional dues payment after non-eligible approval
+                    # This will pay the INCREMENTAL amount (new total - already paid)
+                    if rec.applied_due_ids and rec.dues_deduction > previous_dues_payment:
+                        rec._process_dues_payment()
+
+                        # Calculate how much additional was paid
+                        additional_paid = rec.dues_payment_amount - previous_dues_payment
+
+                        if additional_paid > 0:
+                            rec.message_post(
+                                body=_("Non-eligible amount approved. Additional dues of %s %s paid from non-eligible bonus. Total dues paid: %s %s") % (
+                                    f'{additional_paid:,.2f}',
+                                    rec.currency_id.symbol or '',
+                                    f'{rec.dues_payment_amount:,.2f}',
+                                    rec.currency_id.symbol or ''
+                                )
+                            )
 
     def action_reject_non_eligible(self):
         """Reject non-eligible amount - sets approval_stage_id to False"""
