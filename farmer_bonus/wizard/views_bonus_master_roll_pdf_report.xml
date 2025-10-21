@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_bonus_master_roll_wizard_form" model="ir.ui.view">
+        <field name="name">bonus.master.roll.wizard.form</field>
+        <field name="model">bonus.master.roll.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Bonus Master Roll Report">
+                <group>
+                    <group>
+                        <field name="bonus_time_range_id" options="{'no_create': True}" required="1"/>
+                    </group>
+                </group>
+                <footer>
+                    <button name="action_print_bonus_master_roll"
+                            string="Print Bonus Master Roll"
+                            type="object"
+                            class="btn-primary"/>
+                    <button string="Cancel"
+                            class="btn-secondary"
+                            special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_bonus_master_roll_wizard" model="ir.actions.act_window">
+        <field name="name">Bonus Master Roll</field>
+        <field name="res_model">bonus.master.roll.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <menuitem id="menu_bonus_master_roll_reporting_root"
+              name="Reporting"
+              parent="farmer_bonus_main_menu"
+              sequence="100"/>
+    <menuitem id="menu_bonus_master_roll"
+              name="Bonus Master Roll"
+              parent="menu_bonus_master_roll_reporting_root"
+              action="action_bonus_master_roll_wizard"
+              sequence="101"/>
+
+    <record id="action_bonus_master_roll_report" model="ir.actions.report">
+        <field name="name">Bonus Master Roll</field>
+        <field name="model">farmer.bonus.batch.line</field>
+        <field name="report_type">qweb-html</field>
+        <field name="report_name">farmer_bonus.bonus_master_roll_template</field>
+        <field name="report_file">farmer_bonus.bonus_master_roll_template</field>
+        <field name="print_report_name">'Bonus_Master_Roll_' + time.strftime("%Y_%m_%d")</field>
+    </record>
+
+    <template id="bonus_master_roll_template">
+        <t t-call="web.basic_layout">
+            <main class="page">
+                <style>
+                    body { font-size: 10px; }
+                    table { border-collapse: collapse; width: 100%; font-size: 9px; }
+                    th, td { border: 1px solid #000; padding: 3px; text-align: center; }
+                    th { background-color: #d9d9d9; font-weight: bold; }
+                    h3, h4 { margin: 2px 0; }
+                </style>
+
+                <!-- Header -->
+                <div style="text-align:center;">
+                    <h3><strong>BRAC Dairy &amp; Food Project</strong></h3>
+                    <div>
+                        Head Office: 66-66, Bir Uttam A.K. Khandakar Road, Mohakhali, Dhaka-1212<br/>
+                        Phn: +88 02-9844180-5550
+                    </div>
+                    <h4><strong>BONUS MASTER ROLL</strong></h4>
+                </div>
+
+                <!-- Report Filters -->
+                <table style="margin-top:10px; border:none;">
+                    <tr>
+                        <td><strong>Bonus Time Range:</strong></td>
+                        <td><t t-esc="bonus_time_range_name or ''"/></td>
+                    </tr>
+                </table>
+
+                <!-- Data Table -->
+                <table style="margin-top:10px;">
+                    <thead>
+                        <tr>
+                            <th>S.No</th>
+                            <th>Farmer Name</th>
+                            <th>Farmer Code</th>
+                            <th>Mobile No</th>
+                            <th>Chilling Center</th>
+
+                            <!-- Dynamic Month Headers -->
+                            <t t-foreach="all_periods" t-as="month">
+                                <th><t t-esc="month"/></th>
+                            </t>
+
+                            <th>Total</th>
+                            <th>Signature</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <t t-set="count" t-value="0"/>
+                        <t t-foreach="lines" t-as="line">
+                            <t t-set="count" t-value="count + 1"/>
+                            <tr>
+                                <td><t t-esc="count"/></td>
+                                <td><t t-esc="line['farmer_name']"/></td>
+                                <td><t t-esc="line['farmer_code']"/></td>
+                                <td><t t-esc="line['mobile']"/></td>
+                                <td><t t-esc="line['chilling_center']"/></td>
+
+                                <!-- Dynamic Month Values -->
+                                <t t-foreach="all_periods" t-as="month">
+                                    <td><t t-esc="'%.2f' % (line['month_amounts'].get(month, 0.0))"/></td>
+                                </t>
+
+                                <td><t t-esc="'%.2f' % line['total_amount']"/></td>
+                                <td></td>
+                            </tr>
+                        </t>
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <th colspan="5">Total</th>
+                            <t t-foreach="all_periods" t-as="month">
+                                <th>
+                                    <t t-set="month_sum" t-value="sum(l['month_amounts'].get(month,0.0) for l in lines)"/>
+                                    <t t-esc="'%.2f' % month_sum"/>
+                                </th>
+                            </t>
+                            <th>
+                                <t t-set="grand_total" t-value="sum(l['total_amount'] for l in lines)"/>
+                                <t t-esc="'%.2f' % grand_total"/>
+                            </th>
+                            <th></th>
+                        </tr>
+                    </tfoot>
+                </table>
+            </main>
+        </t>
+    </template>
+</odoo>
