@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="fuel_receive_report_view">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="doc">
+                <t t-set="report_data" t-value="doc.get_detailed_report_data()"/>
+                <t t-call="web.external_layout">
+                    <div class="page">
+                        <!-- Header Section -->
+                        <div class="text-center" style="margin-bottom: 10px;">
+                            <h2><b>Fuel Receive Report</b></h2>
+                            <p t-esc="report_data.get('company_name', '')"/>
+                            <p>
+                                <span>From:</span> <span t-esc="report_data.get('date_from', '')"/> |
+                                <span>To:</span> <span t-esc="report_data.get('date_to', '')"/>
+                            </p>
+                            <p>Printed By: <span t-esc="report_data.get('printed_by', '')"/></p>
+                        </div>
+
+                        <!-- Report Table -->
+                        <t t-foreach="report_data.get('report_data', [])" t-as="rec">
+                            <div style="margin-top:20px;">
+                                <h4>
+                                    Vehicle: <t t-esc="rec.get('vehicle_name', 'N/A')"/> |
+                                    Driver: <t t-esc="rec.get('driver_name', 'N/A')"/> |
+                                    Fuel Type: <t t-esc="rec.get('fuel_type', 'N/A')"/>
+                                </h4>
+
+                                <table class="table table-sm table-bordered" style="width:100%; font-size:13px;">
+                                    <thead>
+                                        <tr style="background-color:#f2f2f2;">
+                                            <th>Date</th>
+                                            <th>Pump Location</th>
+                                            <th>Type</th>
+                                            <th>Fuel Type</th>
+                                            <th>Credit Fuel</th>
+                                            <th>Cash Fuel</th>
+                                            <th>Total</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <t t-foreach="rec.get('fuel_logs', [])" t-as="line">
+                                            <tr>
+                                                <td><t t-esc="line.get('date', '')"/></td>
+                                                <td><t t-esc="line.get('pump_location', 'N/A')"/></td>
+                                                <td><t t-esc="line.get('consumption_type', '').capitalize()"/></td>
+                                                <td><t t-esc="line.get('fuel_type', '').capitalize()"/></td>
+                                                <td class="text-right"><t t-esc="'%.2f' % line.get('credit_fuel', 0.0)"/></td>
+                                                <td class="text-right"><t t-esc="'%.2f' % line.get('cash_fuel', 0.0)"/></td>
+                                                <td class="text-right"><t t-esc="'%.2f' % line.get('total_amount', 0.0)"/></td>
+                                            </tr>
+                                        </t>
+                                        <tr>
+                                            <td colspan="6" style="text-align:right;"><b>Total:</b></td>
+                                            <td class="text-right"><b><t t-esc="'%.2f' % rec.get('total_qty', 0.0)"/></b></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </t>
+
+                        <!-- Show message if no data -->
+                        <t t-if="not report_data.get('report_data')">
+                            <div class="text-center" style="margin-top:50px;">
+                                <h4>No fuel consumption records found for the selected criteria.</h4>
+                            </div>
+                        </t>
+
+                        <!-- Responsive Signature Section -->
+                        <div class="row" style="display:flex; justify-content:space-between; margin-top:70px; font-size:13px;">
+                            <div class="col-6" style="text-align:center; flex:1;">
+                                <b>Driver's Signature</b>
+                                <div style="margin-top:30px;">________________________</div>
+                            </div>
+                            <div class="col-6" style="text-align:center; flex:1;">
+                                <b>Officer's Signature</b>
+                                <div style="margin-top:30px;">________________________</div>
+                            </div>
+                        </div>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <!-- Report Action -->
+    <record id="action_fuel_receive_report" model="ir.actions.report">
+        <field name="name">Fuel Receive Report</field>
+        <field name="model">fuel.receive.report.wizard</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">fleet_incident.fuel_receive_report_view</field>
+        <field name="report_file">fleet_incident.fuel_receive_report_view</field>
+        <field name="binding_model_id" ref="model_fuel_receive_report_wizard"/>
+        <field name="print_report_name">'Fuel_Receive_Report_%s' % (object.date_from)</field>
+    </record>
+</odoo>
