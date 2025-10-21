@@ -10,15 +10,15 @@ class PaymentWizard(models.TransientModel):
                                          domain=[('type', 'in', ('bank', 'cash'))], required=True, check_company=True)
     payment_date = fields.Date(string='Payment Date', required=True)
     due_amount = fields.Float(string='Due Amount', readonly=True)
-    amount = fields.Float(string='Amount', required=True)
+    amount = fields.Float(string='Payment Amount', required=True)
     attp_id = fields.Many2one('advance.third.party', string="Advance To Third Party Ref", readonly=True)
     company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company)
 
     @api.model
     def default_get(self, fields):
         res = super(PaymentWizard, self).default_get(fields)
-        if self.env.context.get('default_advance_to_third_party_id'):
-            res['attp_id'] = self.env.context['default_advance_to_third_party_id']
+        if self.env.context.get('default_attp_id'):
+            res['attp_id'] = self.env.context['default_attp_id']
             res['due_amount'] = self.env.context['default_due_payment']
         return res
 

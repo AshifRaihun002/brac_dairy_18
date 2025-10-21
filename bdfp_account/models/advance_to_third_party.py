@@ -10,9 +10,8 @@ class AdvanceToThirdParty(models.Model):
     _order = 'id desc'
 
     name = fields.Char(string="Ref", readonly=True, default='New', required=True, copy=False)
-    company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company, tracking=True, required=True)
-    # bull_station_id = fields.Many2one('bull.station', string="Bull Station", tracking=True)
-    # analytic_account_id = fields.Many2one('account.analytic.account', related='bull_station_id.analytic_account_id', string='Analytic Account')
+    company_id = fields.Many2one('res.company', string='Chilling Center', default=lambda self: self.env.company,
+                                 tracking=True, required=True)
     partner_id = fields.Many2one('res.partner', string="Third Party", tracking=True, check_company=True)
     sequence = fields.Integer(string='Sequence', help="Used to order stages")
     date = fields.Date(string="Date of Payment", help="Date of the Advance", tracking=True)
@@ -30,10 +29,6 @@ class AdvanceToThirdParty(models.Model):
                                            tracking=True, compute="_compute_total_month_remaining", store=True)
     adjustment_start_date = fields.Date(string="Adjustment Start Date", help="Adjustment Start Date of the Advance",
                                         tracking=True)
-    # lease_land_id = fields.Many2one('lease.land', string="Lease Land", tracking=True)
-    # land_quantity = fields.Float(related='lease_land_id.amount_of_land', string="Land Quantity", store=True)
-    # leasing_period = fields.Float(related='lease_land_id.leasing_period', string="Leasing Period", store=True)
-    # payment_schedule_id = fields.Many2one('payment.schedule.line', string='Payment Schedule Reference', tracking=True)
     adjustment_line_ids = fields.One2many('adjustment.line', 'advance_id', string="Adjustment Lines")
 
     journal_id = fields.Many2one('account.journal', string="Expense Journal", help="Journal for Expense"
@@ -44,10 +39,7 @@ class AdvanceToThirdParty(models.Model):
     payment_count = fields.Integer(string="Payment Count", compute='_compute_payment_count')
     approval_stage_id = fields.Many2one('approval.line', string="Approval Stage",
                                         domain="[('approval_type', '=', 'advance_to_third_party'), ('company_id', '=', company_id)]",
-                                        readonly=True, help="Current approval stage.",
-                                        default=lambda self: self.env["approval.line"].sudo().search(
-                                            [('approval_type', '=', 'advance_to_third_party'), ('company_id', '=', self.company_id.id)],
-                                            order="sequence asc", limit=1))
+                                        readonly=True, help="Current approval stage.", compute='_compute_approval_stage', store=True)
     state = fields.Selection([('draft', 'Draft'), ('approval_pending', 'Approval Pending'), ('approved', 'Approved'),
                               ('paid', 'Paid'), ('cancel', 'Cancelled')], default='draft', string="Status", readonly=True)
     attp_approval_history_ids = fields.One2many('attp.approval.history', 'attp_id',
@@ -58,6 +50,22 @@ class AdvanceToThirdParty(models.Model):
     schedule_generated = fields.Boolean(string="Schedule Generated", default=False)
     paid_amount = fields.Float(string="Paid Amount", help="Paid Amount of the Advance", tracking=True)
     due_payment = fields.Float(string="Due Payment", help="Due Payment of the Advance", compute="_compute_due_payment", store=True)
+
+    @api.depends('company_id')
+    def _compute_approval_stage(self):
+        for rec in self:
+            if rec.company_id:
+                first_stage = self.env['approval.line'].sudo().search(
+                    [
+                        ('config_id.approval_type', '=', 'advance_to_third_party'),
+                        ('config_id.company_id', '=', rec.company_id.id)
+                    ],
+                    order="sequence asc",
+                    limit=1
+                )
+                rec.approval_stage_id = first_stage.id if first_stage else False
+            else:
+                rec.approval_stage_id = False
 
     @api.depends('total_amount', 'paid_amount')
     def _compute_due_payment(self):
@@ -71,18 +79,13 @@ class AdvanceToThirdParty(models.Model):
         for rec in self:
             rec.state = 'cancel'
 
-    # def button_approve(self):
-    #     for rec in self:
-    #         if rec.state == 'confirm':
-    #             rec.state = 'approved'
-
     def _log_approval_history(self, from_stage, to_stage, company_id, notes=''):
         self.env['attp.approval.history'].sudo().create({
             'name': f"Approval moved from {from_stage.name} to {to_stage.name}",
             'date': fields.Datetime.now(),
             'from_stage_id': from_stage.id,
             'to_stage_id': to_stage.id,
-            'company_id ': company_id.id,
+            'company_id': company_id.id,
             'user_id': self.env.user.id,
             'attp_id': self.id,
             'notes': notes
@@ -117,7 +120,7 @@ class AdvanceToThirdParty(models.Model):
         previous_stage = self.env['approval.line'].sudo().search([
             ('config_id.approval_type', '=', 'advance_to_third_party'),
             ('sequence', '<', current_stage.sequence),
-            ('company_id', '=', company_id)
+            ('company_id', '=', company_id.id)
         ], order='sequence DESC', limit=1)
 
         if not previous_stage:
@@ -137,7 +140,7 @@ class AdvanceToThirdParty(models.Model):
             'view_type': 'form',
             'view_mode': 'form',
             'res_model': 'approval.sent.back.wizard.lease.land',
-            'view_id': self.env.ref('brac_lease_land.payment_wizard_view_form').id,
+            'view_id': self.env.ref('bdfp_account.sent_back_wizard_form').id,
             'context': {'default_company_id': self.company_id.id},
             'target': 'new',
         }
@@ -145,7 +148,7 @@ class AdvanceToThirdParty(models.Model):
     @api.depends('account_move_ids')
     def _compute_payment_count(self):
         for record in self:
-            record.payment_count = len(record.account_move_ids)
+            record.payment_count = len(record.account_move_ids) if record.account_move_ids else 0
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -230,9 +233,9 @@ class AdvanceToThirdParty(models.Model):
             'view_type': 'form',
             'view_mode': 'form',
             'res_model': 'payment.wizard',
-            'view_id': self.env.ref('brac_lease_land.payment_wizard_view_form').id,
+            'view_id': self.env.ref('bdfp_account.payment_wizard_view_form').id,
             'target': 'new',
-            'context': {'default_advance_to_third_party_id': self.id, 'default_due_payment': self.due_payment, 'default_company_id': self.company_id.id}
+            'context': {'default_attp_id': self.id, 'default_due_payment': self.due_payment, 'default_company_id': self.company_id.id}
         }
 
     def action_view_payment_moves(self):
@@ -241,8 +244,14 @@ class AdvanceToThirdParty(models.Model):
             'name': _('Account Moves'),
             'type': 'ir.actions.act_window',
             'res_model': 'account.move',
-            'view_mode': 'tree,form',
+            'view_mode': 'list,form',
             'domain': [('advance_to_third_party_id', '=', self.id)],
             'context': dict(self._context, create=False, delete=False),
         }
         return action
+
+    def unlink(self):
+        for record in self:
+            if record.state != 'draft':
+                raise UserError(_("You can only delete a draft record."))
+        return super().unlink()

@@ -13,7 +13,7 @@ class FarmerBonus(models.Model):
 
     name = fields.Char(string='Sequence', required=True, default='New', readonly=True)
     farmer_id = fields.Many2one('res.partner', string='Farmer', required=True,
-                                domain=[('is_farmer', '=', True), ('active_status', '=', 'active')])
+                                domain=[('is_farmer', '=', True), ('is_society_manager','=', True), ('active_status', '=', 'active')])
     description = fields.Text(string='Description')
     start_date = fields.Date(string='Start Date', required=True)
     end_date = fields.Date(string='End Date', required=True)
@@ -34,17 +34,8 @@ class FarmerBonus(models.Model):
     holiday_count = fields.Integer(string='Holidays', compute='_compute_holiday_count')
     unpaid_dues_amount = fields.Monetary(string='Unpaid Dues Amount', compute='_compute_unpaid_dues_amount',
                                          currency_field='currency_id',
-                                         help="Total unpaid dues amount for the farmer in the bonus period", store=True)
+                                         help="Total unpaid dues amount for the farmer (for display only)", store=True)
     
-    # Dues Management - Store specific dues used in this bonus calculation
-    applied_due_ids = fields.Many2many('farmer.due', 'farmer_bonus_due_rel', 'bonus_id', 'due_id',
-                                       string='Applied Dues', readonly=True,
-                                       help="Specific dues that were deducted from this bonus")
-    
-    # Track the actual amount paid to dues from this bonus (for reversal purposes)
-    dues_payment_amount = fields.Monetary(string='Dues Payment Amount', default=0.0, readonly=True,
-                                          currency_field='currency_id',
-                                          help="Actual amount paid to dues from this bonus")
 
     active = fields.Boolean(string='Active', default=True)
     state = fields.Selection([
@@ -52,7 +43,8 @@ class FarmerBonus(models.Model):
         ('confirmed', 'Confirmed'),
         ('approved', 'Approved'),  # State for non-eligible farmers requiring manual approval
         ('posted', 'Posted'),  # Journal entries posted, ready for payment
-        ('paid', 'Paid')
+        ('paid', 'Paid'),
+        ('cancelled', 'Cancelled')
     ], string='State', default='draft', tracking=True)
 
     # bonus calculations
@@ -105,8 +97,9 @@ class FarmerBonus(models.Model):
     currency_id = fields.Many2one('res.currency', string='Currency', related='chilling_center_id.currency_id',
                                   readonly=True)
 
-    # Journal Entry
-    move_id = fields.Many2one('account.move', string='Journal Entry', readonly=True, copy=False)
+    # Month Name (for display)
+    month_name = fields.Char(string='Month', compute='_compute_month_name', store=True,
+                            help="Short month name (e.g., Jan, Feb)")
 
     # farmer related fields
     farmer_code = fields.Char(string='Farmer Code', related='farmer_id.producer_code', readonly=True)
@@ -322,11 +315,13 @@ class FarmerBonus(models.Model):
             # Ensure pre_due_bonus never goes negative
             record.pre_due_bonus = max(0.0, record.gross_bonus - record.absence_deduction)
 
-    @api.depends('dues_payment_amount')
+    @api.depends('unpaid_dues_amount')
     def _compute_dues_deduction(self):
-        """Compute actual dues deduction (what was actually paid to dues)"""
+        """Dues deduction for display only - actual deduction happens at batch line level"""
         for record in self:
-            record.dues_deduction = record.dues_payment_amount or 0.0
+            # For bonuses in a batch, dues are managed at batch line level
+            # For standalone bonuses, we don't deduct dues automatically
+            record.dues_deduction = 0.0
 
     @api.depends('pre_due_bonus', 'dues_deduction')
     def _compute_net_bonus(self):
@@ -342,6 +337,15 @@ class FarmerBonus(models.Model):
             # Ensure amount_to_pay never goes negative
             record.amount_to_pay = max(0.0, record.net_bonus)
 
+    @api.depends('start_date')
+    def _compute_month_name(self):
+        """Compute short month name from start date"""
+        for record in self:
+            if record.start_date:
+                record.month_name = record.start_date.strftime('%b')
+            else:
+                record.month_name = ''
+
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
@@ -355,15 +359,11 @@ class FarmerBonus(models.Model):
     def action_confirm(self):
         """Confirm the farmer bonus - eligible bonuses go to approved, non-eligible stay in confirmed"""
         for record in self:
-            # Process dues payment if there are any applied dues and pre_due_bonus is positive
-            if record.applied_due_ids and record.pre_due_bonus > 0:
-                record._process_dues_payment()
+            # NOTE: Dues are now processed at batch line level, not here
             
             if record.is_eligible:
                 # Eligible bonuses automatically move to approved state
                 record.write({'state': 'approved'})
-                # Create journal entry for eligible bonuses
-                record._create_journal_entry()
                 record._log_approval_history(action_type='confirmed', note="Farmer bonus confirmed and automatically approved (eligible farmer).")
                 record.message_post(body="Farmer bonus confirmed and automatically approved (eligible farmer).")
             else:
@@ -372,107 +372,21 @@ class FarmerBonus(models.Model):
                 record._log_approval_history(action_type='confirmed', note=f"Farmer bonus confirmed but requires manual approval. Reason: {record.eligibility_reason}")
                 record.message_post(body=f"Farmer bonus confirmed but requires manual approval. Reason: {record.eligibility_reason}")
 
+    # NOTE: Dues processing has been moved to farmer.bonus.batch.line level
+    # These methods are no longer used for batch bonuses - dues are processed at batch line level
+    # They are kept for backward compatibility with standalone bonuses if needed
+    
     def _process_dues_payment(self):
-        """Process payment of dues from bonus amount"""
-        self.ensure_one()
-        
-        if not self.applied_due_ids:
-            return
-            
-        # Use pre_due_bonus as the available amount to pay dues
-        available_for_dues = self.pre_due_bonus if self.pre_due_bonus > 0 else 0.0
-        
-        if available_for_dues <= 0:
-            self.dues_payment_amount = 0.0
-            return
-            
-        remaining_to_pay = available_for_dues
-        payment_reference = f"Bonus Payment: {self.name}"
-        total_paid_to_dues = 0.0
-        
-        # Pay dues in order (FIFO - oldest first)
-        for due in self.applied_due_ids.sorted('due_date'):
-            if remaining_to_pay <= 0:
-                break
-                
-            if due.remaining_amount <= 0:
-                continue
-                
-            # Calculate payment amount for this due
-            payment_amount = min(due.remaining_amount, remaining_to_pay)
-            
-            # Update the due's paid amount
-            new_paid_amount = due.paid_amount + payment_amount
-            due.write({
-                'paid_amount': new_paid_amount,
-                'payment_reference': payment_reference,
-                'payment_date': fields.Date.today()
-            })
-            
-            remaining_to_pay -= payment_amount
-            total_paid_to_dues += payment_amount
-            
-            # Log the payment
-            due.message_post(
-                body=f"Partial payment of {payment_amount:.2f} from farmer bonus {self.name}. "
-                     f"New paid amount: {new_paid_amount:.2f}, Remaining: {due.remaining_amount:.2f}"
-            )
-        
-        # Store the total amount actually paid to dues
-        self.dues_payment_amount = total_paid_to_dues
-        
-        # Log the overall dues processing
-        if total_paid_to_dues > 0:
-            self.message_post(
-                body=f"Processed dues payment of {total_paid_to_dues:.2f} from pre-due bonus amount of {available_for_dues:.2f}. "
-                     f"Applied to {len(self.applied_due_ids)} due record(s). "
-                     f"Final net payment to farmer: {available_for_dues - total_paid_to_dues:.2f}"
-            )
+        """DEPRECATED: Dues are now processed at batch line level"""
+        # For standalone bonuses (non-batch), we don't auto-process dues anymore
+        # Dues processing happens at the batch line level during batch processing
+        pass
 
     def _reverse_dues_payment(self):
-        """Reverse dues payments when bonus is reset to draft"""
-        self.ensure_one()
-        
-        if not self.applied_due_ids or self.dues_payment_amount <= 0:
-            return
-            
-        payment_reference = f"Bonus Payment: {self.name}"
-        total_to_reverse = self.dues_payment_amount
-        remaining_to_reverse = total_to_reverse
-        
-        # Reverse payments for dues that were paid from this bonus (in reverse order - LIFO)
-        for due in self.applied_due_ids.sorted('due_date', reverse=True):
-            if remaining_to_reverse <= 0:
-                break
-                
-            # Check if this due was paid from this bonus
-            if due.payment_reference == payment_reference and due.paid_amount > 0:
-                # Calculate how much to reverse from this due (min of what was paid and what's left to reverse)
-                amount_to_reverse = min(due.paid_amount, remaining_to_reverse)
-                
-                # Update the due's paid amount
-                new_paid_amount = due.paid_amount - amount_to_reverse
-                due.write({
-                    'paid_amount': new_paid_amount,
-                    'payment_reference': '' if new_paid_amount == 0 else due.payment_reference,
-                    'payment_date': False if new_paid_amount == 0 else due.payment_date
-                })
-                
-                remaining_to_reverse -= amount_to_reverse
-                
-                due.message_post(
-                    body=f"Payment reversed: {amount_to_reverse:.2f} due to bonus {self.name} being reset to draft. "
-                         f"New paid amount: {new_paid_amount:.2f}, Remaining: {due.remaining_amount:.2f}"
-                )
-        
-        # Reset the dues payment amount tracking
-        self.dues_payment_amount = 0.0
-        
-        if total_to_reverse > 0:
-            self.message_post(
-                body=f"Reversed dues payments totaling {total_to_reverse:.2f} due to bonus reset to draft. "
-                     f"This amount will be available for deduction in future bonuses."
-            )
+        """DEPRECATED: Dues reversal is now handled at batch line level"""
+        # For standalone bonuses (non-batch), we don't auto-reverse dues anymore
+        # Dues reversal happens at the batch line level
+        pass
 
     def action_approve(self):
         """Manually approve farmer bonus for non-eligible farmers"""
@@ -511,30 +425,11 @@ class FarmerBonus(models.Model):
                     'is_approved': True,
                     'state': 'approved'
                 })
-                # Create journal entry for manually approved bonuses
-                rec._create_journal_entry()
                 rec.message_post(body=f"Farmer bonus manually approved despite eligibility issues: {rec.eligibility_reason}")
             
             # record.write({'state': 'approved'})
             # record.message_post(body=f"Farmer bonus manually approved despite eligibility issues: {record.eligibility_reason}")
 
-    def action_post_journal(self):
-        """Post the farmer bonus journal entry and move to posted state"""
-        for record in self:
-            if record.state != 'approved':
-                raise UserError("Only approved bonuses can have their journal entries posted.")
-            
-            # Post the journal entry if it exists and is in draft state
-            if record.move_id and record.move_id.state == 'draft':
-                try:
-                    record.move_id.action_post()
-                    record.message_post(body=f"Journal entry {record.move_id.name} posted successfully.")
-                except Exception as e:
-                    raise UserError(f"Failed to post journal entry: {str(e)}")
-            
-            record.write({'state': 'posted'})
-            record._log_approval_history(action_type='posted', note="Journal entry posted - bonus ready for payment.")
-            record.message_post(body="Journal entry posted and bonus is ready for payment.")
     
     def action_pay(self):
         """Mark the farmer bonus as paid - only for posted bonuses"""
@@ -548,32 +443,26 @@ class FarmerBonus(models.Model):
     def action_draft(self):
         """Reset the farmer bonus to draft"""
         for record in self:
-            # Reverse any dues payments that were made from this bonus
-            if record.applied_due_ids:
-                record._reverse_dues_payment()
-                
-            # Reverse journal entry if exists
-            if record.move_id:
-                if record.move_id.state == 'posted':
-                    # Create a reversal entry
-                    reversal = record.move_id._reverse_moves([{
-                        'date': fields.Date.today(),
-                        'reason': f"Farmer bonus reset to draft: {record.name}"
-                    }])
-                    if reversal:
-                        reversal.action_post()
-                        record.message_post(body=f"Journal entry {record.move_id.name} reversed with {reversal.name}")
-                else:
-                    # If not posted, just cancel/delete it
-                    record.move_id.button_cancel()
-                    record.move_id.unlink()
-                
-                record.write({'move_id': False})
+            # NOTE: Dues payment reversal is now handled at batch line level
+            # Individual bonuses don't process dues payments anymore
             
             record.write({'state': 'draft'})
             record._compute_farmer_bonus_stage()
             record._log_approval_history(action_type='draft', note="Farmer bonus reset to draft.")
-            record.message_post(body="Farmer bonus reset to draft. Any dues payments have been reversed.")
+            record.message_post(body="Farmer bonus reset to draft.")
+
+    def action_cancel(self):
+        """Cancel the farmer bonus"""
+        for record in self:
+            if record.state == 'paid':
+                raise UserError("Paid bonuses cannot be cancelled. Please contact administrator.")
+
+            # NOTE: Dues payment reversal is now handled at batch line level
+            # Individual bonuses don't process dues payments anymore
+
+            record.write({'state': 'cancelled'})
+            # record._log_approval_history(action_type='cancel', note="Farmer bonus cancelled.")
+            # record.message_post(body="Farmer bonus cancelled.")
 
     @api.depends('farmer_id', 'start_date', 'end_date')
     def _compute_milk_collection_count(self):
@@ -583,7 +472,8 @@ class FarmerBonus(models.Model):
                 count = self.env['milk.collection.line'].search_count([
                     ('partner_id', '=', record.farmer_id.id),
                     ('collection_date', '>=', record.start_date),
-                    ('collection_date', '<=', record.end_date)
+                    ('collection_date', '<=', record.end_date),
+                    ('state', '=', 'complete'),
                 ])
                 record.milk_collection_count = count
             else:
@@ -611,34 +501,21 @@ class FarmerBonus(models.Model):
 
     @api.depends('farmer_id', 'start_date', 'end_date')
     def _compute_unpaid_dues_amount(self):
-        """Compute the sum of unpaid due amounts for the farmer in the date range and store the specific dues"""
+        """Compute the sum of unpaid due amounts for the farmer (for display only)
+        NOTE: Actual dues management happens at batch line level"""
         for record in self:
-            if record.farmer_id and record.start_date and record.end_date:
+            if record.farmer_id:
                 # Search for unpaid dues for this farmer
                 dues = self.env['farmer.due'].search([
                     ('farmer_id', '=', record.farmer_id.id),
                     ('state', 'not in', ['paid', 'cancelled', 'draft']),
                     ('active', '=', True)
-                ], order='due_date asc')
+                ])
                 
-                # Calculate total amount and store the specific dues used
-                total_amount = 0.0
-                applicable_dues = self.env['farmer.due']
-                
-                for due in dues:
-                    if due.remaining_amount > 0:
-                        total_amount += due.remaining_amount
-                        applicable_dues |= due
-                
-                record.unpaid_dues_amount = total_amount
-                # Only update applied_due_ids if in draft state to avoid overwriting confirmed bonuses
-                if record.state == 'draft':
-                    record.applied_due_ids = [(6, 0, applicable_dues.ids)]
+                # Calculate total amount for display only
+                record.unpaid_dues_amount = sum(due.remaining_amount for due in dues if due.remaining_amount > 0)
             else:
                 record.unpaid_dues_amount = 0.0
-                if record.state == 'draft':
-                    record.applied_due_ids = [(6, 0, [])]
-
 
     def action_view_milk_collections(self):
         """Action to view milk collection lines for this farmer in the bonus date range"""
@@ -694,32 +571,7 @@ class FarmerBonus(models.Model):
             'target': 'current',
         }
 
-    def action_view_unpaid_dues(self):
-        """Action to view unpaid dues for this farmer in the bonus date range"""
-        self.ensure_one()
 
-        domain = [
-            ('farmer_id', '=', self.farmer_id.id),
-            ('due_date', '>=', self.start_date),
-            ('due_date', '<=', self.end_date),
-            ('state', 'not in', ['paid', 'cancelled']),
-            ('active', '=', True)
-        ]
-
-        return {
-            'name': f'Unpaid Dues - {self.farmer_id.name}',
-            'type': 'ir.actions.act_window',
-            'res_model': 'farmer.due',
-            'view_mode': 'list,form',
-            'domain': domain,
-            'context': {
-                'default_farmer_id': self.farmer_id.id,
-                'default_chilling_center_id': self.chilling_center_id.id,
-                'create': False,
-            },
-            'target': 'current',
-        }
-    
     def _log_approval_history(self, action_type, stage_id=None, to_stage_id=None, note=''):
         history_vals = {
             'res_model': 'farmer.bonus',
@@ -727,30 +579,12 @@ class FarmerBonus(models.Model):
             'farmer_bonus_id': self.id,
             'stage_id': stage_id if stage_id else self.approval_stage_id.id,
             'to_stage_id': to_stage_id if to_stage_id else self.approval_stage_id.id,
-            'user_id': self.env.user.id,
+                        'user_id': self.env.user.id,
             'action_type': action_type,
             'note': note,
         }
         self.env['approval.history'].create(history_vals)
-    
-    def _get_bonus_accounts(self):
-        """Get the accounts for bonus journal entry from company configuration"""
-        company = self.chilling_center_id
-        
-        # Get Collection Bonus Payable Account from company
-        bonus_payable_account = company.collection_bonus_payable_account_id
-        if not bonus_payable_account:
-            raise UserError("Collection Bonus Payable Account is not configured in company settings.")
-        
-        # Get Customer Payable Account (usually from farmer partner or default payable)
-        customer_payable_account = self.farmer_id.property_account_payable_id
-        # if not customer_payable_account:
-        #     customer_payable_account = self.env['ir.property']._get('property_account_payable_id', 'res.partner')
-        
-        if not customer_payable_account:
-            raise UserError("Farmer Payable Account is not configured for the farmer or as default.")
-        
-        return bonus_payable_account, customer_payable_account
+
     
     def _find_farmer_batch_journal_entry(self):
         """Find existing journal entry for this farmer in the same batch"""

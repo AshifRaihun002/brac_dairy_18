@@ -18,19 +18,19 @@
         <field name="arch" type="xml">
             <form string="Farmer Bonus">
                 <header>
-                    <button name="action_confirm" string="Confirm" type="object" invisible="state != 'draft'"
-                            class="oe_highlight" icon="fa-check"/>
-                    <button name="action_approve" string="Approve" type="object"
-                            invisible="state != 'confirmed' or is_eligible" class="oe_highlight" icon="fa-thumbs-up"/>
-                    <button name="action_post_journal" string="Post Journal" type="object"
-                            invisible="state != 'approved'" class="oe_highlight" icon="fa-book"/>
-                    <button name="action_pay" string="Make Payment" type="object"
-                            invisible="state != 'posted'" class="oe_highlight" icon="fa-money"/>
-                    <button name="action_draft" string="Reset to Draft" type="object"
-                            invisible="state not in ['confirmed','approved','posted','paid']" icon="fa-undo"/>
+<!--                    <button name="action_confirm" string="Confirm" type="object" invisible="state != 'draft'"-->
+<!--                            class="oe_highlight" icon="fa-check"/>-->
+<!--                    <button name="action_approve" string="Approve" type="object"-->
+<!--                            invisible="state != 'confirmed' or is_eligible" class="oe_highlight" icon="fa-thumbs-up"/>-->
+<!--                    <button name="action_pay" string="Make Payment" type="object"-->
+<!--                            invisible="state != 'posted'" class="oe_highlight" icon="fa-money"/>-->
+<!--                    <button name="action_cancel" string="Cancel" type="object"-->
+<!--                            invisible="state in ['draft', 'cancelled', 'paid']" icon="fa-times"/>-->
+<!--                    <button name="action_draft" string="Reset to Draft" type="object"-->
+<!--                            invisible="state not in ['confirmed','approved','posted','paid','cancelled']" icon="fa-undo"/>-->
                     <field name="approval_stage_id" widget="statusbar" domain="[('approval_type', '=', 'farmer_bonus')]"
                            invisible="is_eligible"/>
-                    <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,approved,posted,paid"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,approved,paid"/>
                 </header>
                 <sheet>
                     <!-- Eligibility alert -->
@@ -58,13 +58,7 @@
                                 invisible="not farmer_id or not start_date or not end_date or not chilling_center_id">
                             <field name="holiday_count" widget="statinfo" string="Holidays"/>
                         </button>
-                        <button name="action_view_unpaid_dues"
-                                type="object"
-                                class="oe_stat_button"
-                                icon="fa-exclamation-triangle"
-                                invisible="not farmer_id or not start_date or not end_date">
-                            <field name="unpaid_dues_amount" widget="statinfo" string="Unpaid Dues"/>
-                        </button>
+
 <!--                        <button name="%(account.action_move_journal_line)d"-->
 <!--                                type="action"-->
 <!--                                class="oe_stat_button"-->
@@ -97,7 +91,6 @@
                                    style="font-size: 1.2em; padding: 5px; background-color: #d4edda; border-radius: 3px;"/>
                             <field name="payment_date" readonly="1"/>
                             <field name="active" invisible="1"/>
-                            <field name="move_id" invisible="0"/>
                             <field name="chilling_center_id" readonly="1"/>
                         </group>
                     </group>
@@ -195,7 +188,7 @@
                 <field name="unpaid_dues_amount" options="{'currency_field': 'currency_id'}" sum="Total Unpaid Dues" optional="show"/>
                 <field name="net_bonus" options="{'currency_field': 'currency_id'}" sum="Total Net Bonus" optional="show"/>
                 <field name="amount_to_pay" options="{'currency_field': 'currency_id'}" sum="Total Amount to Pay" decoration-bf="1"/>
-                <field name="move_id" optional="show" string="Journal Entry"/>
+<!--                <field name="move_id" optional="show" string="Journal Entry"/>-->
                 <field name="payment_date"/>
                 <field name="state" widget="badge" decoration-info="state=='draft'" decoration-success="state=='paid'"
                        decoration-warning="state=='confirmed'" decoration-muted="state=='approved'" decoration-primary="state=='posted'"/>
@@ -302,71 +295,57 @@
         </field>
     </record>
 
-    <!-- Farmer Bonus Summary List View (Payroll Style) -->
-    <record id="farmer_bonus_summary_list" model="ir.ui.view">
-        <field name="name">farmer.bonus.summary.list</field>
-        <field name="model">farmer.bonus</field>
+    <record id="farmer_bonus_batch_summary_list" model="ir.ui.view">
+        <field name="name">farmer.bonus.batch.line.list</field>
+        <field name="model">farmer.bonus.batch.line</field>
         <field name="arch" type="xml">
-            <list string="Bonus Summary"
-                  decoration-info="state=='draft'"
-                  decoration-success="state=='paid'"
-                  decoration-warning="state=='confirmed'"
-                  decoration-muted="state=='approved'"
-                  decoration-primary="state=='posted'"
+            <list string="Batch Lines"
+                  decoration-info="eligible_bonus_count > 0 and non_eligible_bonus_count == 0"
+                  decoration-warning="non_eligible_bonus_count > 0 and not non_eligible_approved"
+                  decoration-success="non_eligible_approved"
                   default_group_by="batch_id"
-                  editable="top"
-                  expand="1">
-<!--                  multi_edit="1">-->
-                
+                  expand="0">
+                <field name="batch_id" readonly="1"/>
+                <field name="farmer_id" readonly="1"/>
+                <field name="chilling_center_id" readonly="1"/>
+                <field name="eligible_amount" sum="Total Eligible"
+                       widget="monetary" options="{'currency_field': 'currency_id'}" readonly="1"/>
+                <field name="non_eligible_amount" sum="Total Non-Eligible"
+                       widget="monetary" options="{'currency_field': 'currency_id'}"
+                       decoration-warning="non_eligible_amount > 0" readonly="1"/>
+                <field name="paying_amount" sum="Total Paying Amount"
+                       widget="monetary" options="{'currency_field': 'currency_id'}"
+                       decoration-bf="1"/>
+                <field name="paid_amount" sum="Total Paid"
+                       widget="monetary" options="{'currency_field': 'currency_id'}"
+                       decoration-success="paid_amount > 0" readonly="1"/>
+                <field name="due_amount" sum="Total Due"
+                       widget="monetary" options="{'currency_field': 'currency_id'}"
+                       decoration-danger="due_amount > 0" decoration-bf="1" readonly="1"/>
+                <field name="bonus_count" string="Total Bonuses" readonly="1"/>
+                <field name="eligible_bonus_count" string="Eligible" readonly="1"/>
+                <field name="non_eligible_bonus_count" string="Non-Eligible" readonly="1"/>
+                <field name="bonus_periods" string="Periods" readonly="1"/>
+                <field name="non_eligible_approved" widget="boolean_toggle" string="Approved" column_invisible="1"/>
+                <field name="state" widget="badge"
+                       decoration-info="state == 'confirmed'"
+                       decoration-success="state == 'posted'" readonly="1"/>
                 <field name="currency_id" column_invisible="1"/>
-                <field name="batch_id" column_invisible="1"/>
-                <field name="is_eligible" column_invisible="1"/>
-                <field name="name"/>
-                <field name="farmer_id"/>
-                <field name="start_date" optional="show"/>
-                <field name="end_date" optional="show"/>
-                <field name="chilling_center_id" optional="show"/>
-                <field name="gross_bonus" sum="Gross Bonus" options="{'currency_field': 'currency_id'}" optional="hide"/>
-                <field name="net_bonus" sum="Net Bonus" options="{'currency_field': 'currency_id'}" optional="hide"/>
-                <field name="amount_to_pay" sum="Total Amount to Pay" options="{'currency_field': 'currency_id'}" decoration-bf="1"/>
-                <field name="payment_date" optional="show"/>
-                <field name="move_id" optional="show" string="Journal Entry"/>
-                <field name="state" widget="badge" 
-                       decoration-info="state=='draft'" 
-                       decoration-success="state=='paid'"
-                       decoration-warning="state=='confirmed'" 
-                       decoration-muted="state=='approved'" 
-                       decoration-primary="state=='posted'"/>
-                 <!-- Action Buttons based on state visibility -->
-                <button name="action_confirm" string="Confirm" type="object"
-                        invisible="state != 'draft'"
-                        class="btn-primary" icon="fa-check"/>
-                <button name="action_approve" string="Approve" type="object"
-                        invisible="state != 'confirmed' or is_eligible"
-                        class="btn-success" icon="fa-thumbs-up"/>
-                <button name="action_post_journal" string="Post Journal" type="object"
-                        invisible="state != 'approved'"
-                        class="btn-warning" icon="fa-book"/>
-                <button name="action_pay" string="Make Payment" type="object"
-                        invisible="state != 'posted'"
-                        class="btn-success" icon="fa-money"/>
-<!--                todo: Uncomment if reset to draft is needed in summary view-->
-<!--                <button name="action_draft" string="Reset to Draft" type="object"-->
-<!--                        invisible="state not in ['confirmed','approved','posted','paid']"-->
-<!--                        class="btn-secondary" icon="fa-undo"/>-->
             </list>
         </field>
     </record>
 
     <!-- Farmer Bonus Summary Action -->
-    <record id="farmer_bonus_summary_action" model="ir.actions.act_window">
+    <record id="farmer_bonus_batch_summary_action" model="ir.actions.act_window">
         <field name="name">Bonus Summary</field>
-        <field name="res_model">farmer.bonus</field>
+        <field name="res_model">farmer.bonus.batch.line</field>
         <field name="view_mode">list,form</field>
-        <field name="view_id" ref="farmer_bonus_summary_list"/>
+        <field name="view_id" ref="farmer_bonus_batch_summary_list"/>
         <field name="context">{
-            'search_default_filter_active': 1,
-            'group_by': ['batch_id']
+            'group_by': ['batch_id'],
+            'create': False,
+            'edit':False,
+            'delete':False
         }</field>
         <field name="domain">[('batch_id', '!=', False)]</field>
         <field name="help" type="html">

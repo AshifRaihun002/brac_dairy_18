@@ -8,13 +8,18 @@
             <list string="Batch Lines" 
                   decoration-info="eligible_bonus_count > 0 and non_eligible_bonus_count == 0"
                   decoration-warning="non_eligible_bonus_count > 0 and not non_eligible_approved"
-                  decoration-success="non_eligible_approved"
-                  editable="bottom">
+                  decoration-success="non_eligible_approved" expand="True" default_group_by="chilling_center_id">
                 <field name="batch_id" readonly="1"/>
                 <field name="farmer_id" readonly="1"/>
                 <field name="chilling_center_id" readonly="1"/>
                 <field name="eligible_amount" sum="Total Eligible"
                        widget="monetary" options="{'currency_field': 'currency_id'}" readonly="1"/>
+                <field name="unpaid_dues_amount" sum="Total Dues" optional="show"
+                       widget="monetary" options="{'currency_field': 'currency_id'}"
+                       decoration-danger="unpaid_dues_amount > 0" readonly="1"/>
+                <field name="dues_deduction" sum="Total Dues Paid" optional="show"
+                       widget="monetary" options="{'currency_field': 'currency_id'}"
+                       decoration-success="dues_deduction > 0" readonly="1"/>
                 <field name="non_eligible_amount" sum="Total Non-Eligible"
                        widget="monetary" options="{'currency_field': 'currency_id'}"
                        decoration-warning="non_eligible_amount > 0" readonly="1"/>
@@ -31,7 +36,14 @@
                 <field name="eligible_bonus_count" string="Eligible" readonly="1"/>
                 <field name="non_eligible_bonus_count" string="Non-Eligible" readonly="1"/>
                 <field name="bonus_periods" string="Periods" readonly="1"/>
-                <field name="non_eligible_approved" widget="boolean_toggle" string="Approved" readonly="1"/>
+                <field name="total_gross_bonus" sum="Total Gross Bonus" optional="hide"
+                       widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                <field name="total_deductions" sum="Total Deductions" optional="hide"
+                          widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                <field name="total_net_bonus" sum="Total Net Bonus" widget="monetary"
+                        optional="hide" options="{'currency_field': 'currency_id'}"/>
+                <field name="non_eligible_approved" widget="boolean_toggle" string="Approved" column_invisible="1"/>
+                <field name="approval_stage_id" widget="badge" optional="show" readonly="1"/>
                 <field name="state" widget="badge"
                        decoration-info="state == 'confirmed'"
                        decoration-success="state == 'posted'" readonly="1"/>
@@ -49,10 +61,14 @@
                 <header>
                     <button name="action_approve_non_eligible" string="Approve Non-Eligible" type="object"
                             class="btn-primary" icon="fa-check"
-                            invisible="non_eligible_amount == 0 or non_eligible_approved"/>
+                            invisible="non_eligible_amount == 0 or non_eligible_approved or not approval_stage_id or state in ['completed']"/>
+                    <button name="action_reject_non_eligible" string="Reject Non-Eligible" type="object"
+                            class="btn-danger" icon="fa-times"
+                            invisible="non_eligible_amount == 0 or non_eligible_approved or not approval_stage_id or state in ['completed']"/>
                     <button name="action_revoke_non_eligible_approval" string="Revoke Approval" type="object"
-                            class="btn-warning" icon="fa-times"
-                            invisible="not non_eligible_approved"/>
+                            class="btn-warning" icon="fa-undo" invisible="1"/>
+<!--                            invisible="not non_eligible_approved or state in ['completed']"/>-->
+                    <field name="approval_stage_id" widget="statusbar" domain="[('approval_type', '=', 'farmer_bonus')]"/>
                     <field name="state" widget="statusbar" readonly="1"/>
                 </header>
                 <sheet>
@@ -62,11 +78,38 @@
                                 invisible="bonus_count == 0">
                             <field name="bonus_count" widget="statinfo" string="Bonuses"/>
                         </button>
+                        <button name="action_view_unpaid_dues" type="object" 
+                                class="oe_stat_button" icon="fa-money" 
+                                invisible="unpaid_dues_amount == 0">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_value">
+                                    <field name="unpaid_dues_amount" widget="monetary" 
+                                           options="{'currency_field': 'currency_id'}"/>
+                                </span>
+                                <span class="o_stat_text">Unpaid Dues</span>
+                            </div>
+                        </button>
+                    </div>
+                    
+                    <!-- Dues Processing Alert -->
+                    <div class="alert alert-info" role="alert" 
+                         invisible="unpaid_dues_amount == 0 or dues_deduction > 0">
+                        <strong>ℹ️ Unpaid Dues Found:</strong> 
+                        This farmer has unpaid dues totaling 
+                        <field name="unpaid_dues_amount" widget="monetary" readonly="1"/>. 
+                        Dues will be automatically deducted from eligible amount upon final approval.
+                    </div>
+                    
+                    <div class="alert alert-success" role="alert" 
+                         invisible="dues_deduction == 0">
+                        <strong>✅ Dues Processed:</strong> 
+                        <field name="dues_deduction" widget="monetary" readonly="1"/> 
+                        has been paid towards farmer dues.
                     </div>
                     
                     <!-- Payment Status Alert -->
                     <div class="alert alert-success" role="alert" 
-                         invisible="due_amount > 0">
+                         invisible="due_amount > 0 or paying_amount == 0">
                         <strong>✅ Fully Paid:</strong> 
                         This batch line has been fully paid. Total paid: 
                         <field name="paid_amount" widget="monetary" readonly="1"/>.
@@ -98,7 +141,7 @@
                         <group>
                             <field name="batch_id" readonly="1"/>
                             <field name="farmer_id" 
-                                   options="{'no_create': True, 'no_create_edit': True}"/>
+                                   options="{'no_create': True, 'no_create_edit': True}" readonly="1"/>
                             <field name="chilling_center_id" readonly="1"/>
                             <field name="currency_id" readonly="1"/>
                         </group>
@@ -111,21 +154,52 @@
                     </group>
                     
                     <group string="Payment Breakdown">
-                        <group>
+                        <group string="Eligible Bonuses">
                             <field name="eligible_amount" readonly="1" 
                                    widget="monetary" options="{'currency_field': 'currency_id'}"
                                    class="text-success"/>
+                            <field name="unpaid_dues_amount" readonly="1" 
+                                   widget="monetary" options="{'currency_field': 'currency_id'}"
+                                   decoration-danger="unpaid_dues_amount > 0"
+                                   invisible="unpaid_dues_amount == 0"/>
+                            <field name="dues_deduction" readonly="1" 
+                                   widget="monetary" options="{'currency_field': 'currency_id'}"
+                                   decoration-success="dues_deduction > 0"
+                                   invisible="dues_deduction == 0"
+                                   help="Amount paid to farmer dues from eligible amount"/>
+                            <field name="applied_due_ids" widget="many2many_tags" readonly="1"
+                                   invisible="unpaid_dues_amount == 0"
+                                   options="{'color_field': 'state', 'no_create': True}"/>
+                        </group>
+                        <group string="Non-Eligible Bonuses">
                             <field name="non_eligible_amount" readonly="1" 
                                    widget="monetary" options="{'currency_field': 'currency_id'}"
                                    class="text-warning"/>
                             <field name="non_eligible_approved" widget="boolean_toggle"
                                    invisible="non_eligible_amount == 0"/>
                         </group>
+                    </group>
+                    
+                    <group string="Total Payment">
                         <group>
-                            <field name="paying_amount"
-                                   widget="monetary" options="{'currency_field': 'currency_id'}"
-                                   class="text-primary"
-                                   style="font-size: 1.3em; font-weight: bold;"/>
+                            <label for="paying_amount" string="Net Paying Amount" 
+                                   class="text-primary" style="font-weight: bold;"/>
+                            <div>
+                                <field name="paying_amount"
+                                       widget="monetary" options="{'currency_field': 'currency_id'}"
+                                       class="text-primary oe_inline"
+                                       style="font-size: 1.5em; font-weight: bold;"/>
+                                <div class="text-muted" style="font-size: 0.85em; margin-top: 5px;"
+                                     invisible="dues_deduction == 0">
+                                    (Eligible: <field name="eligible_amount" widget="monetary" readonly="1" class="oe_inline"/> 
+                                    - Dues: <field name="dues_deduction" widget="monetary" readonly="1" class="oe_inline"/>
+                                    <span invisible="not non_eligible_approved or non_eligible_amount == 0">
+                                        + Non-Eligible: <field name="non_eligible_amount" widget="monetary" readonly="1" class="oe_inline"/>
+                                    </span>)
+                                </div>
+                            </div>
+                        </group>
+                        <group>
                             <field name="paid_amount" readonly="1"
                                    widget="monetary" options="{'currency_field': 'currency_id'}"
                                    class="text-success"
@@ -171,12 +245,74 @@
         </field>
     </record>
 
+    <!-- Farmer Bonus Batch Line Search View -->
+    <record id="view_farmer_bonus_batch_line_search" model="ir.ui.view">
+        <field name="name">farmer.bonus.batch.line.search</field>
+        <field name="model">farmer.bonus.batch.line</field>
+        <field name="arch" type="xml">
+            <search string="Batch Lines">
+                <field name="batch_id"/>
+                <field name="farmer_id"/>
+                <field name="chilling_center_id"/>
+                
+                <filter string="Eligible Only" name="filter_eligible" 
+                        domain="[('eligible_bonus_count', '>', 0)]"/>
+                <filter string="Non-Eligible Only" name="filter_non_eligible" 
+                        domain="[('non_eligible_bonus_count', '>', 0)]"/>
+                <filter string="Approved Non-Eligible" name="filter_approved" 
+                        domain="[('non_eligible_approved', '=', True)]"/>
+                <filter string="Pending Approval" name="filter_pending_approval" 
+                        domain="[('non_eligible_amount', '>', 0), ('non_eligible_approved', '=', False)]"/>
+                
+                <separator/>
+                
+                <filter string="Has Unpaid Dues" name="filter_has_dues" 
+                        domain="[('unpaid_dues_amount', '>', 0)]"/>
+                <filter string="Dues Processed" name="filter_dues_processed" 
+                        domain="[('dues_deduction', '>', 0)]"/>
+                <filter string="No Dues" name="filter_no_dues" 
+                        domain="[('unpaid_dues_amount', '=', 0)]"/>
+                
+                <separator/>
+                
+                <filter string="Fully Paid" name="filter_fully_paid" 
+                        domain="[('due_amount', '=', 0), ('paid_amount', '>', 0)]"/>
+                <filter string="Partially Paid" name="filter_partially_paid" 
+                        domain="[('paid_amount', '>', 0), ('due_amount', '>', 0)]"/>
+                <filter string="Unpaid" name="filter_unpaid" 
+                        domain="[('paid_amount', '=', 0), ('paying_amount', '>', 0)]"/>
+                <filter string="Has Due Amount" name="filter_due" 
+                        domain="[('due_amount', '>', 0)]"/>
+                
+                <separator/>
+                
+                <filter string="Confirmed" name="filter_confirmed" 
+                        domain="[('state', '=', 'confirmed')]"/>
+                <filter string="Posted" name="filter_posted" 
+                        domain="[('state', '=', 'posted')]"/>
+                
+                <separator/>
+                
+                <group expand="1" string="Group By">
+                    <filter string="Batch" name="group_by_batch" 
+                            context="{'group_by': 'batch_id'}"/>
+                    <filter string="Farmer" name="group_by_farmer" 
+                            context="{'group_by': 'farmer_id'}"/>
+                    <filter string="Chilling Center" name="group_by_chilling_center"
+                            context="{'group_by': 'chilling_center_id'}"/>
+                    <filter string="State" name="group_by_state" 
+                            context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
     <!-- Action for Batch Lines -->
     <record id="action_farmer_bonus_batch_line" model="ir.actions.act_window">
         <field name="name">Batch Lines</field>
         <field name="res_model">farmer.bonus.batch.line</field>
         <field name="view_mode">list,form</field>
-        <field name="context">{}</field>
+        <field name="context">{'search_default_group_by_batch': 1}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">
                 No batch lines found

@@ -4,7 +4,7 @@
         <field name="name">advance.third.party.form</field>
         <field name="model">advance.third.party</field>
         <field name="arch" type="xml">
-            <form>
+            <form duplicate="false">
                 <header>
                     <field name="schedule_generated" invisible="1"/>
 
@@ -55,8 +55,6 @@
                             <field name="partner_id" readonly="state in ('approved', 'paid', 'cancel')"
                                    options="{'no_create_edit': True, 'no_create':True}"/>
                             <field name="date" readonly="state in ('approved', 'paid', 'cancel')"/>
-<!--                            <field name="bull_station_id" readonly="state in ('approved', 'paid', 'cancel')"/>-->
-<!--                            <field name="analytic_account_id" readonly="state in ('approved', 'paid', 'cancel')"/>-->
                             <field name="opening_amount" readonly="state in ('approved', 'paid', 'cancel')"/>
                             <field name="already_adjusted_month" readonly="state in ('approved', 'paid', 'cancel')"/>
                             <field name="total_month" readonly="state in ('approved', 'paid', 'cancel')"/>
@@ -69,9 +67,6 @@
                             <field name="total_month_adjusted"/>
                             <field name="total_month_remaining"/>
                             <field name="adjustment_start_date"/>
-<!--                            <field name="lease_land_id" readonly="1"/>-->
-<!--                            <field name="land_quantity" readonly="1"/>-->
-<!--                            <field name="payment_schedule_id" readonly="1"/>-->
                         </group>
 
                         <group string="Accounting Information">
@@ -90,8 +85,6 @@
                                     <field name="date"/>
                                     <field name="amount"/>
                                     <field name="status"/>
-                                    <!--                                    <button name="auto_adjust_due_lines" string="Adjust" type="object" class="btn-success"-->
-                                    <!--                                            invisible="status == 'adjusted'"/>-->
                                 </list>
                             </field>
                         </page>
@@ -119,7 +112,8 @@
         <field name="name">advance.third.party.list</field>
         <field name="model">advance.third.party</field>
         <field name="arch" type="xml">
-            <list>
+            <list decoration-info="state == 'draft'" decoration-danger="state == 'cancel'"
+                  decoration-success="state in ('approved', 'paid')" duplicate="false">
                 <field name="sequence" widget="handle"/>
                 <field name="name"/>
                 <field name="partner_id"/>
@@ -134,9 +128,8 @@
                 <field name="total_month_adjusted"/>
                 <field name="total_month_remaining"/>
                 <field name="adjustment_start_date"/>
-<!--                <field name="lease_land_id"/>-->
-<!--                <field name="land_quantity"/>-->
-<!--                <field name="leasing_period"/>-->
+                <field name="state" widget="badge" decoration-info="state == 'draft'" decoration-danger="state == 'cancel'"
+                       decoration-success="state in ('approved', 'paid')"/>
             </list>
         </field>
     </record>

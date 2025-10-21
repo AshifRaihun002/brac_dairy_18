@@ -10,6 +10,29 @@ class PurchaseOrder(models.Model):
         'performance.security', string='Performance Security',
         compute='get_noal_by_quotation_line_id'
     )
+    is_advance_payment = fields.Boolean(string='Advance Payment', default=False)
+    advance_type = fields.Selection([('fix_amount', 'Fix Amount'), ('percentage', 'Percentage')], default='fix_amount',
+                                    string='Advance Type')
+    advance_percentage = fields.Float(string='Advance Percentage', default=0.0)
+    advance_amount = fields.Float(string='Advance Amount', default=1.0)
+
+    @api.onchange('is_advance_payment', 'advance_percentage')
+    def onchange_is_advance_payment(self):
+        for rec in self:
+            if not rec.is_advance_payment and rec.quotation_order_id:
+                continue
+            if rec.advance_type != 'percentage':
+                continue
+            try:
+                amount_before_discount = sum(
+                    line.product_qty * line.price_unit
+                    for line in rec.order_line
+                    if not line.is_global_discount_line
+                )
+                advance_amount = (rec.advance_percentage * amount_before_discount) / 100
+                rec.advance_amount = advance_amount
+            except ZeroDivisionError:
+                rec.advance_amount = 0.0
 
     def get_noal_by_quotation_line_id(self):
         self.ensure_one()
