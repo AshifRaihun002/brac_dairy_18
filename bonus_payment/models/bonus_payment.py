@@ -534,16 +534,183 @@ class BonusPayment(models.Model):
         if self.state != 'confirmed':
             raise UserError(_('Only confirmed payments can be processed.'))
 
-
+        # Bonus payment logic - SAME AS BILL PAYMENT
         if self.payment_type == 'bonus':
-            self._create_payment_journal_entry()
-            self._reconcile_bonus_entries()
+            if not self.payment_line_ids:
+                raise UserError(_("No payment lines found!"))
+
+            companies = {}
+            for line in self.payment_line_ids:
+                comp = line.company_id
+                if not comp:
+                    raise UserError(_("Missing company on payment line for farmer %s") % line.partner_id.name)
+                if comp.id not in companies:
+                    companies[comp.id] = {
+                        "company": comp,
+                        "total": 0.0,
+                        "lines": []
+                    }
+                companies[comp.id]["total"] += line.amount
+                companies[comp.id]["lines"].append(line)
+
+            head_office = self.env['res.company'].sudo().search([('is_head_office', '=', True)], limit=1)
+            if not head_office or not head_office.current_account_id:
+                raise UserError(_("Please configure Head Office and its current account!"))
+
+            main_company = self.company_id
+            main_journal = self.journal_id
+            
+            # Use bonus batch names instead of bill reference
+            batch_names = ', '.join(self.bonus_batch_ids.mapped('name')) if self.bonus_batch_ids else 'Bonus'
+            
+            move_vals = {
+                "journal_id": main_journal.id,
+                "date": self.payment_date,
+                "ref": f"Bonus Payment {self.name} - Batches: {batch_names}",
+                "company_id": main_company.id,
+                "move_type": "entry",
+                "line_ids": [],
+                'farmer_payment_id': self.id
+            }
+
+            total_transfer_to_HO = 0.0
+
+            for comp_id, data in companies.items():
+                comp = data["company"]
+                total_amt = data["total"]
+
+                if comp.id == main_company.id:
+                    move_vals["line_ids"].append((0, 0, {
+                        "account_id": main_journal.default_account_id.id,
+                        "credit": total_amt,
+                        "debit": 0,
+                        "company_id": main_company.id,
+                        "name": f"Bonus payment to farmers of {comp.name}",
+                        'farmer_payment_id': self.id
+                    }))
+                    for pline in data["lines"]:
+                        move_vals["line_ids"].append((0, 0, {
+                            "account_id": pline.partner_id.property_account_payable_id.id,
+                            "partner_id": pline.partner_id.id,
+                            "debit": pline.amount,
+                            "credit": 0,
+                            "company_id": main_company.id,
+                            "name": f"Bonus payment to {pline.partner_id.name}",
+                            'farmer_payment_id': self.id
+                        }))
+                else:
+                    total_transfer_to_HO += total_amt
+
+            if total_transfer_to_HO:
+                move_vals["line_ids"].append((0, 0, {
+                    "account_id": head_office.current_account_id.id,
+                    "debit": total_transfer_to_HO,
+                    "credit": 0,
+                    "company_id": main_company.id,
+                    "name": f"Transfer to Head Office for other companies",
+                    'farmer_payment_id': self.id
+                }))
+                move_vals["line_ids"].append((0, 0, {
+                    "account_id": main_journal.default_account_id.id,
+                    "credit": total_transfer_to_HO,
+                    "debit": 0,
+                    "company_id": main_company.id,
+                    "name": f"Payment out for other companies",
+                    'farmer_payment_id': self.id
+                }))
+
+            main_move = self.env["account.move"].sudo().create(move_vals)
+            main_move.action_post()
+
+            for comp_id, data in companies.items():
+                comp = data["company"]
+                if comp.id == main_company.id:
+                    continue
+
+                if not comp.current_account_id:
+                    raise UserError(_("Please configure current account for %s") % comp.name)
+
+                # Use bonus journal if configured, otherwise use bill journal
+                comp_journal = comp.collection_bonus_journal_id if hasattr(comp, 'collection_bonus_journal_id') and comp.collection_bonus_journal_id else comp.farmer_bill_journal_id
+                
+                comp_move_vals = {
+                    "journal_id": comp_journal.id,
+                    "date": self.payment_date,
+                    "ref": f"Bonus Payment {self.name} - {batch_names} ({comp.name})",
+                    "company_id": comp.id,
+                    "move_type": "entry",
+                    'farmer_payment_id': self.id,
+                    "line_ids": [],
+                }
+
+                comp_move_vals["line_ids"].append((0, 0, {
+                    "account_id": head_office.current_account_id.id,
+                    "credit": data["total"],
+                    "debit": 0,
+                    "company_id": comp.id,
+                    "name": f"Transfer from Head Office",
+                    'farmer_payment_id': self.id
+                }))
+
+                for pline in data["lines"]:
+                    comp_move_vals["line_ids"].append((0, 0, {
+                        "account_id": pline.partner_id.property_account_payable_id.id,
+                        "partner_id": pline.partner_id.id,
+                        "debit": pline.amount,
+                        "credit": 0,
+                        "company_id": comp.id,
+                        "name": f"Bonus payment to {pline.partner_id.name}",
+                        'farmer_payment_id': self.id
+                    }))
+
+                comp_move = self.env["account.move"].sudo().create(comp_move_vals)
+                comp_move.action_post()
+
+            # Head Office journal for bonus
+            ho_journal = head_office.collection_bonus_journal_id if hasattr(head_office, 'collection_bonus_journal_id') and head_office.collection_bonus_journal_id else head_office.farmer_bill_journal_id
+            
+            ho_move_vals = {
+                "journal_id": ho_journal.id,
+                "date": self.payment_date,
+                "ref": f"Head Office settlement {self.name} - Bonus",
+                "company_id": head_office.id,
+                "move_type": "entry",
+                'farmer_payment_id': self.id,
+                "line_ids": [],
+            }
+
+            for comp_id, data in companies.items():
+                comp = data["company"]
+                if comp.id == main_company.id:
+                    ho_move_vals["line_ids"].append((0, 0, {
+                        "account_id": comp.current_account_id.id,
+                        "credit": sum([d["total"] for cid, d in companies.items() if cid != main_company.id]),
+                        "debit": 0,
+                        "company_id": head_office.id,
+                        "name": f"Settlement with {comp.name}",
+                        'farmer_payment_id': self.id
+                    }))
+                else:
+                    ho_move_vals["line_ids"].append((0, 0, {
+                        "account_id": comp.current_account_id.id,
+                        "debit": data["total"],
+                        "credit": 0,
+                        "company_id": head_office.id,
+                        "name": f"Settlement with {comp.name}",
+                        'farmer_payment_id': self.id
+                    }))
+
+            ho_move = self.env["account.move"].sudo().create(ho_move_vals)
+            ho_move.action_post()
+
+            # Update bonus records and batch lines
             self._update_bonus_records()
             self._check_batch_completion()
+            
             self.state = 'paid'
             self.reconciled = True
             self.message_post(
-                body=_('Bonus Payment processed successfully. %d bonuses updated to paid status.') % self.bonus_count
+                body=_('Bonus Payment processed successfully. %d bonuses updated to paid status. Batches: %s') % (self.bonus_count, batch_names)
             )
             return
 
@@ -713,88 +880,24 @@ class BonusPayment(models.Model):
 
         self.state = "paid"
 
+    # OLD METHODS - NO LONGER USED (Using bill payment logic instead)
+    # Kept for reference but can be removed in future
     def _create_payment_journal_entry(self):
-        """Create the payment journal entry"""
-        if self.move_id:
-            return self.move_id
-        
-        batch_names = ', '.join(self.bonus_batch_ids.mapped('name')) if self.bonus_batch_ids else 'Multiple Batches'
-        move_vals = {
-            'journal_id': self.journal_id.id,
-            'date': self.payment_date,
-            'ref': f'Bonus Payment {self.name} - Batches: {batch_names}',
-            'move_type': 'entry',
-            'line_ids': self._prepare_payment_move_lines(),
-        }
-        
-        move = self.env['account.move'].create(move_vals)
-        move.action_post()
-        
-        self.move_id = move.id
-        return move
+        """DEPRECATED: Create the payment journal entry - Now using bill payment logic"""
+        # This method is no longer used - payment entries are created in action_pay()
+        # using the same multi-company logic as bill payments
+        pass
     
     def _prepare_payment_move_lines(self):
-        """Prepare journal entry lines for payment"""
-        lines = []
-        
-        # Credit bank/cash account (payment out)
-        lines.append((0, 0, {
-            'name': f'Bonus Payment {self.name}',
-            'account_id': self.journal_id.default_account_id.id,
-            'credit': self.total_amount,
-            'debit': 0,
-        }))
-        
-        # Debit farmer payable accounts
-        for line in self.payment_line_ids:
-            payable_account = line.partner_id.property_account_payable_id
-            lines.append((0, 0, {
-                'name': f'Bonus payment - {line.partner_id.name}',
-                'account_id': payable_account.id,
-                'partner_id': line.partner_id.id,
-                'debit': line.amount,
-                'credit': 0,
-            }))
-        
-        return lines
+        """DEPRECATED: Prepare journal entry lines for payment"""
+        # No longer used
+        pass
     
     def _reconcile_bonus_entries(self):
-        """Reconcile payment entry with batch line journal entries"""
-        if not self.move_id:
-            return
-        
-        for payment_line in self.payment_line_ids:
-            farmer = payment_line.partner_id
-            payable_account = farmer.property_account_payable_id
-            
-            # Get payment move lines for this farmer
-            payment_lines = self.move_id.line_ids.filtered(
-                lambda l: l.partner_id == farmer and 
-                l.account_id == payable_account and 
-                l.debit > 0
-            )
-            
-            # Get batch line move lines for this farmer
-            batch_line_moves = self.env['account.move.line']
-            if payment_line.batch_line_id and payment_line.batch_line_id.move_id:
-                batch_move = payment_line.batch_line_id.move_id
-                if batch_move.state == 'posted':
-                    batch_move_lines = batch_move.line_ids.filtered(
-                        lambda l: l.partner_id == farmer and 
-                        l.account_id == payable_account and 
-                        l.credit > 0
-                    )
-                    batch_line_moves |= batch_move_lines
-            
-            # Reconcile the lines
-            all_lines = payment_lines | batch_line_moves
-            if all_lines and len(all_lines) > 1:
-                try:
-                    all_lines.reconcile()
-                except Exception as e:
-                    raise UserError(_(
-                        'Failed to reconcile payment with batch line entries for farmer %s: %s'
-                    ) % (farmer.name, str(e)))
+        """DEPRECATED: Reconcile payment entry with batch line journal entries"""
+        # Reconciliation now happens automatically through the multi-company journal entries
+        # created in action_pay() method
+        pass
     
     def _update_bonus_records(self):
         """Update bonus records to paid state and update batch line due amounts"""
@@ -867,20 +970,43 @@ class BonusPayment(models.Model):
         self.message_post(body=_('Payment reset to draft.'))
     
     def action_view_journal_entry(self):
-        """View payment journal entry"""
+        """View payment journal entries (same as action_view_payment_moves)"""
         self.ensure_one()
         
-        if not self.move_id:
+        # Use payment_move_ids instead of old move_id field
+        if not self.payment_move_ids:
+            # Fallback to old move_id if it exists (for backward compatibility)
+            if self.move_id:
+                return {
+                    'name': _('Payment Journal Entry'),
+                    'type': 'ir.actions.act_window',
+                    'res_model': 'account.move',
+                    'res_id': self.move_id.id,
+                    'view_mode': 'form',
+                    'target': 'current',
+                }
             return {}
         
-        return {
-            'name': _('Payment Journal Entry'),
-            'type': 'ir.actions.act_window',
-            'res_model': 'account.move',
-            'res_id': self.move_id.id,
-            'view_mode': 'form',
-            'target': 'current',
-        }
+        # If multiple entries, show list view
+        if len(self.payment_move_ids) > 1:
+            return {
+                'name': _('Payment Journal Entries'),
+                'type': 'ir.actions.act_window',
+                'res_model': 'account.move',
+                'domain': [('id', 'in', self.payment_move_ids.ids)],
+                'view_mode': 'list,form',
+                'target': 'current',
+            }
+        else:
+            # Single entry, open form view
+            return {
+                'name': _('Payment Journal Entry'),
+                'type': 'ir.actions.act_window',
+                'res_model': 'account.move',
+                'res_id': self.payment_move_ids[0].id,
+                'view_mode': 'form',
+                'target': 'current',
+            }
     
     def action_view_bonus_batch(self):
         """View related bonus batches"""
@@ -1048,3 +1174,4 @@ class AccountMoveLine(models.Model):
     _inherit = 'account.move.line'
 
     farmer_payment_id = fields.Many2one('bonus.payment', string='Payment')
+

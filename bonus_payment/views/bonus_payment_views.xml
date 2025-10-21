@@ -27,13 +27,13 @@
                 </header>
                 <sheet>
                     <div class="oe_button_box" name="button_box">
-                        <button name="action_view_journal_entry" type="object" 
-                                class="oe_stat_button" icon="fa-book" 
-                                invisible="not move_id">
-                            <div class="o_field_widget o_stat_info">
-                                <span class="o_stat_text">Payment Entry</span>
-                            </div>
+                        <!-- Journal Entries Smart Button - Uses payment_move_ids (same as bills) -->
+                        <button name="action_view_payment_moves" type="object"
+                                class="oe_stat_button" icon="fa-book"
+                                invisible="payment_move_count == 0">
+                            <field name="payment_move_count" widget="statinfo" string="Journal Entries"/>
                         </button>
+                        
                         <button name="action_view_bonus_batch" type="object" 
                                 class="oe_stat_button" icon="fa-cubes" 
                                 invisible="not bonus_batch_ids">
@@ -41,21 +41,11 @@
                                 <span class="o_stat_text">Bonus Batches</span>
                             </div>
                         </button>
+                        
                         <button name="action_view_bonuses" type="object" 
                                 class="oe_stat_button" icon="fa-list" 
                                 invisible="bonus_count == 0">
                             <field name="bonus_count" widget="statinfo" string="Bonuses"/>
-                        </button>
-<!--                        <button name="action_view_farmers" type="object" -->
-<!--                                class="oe_stat_button" icon="fa-users" -->
-<!--                                invisible="farmer_count == 0">-->
-<!--                            <field name="farmer_count" widget="statinfo" string="Farmers"/>-->
-<!--                        </button>-->
-
-                        <button name="action_view_payment_moves" type="object"
-                                class="oe_stat_button" icon="fa-money"
-                                invisible="payment_move_count == 0">
-                            <field name="payment_move_count" widget="statinfo" string="Payment Journal Entries"/>
                         </button>
                     </div>
                     
@@ -253,9 +243,10 @@
                             
                             <group string="System Information" invisible="state == 'draft'">
                                 <group>
-                                    <field name="move_id" readonly="1" 
-                                           options="{'no_create': True, 'no_create_edit': True}"/>
+                                    <!-- OLD: move_id field deprecated - now using payment_move_ids -->
+                                    <!-- <field name="move_id" readonly="1" options="{'no_create': True, 'no_create_edit': True}"/> -->
                                     <field name="reconciled" readonly="1"/>
+                                    <field name="payment_move_count" readonly="1" string="Journal Entries Created"/>
                                 </group>
                                 <group>
                                     <field name="reconciled_entries_count" readonly="1"/>
