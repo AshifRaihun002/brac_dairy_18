@@ -58,13 +58,7 @@
                                 invisible="not farmer_id or not start_date or not end_date or not chilling_center_id">
                             <field name="holiday_count" widget="statinfo" string="Holidays"/>
                         </button>
-                        <button name="action_view_unpaid_dues"
-                                type="object"
-                                class="oe_stat_button"
-                                icon="fa-exclamation-triangle"
-                                invisible="not farmer_id or not start_date or not end_date">
-                            <field name="unpaid_dues_amount" widget="statinfo" string="Unpaid Dues"/>
-                        </button>
+
 <!--                        <button name="%(account.action_move_journal_line)d"-->
 <!--                                type="action"-->
 <!--                                class="oe_stat_button"-->

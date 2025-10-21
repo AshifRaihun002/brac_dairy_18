@@ -36,16 +36,6 @@ class FarmerBonus(models.Model):
                                          currency_field='currency_id',
                                          help="Total unpaid dues amount for the farmer (for display only)", store=True)
     
-    # NOTE: Dues are now managed at batch line level, not individual bonus level
-    # These fields are kept for backward compatibility and reference only
-    applied_due_ids = fields.Many2many('farmer.due', 'farmer_bonus_due_rel', 'bonus_id', 'due_id',
-                                       string='Applied Dues', readonly=True,
-                                       help="Reference to dues for this farmer (managed at batch line level)")
-    
-    # Track the actual amount paid to dues from this bonus (for display purposes)
-    dues_payment_amount = fields.Monetary(string='Dues Payment Amount', default=0.0, readonly=True,
-                                          currency_field='currency_id',
-                                          help="For display only - dues are managed at batch line level")
 
     active = fields.Boolean(string='Active', default=True)
     state = fields.Selection([
@@ -514,27 +504,18 @@ class FarmerBonus(models.Model):
         """Compute the sum of unpaid due amounts for the farmer (for display only)
         NOTE: Actual dues management happens at batch line level"""
         for record in self:
-            if record.farmer_id and record.start_date and record.end_date:
+            if record.farmer_id:
                 # Search for unpaid dues for this farmer
                 dues = self.env['farmer.due'].search([
                     ('farmer_id', '=', record.farmer_id.id),
                     ('state', 'not in', ['paid', 'cancelled', 'draft']),
                     ('active', '=', True)
-                ], order='due_date asc')
+                ])
                 
-                # Calculate total amount for display
-                total_amount = sum(due.remaining_amount for due in dues if due.remaining_amount > 0)
-                record.unpaid_dues_amount = total_amount
-                
-                # Store reference to dues only in draft state (for informational purposes)
-                if record.state == 'draft':
-                    applicable_dues = dues.filtered(lambda d: d.remaining_amount > 0)
-                    record.applied_due_ids = [(6, 0, applicable_dues.ids)]
+                # Calculate total amount for display only
+                record.unpaid_dues_amount = sum(due.remaining_amount for due in dues if due.remaining_amount > 0)
             else:
                 record.unpaid_dues_amount = 0.0
-                if record.state == 'draft':
-                    record.applied_due_ids = [(6, 0, [])]
-
 
     def action_view_milk_collections(self):
         """Action to view milk collection lines for this farmer in the bonus date range"""
@@ -590,32 +571,7 @@ class FarmerBonus(models.Model):
             'target': 'current',
         }
 
-    def action_view_unpaid_dues(self):
-        """Action to view unpaid dues for this farmer in the bonus date range"""
-        self.ensure_one()
 
-        domain = [
-            ('farmer_id', '=', self.farmer_id.id),
-            ('due_date', '>=', self.start_date),
-            ('due_date', '<=', self.end_date),
-            ('state', 'not in', ['paid', 'cancelled']),
-            ('active', '=', True)
-        ]
-
-        return {
-            'name': f'Unpaid Dues - {self.farmer_id.name}',
-            'type': 'ir.actions.act_window',
-            'res_model': 'farmer.due',
-            'view_mode': 'list,form',
-            'domain': domain,
-            'context': {
-                'default_farmer_id': self.farmer_id.id,
-                'default_chilling_center_id': self.chilling_center_id.id,
-                'create': False,
-            },
-            'target': 'current',
-        }
-    
     def _log_approval_history(self, action_type, stage_id=None, to_stage_id=None, note=''):
         history_vals = {
             'res_model': 'farmer.bonus',
