@@ -487,6 +487,9 @@ class BonusPayment(models.Model):
             if not self.bonus_batch_ids:
                 raise UserError(_('Bonus batches are required for bonus payments.'))
 
+        if not self.journal_id:
+            raise UserError(_('Please select a journal for the payment!'))
+
             # Verify batch lines still have posted journal entries
             invalid_lines = self.payment_line_ids.filtered(
                 lambda line: not line.partner_id or line.amount <= 0
@@ -531,8 +534,6 @@ class BonusPayment(models.Model):
         if self.state != 'confirmed':
             raise UserError(_('Only confirmed payments can be processed.'))
 
-        if not self.journal_id:
-            raise UserError(_('Please select a journal for the payment!'))
 
         if self.payment_type == 'bonus':
             self._create_payment_journal_entry()
@@ -1047,4 +1048,3 @@ class AccountMoveLine(models.Model):
     _inherit = 'account.move.line'
 
     farmer_payment_id = fields.Many2one('bonus.payment', string='Payment')
-
