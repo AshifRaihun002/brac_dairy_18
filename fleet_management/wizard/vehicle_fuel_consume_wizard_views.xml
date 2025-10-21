@@ -9,22 +9,22 @@
                     <group>
                         <field name="date_from"/>
                         <field name="date_to"/>
-                        <field name="driver_id"/>
-                        <field name="vehicle_id"/>
+                        <field name="driver_id" placeholder="Keep Empty for available Driver wise Fuel Consumption Report"/>
+                        <field name="vehicle_id"  placeholder="Keep Empty for available Vehicle wise Fuel Consumption Report"/>
                     </group>
                     <footer>
 <!--                        <group>-->
                             <div class="row">
                                 <div class="w-auto col-4">
-                                    <button name="action_download_fuel_consumption_xlsx"
-                                            string="Download Vehicle-wise Report" type="object"
-                                            class="btn-outline-primary" icon="fa-file-excel"/>
-                                </div>
-
-                                <div class="w-auto col-4">
                                     <button name="action_download_driver_consumption_xlsx"
                                             string="Download Driver-wise Report" type="object"
                                             class="btn-outline-success" icon="fa-users"/>
+                                </div>
+                                
+                                <div class="w-auto col-4">
+                                    <button name="action_download_fuel_consumption_xlsx"
+                                            string="Download Vehicle-wise Report" type="object"
+                                            class="btn-outline-primary" icon="fa-file-excel"/>
                                 </div>
 
                                 <div class="w-auto col-4">

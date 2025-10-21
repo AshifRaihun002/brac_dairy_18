@@ -177,6 +177,8 @@ class TankerEntry(models.Model):
                                            remarks=f'Automated Gate In at {self.env.company.name}')
         self.log_id = in_log.id
         self.trip_id.write({'state': 'awaiting_gross_weight', 'trip_end_time': self.gate_entry_datetime, 'gate_in_id': self.id})
+        self.trip_id.driver_id.write({'driver_status': 'available'})
+        self.trip_id.helper_id.write({'driver_status': 'available'})
         self.vehicle_id.write({'state': 'awaiting_gross_weight'})
         # self.write({'state': 'confirm'})
         self.write({'state': 'awaiting_qc'})

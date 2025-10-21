@@ -210,7 +210,7 @@
                                            readonly="state in ('done', 'cancel', 'closed')"/>
                                 </group>
                             </page>
-                            <page string="Tender Submission Criteria">
+                            <page string="Quotation Submission Criteria">
                                 <group>
                                     <field name="default_tender_criteria_ids"
                                            readonly="state in ('done', 'cancel', 'closed')"
@@ -224,7 +224,7 @@
                                     </field>
                                 </group>
                             </page>
-                            <page invisible="1" string="Tender Template">
+                            <page invisible="1" string="Quotation Template">
                                 <group>
                                     <field domain="[('tender_template_type', '=', procurement_method)]"
                                            name="brac_tender_template_id"
@@ -235,7 +235,7 @@
                                     <field name="tender_doc" readonly="state in ('done', 'cancel', 'closed')"/>
                                 </group>
                             </page>
-                            <page string="Tender Submission Dates">
+                            <page string="quotation Submission Dates">
                                 <group>
                                     <field name="tender_submission_date"
                                            readonly="state in ('done', 'cancel', 'closed')" widget="date"/>
@@ -255,7 +255,7 @@
                                     </div>
                                 </group>
                             </page>
-                            <page string="Tender Documents Fees and Security Money">
+                            <page string="Quotation Documents Fees and Security Money">
                                 <group>
                                     <field name="tender_doc_fees_money"
                                            readonly="state in ('done', 'cancel', 'closed')"/>
@@ -296,7 +296,7 @@
                                            widget="html"/>
                                 </group>
                             </page>
-                            <page string="Tender Committee Formation Information">
+                            <page string="Quotation Committee Formation Information">
                                 <field name="tender_committee_id" readonly="state in ('done', 'cancel', 'closed')">
                                     <list editable="bottom">
                                         <field name="member_type"/>

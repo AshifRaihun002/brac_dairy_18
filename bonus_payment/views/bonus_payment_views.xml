@@ -77,16 +77,6 @@
                     </div>
                     
                     <!-- Batch Selection and Loading Instructions -->
-                    <div class="alert alert-info" role="alert" invisible="state == 'paid'">
-                        <strong>ℹ️ Batch Selection:</strong> 
-                        <ul class="mb-0">
-                            <li>Select multiple bonus batches from the same date range</li>
-                            <li>Each farmer will have separate payment lines per batch (no automatic merging)</li>
-                            <li>You can change batch selection even after loading lines</li>
-                            <li>Use "Merge Lines" button to manually combine lines for the same farmer</li>
-                            <li>Click "Load Batch Lines" to reload after changing batch selection</li>
-                        </ul>
-                    </div>
                     
                     <group>
                         <group>
@@ -523,7 +513,7 @@
                                 <field name="net_bonus" widget="monetary"/>
                                 <field name="amount_to_pay" widget="monetary" decoration-bf="1"/>
                                 <field name="state" widget="badge"/>
-                                <field name="move_id" string="Journal Entry"/>
+<!--                                <field name="move_id" string="Journal Entry"/>-->
                             </list>
                         </field>
                     </group>

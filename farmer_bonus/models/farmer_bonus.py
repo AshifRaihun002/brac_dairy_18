@@ -13,7 +13,7 @@ class FarmerBonus(models.Model):
 
     name = fields.Char(string='Sequence', required=True, default='New', readonly=True)
     farmer_id = fields.Many2one('res.partner', string='Farmer', required=True,
-                                domain=[('is_farmer', '=', True), ('active_status', '=', 'active')])
+                                domain=[('is_farmer', '=', True), ('is_society_manager','=', True), ('active_status', '=', 'active')])
     description = fields.Text(string='Description')
     start_date = fields.Date(string='Start Date', required=True)
     end_date = fields.Date(string='End Date', required=True)
@@ -52,7 +52,8 @@ class FarmerBonus(models.Model):
         ('confirmed', 'Confirmed'),
         ('approved', 'Approved'),  # State for non-eligible farmers requiring manual approval
         ('posted', 'Posted'),  # Journal entries posted, ready for payment
-        ('paid', 'Paid')
+        ('paid', 'Paid'),
+        ('cancelled', 'Cancelled')
     ], string='State', default='draft', tracking=True)
 
     # bonus calculations
@@ -105,8 +106,9 @@ class FarmerBonus(models.Model):
     currency_id = fields.Many2one('res.currency', string='Currency', related='chilling_center_id.currency_id',
                                   readonly=True)
 
-    # Journal Entry
-    move_id = fields.Many2one('account.move', string='Journal Entry', readonly=True, copy=False)
+    # Month Name (for display)
+    month_name = fields.Char(string='Month', compute='_compute_month_name', store=True,
+                            help="Short month name (e.g., Jan, Feb)")
 
     # farmer related fields
     farmer_code = fields.Char(string='Farmer Code', related='farmer_id.producer_code', readonly=True)
@@ -342,6 +344,15 @@ class FarmerBonus(models.Model):
             # Ensure amount_to_pay never goes negative
             record.amount_to_pay = max(0.0, record.net_bonus)
 
+    @api.depends('start_date')
+    def _compute_month_name(self):
+        """Compute short month name from start date"""
+        for record in self:
+            if record.start_date:
+                record.month_name = record.start_date.strftime('%b')
+            else:
+                record.month_name = ''
+
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
@@ -362,8 +373,6 @@ class FarmerBonus(models.Model):
             if record.is_eligible:
                 # Eligible bonuses automatically move to approved state
                 record.write({'state': 'approved'})
-                # Create journal entry for eligible bonuses
-                record._create_journal_entry()
                 record._log_approval_history(action_type='confirmed', note="Farmer bonus confirmed and automatically approved (eligible farmer).")
                 record.message_post(body="Farmer bonus confirmed and automatically approved (eligible farmer).")
             else:
@@ -511,30 +520,11 @@ class FarmerBonus(models.Model):
                     'is_approved': True,
                     'state': 'approved'
                 })
-                # Create journal entry for manually approved bonuses
-                rec._create_journal_entry()
                 rec.message_post(body=f"Farmer bonus manually approved despite eligibility issues: {rec.eligibility_reason}")
             
             # record.write({'state': 'approved'})
             # record.message_post(body=f"Farmer bonus manually approved despite eligibility issues: {record.eligibility_reason}")
 
-    def action_post_journal(self):
-        """Post the farmer bonus journal entry and move to posted state"""
-        for record in self:
-            if record.state != 'approved':
-                raise UserError("Only approved bonuses can have their journal entries posted.")
-            
-            # Post the journal entry if it exists and is in draft state
-            if record.move_id and record.move_id.state == 'draft':
-                try:
-                    record.move_id.action_post()
-                    record.message_post(body=f"Journal entry {record.move_id.name} posted successfully.")
-                except Exception as e:
-                    raise UserError(f"Failed to post journal entry: {str(e)}")
-            
-            record.write({'state': 'posted'})
-            record._log_approval_history(action_type='posted', note="Journal entry posted - bonus ready for payment.")
-            record.message_post(body="Journal entry posted and bonus is ready for payment.")
     
     def action_pay(self):
         """Mark the farmer bonus as paid - only for posted bonuses"""
@@ -551,29 +541,25 @@ class FarmerBonus(models.Model):
             # Reverse any dues payments that were made from this bonus
             if record.applied_due_ids:
                 record._reverse_dues_payment()
-                
-            # Reverse journal entry if exists
-            if record.move_id:
-                if record.move_id.state == 'posted':
-                    # Create a reversal entry
-                    reversal = record.move_id._reverse_moves([{
-                        'date': fields.Date.today(),
-                        'reason': f"Farmer bonus reset to draft: {record.name}"
-                    }])
-                    if reversal:
-                        reversal.action_post()
-                        record.message_post(body=f"Journal entry {record.move_id.name} reversed with {reversal.name}")
-                else:
-                    # If not posted, just cancel/delete it
-                    record.move_id.button_cancel()
-                    record.move_id.unlink()
-                
-                record.write({'move_id': False})
             
             record.write({'state': 'draft'})
             record._compute_farmer_bonus_stage()
             record._log_approval_history(action_type='draft', note="Farmer bonus reset to draft.")
             record.message_post(body="Farmer bonus reset to draft. Any dues payments have been reversed.")
+
+    def action_cancel(self):
+        """Cancel the farmer bonus"""
+        for record in self:
+            if record.state == 'paid':
+                raise UserError("Paid bonuses cannot be cancelled. Please contact administrator.")
+
+            # Reverse any dues payments that were made from this bonus
+            if record.applied_due_ids and record.state in ('confirmed', 'approved', 'posted'):
+                record._reverse_dues_payment()
+
+            record.write({'state': 'cancelled'})
+            # record._log_approval_history(action_type='cancel', note="Farmer bonus cancelled.")
+            # record.message_post(body="Farmer bonus cancelled. Any dues payments have been reversed.")
 
     @api.depends('farmer_id', 'start_date', 'end_date')
     def _compute_milk_collection_count(self):
@@ -583,7 +569,8 @@ class FarmerBonus(models.Model):
                 count = self.env['milk.collection.line'].search_count([
                     ('partner_id', '=', record.farmer_id.id),
                     ('collection_date', '>=', record.start_date),
-                    ('collection_date', '<=', record.end_date)
+                    ('collection_date', '<=', record.end_date),
+                    ('state', '=', 'complete'),
                 ])
                 record.milk_collection_count = count
             else:
@@ -727,30 +714,12 @@ class FarmerBonus(models.Model):
             'farmer_bonus_id': self.id,
             'stage_id': stage_id if stage_id else self.approval_stage_id.id,
             'to_stage_id': to_stage_id if to_stage_id else self.approval_stage_id.id,
-            'user_id': self.env.user.id,
+                        'user_id': self.env.user.id,
             'action_type': action_type,
             'note': note,
         }
         self.env['approval.history'].create(history_vals)
-    
-    def _get_bonus_accounts(self):
-        """Get the accounts for bonus journal entry from company configuration"""
-        company = self.chilling_center_id
-        
-        # Get Collection Bonus Payable Account from company
-        bonus_payable_account = company.collection_bonus_payable_account_id
-        if not bonus_payable_account:
-            raise UserError("Collection Bonus Payable Account is not configured in company settings.")
-        
-        # Get Customer Payable Account (usually from farmer partner or default payable)
-        customer_payable_account = self.farmer_id.property_account_payable_id
-        # if not customer_payable_account:
-        #     customer_payable_account = self.env['ir.property']._get('property_account_payable_id', 'res.partner')
-        
-        if not customer_payable_account:
-            raise UserError("Farmer Payable Account is not configured for the farmer or as default.")
-        
-        return bonus_payable_account, customer_payable_account
+
     
     def _find_farmer_batch_journal_entry(self):
         """Find existing journal entry for this farmer in the same batch"""

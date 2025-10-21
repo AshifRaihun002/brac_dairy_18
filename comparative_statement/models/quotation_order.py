@@ -623,6 +623,7 @@ class QuotationOrder(models.Model):
                     'product_qty': line.approve_qty,
                     'product_uom': line.unit_of_measure.id,
                     'price_unit': line.price_unit if self.purchase_process == 'local_purchase' else line.foreign_price_unit,
+                    'vat_and_ait':line.vat_and_ait,
                     # 'foreign_price_subtotal': line.foreign_price_subtotal,
                     'name': line.specification,
                     'quotation_line_id': line.id,
@@ -704,7 +705,7 @@ class QOLine(models.Model):
          ('excluding_vat_tax', 'Excluding VAT and Tax'),
          ('vat_exclude_tax_include', 'VAT Exclude Tax Included'),
          ('vat_exempted_tax_include', 'VAT Exempted Tax Included'),
-         ('vat_include_tax_exempted', 'VAT Included Tax Exempted')], default='vat_include_tax_exempted', string='VAT & AIT')
+         ('vat_include_tax_exempted', 'VAT Included Tax Exempted')], default='vat_include_tax_exempted', string='VAT & TAX')
     price_subtotal = fields.Float(string='Subtotal', compute='onchange_price_subtotal')
     foreign_price_subtotal = fields.Float(string='Foreign Subtotal', default=0.0, tracking=True)
     price_with_tax = fields.Float(string='Price with Tax', default=0.0, tracking=True)

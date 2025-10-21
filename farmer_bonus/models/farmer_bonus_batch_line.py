@@ -58,6 +58,22 @@ class FarmerBonusBatchLine(models.Model):
         help="Total amount to pay to this farmer (eligible + approved non-eligible). Can be manually adjusted but cannot exceed maximum allowed."
     )
 
+    # Payment Tracking Fields
+    paid_amount = fields.Monetary(
+        string='Paid Amount',
+        currency_field='currency_id',
+        default=0.0,
+        help="Total amount already paid for this batch line"
+    )
+
+    due_amount = fields.Monetary(
+        string='Due Amount',
+        currency_field='currency_id',
+        compute='_compute_due_amount',
+        store=True,
+        help="Remaining amount to be paid (paying_amount - paid_amount)"
+    )
+
     currency_id = fields.Many2one(
         related='batch_id.currency_id',
         string='Currency',
@@ -260,6 +276,13 @@ class FarmerBonusBatchLine(models.Model):
                 paying_amount += line.non_eligible_amount
 
             line.paying_amount = paying_amount
+
+    @api.depends('paying_amount', 'paid_amount')
+    def _compute_due_amount(self):
+        """Compute due amount (paying_amount - paid_amount)"""
+        for line in self:
+            line.due_amount = line.paying_amount - line.paid_amount
+
     @api.depends('farmer_id', 'paying_amount', 'currency_id', 'bonus_count')
     def _compute_display_name(self):
         """Compute meaningful display names for batch lines"""
@@ -416,6 +439,19 @@ class FarmerBonusBatchLine(models.Model):
                     })
                     # paying_amount will be auto-computed by the depends trigger
 
+    def action_reject_non_eligible(self):
+        """Reject non-eligible amount - sets approval_stage_id to False"""
+        for rec in self:
+            rec.write({
+                'approval_stage_id': False,
+            })
+            
+            # Post message in chatter
+            rec.message_post(
+                body=_("Non-eligible amount rejected by %s. Approval stage cleared.") % self.env.user.name,
+                message_type='notification'
+            )
+
     def action_revoke_non_eligible_approval(self):
         """Revoke approval for non-eligible amount"""
         self.ensure_one()
@@ -568,3 +604,36 @@ class FarmerBonusBatchLine(models.Model):
             'view_mode': 'form',
             'target': 'current',
         }
+
+    def update_paid_amount(self, amount_paid):
+        """Update the paid amount for this batch line after payment is processed"""
+        self.ensure_one()
+        
+        if amount_paid < 0:
+            raise ValidationError(_('Amount paid cannot be negative.'))
+        
+        new_paid_amount = self.paid_amount + amount_paid
+        
+        if new_paid_amount > self.paying_amount:
+            raise ValidationError(_(
+                'Total paid amount (%s %s) cannot exceed paying amount (%s %s).'
+            ) % (
+                f'{new_paid_amount:,.2f}',
+                self.currency_id.symbol or '',
+                f'{self.paying_amount:,.2f}',
+                self.currency_id.symbol or ''
+            ))
+        
+        self.write({'paid_amount': new_paid_amount})
+        
+        # Post message in chatter
+        self.message_post(
+            body=_("Payment of %s %s recorded. Total paid: %s %s, Due: %s %s") % (
+                f'{amount_paid:,.2f}',
+                self.currency_id.symbol or '',
+                f'{self.paid_amount:,.2f}',
+                self.currency_id.symbol or '',
+                f'{self.due_amount:,.2f}',
+                self.currency_id.symbol or ''
+            )
+        )

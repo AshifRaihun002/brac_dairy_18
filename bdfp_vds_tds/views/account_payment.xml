@@ -19,11 +19,11 @@
 
                         <field name="vds_category_id" options="{'no_create': True, 'no_create_edit': True}"
                                invisible="payment_type != 'outbound' or vds_tds_calculation == 'vat_exempted_tax_include'"
-                               readonly="state in ('paid', 'canceled')"/>
+                               readonly="state in ('paid', 'canceled')" domain="[('type', '=', 'vds')]"/>
 
                         <field name="tds_category_id" options="{'no_create': True, 'no_create_edit': True}"
                                invisible="payment_type != 'outbound' or vds_tds_calculation == 'vat_include_tax_exempted'"
-                               readonly="state in ('paid', 'canceled')"/>
+                               readonly="state in ('paid', 'canceled')" domain="[('type', '=', 'tds')]"/>
 
                         <button name="button_add_vds_tds_line" invisible="payment_type != 'outbound' or state in ('paid', 'canceled')"
                                 string="Add VDS/TDS Line" type="object" class="btn-info" icon="fa-check"

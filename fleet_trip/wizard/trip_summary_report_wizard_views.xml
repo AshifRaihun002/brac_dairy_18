@@ -10,7 +10,8 @@
                         <field name="date_from"/>
                         <field name="date_to"/>
                         <field name="company_id"/>
-                        <field name="driver_ids" string="Drivers" widget="many2many_tags" readonly="helper_ids"/>
+                        <field name="driver_ids" string="Drivers" widget="many2many_tags"
+                               readonly="helper_ids" placeholder="Select only 1 Driver for Driver-wise Allowance Report"/>
                         <field name="helper_ids" string="Helpers" widget="many2many_tags" readonly="driver_ids"/>
 
                     </group>

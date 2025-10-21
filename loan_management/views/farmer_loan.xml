@@ -86,7 +86,7 @@
 
                     <field name="state" widget="statusbar"/>
 
-                    <field name="approval_stage_id" widget="statusbar"/>
+                    <field name="approval_stage_id" widget="statusbar" domain="[('config_id.approval_type', '=', loan_type), '|', ('config_id.company_id', '=', chilling_center_id), ('config_id.company_id', '=', False)]"/>
                     <field name="is_approved" invisible="1"/>
                     <field name="is_installment_generated" invisible="1"/>
                 </header>
@@ -166,6 +166,13 @@
                             <field name="receiving_bank_journal_id" options="{'no_create': True, 'no_edit': True}"
                                    readonly="state in ('disburse','cancel') or is_closed"/>
                             <field name="payment_move_id" readonly="1" force_save="1" invisible="payment_move_id == False"/>
+                        </group>
+
+                        <group string="Summary">
+                            <field name="total_adjusted_amount" style="color: #00AD82; font-weight: bold"/>
+                            <field name="total_cash_recovery_amount" readonly="1" force_save="1"
+                                   style="color: #0093AD; font-weight: bold"/>
+                            <field name="remaining_amount" style="color: #00A5E0; font-weight: bold"/>
                         </group>
                     </group>
 

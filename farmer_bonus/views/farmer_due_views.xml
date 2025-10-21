@@ -26,9 +26,9 @@
                     </div>
                     <group>
                         <group string="Farmer Information">
-                            <field name="farmer_id" options="{'no_create': True, 'no_create_edit': True}"/>
+                            <field name="farmer_id" options="{'no_create': True, 'no_create_edit': True}" readonly="state != 'draft'"/>
                             <field name="farmer_code" readonly="1"/>
-                            <field name="farmer_address" readonly="1" force_save="1"/>
+                            <field name="farmer_address" widget="text"  readonly="1" force_save="1"/>
                             <field name="farmer_mobile" readonly="1"/>
                         </group>
                         <group string="Due Information">
@@ -46,7 +46,7 @@
                             <field name="company_id" invisible="1"/>
                         </group>
                         <group string="Reference">
-                            <field name="reference"/>
+                            <field name="reference" readonly="state != 'draft'"/>
                             <field name="active" invisible="1"/>
                         </group>
                     </group>

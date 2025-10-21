@@ -15,7 +15,7 @@ class FarmerDue(models.Model):
 
     # Farmer Information
     farmer_id = fields.Many2one('res.partner', string='Farmer', required=True,
-                                domain=[('is_farmer', '=', True), ('active_status', '=', 'active')],
+                                domain=[('|'),('is_farmer', '=', True),('is_society_manager', '=', True), ('active_status', '=', 'active')],
                                 tracking=True)
     farmer_code = fields.Char(string='Farmer Code', related='farmer_id.producer_code', store=True, readonly=True)
 
@@ -24,11 +24,6 @@ class FarmerDue(models.Model):
                                         default=lambda self: self.env.company, tracking=True)
     farmer_address = fields.Text(
         string="Address")
-
-    @api.onchange('farmer_id')
-    def _onchange_farmer_id(self):
-        if self.farmer_id:
-            self.farmer_address = self.farmer_id.contact_address
 
     # Due Information
     due_date = fields.Date(string='Due Date', required=True, default=fields.Date.context_today, tracking=True)
@@ -122,9 +117,10 @@ class FarmerDue(models.Model):
     def _onchange_farmer_id(self):
         """Update related fields when farmer changes"""
         if self.farmer_id:
+            self.farmer_address = self.farmer_id.contact_address
             # Set chilling center if farmer has a specific one
-            if hasattr(self.farmer_id, 'chilling_center_id') and self.farmer_id.chilling_center_id:
-                self.chilling_center_id = self.farmer_id.chilling_center_id
+            if self.farmer_id.company_id:
+                self.chilling_center_id = self.farmer_id.company_id
 
     def name_get(self):
         """Custom name display"""

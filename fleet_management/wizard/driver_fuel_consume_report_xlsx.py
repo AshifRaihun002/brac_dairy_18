@@ -73,7 +73,7 @@ class FleetDriverFuelXlsx(models.AbstractModel):
 
         # === Titles ===
         sheet.merge_range('A1:U1', "BRAC Dairy & Food Project", title_fmt)
-        sheet.merge_range('A2:U2', "Driver/Vehicle Fuel Consumption And Balance Report", title_fmt)
+        sheet.merge_range('A2:U2', "Driver Fuel Consumption And Balance Report", title_fmt)
 
         # Date range
         date_range = ""

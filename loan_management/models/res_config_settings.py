@@ -9,6 +9,7 @@ class ResCompany(models.Model):
     installment_multiplier = fields.Float(string="Installment Multiplier", default=0)
     loan_account_id = fields.Many2one('account.account', string="Loan Account", check_company=True)
     loan_journal_id = fields.Many2one('account.journal', string="Loan Journal", check_company=True)
+    interest_journal_id = fields.Many2one('account.journal', string="Interest Journal", check_company=True)
 
 
 class ResConfigSettings(models.TransientModel):
@@ -19,3 +20,4 @@ class ResConfigSettings(models.TransientModel):
     installment_multiplier = fields.Float(string="Installment Multiplier", related='company_id.installment_multiplier', readonly=False)
     loan_account_id = fields.Many2one('account.account', string="Loan Account", related='company_id.loan_account_id', readonly=False, check_company=True)
     loan_journal_id = fields.Many2one('account.journal', string="Loan Journal", related='company_id.loan_journal_id', readonly=False, check_company=True)
+    interest_journal_id = fields.Many2one('account.journal', string="Interest Journal", related='company_id.interest_journal_id', readonly=False, check_company=True)
