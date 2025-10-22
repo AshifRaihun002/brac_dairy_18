@@ -62,6 +62,49 @@ class MilkTransfer(models.Model):
     has_backorders = fields.Boolean(string="Has Backorders", compute='_compute_has_backorders', store=True)
     backorder_count = fields.Integer(string="Backorder Count", compute='_compute_has_backorders', store=True)
 
+    # Invoice fields
+    invoice_ids = fields.Many2many(
+        'account.move',
+        'milk_transfer_invoice_rel',
+        'transfer_id',
+        'invoice_id',
+        string='Invoices',
+        readonly=True,
+        copy=False
+    )
+    invoice_count = fields.Integer(
+        string='Invoice Count',
+        compute='_compute_invoice_count',
+        store=True
+    )
+    invoice_status = fields.Selection([
+        ('no', 'Nothing to Invoice'),
+        ('to_invoice', 'To Invoice'),
+        ('invoiced', 'Fully Invoiced')
+    ], string='Invoice Status', compute='_compute_invoice_status', store=True, readonly=True, copy=False, default='no')
+
+    @api.depends('invoice_ids', 'invoice_ids.state')
+    def _compute_invoice_count(self):
+        """Compute the number of invoices linked to this transfer"""
+        for record in self:
+            record.invoice_count = len(record.invoice_ids)
+
+    @api.depends('overall_transfer_state', 'invoice_ids', 'invoice_ids.state')
+    def _compute_invoice_status(self):
+        """Compute invoice status based on transfer state and invoices"""
+        for record in self:
+            if record.overall_transfer_state != 'done':
+                record.invoice_status = 'no'
+            elif record.invoice_ids:
+                # Check if any invoice is not cancelled
+                active_invoices = record.invoice_ids.filtered(lambda inv: inv.state != 'cancel')
+                if active_invoices:
+                    record.invoice_status = 'invoiced'
+                else:
+                    record.invoice_status = 'to_invoice'
+            else:
+                record.invoice_status = 'to_invoice'
+
     @api.depends('picking_id', 'picking_id.backorder_ids', 'picking_id.backorder_ids.state', 'picking_id.state')
     def _compute_overall_transfer_state(self):
         """Compute overall transfer state considering all pickings and backorders"""
@@ -352,6 +395,69 @@ class MilkTransfer(models.Model):
                     'default_picking_type_code': 'internal',
                     'search_default_group_by_state': 1,
                 }
+            }
+
+    def action_create_invoice(self):
+        """Open wizard to select customer and create invoice"""
+        self.ensure_one()
+        
+        if self.overall_transfer_state != 'done':
+            raise UserError("Only completed transfers (Done state) can be invoiced.")
+        
+        if self.invoice_status == 'invoiced':
+            raise UserError("This transfer is already invoiced.")
+        
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Create Invoice',
+            'res_model': 'milk.transfer.invoice.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {
+                'default_transfer_ids': [(6, 0, self.ids)],
+            }
+        }
+
+    def action_create_invoice_batch(self):
+        """Batch action to create invoice for multiple transfers"""
+        # This is called from list view with multiple selections
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Create Invoice',
+            'res_model': 'milk.transfer.invoice.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {
+                'default_transfer_ids': [(6, 0, self.ids)],
+            }
+        }
+
+    def action_view_invoices(self):
+        """View related invoices"""
+        self.ensure_one()
+        
+        if not self.invoice_ids:
+            raise UserError("No invoices found for this milk transfer.")
+        
+        if len(self.invoice_ids) == 1:
+            # Single invoice - show form view
+            return {
+                'type': 'ir.actions.act_window',
+                'name': 'Customer Invoice',
+                'res_model': 'account.move',
+                'res_id': self.invoice_ids.id,
+                'view_mode': 'form',
+                'target': 'current',
+            }
+        else:
+            # Multiple invoices - show list view
+            return {
+                'type': 'ir.actions.act_window',
+                'name': 'Customer Invoices',
+                'res_model': 'account.move',
+                'domain': [('id', 'in', self.invoice_ids.ids)],
+                'view_mode': 'list,form',
+                'target': 'current',
             }
 
     chilling_center_id = fields.Many2one(

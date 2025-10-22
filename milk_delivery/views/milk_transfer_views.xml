@@ -10,6 +10,10 @@
                     <button name="action_create_stock_transfer" string="Create Stock Transfer" type="object"
                             class="oe_highlight" invisible="picking_id != False"/>
 
+                    <button name="action_create_invoice" string="Create Invoice" type="object"
+                            class="oe_highlight" 
+                            invisible="overall_transfer_state != 'done' or invoice_status != 'to_invoice'"/>
+
                     <!--                    <button name="action_create_stock_transfer" string="Create Stock Transfer" type="object"-->
                     <!--                            class="oe_highlight" invisible=" overall_transfer_state != 'cancel'"/>-->
 
@@ -26,6 +30,9 @@
                     <field name="overall_transfer_state" widget="statusbar"
                            statusbar_visible="draft,confirmed,assigned,partial,done,cancel"
                            invisible="picking_id == False"/>
+                    <field name="invoice_status" widget="statusbar"
+                           statusbar_visible="to_invoice,invoiced"
+                           invisible="overall_transfer_state != 'done'"/>
                 </header>
                 <sheet>
 
@@ -58,6 +65,10 @@
                                 icon="fa-cubes"
                                 invisible="has_backorders == False">
                             <field name="backorder_count" widget="statinfo" string="Backorders"/>
+                        </button>
+                        <button name="action_view_invoices" type="object" class="oe_stat_button" icon="fa-pencil-square-o"
+                                invisible="invoice_count == 0">
+                            <field name="invoice_count" widget="statinfo" string="Invoices"/>
                         </button>
                     </div>
 
@@ -274,8 +285,15 @@
                 <field name="overall_transfer_state" widget="badge"
                        decoration-danger="overall_transfer_state == 'cancel'"
                        decoration-success="overall_transfer_state == 'done'"/>
+                <field name="invoice_status" widget="badge"
+                       decoration-info="invoice_status == 'to_invoice'"
+                       decoration-success="invoice_status == 'invoiced'"
+                       optional="show"/>
                 <field name="chilling_center_id" string="Chilling Center"/>
                 <field name="transfer_date"/>
+                <button name="action_create_invoice_batch" type="object" string="Create Invoice" 
+                        icon="fa-file-text-o" 
+                        invisible="overall_transfer_state != 'done' or invoice_status != 'to_invoice'"/>
             </list>
         </field>
     </record>
