@@ -64,7 +64,7 @@
     <menuitem id="menu_model_farmer"
               parent="menu_registered_producers"
               name="Model Farmers"
-              action="action_approved_model_farmers"
+              action="producer_management.action_approved_model_farmers"
               sequence="3"
     />
 
@@ -77,21 +77,21 @@
     <menuitem id="menu_producer_farmer"
               parent="menu_producer_type"
               name="Farmer Registration"
-              action="action_farmer"
+              action="producer_management.action_farmer"
               sequence="1"
     />
 
     <menuitem id="menu_producer_sm"
               parent="menu_producer_type"
               name="Society Manager Survey"
-              action="action_sm_survey"
+              action="producer_management.action_sm_survey"
               sequence="2"
     />
 
     <menuitem id="menu_producer_sm_registration"
               parent="menu_producer_type"
               name="Society Manager Registration"
-              action="action_sm"
+              action="producer_management.action_sm"
               sequence="3"
     />
 
@@ -115,12 +115,12 @@
     <menuitem id="menu_producer_transfer_root"
               name="Producer Transfers"
               parent="menu_form_root"
-              action="action_producer_transfer"
+              action="producer_management.action_producer_transfer"
               sequence="30"/>
 
     <menuitem id="menu_model_farmer_applications"
               name="Model Farmer Applications"
               parent="menu_form_root"
-              action="action_model_farmer"
+              action="producer_management.action_model_farmer"
               sequence="35"/>
 </odoo>
