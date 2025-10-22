@@ -41,7 +41,8 @@ class AdvanceToThirdParty(models.Model):
                                         domain="[('approval_type', '=', 'advance_to_third_party'), ('company_id', '=', company_id)]",
                                         readonly=True, help="Current approval stage.", compute='_compute_approval_stage', store=True)
     state = fields.Selection([('draft', 'Draft'), ('approval_pending', 'Approval Pending'), ('approved', 'Approved'),
-                              ('paid', 'Paid'), ('cancel', 'Cancelled')], default='draft', string="Status", readonly=True)
+                              ('paid', 'Paid'), ('return', 'Returned'), ('cancel', 'Cancelled')], default='draft',
+                             string="Status", readonly=True, copy=False, tracking=True)
     attp_approval_history_ids = fields.One2many('attp.approval.history', 'attp_id',
                                                 string="Approval History")
     opening_amount = fields.Float(string="Opening Amount", help="Opening Amount of the Advance", tracking=True)
@@ -49,6 +50,7 @@ class AdvanceToThirdParty(models.Model):
                                             help="Already Adjusted Month of the Advance", tracking=True)
     schedule_generated = fields.Boolean(string="Schedule Generated", default=False)
     paid_amount = fields.Float(string="Paid Amount", help="Paid Amount of the Advance", tracking=True)
+    return_amount = fields.Float(string="Return Amount", help="Return Amount of the Advance", tracking=True)
     due_payment = fields.Float(string="Due Payment", help="Due Payment of the Advance", compute="_compute_due_payment", store=True)
 
     @api.depends('company_id')
@@ -255,3 +257,19 @@ class AdvanceToThirdParty(models.Model):
             if record.state != 'draft':
                 raise UserError(_("You can only delete a draft record."))
         return super().unlink()
+
+    def button_return_advance(self):
+        return {
+            'name': "Return Advance",
+            'type': 'ir.actions.act_window',
+            'view_type': 'form',
+            'view_mode': 'form',
+            'res_model': 'advance.third.party.return.wizard',
+            'view_id': self.env.ref('bdfp_account.return_advance_wizard_view_form').id,
+            'target': 'new',
+            'context': {
+                'default_attp_id': self.id,
+                'default_company_id': self.company_id.id,
+                'default_amount': self.total_remaining
+            }
+        }
