@@ -283,7 +283,7 @@ class MilkTransfer(models.Model):
         picking.action_assign()
         if picking.state == 'assigned':
             picking.button_validate()
-            self.tanker_requisition_id.state = 'transferred'
+            # self.tanker_requisition_id.state = 'transferred'
 
         return {
             'type': 'ir.actions.act_window',
@@ -622,8 +622,8 @@ class MilkTransfer(models.Model):
                 + (record.chamber_mc_quantity_ltr or 0.0)
                 + (record.chamber_rc_quantity_ltr or 0.0)
             )
-            if record.requisition_qty and total > record.requisition_qty:
-                raise UserError(f"Chilling Center Qty ({total}L) cannot be greater than Requisition Qty ({record.requisition_qty}L).")
+            # if record.requisition_qty and total > record.requisition_qty:
+            #     raise UserError(f"Chilling Center Qty ({total}L) cannot be greater than Requisition Qty ({record.requisition_qty}L).")
             record.chilling_center_qty_ltr = total
     # todo:  will be enabled if chilling_center_qty_ltr will be readable
     # @api.constrains('chilling_center_qty_ltr', 'chamber_fc_quantity_ltr', 'chamber_mc_quantity_ltr', 'chamber_rc_quantity_ltr')
