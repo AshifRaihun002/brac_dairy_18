@@ -40,10 +40,10 @@ class BonusPayment(models.Model):
         'payment_id',         # column referring to bonus.payment
         'batch_id',           # column referring to farmer.bonus.batch
         string='Bonus Batches',
-        domain=[('state', '=', 'posted')],
+        domain="[('state', 'in', ['posted', 'completed'] if state == 'paid' else ['posted'])]",
         tracking=True,
         readonly=False,  # Allow editing even after loading
-        help="Select posted bonus batches to process payments"
+        help="Select posted bonus batches. Completed batches are visible after payment is processed."
     )
     
     batch_states = fields.Char(
