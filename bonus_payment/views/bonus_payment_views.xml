@@ -100,7 +100,7 @@
                                    options="{'no_create': True, 'no_create_edit': True}"/>
                             <field name="payment_method" readonly="state != 'draft'"
                                    placeholder="e.g., Bank Transfer, Mobile Banking"/>
-                            <field name="company_id" readonly="state != 'draft'" 
+                            <field name="company_id" 
                                    options="{'no_create': True, 'no_create_edit': True}"/>
                             <field name="currency_id" readonly="1"/>
                         </group>
