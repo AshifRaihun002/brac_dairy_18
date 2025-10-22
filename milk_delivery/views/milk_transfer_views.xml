@@ -19,7 +19,7 @@
 
                     <button name="action_cancel_stock_transfer" string="Cancel" type="object"
                             class="btn-danger"
-                            invisible="picking_id == False or picking_state != 'done' or overall_transfer_state == 'cancel'"
+                            invisible="picking_id == False or picking_state != 'done' or overall_transfer_state == 'cancel' or invoice_status == 'invoiced'"
                             confirm="Are you sure you want to cancel/reverse this stock transfer? This will create a reverse transfer to undo the operation."/>
                     <button name="action_view_stock_transfer" string="View Stock Transfer" type="object"
                             class="oe_highlight"
@@ -28,7 +28,7 @@
                             class="oe_highlight"
                             invisible="picking_id == False or has_backorders == False or overall_transfer_state == 'cancel'"/>
                     <field name="overall_transfer_state" widget="statusbar"
-                           statusbar_visible="draft,confirmed,assigned,partial,done,cancel"
+                           statusbar_visible="draft,assigned,done,cancel"
                            invisible="picking_id == False"/>
                     <field name="invoice_status" widget="statusbar"
                            statusbar_visible="to_invoice,invoiced"
