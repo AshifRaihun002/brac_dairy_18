@@ -11,10 +11,18 @@ access_quality_check_line_qc,quality.check.custom.line qc,model_quality_check_cu
 access_quality_check_line_manager,quality.check.custom.line manager,model_quality_check_custom_line,group_dairy_manager,1,1,1,1
 
 access_quality_check_user,quality.check.custom,model_quality_check_custom,base.group_user,1,1,1,1
-access_quality_check_qc,quality.check.custom qc,model_quality_check_custom,group_quality_control,1,1,1,0
 access_quality_check_manager,quality.check.custom manager,model_quality_check_custom,group_dairy_manager,1,1,1,1
 
 milk_receipt.access_weight_management,access_weight_management,milk_receipt.model_weight_management,base.group_user,1,1,1,1
 milk_receipt.access_weight_log_line,access_weight_log_line,milk_receipt.model_weight_log_line,base.group_user,1,1,1,1
 milk_receipt.access_milk_qc_check,access_milk_qc_check,milk_receipt.model_milk_qc_check,base.group_user,1,1,1,1
 milk_receipt.access_milk_challan_factory_qc,access_milk_challan_factory_qc,milk_receipt.model_milk_challan_factory_qc,base.group_user,1,1,1,1
+
+milk_receipt.access_fleet_cip_user,access.fleet.cip.user,model_fleet_cip,base.group_user,1,1,1,0
+milk_receipt.access_fleet_cip_manager,access.fleet.cip.manager,model_fleet_cip,group_dairy_manager,1,1,1,1
+milk_receipt.access_fleet_cip_public,access.fleet.cip.public,model_fleet_cip,base.group_public,1,0,0,0
+
+milk_receipt.access_milk_unloading_user,access.milk.unloading.user,model_milk_unloading,base.group_user,1,1,1,0
+milk_receipt.access_milk_unloading_manager,access.milk.unloading.manager,model_milk_unloading,group_dairy_manager,1,1,1,1
+milk_receipt.access_milk_unloading_line_user,access.milk.unloading.line.user,model_milk_unloading_line,base.group_user,1,1,1,0
+milk_receipt.access_milk_unloading_line_manager,access.milk.unloading.line.manager,model_milk_unloading_line,group_dairy_manager,1,1,1,1

@@ -18,20 +18,33 @@
 
     # always loaded
     'data': [
+        # Security and access
         'security/dairy_milk_receipt_security.xml',
         'security/ir.model.access.csv',
+        'security/silo_management_security.xml',
+        
+        # Data files
         'data/sequence_data.xml',
-        'views/menu_items.xml',
+        'data/cip_sequence.xml',
+        'data/cip_cron.xml',
+        
+        # Views (must be loaded before menu items that reference them)
+        'views/silo_management_views.xml',
+        'views/fleet_cip_views.xml',
+        'views/fleet_vehicle_cip_views.xml',
         'views/tanker_entry_in_new.xml',
         'views/tanker_out_views.xml',
         'views/quality_check_custom_views.xml',
         'views/quality_check_custom_line_views.xml',
-        # 'views/templates.xml',
         'views/weight_management_view.xml',
         'views/tanker_qc_views.xml',
         'views/inherit_challan_views.xml',
         'views/res_config_views.xml',
-
+        'views/milk_unloading_views.xml',
+        # 'views/templates.xml',
+        
+        # Menu items (must be loaded after all views and actions they reference)
+        'views/menu_items.xml',
     ],
     'installable': True,
     'application': True,

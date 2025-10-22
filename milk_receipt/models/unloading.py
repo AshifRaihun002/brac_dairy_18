@@ -1,6 +1,9 @@
 
+import logging
 from odoo import models, fields, api, _
 from odoo.exceptions import UserError, ValidationError
+
+_logger = logging.getLogger(__name__)
 
 class MilkUnloading(models.Model):
     """
@@ -10,6 +13,13 @@ class MilkUnloading(models.Model):
     _name = 'milk.unloading'
     _description = 'Milk Unloading Process'
     _order = 'create_date desc'
+    
+    @api.model
+    def _valid_field_parameter(self, field, name):
+        # Allow 'tracking' parameter for state field
+        if name == 'tracking' and field.name == 'state':
+            return True
+        return super()._valid_field_parameter(field, name)
 
     name = fields.Char(default='New', copy=False, string='Unloading No.')
     # The domain ensures users can only select tankers ready for unloading.
@@ -41,6 +51,30 @@ class MilkUnloading(models.Model):
     def _compute_total_unloaded_qty(self):
         for rec in self:
             rec.total_unloaded_qty = sum(line.unloaded_qty_kgs for line in rec.unloading_line_ids)
+
+    def action_unload_cancel(self):
+        """
+        Cancel the milk unloading process.
+        - Sets the state to 'cancel'
+        - Returns the related trip to 'awaiting_unload' state if it was in progress
+        - Can be called from any state except 'done'
+        """
+        for rec in self:
+            if rec.state == 'done':
+                raise UserError(_("Cannot cancel an unloading that is already completed."))
+                
+            # Update the unloading record state
+            rec.state = 'cancel'
+            
+            # If the trip is in progress, return it to awaiting_unload state
+            if rec.trip_id.state == 'in_progress':
+                rec.trip_id.write({
+                    'state': 'awaiting_unload',
+                    'unloading_id': False
+                })
+            
+            _logger.info(f"Milk unloading {rec.name} has been cancelled.")
+        return True
 
     def action_confirm_unload(self):
         """
@@ -82,6 +116,19 @@ class MilkUnloading(models.Model):
 
         # Step 4.4.7: Update the trip's status to move it to the next stage
         self.trip_id.state = 'awaiting_cip'
+        
+        # Update vehicle state to 'awaiting_cip'
+        if self.vehicle_id and self.vehicle_id.fleet_body_type == 'tanker':
+            self.vehicle_id.write({
+                'state': 'awaiting_cip'
+            })
+            
+            # Post message on vehicle
+            self.vehicle_id.message_post(
+                body="Unloading completed. Vehicle is now awaiting CIP (Cleaning-in-Progress).",
+                subject="Awaiting CIP"
+            )
+        
         self.write({'state': 'done'})
 
         return True
@@ -100,11 +147,21 @@ class MilkUnloadingLine(models.Model):
     # TODO: This should be linked to a compartment model or populated from the trip.
     # A simple character field is used here as a placeholder.
     compartment_name = fields.Char(string="Compartment", required=True)
-    silo_id = fields.Many2one('silo.management', string="Destination Silo", required=True)
+    silo_id = fields.Many2one('silo.management', string="Destination Silo", required=False, check_company=True)
 
     # Related fields to help the user choose a silo (Step 4.4.2)
-    silo_capacity = fields.Float(related='silo_id.capacity_kgs', string="Silo Capacity (Kgs)")
-    silo_available_space = fields.Float(related='silo_id.available_space_kgs', string="Silo Available Space (Kgs)")
+    silo_capacity = fields.Float(string="Silo Capacity (Kgs)", compute='_compute_silo_info', store=True, readonly=False)
+    silo_available_space = fields.Float(string="Silo Available Space (Kgs)", compute='_compute_silo_info', store=True, readonly=False)
+    
+    @api.depends('silo_id')
+    def _compute_silo_info(self):
+        for line in self:
+            if line.silo_id:
+                line.silo_capacity = line.silo_id.capacity_kgs if hasattr(line.silo_id, 'capacity_kgs') else 0.0
+                line.silo_available_space = line.silo_id.available_space_kgs if hasattr(line.silo_id, 'available_space_kgs') else 0.0
+            else:
+                line.silo_capacity = 0.0
+                line.silo_available_space = 0.0
 
     # Step 4.4.3: Tare weight before unloading this compartment
     initial_tare_weight = fields.Float(string="Tare Weight (Before)")
