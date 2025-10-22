@@ -11,7 +11,12 @@ class MilkTransferInvoiceWizard(models.TransientModel):
         'res.partner',
         string='Customer',
         required=True,
-        domain=[('customer_rank', '>', 0)]
+        domain=lambda self: [
+            ('id', 'in', self.env['res.company']
+                .search([('is_factory', '=', True)])
+                .mapped('partner_id')
+                .ids)
+        ]
     )
     transfer_ids = fields.Many2many(
         'milk.transfer',
