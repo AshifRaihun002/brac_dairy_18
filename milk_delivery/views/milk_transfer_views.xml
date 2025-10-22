@@ -281,6 +281,11 @@
             <list string="Milk Delivery" create="false" edit="false" delete="false"
                   decoration-danger="overall_transfer_state == 'cancel'"
                   decoration-success="overall_transfer_state == 'done'">
+                <header>
+                    <button name="action_create_invoice_batch" type="object" string="Create Invoice"
+                        icon="fa-file-text-o"
+                       />
+                </header>
                 <field name="name" string="Challan No"/>
                 <field name="overall_transfer_state" widget="badge"
                        decoration-danger="overall_transfer_state == 'cancel'"
@@ -321,5 +326,18 @@
               parent="menu_milk_delivery_root"
               action="action_milk_transfer"
               sequence="20"/>
+
+    <!-- Server Action for Batch Invoice Creation -->
+    <record id="action_milk_transfer_create_batch_invoice" model="ir.actions.server">
+        <field name="name">Create Invoice</field>
+        <field name="model_id" ref="model_milk_transfer"/>
+        <field name="binding_model_id" ref="model_milk_transfer"/>
+        <field name="binding_view_types">list</field>
+        <field name="state">code</field>
+        <field name="code">
+if records:
+    action = records.action_create_invoice_batch()
+        </field>
+    </record>
 
 </odoo>
