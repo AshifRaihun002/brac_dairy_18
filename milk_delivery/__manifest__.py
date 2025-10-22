@@ -1,6 +1,6 @@
 {
     'name': 'Milk Delivery',
-    'version': '18.0.1.0.4',
+    'version': '18.0.1.0.7',
     'category': 'Operations',
     'summary': 'Milk Tanker Requisition and Transfer Management',
     'description': """
@@ -13,6 +13,7 @@
         'mail',
         'uom',
         'product',
+        'account',  # For invoice creation
         'producer_management'  # For approval.line and approval.history models
     ],
     'data': [
@@ -24,6 +25,7 @@
         'views/action_menu_views.xml',
         'views/tank_requisition_views.xml',
         'views/milk_transfer_views.xml',
+        'views/milk_transfer_invoice_wizard_views.xml',
         'views/res_config_settings.xml',
         'report/print_challan_report_pdf.xml',
         'views/tanker_send_back_wizard_views.xml',

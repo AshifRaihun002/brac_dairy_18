@@ -4,7 +4,7 @@
         <field name="name">advance.third.party.form</field>
         <field name="model">advance.third.party</field>
         <field name="arch" type="xml">
-            <form>
+            <form duplicate="false">
                 <header>
                     <field name="schedule_generated" invisible="1"/>
 
@@ -16,10 +16,13 @@
                             invisible="state != 'approved'"/>
 
                     <button name="action_approve_stage" type="object" string="Approve"
-                            class="btn-success" invisible="state in ('approved', 'paid', 'cancel')"/>
+                            class="btn-success" invisible="state in ('approved', 'paid', 'cancel', 'return')"/>
 
                     <button name="button_sent_back" type="object" string="Sent Back" class="btn-info"
-                            invisible="state in ('approved', 'paid', 'cancel')"/>
+                            invisible="state in ('approved', 'paid', 'cancel', 'return')"/>
+
+                    <button name="button_return_advance" type="object" string="Return Advance" class="btn-info"
+                            invisible="state != 'paid'"/>
 
                     <button name="button_cancel" string="Cancel" type="object" class="btn-danger"
                             invisible="state != 'cancel'" confirm="Are you sure want to Cancel?"/>
@@ -52,32 +55,31 @@
                         <group string="General Information">
                             <field name="company_id" options="{'no_create_edit': True, 'no_create':True}"
                                    readonly="1" force_save="1"/>
-                            <field name="partner_id" readonly="state in ('approved', 'paid', 'cancel')"
+                            <field name="partner_id" readonly="state in ('approved', 'paid', 'cancel', 'return')"
                                    options="{'no_create_edit': True, 'no_create':True}"/>
-                            <field name="date" readonly="state in ('approved', 'paid', 'cancel')"/>
-<!--                            <field name="bull_station_id" readonly="state in ('approved', 'paid', 'cancel')"/>-->
-<!--                            <field name="analytic_account_id" readonly="state in ('approved', 'paid', 'cancel')"/>-->
-                            <field name="opening_amount" readonly="state in ('approved', 'paid', 'cancel')"/>
-                            <field name="already_adjusted_month" readonly="state in ('approved', 'paid', 'cancel')"/>
-                            <field name="total_month" readonly="state in ('approved', 'paid', 'cancel')"/>
-                            <field name="total_amount" readonly="state in ('approved', 'paid', 'cancel')"/>
+                            <field name="date" readonly="state in ('approved', 'paid', 'cancel', 'return')"/>
+                            <field name="opening_amount" readonly="state in ('approved', 'paid', 'cancel', 'return')"/>
+                            <field name="already_adjusted_month" readonly="state in ('approved', 'paid', 'cancel', 'return')"/>
+                            <field name="total_month" readonly="state in ('approved', 'paid', 'cancel', 'return')"/>
+                            <field name="total_amount" readonly="state in ('approved', 'paid', 'cancel', 'return')"/>
                             <field name="paid_amount" readonly="1" force_save="1"/>
                             <field name="due_payment"/>
                             <field name="monthly_adjustment"/>
                             <field name="total_adjusted"/>
                             <field name="total_remaining"/>
+                            <field name="return_amount"  readonly="1" force_save="1"/>
                             <field name="total_month_adjusted"/>
                             <field name="total_month_remaining"/>
-                            <field name="adjustment_start_date"/>
-<!--                            <field name="lease_land_id" readonly="1"/>-->
-<!--                            <field name="land_quantity" readonly="1"/>-->
-<!--                            <field name="payment_schedule_id" readonly="1"/>-->
+                            <field name="adjustment_start_date" readonly="state in ('approved', 'paid', 'cancel', 'return')"/>
                         </group>
 
                         <group string="Accounting Information">
-                            <field name="journal_id" options="{'no_create_edit': True, 'no_create':True}"/>
-                            <field name="debit_account_id" options="{'no_create_edit': True, 'no_create':True}"/>
-                            <field name="expense_account_id" options="{'no_create_edit': True, 'no_create':True}"/>
+                            <field name="journal_id" options="{'no_create_edit': True, 'no_create':True}"
+                                   readonly="state in ('paid', 'cancel', 'return')"/>
+                            <field name="debit_account_id" options="{'no_create_edit': True, 'no_create':True}"
+                                   readonly="state in ('paid', 'cancel', 'return')"/>
+                            <field name="expense_account_id" options="{'no_create_edit': True, 'no_create':True}"
+                                   readonly="state in ('paid', 'cancel', 'return')"/>
                         </group>
                     </group>
 
@@ -90,8 +92,6 @@
                                     <field name="date"/>
                                     <field name="amount"/>
                                     <field name="status"/>
-                                    <!--                                    <button name="auto_adjust_due_lines" string="Adjust" type="object" class="btn-success"-->
-                                    <!--                                            invisible="status == 'adjusted'"/>-->
                                 </list>
                             </field>
                         </page>
@@ -119,7 +119,8 @@
         <field name="name">advance.third.party.list</field>
         <field name="model">advance.third.party</field>
         <field name="arch" type="xml">
-            <list>
+            <list decoration-info="state == 'draft'" decoration-danger="state == 'cancel'"
+                  decoration-success="state in ('approved', 'paid')" duplicate="false">
                 <field name="sequence" widget="handle"/>
                 <field name="name"/>
                 <field name="partner_id"/>
@@ -134,10 +135,26 @@
                 <field name="total_month_adjusted"/>
                 <field name="total_month_remaining"/>
                 <field name="adjustment_start_date"/>
-<!--                <field name="lease_land_id"/>-->
-<!--                <field name="land_quantity"/>-->
-<!--                <field name="leasing_period"/>-->
+                <field name="state" widget="badge" decoration-info="state == 'draft'" decoration-danger="state == 'cancel'"
+                       decoration-success="state in ('approved', 'paid')"/>
             </list>
+        </field>
+    </record>
+
+    <record id="view_res_partner_form_inherit_advance_to_third_party" model="ir.ui.view">
+        <field name="name">res.partner.form.advance.to.third.party</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <div name="button_box" position="inside">
+                <button name="button_view_advance_to_third_party"
+                        type="object"
+                        class="oe_stat_button"
+                        icon="fa-hand-o-up"
+                        invisible="advance_to_third_party_count == 0">
+                    <field name="advance_to_third_party_count" widget="statinfo" string="Advance To Third Party"/>
+                </button>
+            </div>
         </field>
     </record>
 

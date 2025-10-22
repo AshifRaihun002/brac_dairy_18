@@ -10,12 +10,16 @@
                     <button name="action_create_stock_transfer" string="Create Stock Transfer" type="object"
                             class="oe_highlight" invisible="picking_id != False"/>
 
+                    <button name="action_create_invoice" string="Create Invoice" type="object"
+                            class="oe_highlight" 
+                            invisible="overall_transfer_state != 'done' or invoice_status != 'to_invoice'"/>
+
                     <!--                    <button name="action_create_stock_transfer" string="Create Stock Transfer" type="object"-->
                     <!--                            class="oe_highlight" invisible=" overall_transfer_state != 'cancel'"/>-->
 
                     <button name="action_cancel_stock_transfer" string="Cancel" type="object"
                             class="btn-danger"
-                            invisible="picking_id == False or picking_state != 'done' or overall_transfer_state == 'cancel'"
+                            invisible="picking_id == False or picking_state != 'done' or overall_transfer_state == 'cancel' or invoice_status == 'invoiced'"
                             confirm="Are you sure you want to cancel/reverse this stock transfer? This will create a reverse transfer to undo the operation."/>
                     <button name="action_view_stock_transfer" string="View Stock Transfer" type="object"
                             class="oe_highlight"
@@ -24,8 +28,11 @@
                             class="oe_highlight"
                             invisible="picking_id == False or has_backorders == False or overall_transfer_state == 'cancel'"/>
                     <field name="overall_transfer_state" widget="statusbar"
-                           statusbar_visible="draft,confirmed,assigned,partial,done,cancel"
+                           statusbar_visible="draft,assigned,done,cancel"
                            invisible="picking_id == False"/>
+                    <field name="invoice_status" widget="statusbar"
+                           statusbar_visible="to_invoice,invoiced"
+                           invisible="overall_transfer_state != 'done'"/>
                 </header>
                 <sheet>
 
@@ -58,6 +65,10 @@
                                 icon="fa-cubes"
                                 invisible="has_backorders == False">
                             <field name="backorder_count" widget="statinfo" string="Backorders"/>
+                        </button>
+                        <button name="action_view_invoices" type="object" class="oe_stat_button" icon="fa-pencil-square-o"
+                                invisible="invoice_count == 0">
+                            <field name="invoice_count" widget="statinfo" string="Invoices"/>
                         </button>
                     </div>
 
@@ -262,6 +273,66 @@
         </field>
     </record>
 
+    <!-- Milk Transfer Search View -->
+    <record id="view_milk_transfer_search" model="ir.ui.view">
+        <field name="name">milk.transfer.search</field>
+        <field name="model">milk.transfer</field>
+        <field name="arch" type="xml">
+            <search string="Milk Delivery">
+                <!-- Search Fields -->
+                <field name="name" string="Challan No" filter_domain="[('name', 'ilike', self)]"/>
+                <field name="chilling_center_id" string="Chilling Center"/>
+                <field name="transfer_date"/>
+                <field name="tanker_requisition_id"/>
+                
+                <!-- Filters -->
+                <separator/>
+                <filter string="Draft" name="filter_draft" domain="[('overall_transfer_state', '=', 'draft')]"/>
+                <filter string="Ready" name="filter_ready" domain="[('overall_transfer_state', '=', 'assigned')]"/>
+                <filter string="Done" name="filter_done" domain="[('overall_transfer_state', '=', 'done')]"/>
+                <filter string="Cancelled" name="filter_cancelled" domain="[('overall_transfer_state', '=', 'cancel')]"/>
+                
+                <separator/>
+                <filter string="To Invoice" name="filter_to_invoice" 
+                        domain="[('invoice_status', '=', 'to_invoice')]"/>
+                <filter string="Invoiced" name="filter_invoiced" 
+                        domain="[('invoice_status', '=', 'invoiced')]"/>
+                <filter string="Not Invoiced" name="filter_not_invoiced" 
+                        domain="[('invoice_status', '=', 'no')]"/>
+                
+                <separator/>
+                <filter string="Today" name="filter_today" 
+                        domain="[('transfer_date', '=', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter string="This Week" name="filter_this_week"
+                        domain="[('transfer_date', '&gt;=', (context_today() - relativedelta(weeks=1)).strftime('%Y-%m-%d')),
+                                ('transfer_date', '&lt;=', context_today().strftime('%Y-%m-%d'))]"/>
+                <filter string="This Month" name="filter_this_month"
+                        domain="[('transfer_date', '&gt;=', context_today().strftime('%%Y-%%m-01')),
+             ('transfer_date', '&lt;=', context_today().strftime('%%Y-%%m-31'))]"/>
+
+
+                <separator/>
+                <filter string="Has Backorders" name="filter_has_backorders" 
+                        domain="[('has_backorders', '=', True)]"/>
+                
+                <!-- Group By -->
+                <group expand="0" string="Group By">
+                    <filter string="Chilling Center" name="group_by_chilling_center" 
+                            context="{'group_by': 'chilling_center_id'}"/>
+                    <filter string="Transfer Status" name="group_by_status" 
+                            context="{'group_by': 'overall_transfer_state'}"/>
+                    <filter string="Invoice Status" name="group_by_invoice_status" 
+                            context="{'group_by': 'invoice_status'}"/>
+                    <separator/>
+                    <filter string="Transfer Date" name="group_by_transfer_date" 
+                            context="{'group_by': 'transfer_date'}"/>
+                    <filter string="Transfer Month" name="group_by_transfer_month" 
+                            context="{'group_by': 'transfer_date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
     <!-- Milk Transfer List View -->
     <record id="view_milk_transfer_list" model="ir.ui.view">
         <field name="name">milk.transfer.list</field>
@@ -270,12 +341,24 @@
             <list string="Milk Delivery" create="false" edit="false" delete="false"
                   decoration-danger="overall_transfer_state == 'cancel'"
                   decoration-success="overall_transfer_state == 'done'">
+                <header>
+                    <button name="action_create_invoice_batch" type="object" string="Create Invoice"
+                        icon="fa-file-text-o"
+                       />
+                </header>
                 <field name="name" string="Challan No"/>
                 <field name="overall_transfer_state" widget="badge"
                        decoration-danger="overall_transfer_state == 'cancel'"
                        decoration-success="overall_transfer_state == 'done'"/>
+                <field name="invoice_status" widget="badge"
+                       decoration-info="invoice_status == 'to_invoice'"
+                       decoration-success="invoice_status == 'invoiced'"
+                       optional="show"/>
                 <field name="chilling_center_id" string="Chilling Center"/>
                 <field name="transfer_date"/>
+                <button name="action_create_invoice_batch" type="object" string="Create Invoice" 
+                        icon="fa-file-text-o" 
+                        invisible="overall_transfer_state != 'done' or invoice_status != 'to_invoice'"/>
             </list>
         </field>
     </record>
@@ -303,5 +386,18 @@
               parent="menu_milk_delivery_root"
               action="action_milk_transfer"
               sequence="20"/>
+
+    <!-- Server Action for Batch Invoice Creation -->
+    <record id="action_milk_transfer_create_batch_invoice" model="ir.actions.server">
+        <field name="name">Create Invoice</field>
+        <field name="model_id" ref="model_milk_transfer"/>
+        <field name="binding_model_id" ref="model_milk_transfer"/>
+        <field name="binding_view_types">list</field>
+        <field name="state">code</field>
+        <field name="code">
+if records:
+    action = records.action_create_invoice_batch()
+        </field>
+    </record>
 
 </odoo>

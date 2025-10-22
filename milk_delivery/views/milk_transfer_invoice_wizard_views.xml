@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Milk Transfer Invoice Wizard Form View -->
+    <record id="view_milk_transfer_invoice_wizard_form" model="ir.ui.view">
+        <field name="name">milk.transfer.invoice.wizard.form</field>
+        <field name="model">milk.transfer.invoice.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Create Invoice">
+                <group>
+                    <group>
+                        <field name="customer_id" options="{'no_create': True, 'no_open': True}"/>
+                        <field name="invoice_date"/>
+                    </group>
+                    <group>
+                        <field name="total_quantity_ltr" readonly="1"/>
+                        <field name="total_quantity_kg" readonly="1"/>
+                    </group>
+                </group>
+                
+                <group string="Selected Milk Transfers">
+                    <field name="transfer_ids" nolabel="1" mode="list">
+                        <list string="Milk Transfers" create="false" delete="false" edit="false">
+                            <field name="name"/>
+                            <field name="transfer_date"/>
+                            <field name="chilling_center_qty_ltr"/>
+                            <field name="chilling_center_qty_kg" optional="hide"/>
+                            <field name="overall_transfer_state"/>
+                        </list>
+                    </field>
+                </group>
+                
+                <footer>
+                    <button string="Create Invoice" name="action_create_invoice" type="object" class="oe_highlight"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

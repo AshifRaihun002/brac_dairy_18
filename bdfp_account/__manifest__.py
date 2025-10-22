@@ -9,13 +9,14 @@
     'author': "MISL",
 
     'category': 'Uncategorized',
-    'version': '18.0.0.10',
+    'version': '18.0.0.12',
     'license': 'LGPL-3',
 
     'depends': ['base', 'mail', 'account', 'accountant', 'purchase'],
 
     'data': [
         'data/sequence.xml',
+        'data/ir_cron.xml',
         'security/ir.model.access.csv',
         'views/res_config_settings_view.xml',
         'views/advance_to_third_party.xml',

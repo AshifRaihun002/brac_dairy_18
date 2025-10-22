@@ -162,3 +162,64 @@ class RFQReviewWizard(models.TransientModel):
         }
         self.env['rfq.approval.history'].create(history_data)
         rfq_obj.is_review = True
+
+class CSReviewWizard(models.TransientModel):
+    _name = 'cs.review.wizard'
+    _description = 'Comparative Statement Review Wizard'
+
+    note = fields.Text(string='Note', required=True)
+
+    def action_cs_review(self):
+        """Reset CS to approval pending, first stage, and record review history."""
+        self.ensure_one()
+        cs_id = self.env.context.get('active_id')
+        cs_obj = self.env['comparative.statement'].browse(cs_id)
+
+        if not cs_obj:
+            raise ValidationError(_("No Comparative Statement associated with this record."))
+
+        # Validation: Only 'done' can be reviewed
+        if cs_obj.state != 'done':
+            raise UserError(_('Only approved Comparative Statements can be reviewed.'))
+
+        # Find approval config for CS
+        approval_config = self.env["approval.config"].search([
+            ("approval_type", "=", 'cs'),
+            ('company_id', '=', cs_obj.company_id.id)
+        ], limit=1)
+
+        if not approval_config:
+            raise ValidationError(_("No Approval Configuration found for Comparative Statement."))
+
+        # Get first approval stage
+        first_stage = self.env['approval.line'].sudo().search(
+            [('config_id', '=', approval_config.id)],
+            order='sequence asc',
+            limit=1
+        )
+        if not first_stage:
+            raise UserError(_('No stages defined for this approval workflow.'))
+
+        # Update CS to first stage and set state to approval_pending
+        cs_obj.write({
+            'stage_id': first_stage.id,
+            'state': 'approval_pending'
+        })
+
+        # Record history
+        history_data = {
+            'action_type': 'review',
+            'res_model': 'comparative.statement',
+            'res_id': cs_obj.id,
+            'stage_id': first_stage.id,
+            'user_id': self.env.user.id,
+            'note': self.note,
+            'company_id': cs_obj.company_id.id,
+            'date': fields.Datetime.now(),
+        }
+        self.env['approval.history'].create(history_data)
+
+        # Mark the record as reviewed
+        cs_obj.message_post(body=_("Comparative Statement reviewed and sent back to first approval stage."))
+
+        return {'type': 'ir.actions.act_window_close'}

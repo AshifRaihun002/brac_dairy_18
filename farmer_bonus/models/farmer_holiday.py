@@ -117,3 +117,23 @@ class FarmerHoliday(models.Model):
     #         )
     #         result.append((holiday.id, name))
     #     return result
+
+class MilkCollection(models.Model):
+    _inherit = 'milk.collection'
+
+    @api.constrains('date')
+    def _check_date(self):
+        for record in self:
+            if record.date:
+                holiday = self.env['farmer.holiday'].sudo().search([
+                    ('state', '=', 'confirm'),
+                    ('date_from', '<=', record.date),
+                    ('date_to', '>=', record.date),
+                ], limit=1)
+
+                if holiday:
+                    raise ValidationError(_(
+                        "Milk collection on %s is not allowed because it falls within a holiday (%s)!"
+                    ) % (record.date.strftime('%d-%m-%Y'), holiday.name))
+
+

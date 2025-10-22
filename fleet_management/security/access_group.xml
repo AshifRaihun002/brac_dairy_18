@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <data noupdate="0">
+        <record model="ir.module.category" id="module_category_fleet_trip">
+            <field name="name">BDFP Fleet Management</field>
+            <field name="description">User groups for the Fleet Trip Management module.</field>
+            <field name="sequence">25</field>
+        </record>
+
+        <!-- Fleet Officer Group -->
+        <record id="group_fleet_officer" model="res.groups">
+            <field name="name">Fleet Officer</field>
+            <field name="category_id" ref="module_category_fleet_trip"/>
+            <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+            <field name="comment">Users in this group can create and manage fleet trips, transfers, and related
+                operational
+                records.
+            </field>
+        </record>
+
+        <!-- Fleet Admin Group -->
+        <!-- This group inherits all rights from the Fleet Officer group -->
+        <record id="group_fleet_admin" model="res.groups">
+            <field name="name">Fleet Admin</field>
+            <field name="category_id" ref="module_category_fleet_trip"/>
+            <field name="implied_ids" eval="[(4, ref('group_fleet_officer'))]"/>
+            <field name="comment">Users in this group have full access to all fleet configurations, including allowance
+                policies and settings.
+            </field>
+        </record>
+
+    </data>
+</odoo>

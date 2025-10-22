@@ -27,13 +27,13 @@
                 </header>
                 <sheet>
                     <div class="oe_button_box" name="button_box">
-                        <button name="action_view_journal_entry" type="object" 
-                                class="oe_stat_button" icon="fa-book" 
-                                invisible="not move_id">
-                            <div class="o_field_widget o_stat_info">
-                                <span class="o_stat_text">Payment Entry</span>
-                            </div>
+                        <!-- Journal Entries Smart Button - Uses payment_move_ids (same as bills) -->
+                        <button name="action_view_payment_moves" type="object"
+                                class="oe_stat_button" icon="fa-book"
+                                invisible="payment_move_count == 0">
+                            <field name="payment_move_count" widget="statinfo" string="Journal Entries"/>
                         </button>
+                        
                         <button name="action_view_bonus_batch" type="object" 
                                 class="oe_stat_button" icon="fa-cubes" 
                                 invisible="not bonus_batch_ids">
@@ -41,21 +41,11 @@
                                 <span class="o_stat_text">Bonus Batches</span>
                             </div>
                         </button>
+                        
                         <button name="action_view_bonuses" type="object" 
                                 class="oe_stat_button" icon="fa-list" 
                                 invisible="bonus_count == 0">
                             <field name="bonus_count" widget="statinfo" string="Bonuses"/>
-                        </button>
-<!--                        <button name="action_view_farmers" type="object" -->
-<!--                                class="oe_stat_button" icon="fa-users" -->
-<!--                                invisible="farmer_count == 0">-->
-<!--                            <field name="farmer_count" widget="statinfo" string="Farmers"/>-->
-<!--                        </button>-->
-
-                        <button name="action_view_payment_moves" type="object"
-                                class="oe_stat_button" icon="fa-money"
-                                invisible="payment_move_count == 0">
-                            <field name="payment_move_count" widget="statinfo" string="Payment Journal Entries"/>
                         </button>
                     </div>
                     
@@ -77,21 +67,11 @@
                     </div>
                     
                     <!-- Batch Selection and Loading Instructions -->
-                    <div class="alert alert-info" role="alert" invisible="state == 'paid'">
-                        <strong>ℹ️ Batch Selection:</strong> 
-                        <ul class="mb-0">
-                            <li>Select multiple bonus batches from the same date range</li>
-                            <li>Each farmer will have separate payment lines per batch (no automatic merging)</li>
-                            <li>You can change batch selection even after loading lines</li>
-                            <li>Use "Merge Lines" button to manually combine lines for the same farmer</li>
-                            <li>Click "Load Batch Lines" to reload after changing batch selection</li>
-                        </ul>
-                    </div>
                     
                     <group>
                         <group>
-                            <field name="bonus_batch_ids" readonly="state == 'paid'" 
-                                   options="{'no_create': True, 'no_create_edit': True}"
+                            <field name="bonus_batch_ids" readonly="state != 'draft'"
+                                   options="{'no_create': True, 'no_create_edit': True}" force_save="1"
                                    widget="many2many_tags" invisible="payment_type != 'bonus'"/>
                             <field name="batch_states" readonly="1" widget="badge"
                                    decoration-success="batch_states == 'Posted'"
@@ -116,11 +96,11 @@
                             <field name="payment_date" readonly="state != 'draft'"/>
                         </group>
                         <group>
-                            <field name="journal_id" readonly="state != 'draft'" 
+                            <field name="journal_id" readonly="state != 'draft'"  domain="[('type', 'in', ['bank', 'cash']), ('company_id', '=', company_id)]"
                                    options="{'no_create': True, 'no_create_edit': True}"/>
                             <field name="payment_method" readonly="state != 'draft'"
                                    placeholder="e.g., Bank Transfer, Mobile Banking"/>
-                            <field name="company_id" readonly="state != 'draft'" 
+                            <field name="company_id" 
                                    options="{'no_create': True, 'no_create_edit': True}"/>
                             <field name="currency_id" readonly="1"/>
                         </group>
@@ -153,6 +133,16 @@
                                     <field name="sequence" widget="handle"/>
                                     <field name="partner_id" 
                                            options="{'no_create': True, 'no_create_edit': True}"/>
+                                    <field name="account_holder_name" string="Account Holder" 
+                                           optional="hide"/>
+                                    <field name="account_number" string="Account Number" optional="hide"/>
+                                    <field name="bank_id" string="Bank" optional="hide"
+                                           options="{'no_create': True, 'no_create_edit': True}"/>
+                                    <field name="branch_id" string="Bank Branch" optional="hide"
+                                           options="{'no_create': True, 'no_create_edit': True}"/>
+                                    <field name="bkash_account_holder_name" string="bKash Account Holder"
+                                           optional="hide"/>
+                                    <field name="bkash_account_number" string="bKash Number" optional="hide"/>
                                     <field name="batch_line_id" string="Batch Line" optional="hide"
                                            options="{'no_create': True, 'no_create_edit': True}"/>
                                     <field name="actual_amount" string="Actual Amount" 
@@ -253,9 +243,10 @@
                             
                             <group string="System Information" invisible="state == 'draft'">
                                 <group>
-                                    <field name="move_id" readonly="1" 
-                                           options="{'no_create': True, 'no_create_edit': True}"/>
+                                    <!-- OLD: move_id field deprecated - now using payment_move_ids -->
+                                    <!-- <field name="move_id" readonly="1" options="{'no_create': True, 'no_create_edit': True}"/> -->
                                     <field name="reconciled" readonly="1"/>
+                                    <field name="payment_move_count" readonly="1" string="Journal Entries Created"/>
                                 </group>
                                 <group>
                                     <field name="reconciled_entries_count" readonly="1"/>
@@ -523,7 +514,7 @@
                                 <field name="net_bonus" widget="monetary"/>
                                 <field name="amount_to_pay" widget="monetary" decoration-bf="1"/>
                                 <field name="state" widget="badge"/>
-                                <field name="move_id" string="Journal Entry"/>
+<!--                                <field name="move_id" string="Journal Entry"/>-->
                             </list>
                         </field>
                     </group>

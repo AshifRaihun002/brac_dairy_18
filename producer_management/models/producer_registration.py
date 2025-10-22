@@ -8,6 +8,13 @@ class ProducerRegistration(models.Model):
     _inherit = ["mail.thread", "mail.activity.mixin"]
     _order = "id desc"
 
+    def _get_default_county(self):
+        bd = self.env['res.country'].sudo().search([('code', '=', 'BD')], limit=1)
+        if not bd:
+            return False
+
+        return bd
+
     name = fields.Char(string="Reference", required=True, copy=False, readonly=True, default="New")
     producer_name = fields.Char(string="Name", required=True)
     father_husband_name = fields.Char(string="Father / Husband Name", tracking=True)
@@ -94,6 +101,21 @@ class ProducerRegistration(models.Model):
     calf = fields.Integer(string="Calf", tracking=True, default=0)
     total_cows = fields.Integer(string="Total Cows", compute='_compute_total_cows', store=True)
     registration_date = fields.Date(string="Registration Date", tracking=True)
+    country_id = fields.Many2one('res.country', string="Country",
+                                 default=_get_default_county, tracking=True)
+
+    @api.onchange('producer_name')
+    def onchange_producer_name(self):
+        for record in self:
+            if record.producer_name:
+                record.account_holder_name = record.producer_name
+                record.bkash_account_holder_name = record.producer_name
+
+    @api.onchange('mobile_number')
+    def onchange_mobile_number(self):
+        for record in self:
+            if record.mobile_number:
+                record.bkash_account_number = record.mobile_number
 
     @api.constrains('mobile_number')
     def _check_mobile_number(self):
@@ -300,7 +322,8 @@ class ProducerRegistration(models.Model):
                 'cross': rec.cross or 0,
                 'local_cows': rec.local_cows or 0,
                 'heifer': rec.heifer or 0,
-                'calf': rec.calf or 0
+                'calf': rec.calf or 0,
+                'country_id': rec.country_id.id or False
             }
 
             partner = self.env['res.partner'].sudo().create(partner_vals)

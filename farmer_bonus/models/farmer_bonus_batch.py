@@ -68,6 +68,9 @@ class FarmerBonusBatch(models.Model):
     # Journal Entries Count
     journal_entries_count = fields.Integer(string='Journal Entries', compute='_compute_statistics', store=True)
     
+    # Batch Lines Count
+    batch_line_count = fields.Integer(string='Batch Lines', compute='_compute_statistics', store=True)
+    
     # Processing Information
     processed_date = fields.Datetime(string='Processed Date', readonly=True)
     processed_by = fields.Many2one('res.users', string='Processed By', readonly=True)
@@ -126,6 +129,9 @@ class FarmerBonusBatch(models.Model):
             # Calculate journal entries count from batch lines (not individual bonuses)
             journal_entries = record.batch_line_ids.mapped('move_id').filtered(lambda m: m and m.id)
             record.journal_entries_count = len(journal_entries)
+            
+            # Calculate batch lines count
+            record.batch_line_count = len(record.batch_line_ids)
 
     @api.depends('bonus_ids', 'bonus_ids.chilling_center_id', 'bonus_ids.net_bonus', 'bonus_ids.gross_bonus', 'bonus_ids.amount_to_pay', 'bonus_ids.is_eligible')
     def _compute_company_summary(self):
@@ -145,11 +151,8 @@ class FarmerBonusBatch(models.Model):
                     company_data[company.id] = {
                         'company_id': company.id,
                         'batch_id': batch.id,
-                        'total_farmers': set(),
                         'total_bonuses': 0,
-                        'eligible_farmers': set(),
                         'eligible_bonuses': 0,
-                        'non_eligible_farmers': set(),
                         'non_eligible_bonuses': 0,
                         # Net bonus amounts (existing)
                         'total_bonus_amount': 0,
@@ -166,7 +169,6 @@ class FarmerBonusBatch(models.Model):
                     }
                 
                 data = company_data[company.id]
-                data['total_farmers'].add(bonus.farmer_id.id)
                 data['total_bonuses'] += 1
                 
                 # Calculate all three amount types
@@ -175,13 +177,11 @@ class FarmerBonusBatch(models.Model):
                 data['total_amount_to_pay'] += bonus.amount_to_pay
                 
                 if bonus.is_eligible:
-                    data['eligible_farmers'].add(bonus.farmer_id.id)
                     data['eligible_bonuses'] += 1
                     data['eligible_bonus_amount'] += bonus.net_bonus
                     data['eligible_gross_amount'] += bonus.gross_bonus
                     data['eligible_amount_to_pay'] += bonus.amount_to_pay
                 else:
-                    data['non_eligible_farmers'].add(bonus.farmer_id.id)
                     data['non_eligible_bonuses'] += 1
                     data['non_eligible_bonus_amount'] += bonus.net_bonus
                     data['non_eligible_gross_amount'] += bonus.gross_bonus
@@ -193,11 +193,8 @@ class FarmerBonusBatch(models.Model):
                 vals = {
                     'company_id': company_id,
                     'batch_id': batch.id,
-                    'total_farmers': len(data['total_farmers']),
                     'total_bonuses': data['total_bonuses'],
-                    'eligible_farmers': len(data['eligible_farmers']),
                     'eligible_bonuses': data['eligible_bonuses'],
-                    'non_eligible_farmers': len(data['non_eligible_farmers']),
                     'non_eligible_bonuses': data['non_eligible_bonuses'],
                     # Net bonus amounts
                     'total_bonus_amount': data['total_bonus_amount'],
@@ -263,12 +260,27 @@ class FarmerBonusBatch(models.Model):
             for farmer in farmers:
                 farmer_bonuses_created = 0
                 farmer_has_any_collection = False
+                farmer_bonuses_skipped = 0
 
                 for period_start, period_end, period_name in monthly_periods:
                     # Check if farmer has collections in this period using pre-fetched data
                     period_key = f"{farmer.id}_{period_start}_{period_end}"
 
                     if period_key in farmers_with_collections:
+                        # Check if a bonus already exists for this farmer and date range (excluding cancelled)
+                        existing_bonus = self.env['farmer.bonus'].search([
+                            ('farmer_id', '=', farmer.id),
+                            ('start_date', '=', period_start),
+                            ('end_date', '=', period_end),
+                            ('state', '!=', 'cancelled')
+                        ], limit=1)
+                        
+                        if existing_bonus:
+                            # Skip if bonus already exists (not cancelled)
+                            farmer_bonuses_skipped += 1
+                            processing_notes.append(f"Skipped {farmer.name} for {period_name} - bonus already exists ({existing_bonus.name}, state: {existing_bonus.state})")
+                            continue
+                        
                         bonus_data = {
                             'farmer_id': farmer.id,
                             'start_date': period_start,
@@ -286,10 +298,16 @@ class FarmerBonusBatch(models.Model):
                 # Track farmers with and without collections
                 if farmer_has_any_collection:
                     farmers_with_collections_count += 1
-                    processing_notes.append(f"Generated {farmer_bonuses_created} bonuses for {farmer.name}")
+                    if farmer_bonuses_created > 0:
+                        processing_notes.append(f"Generated {farmer_bonuses_created} bonuses for {farmer.name}")
+                    if farmer_bonuses_skipped > 0:
+                        processing_notes.append(f"  ({farmer_bonuses_skipped} bonuses skipped as they already exist)")
                 else:
                     farmers_skipped += 1
-                    processing_notes.append(f"Skipped {farmer.name} (no collections in any period)")
+                    if farmer_bonuses_skipped == 0:
+                        processing_notes.append(f"Skipped {farmer.name} (no collections in any period)")
+                    else:
+                        processing_notes.append(f"Skipped {farmer.name} ({farmer_bonuses_skipped} bonuses already exist, no new collections)")
 
             # Update processing notes and move to confirmed state
             final_notes = f"Batch processed successfully.\n"
@@ -364,17 +382,17 @@ class FarmerBonusBatch(models.Model):
             message_type='notification'
         )
         
-        return {
-            'type': 'ir.actions.client',
-            'tag': 'display_notification',
-            'params': {
-                'title': _('Confirmation Completed'),
-                'message': f'Successfully processed {len(draft_bonuses)} bonuses from batch {self.name}',
-                'type': 'success',
-                'sticky': False,
-                'next': {'type': 'ir.actions.client', 'tag': 'reload'}
-            }
-        }
+        # return {
+        #     'type': 'ir.actions.client',
+        #     'tag': 'display_notification',
+        #     'params': {
+        #         'title': _('Confirmation Completed'),
+        #         'message': f'Successfully processed {len(draft_bonuses)} bonuses from batch {self.name}',
+        #         'type': 'success',
+        #         'sticky': False,
+        #         'next': {'type': 'ir.actions.client', 'tag': 'reload'}
+        #     }
+        # }
 
     def _generate_batch_lines(self):
         """Generate batch lines by grouping bonuses by farmer"""
@@ -405,7 +423,57 @@ class FarmerBonusBatch(models.Model):
             sequence += 10
         
         if batch_line_vals:
-            self.env['farmer.bonus.batch.line'].create(batch_line_vals)
+            created_lines = self.env['farmer.bonus.batch.line'].create(batch_line_vals)
+
+            # Instead of calling compute methods individually, just flush and invalidate
+            # to trigger Odoo's automatic computation in batch mode
+            created_lines.flush_recordset()
+            created_lines.invalidate_recordset([
+                'bonus_count', 'eligible_bonus_count', 'non_eligible_bonus_count', 'bonus_periods',
+                'eligible_amount', 'non_eligible_amount', 'total_gross_bonus', 'total_net_bonus', 'total_deductions',
+                'unpaid_dues_amount', 'applied_due_ids', 'dues_deduction', 'paying_amount'
+            ])
+
+            # Trigger computation by accessing one field - Odoo will compute all depends in batch
+            _ = created_lines.mapped('dues_deduction')
+
+            # Process dues payment for each line that has eligible amount
+            dues_processed_count = 0
+            total_dues_paid = 0.0
+
+            import logging
+            _logger = logging.getLogger(__name__)
+
+            # Filter lines that need dues payment BEFORE looping (more efficient)
+            lines_with_dues = created_lines.filtered(
+                lambda l: l.applied_due_ids and l.eligible_amount > 0 and l.dues_deduction > 0
+            )
+
+            if lines_with_dues:
+                _logger.info(f"Batch {self.id}: Processing dues payment for {len(lines_with_dues)} farmers")
+
+                for line in lines_with_dues:
+                    _logger.info(f"  Line {line.id} - {line.farmer_id.name}: "
+                                f"eligible={line.eligible_amount}, dues={len(line.applied_due_ids)}, "
+                                f"deduction={line.dues_deduction}")
+
+                    line._process_dues_payment()
+                    dues_processed_count += 1
+                    total_dues_paid += line.dues_payment_amount
+
+                # Log dues payment summary
+                self.message_post(
+                    body=(
+                        f"Dues payment processed for {dues_processed_count} farmers "
+                        f"from eligible bonuses. Total dues paid: {total_dues_paid:,.2f} "
+                        f"{self.currency_id.symbol or ''}."
+                    ),
+                    message_type='notification'
+                )
+                _logger.info(f"Batch {self.id}: Completed dues processing. "
+                           f"{dues_processed_count} farmers, total: {total_dues_paid}")
+            else:
+                _logger.info(f"Batch {self.id}: No farmers with dues to process from eligible bonuses")
 
     def _generate_monthly_periods(self):
         """Generate monthly periods from the bonus time range"""
@@ -492,56 +560,47 @@ class FarmerBonusBatch(models.Model):
 
         return farmers_with_collections
 
-    def action_view_eligible_bonuses(self):
-        """View eligible bonuses from this batch"""
-        self.ensure_one()
-        
-        return {
-            'name': f'Eligible Bonuses - {self.name}',
-            'type': 'ir.actions.act_window',
-            'res_model': 'farmer.bonus',
-            'view_mode': 'list,form',
-            'domain': [
-                ('batch_id', '=', self.id),
-                ('is_eligible', '=', True)
-            ],
-            'context': {
-                'default_batch_id': self.id,
-                'search_default_group_farmer': 1,
-            },
-            'target': 'current',
-        }
-
-    def action_view_non_eligible_bonuses(self):
-        """View non-eligible bonuses from this batch"""
-        self.ensure_one()
-        
-        return {
-            'name': f'Non-Eligible Bonuses - {self.name}',
-            'type': 'ir.actions.act_window',
-            'res_model': 'farmer.bonus',
-            'view_mode': 'list,form',
-            'domain': [
-                ('batch_id', '=', self.id),
-                ('is_eligible', '=', False)
-            ],
-            'context': {
-                'default_batch_id': self.id,
-                'search_default_group_farmer': 1,
-            },
-            'target': 'current',
-        }
 
     def action_cancel(self):
-        """Cancel the batch"""
+        """Cancel the batch and all related bonuses"""
         for record in self:
             if record.state == 'completed':
                 raise UserError(_("Completed batches cannot be cancelled."))
+
+            # Cancel all related bonuses that are not already cancelled or paid
+            bonuses_to_cancel = record.bonus_ids.filtered(lambda b: b.state not in ('cancelled', 'paid'))
+            if bonuses_to_cancel:
+                for bonus in bonuses_to_cancel:
+                    bonus.action_cancel()
+                record.message_post(
+                    body=f"Batch cancelled. {len(bonuses_to_cancel)} bonuses were also cancelled.",
+                    message_type='notification'
+                )
+
             record.write({'state': 'cancelled'})
 
     def action_reset_to_draft(self):
-        """Reset batch to draft state"""
+        """Reset batch to draft state and reset all related bonuses"""
         for record in self:
+            # Reset all related bonuses that are not paid
+            bonuses_to_reset = record.bonus_ids.filtered(lambda b: b.state != 'paid')
+            if bonuses_to_reset:
+                for bonus in bonuses_to_reset:
+                    if bonus.state == 'cancelled':
+                        # For cancelled bonuses, just reset to draft
+                        bonus.write({'state': 'draft'})
+                        bonus._compute_farmer_bonus_stage()
+                        bonus._log_approval_history(action_type='draft', note="Farmer bonus reset to draft from cancelled state.")
+                        bonus.message_post(body="Farmer bonus reset to draft from cancelled state.")
+                    else:
+                        # For other states, use the normal action_draft which handles dues reversal
+                        bonus.action_draft()
+
+                record.message_post(
+                    body=f"Batch reset to draft. {len(bonuses_to_reset)} bonuses were also reset to draft.",
+                    message_type='notification'
+                )
+
             record.write({
                 'state': 'draft',
                 'processed_date': False,
@@ -586,65 +645,6 @@ class FarmerBonusBatch(models.Model):
     #         'target': 'current',
     #     }
 
-    def action_view_approved_bonuses(self):
-        """View approved bonuses from this batch"""
-        self.ensure_one()
-        
-        return {
-            'name': f'Approved Bonuses - {self.name}',
-            'type': 'ir.actions.act_window',
-            'res_model': 'farmer.bonus',
-            'view_mode': 'list,form',
-            'domain': [
-                ('batch_id', '=', self.id),
-                ('state', '=', 'approved')
-            ],
-            'context': {
-                'default_batch_id': self.id,
-                'search_default_group_farmer': 1,
-            },
-            'target': 'current',
-        }
-
-    def action_view_posted_bonuses(self):
-        """View posted bonuses from this batch"""
-        self.ensure_one()
-        
-        return {
-            'name': f'Posted Bonuses - {self.name}',
-            'type': 'ir.actions.act_window',
-            'res_model': 'farmer.bonus',
-            'view_mode': 'list,form',
-            'domain': [
-                ('batch_id', '=', self.id),
-                ('state', '=', 'posted')
-            ],
-            'context': {
-                'default_batch_id': self.id,
-                'search_default_group_farmer': 1,
-            },
-            'target': 'current',
-        }
-
-    def action_view_paid_bonuses(self):
-        """View paid bonuses from this batch"""
-        self.ensure_one()
-        
-        return {
-            'name': f'Paid Bonuses - {self.name}',
-            'type': 'ir.actions.act_window',
-            'res_model': 'farmer.bonus',
-            'view_mode': 'list,form',
-            'domain': [
-                ('batch_id', '=', self.id),
-                ('state', '=', 'paid')
-            ],
-            'context': {
-                'default_batch_id': self.id,
-                'search_default_group_farmer': 1,
-            },
-            'target': 'current',
-        }
 
     def action_view_journal_entries(self):
         """View journal entries created from batch lines"""
@@ -664,6 +664,26 @@ class FarmerBonusBatch(models.Model):
             'domain': [('id', 'in', journal_entries.ids)],
             'context': {
                 'search_default_group_by_journal': 1,
+            },
+            'target': 'current',
+        }
+
+    def action_view_batch_lines(self):
+        """View batch lines from this batch"""
+        self.ensure_one()
+        
+        # Use explicit views list to avoid mismatches between a single view_id and multiple view modes.
+        list_view = self.env.ref('farmer_bonus.view_farmer_bonus_batch_line_list')
+        return {
+            'name': _(f'Batch Lines - {self.name}'),
+            'type': 'ir.actions.act_window',
+            'res_model': 'farmer.bonus.batch.line',
+            'view_mode': 'list,form',
+            'views': [(list_view.id, 'list'), (False, 'form')],
+            'domain': [('batch_id', '=', self.id)],
+            'context': {
+                'default_batch_id': self.id,
+                'search_default_group_by_chilling_center': 1,
             },
             'target': 'current',
         }
@@ -713,50 +733,18 @@ class FarmerBonusBatch(models.Model):
             message_type='notification'
         )
         
-        return {
-            'type': 'ir.actions.client',
-            'tag': 'display_notification',
-            'params': {
-                'title': _('Journal Posting Completed'),
-                'message': f'Successfully created and posted {successfully_posted} journal entries from batch {self.name}',
-                'type': 'success' if not failed_posts else 'warning',
-                'sticky': bool(failed_posts),
-                'next': {'type': 'ir.actions.client', 'tag': 'reload'}
-            }
-        }
-    
-    def action_pay_posted_bonuses(self):
-        """Pay all posted bonuses in this batch"""
-        self.ensure_one()
-        
-        posted_bonuses = self.bonus_ids.filtered(lambda b: b.state == 'posted')
-        if not posted_bonuses:
-            raise UserError(_("No posted bonuses found in this batch to pay."))
-        
-        # Mark all posted bonuses as paid
-        for bonus in posted_bonuses:
-            bonus.action_pay()
-        
-        # Move batch to completed state
-        self.write({'state': 'completed'})
-        
-        # Post message in chatter
-        self.message_post(
-            body=f"Batch payment completed. Paid {len(posted_bonuses)} posted bonuses. Total amount: {sum(posted_bonuses.mapped('net_bonus'))}. Batch is now completed.",
-            message_type='notification'
-        )
-        
-        return {
-            'type': 'ir.actions.client',
-            'tag': 'display_notification',
-            'params': {
-                'title': _('Payment Completed'),
-                'message': f'Successfully paid {len(posted_bonuses)} bonuses from batch {self.name}',
-                'type': 'success',
-                'sticky': False,
-                'next': {'type': 'ir.actions.client', 'tag': 'reload'}
-            }
-        }
+        # return {
+        #     'type': 'ir.actions.client',
+        #     'tag': 'display_notification',
+        #     'params': {
+        #         'title': _('Journal Posting Completed'),
+        #         'message': f'Successfully created and posted {successfully_posted} journal entries from batch {self.name}',
+        #         'type': 'success' if not failed_posts else 'warning',
+        #         'sticky': bool(failed_posts),
+        #         'next': {'type': 'ir.actions.client', 'tag': 'reload'}
+        #     }
+        # }
+
 
     # def action_approve_all_confirmed_bonuses(self):
     #     """Approve all confirmed bonuses in this batch (for non-eligible bonuses requiring manual approval)"""
@@ -822,16 +810,11 @@ class FarmerBonusBatchSummary(models.Model):
     batch_id = fields.Many2one('farmer.bonus.batch', string='Batch', required=True, ondelete='cascade')
     company_id = fields.Many2one('res.company', string='Chilling Center', required=True)
     
-    # Farmer Statistics
-    total_farmers = fields.Integer(string='Total Farmers')
-    eligible_farmers = fields.Integer(string='Eligible Farmers')
-    non_eligible_farmers = fields.Integer(string='Non-Eligible Farmers')
-    
     # Bonus Count Statistics
     total_bonuses = fields.Integer(string='Total Bonuses')
-    eligible_bonuses = fields.Integer(string='Eligible Bonuses')
-    non_eligible_bonuses = fields.Integer(string='Non-Eligible Bonuses')
-    
+    eligible_bonuses = fields.Integer(string='Total Eligible')
+    non_eligible_bonuses = fields.Integer(string='Total Non-Eligible')
+
     # Amount Statistics - Net Bonus (with deductions)
     total_bonus_amount = fields.Monetary(string='Total Net Bonus Amount', currency_field='currency_id')
     eligible_bonus_amount = fields.Monetary(string='Eligible Net Bonus Amount', currency_field='currency_id')
@@ -848,19 +831,19 @@ class FarmerBonusBatchSummary(models.Model):
     non_eligible_amount_to_pay = fields.Monetary(string='Non-Eligible Amount to Pay', currency_field='currency_id')
     
     # Percentages
-    eligible_percentage = fields.Float(string='Eligible %', compute='_compute_percentages')
-    non_eligible_percentage = fields.Float(string='Non-Eligible %', compute='_compute_percentages')
-    
+    eligible_percentage = fields.Float(string='Eligible %', compute='_compute_percentages', store=True)
+    non_eligible_percentage = fields.Float(string='Non-Eligible %', compute='_compute_percentages', store=True)
+
     # Currency
     currency_id = fields.Many2one('res.currency', related='company_id.currency_id', readonly=True)
     
-    @api.depends('eligible_farmers', 'non_eligible_farmers', 'total_farmers')
+    @api.depends('eligible_bonuses', 'non_eligible_bonuses', 'total_bonuses')
     def _compute_percentages(self):
         """Compute eligibility percentages"""
         for record in self:
-            if record.total_farmers > 0:
-                record.eligible_percentage = (record.eligible_farmers / record.total_farmers) * 100
-                record.non_eligible_percentage = (record.non_eligible_farmers / record.total_farmers) * 100
+            if record.total_bonuses > 0:
+                record.eligible_percentage = (record.eligible_bonuses / record.total_bonuses) * 100
+                record.non_eligible_percentage = (record.non_eligible_bonuses / record.total_bonuses) * 100
             else:
                 record.eligible_percentage = 0
                 record.non_eligible_percentage = 0

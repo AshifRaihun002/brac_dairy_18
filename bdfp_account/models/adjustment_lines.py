@@ -14,7 +14,7 @@ class AdjustmentLines(models.Model):
     company_id = fields.Many2one('res.company', string="Company", related='advance_id.company_id', store=True)
 
     def auto_adjust_due_lines(self):
-        due_lines = self.sudo().search([('status', '=', 'due'), ('date', '<=', fields.Date.today())])
+        due_lines = self.sudo().search([('status', '=', 'due'), ('date', '<=', fields.Date.today()), ('advance_id.state', '=', 'paid')])
 
         for line in due_lines:
             if not line.advance_id.journal_id or not line.advance_id.debit_account_id or not line.advance_id.expense_account_id:
@@ -22,7 +22,6 @@ class AdjustmentLines(models.Model):
 
             move_vals = {
                 'name': '/',
-                'state': 'draft',
                 'ref': f"Adjustment for {line.name}",
                 'date': fields.Date.context_today(self),
                 'journal_id': line.advance_id.journal_id.id,

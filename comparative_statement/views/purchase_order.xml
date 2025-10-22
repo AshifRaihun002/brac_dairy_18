@@ -10,6 +10,18 @@
                 <xpath expr="//field[@name='partner_ref']" position="after">
                     <field name="quotation_order_id" invisible="1"/>
                 </xpath>
+                <xpath expr="//field[@name='order_line']/../.." position="before">
+                    <group string="Advance Payment">
+                        <field name="is_advance_payment" readonly="state in ('done', 'cancel') or rfq_id" force_save="1"/>
+                        <field name="advance_type" invisible="not is_advance_payment"
+                               readonly="state in ('done', 'cancel') or rfq_id" force_save="1"/>
+                        <field name="advance_percentage"
+                               invisible="not is_advance_payment or advance_type == 'fix_amount'"
+                               readonly="state in ('done', 'cancel') or rfq_id" force_save="1"/>
+                        <field name="advance_amount" invisible="not is_advance_payment"
+                               readonly="state in ('done', 'cancel') or rfq_id" force_save="1"/>
+                    </group>
+                </xpath>
                 <xpath expr="//field[@name='partner_id']" position="attributes">
                     <attribute name="readonly">state in ['cancel', 'done', 'purchase'] or quotation_order_id!= False
                     </attribute>

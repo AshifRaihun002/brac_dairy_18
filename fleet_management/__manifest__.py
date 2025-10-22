@@ -19,6 +19,7 @@
     'license': 'LGPL-3',
     'depends': ['base', 'fleet', 'hr', 'hr_contract', 'account', 'maintenance','organizational_structure', 'employee_iou', 'report_xlsx'],
     'data': [
+        'security/access_group.xml',
         'security/ir.model.access.csv',
         'data/ir_sequence.xml',
         'views/fleet_vehicle_views.xml',

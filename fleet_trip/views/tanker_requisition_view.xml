@@ -39,7 +39,7 @@
             </xpath>
             <xpath expr="//list" position="inside">
                 <header>
-                    <button name="action_create_trip_from_selection" string="Create Trip" type="object"
+                    <button name="action_create_trip_from_selection_old" string="Create Trip" type="object"
                             class="oe_highlight"/>
                 </header>
             </xpath>
