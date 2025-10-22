@@ -23,7 +23,7 @@
                             <field name="name"/>
                             <field name="transfer_date"/>
                             <field name="chilling_center_qty_ltr"/>
-                            <field name="chilling_center_qty_kg"/>
+                            <field name="chilling_center_qty_kg" optional="hide"/>
                             <field name="overall_transfer_state"/>
                         </list>
                     </field>
