@@ -27,8 +27,7 @@
                     <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,in_progress,approved,cancel"/>
                 </header>
                 <sheet>
-                    <field name="producer_image" widget="image" class="oe_avatar" required="1"
-                           options="{&quot;preview_image&quot;: &quot;avatar_128&quot;}"/>
+                    <field name="producer_image" widget="image" class="oe_avatar" required="1"/>
 
                     <div class="oe_button_box" name="button_box">
                         <button name="action_view_partner"
