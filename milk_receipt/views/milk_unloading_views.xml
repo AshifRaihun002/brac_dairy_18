@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Action for Milk Unloading -->
+    <record id="action_milk_unloading" model="ir.actions.act_window">
+        <field name="name">Milk Unloadings</field>
+        <field name="res_model">milk.unloading</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first milk unloading record
+            </p>
+        </field>
+    </record>
+
+    <!-- Milk Unloading Tree View -->
+    <record id="view_milk_unloading_tree" model="ir.ui.view">
+        <field name="name">milk.unloading.tree</field>
+        <field name="model">milk.unloading</field>
+        <field name="arch" type="xml">
+            <list string="Milk Unloading" decoration-success="state == 'done'" decoration-muted="state == 'cancel'">
+                <field name="name"/>
+                <field name="trip_id" string="Trip"/>
+                <field name="vehicle_id" string="Vehicle"/>
+                <field name="total_unloaded_qty" string="Total Qty (Kgs)"/>
+                <field name="state" widget="badge" decoration-success="state == 'done'"
+                       decoration-warning="state == 'in_progress'" decoration-danger="state == 'cancel'"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Milk Unloading Form View -->
+    <record id="view_milk_unloading_form" model="ir.ui.view">
+        <field name="name">milk.unloading.form</field>
+        <field name="model">milk.unloading</field>
+        <field name="arch" type="xml">
+            <form string="Milk Unloading">
+                <header>
+                    <button name="action_confirm_unload" string="Confirm Unloading" type="object"
+                            class="oe_highlight" invisible="state != 'in_progress'"/>
+                    <button name="action_unload_cancel" string="Cancel" type="object" class="oe_highlight"
+                            invisible="state in ['done', 'cancel']"
+                            confirm="Are you sure you want to cancel this unloading process?"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,in_progress,done,cancel"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="trip_id" options="{'no_create': True, 'no_open': True}"/>
+                            <field name="weight_management_id" readonly="1"/>
+                            <field name="vehicle_id" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="state" invisible="1"/>
+                            <field name="total_unloaded_qty" readonly="1"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page string="Compartment Details">
+                            <field name="unloading_line_ids" nolabel="1">
+                                <list editable="bottom" create="1" delete="1">
+                                    <field name="compartment_name"/>
+                                    <field name="silo_id" options="{'no_create': True}"/>
+                                    <field name="silo_capacity" readonly="1"/>
+                                    <field name="silo_available_space" readonly="1"/>
+                                    <field name="initial_tare_weight"/>
+                                    <field name="final_tare_weight"/>
+                                    <field name="unloaded_qty_kgs" readonly="1"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Milk Unloading Search View -->
+    <record id="view_milk_unloading_search" model="ir.ui.view">
+        <field name="name">milk.unloading.search</field>
+        <field name="model">milk.unloading</field>
+        <field name="arch" type="xml">
+            <search string="Search Milk Unloading">
+                <field name="name"/>
+                <field name="trip_id"/>
+                <field name="vehicle_id"/>
+                <field name="state"/>
+                <filter string="Done" name="done" domain="[('state', '=', 'done')]"/>
+                <filter string="In Progress" name="in_progress" domain="[('state', '=', 'in_progress')]"/>
+                <filter string="Cancelled" name="cancel" domain="[('state', '=', 'cancel')]"/>
+            </search>
+        </field>
+    </record>
+</odoo>
