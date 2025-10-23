@@ -24,7 +24,9 @@ class DeliveryScheduleWizard(models.TransientModel):
     )
 
     product_id = fields.Many2one('product.product', string='Product', required=True, ondelete='restrict')
-    assign_person = fields.Many2one('hr.employee', string='Assigned Person', required=True, ondelete='restrict')
+    assign_person = fields.Many2one('hr.employee', string='Assigned Person(own)', required=True, ondelete='restrict')
+    delivery_person = fields.Text(string='Delivery Man')
+    delivery_person_ph = fields.Text(string='Delivery Person Phone')
     original_qty = fields.Float(string='Quantity', required=True, readonly=True)
     selected_qty = fields.Float(string='Selected Quantity', required=True, readonly=True)
     delivery_qty = fields.Float(string='Delivery Quantity', required=False, compute='_compute_remaining_qty', store=True, readonly=False)
@@ -66,6 +68,8 @@ class DeliveryScheduleWizard(models.TransientModel):
             'product_id': self.product_id.id,
             'uom_id': self.uom_id.id,
             'assign_person': self.assign_person.id,
+            'delivery_person':self.delivery_person,
+            'delivery_person_ph':self.delivery_person_ph,
             'delivery_qty': self.delivery_qty,
             'assigned_date': self.assigned_date,
             'accepted_date': self.accepted_date,

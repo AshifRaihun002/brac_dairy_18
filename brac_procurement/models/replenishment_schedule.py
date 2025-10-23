@@ -69,6 +69,20 @@ class ProductProduct(models.Model):
 
     needs_replenishment = fields.Boolean(string='Needs Replenishment', compute='_compute_needs_replenishment', store=True)
 
+    store_type = fields.Selection([
+        ('store', "Store"),
+        ('spare_parts', "Spare Parts"),
+        ('ho', "HO"),
+        ('finish_goods', 'Finish Goods'),
+    ], string='Store', tracking=True, default='store')
+
+    categ_id = fields.Many2one(
+        'product.category',
+        string='Product Category',
+        domain="[('store_type', '=', store_type)]",  # 👈 dynamic domain
+        ondelete='restrict',
+    )
+
     critical_locations = fields.Integer(
         string='Critical Locations', compute='_compute_critical_locations', help='Number of locations where stock is below minimum'
     )

@@ -12,8 +12,7 @@ class ResCompany(models.Model):
                                               domain="[('usage', '=', 'supplier')]")
     milk_collection_journal_id = fields.Many2one('account.journal', string="Milk Collection Journal", domain="[('company_id', '=', company_id)]", check_company=True)
     collection_bonus_journal_id = fields.Many2one('account.journal', string="Collection Bonus Journal", domain="[('company_id', '=', company_id)]", check_company=True)
-    collection_bonus_payable_account_id = fields.Many2one('account.account', string="Collection Bonus Payable Account",
-                                                          domain="[('account_type', '=', 'liability_payable')]", check_company=True)
+    collection_bonus_payable_account_id = fields.Many2one('account.account', string="Collection Bonus Payable Account", check_company=True)
     bonus_amount = fields.Float(string="Collection Bonus Amount (Per Ltr)")
 
 
@@ -36,7 +35,7 @@ class ResConfigSettings(models.TransientModel):
                                                   related='company_id.collection_bonus_journal_id', readonly=False, domain="[('company_id', '=', company_id)]", check_company=True)
     collection_bonus_payable_account_id = fields.Many2one('account.account', string="Collection Bonus Payable Account",
                                                           related='company_id.collection_bonus_payable_account_id', readonly=False,
-                                                          domain="[('account_type', '=', 'liability_payable')]", check_company=True)
+                                                          check_company=True)
     bonus_amount = fields.Float(string="Collection Bonus Amount (Per Ltr)", related='company_id.bonus_amount',
                                 readonly=False)
 

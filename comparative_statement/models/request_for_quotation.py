@@ -141,6 +141,7 @@ class RFQOrders(models.Model):
             'view_type': 'form',
             'context': {
                 'default_rfq_id': self.id,
+                'default_technical_partner_id': self.technical_partner_id.id,
                 'default_is_late_submission': is_late_submission,  # Pass late submission flag
                 'default_late_submission_date': current_datetime if is_late_submission else False,
                 'default_qo_vender_ids': [(0, 0, {

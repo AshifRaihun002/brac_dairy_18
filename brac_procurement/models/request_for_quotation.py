@@ -197,6 +197,8 @@ class RequestForQuotation(models.Model):
         comodel_name='tender.committee.formation', inverse_name='rfq_id', string="Tender Committee Formation",
         copy=False, auto_join=True, tracking=True
     )
+    technical_partner_id = fields.Many2one('hr.employee',string='Techinacal Evulation Member')
+
     delivery_schedule_ids = fields.One2many(
         comodel_name='request.for.quotation.delivery.schedule', inverse_name='rfq_id',
         string="Delivery Schedules", copy=True, auto_join=True
@@ -279,10 +281,10 @@ class RequestForQuotation(models.Model):
             ('years', "Years"),
         ], default='days', string="Period", tracking=True, required=False, readonly=False
     )
-    tender_doc_fees_money = fields.Float(string="Tender Document Fee", required=False)
-    tender_security_amount = fields.Float(string="Tender Security Money")
+    tender_doc_fees_money = fields.Float(string="Qender Document Fee", required=False)
+    tender_security_amount = fields.Float(string="Qender Security Money")
     advance_amount = fields.Float(string="Advance Amount", required=False)
-    tender_see_amount = fields.Float(string="Tender Security Amount")
+    tender_see_amount = fields.Float(string="Qender Security Amount")
     noal_template_id = fields.Many2one(
         string='Select NOAL Template', comodel_name='noal.template', readonly=False, store=True
     )

@@ -85,6 +85,7 @@ class QuotationOrder(models.Model):
         'res.currency', string='Local Currency', default=lambda self: self.env.company.currency_id, tracking=True
     )
     foreign_currency_id = fields.Many2one('res.currency', string='Foreign Currency', tracking=True)
+    technical_partner_id = fields.Many2one('hr.employee', string='Techinacal Evulation Member')
     noal_count = fields.Integer(string='NOAL Count', default=0, compute='compute_noal_count')
     all_line_done = fields.Boolean(string="All Lines Done", compute="_compute_all_line_done", store=True)
     is_late_submission = fields.Boolean(string='Late Submission', default=False)
@@ -414,6 +415,19 @@ class QuotationOrder(models.Model):
 
     def action_technical_evaluation(self):
         for record in self:
+            if record.state != 'confirm':
+                raise UserError("Only confirmed records can proceed to technical evaluation.")
+
+            if record.state == 'cancel':
+                raise UserError("Cannot process a canceled record.")
+
+            user = self.env.user
+            allowed_group = user.has_group('base.group_erp_manager')
+
+            user_employee = user.employee_id
+
+            if not allowed_group and (not record.technical_partner_id or record.technical_partner_id != user_employee):
+                raise UserError("Only the assigned Technical Evaluation Member or an ERP Manager can approve this.")
             record.state = 'technical_evaluation'
 
     def action_approved(self):

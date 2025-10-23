@@ -56,6 +56,7 @@
                         <group>
                             <field name="name" readonly="1" force_save="1" required="1"/>
                             <field name="rfq_id" readonly="1" force_save="1"/>
+                            <field name="technical_partner_id" readonly="1" force_save="1"/>
                             <field name="vendor_id" domain="[('id', 'in', available_vendor_ids)]"
                                    readonly="state in ('done', 'cancel')" widget="many2one_avatar_user"/>
                             <field invisible="1" name="all_line_done" readonly="0" force_save="1"/>
@@ -235,4 +236,13 @@
         <field name="state">code</field>
         <field name="code">action = records.cs_vendor_awarded()</field>
     </record>
+
+    <record id="quotation_order_technical_evaluation" model="ir.actions.server">
+        <field name="name">Technical Evaluation</field>
+        <field name="model_id" ref="comparative_statement.model_quotation_order"/>
+        <field name="binding_model_id" ref="comparative_statement.model_quotation_order"/>
+        <field name="state">code</field>
+        <field name="code">action = records.action_technical_evaluation()</field>
+    </record>
+
 </odoo>
