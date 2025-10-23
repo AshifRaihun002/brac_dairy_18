@@ -328,7 +328,7 @@
                                                     <span t-field="approval.user_id.name"/>
                                                 </td>
                                                 <td style="border: 1px solid #000; padding: 6px;">
-                                                    <span t-esc="approval.date.strftime('%m-%d-%Y %I:%M %p')"/>
+                                                    <span t-esc="approval.date.strftime('%d-%m-%Y %I:%M %p')"/>
                                                 </td>
                                                 <td style="border: 1px solid #000; padding: 6px;">
                                                     <span t-field="approval.note"/>

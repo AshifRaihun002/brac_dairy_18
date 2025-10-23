@@ -79,7 +79,7 @@
 <!--                                </div>-->
 <!--                            </div>-->
                             <p>
-                                <t t-esc="doc.create_date.strftime('%b %d, %Y')"/>
+                                <t t-esc="doc.create_date.strftime('%d %b, %Y')"/>
                             </p>
                             <p>
                                 <strong>PO NO:</strong>

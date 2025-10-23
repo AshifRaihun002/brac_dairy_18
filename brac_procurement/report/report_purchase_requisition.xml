@@ -108,7 +108,7 @@
                             </div>
                             <div class="col-4">
                                 <strong>Requisition Date</strong>
-                                <t t-esc="doc.requisition_date.strftime('%m-%d-%Y')"/>
+                                <t t-esc="doc.requisition_date.strftime('%d-%m-%Y')"/>
                                 <br/>
                                 <strong>Store:</strong>
                                 <t t-esc="doc.store_location.name"/>
@@ -236,7 +236,7 @@
                                     </th>
                                     <td t-attf-class="b-rm-l b-rm-b">Assigned Date:
                                         <span t-if="schedule_line.assigned_date"
-                                              t-esc="schedule_line.assigned_date.strftime('%m-%d-%Y')"/>
+                                              t-esc="schedule_line.assigned_date.strftime('%d-%m-%Y')"/>
                                     </td>
                                 </tr>
 
@@ -246,7 +246,7 @@
                                     </th>
                                     <td t-attf-class="b-rm-l b-rm-t">Accepted Date:
                                         <span t-if="schedule_line.accepted_date"
-                                              t-esc="schedule_line.accepted_date.strftime('%m-%d-%Y')"/>
+                                              t-esc="schedule_line.accepted_date.strftime('%d-%m-%Y')"/>
                                     </td>
                                 </tr>
 
@@ -270,7 +270,7 @@
                                     </td>
                                     <td colspan="2">
                                         <span t-if="schedule_line.receive_date"
-                                              t-esc="schedule_line.receive_date.strftime('%m-%d-%Y')"/>
+                                              t-esc="schedule_line.receive_date.strftime('%d-%m-%Y')"/>
                                     </td>
                                     <td colspan="7">
                                         <span t-if="schedule_line.delivery_place.name"
@@ -321,7 +321,7 @@
                                         <t t-set="custom_date"
                                            t-value="doc.report_delivery_custom_date(approval.date)"/>
                                         <span t-esc="custom_date"/>
-                                        <!--                                        <span t-esc="approval.date.strftime('%m-%d-%Y %I:%M %p')"/>-->
+                                        <!--                                        <span t-esc="approval.date.strftime('%d-%m-%Y %I:%M %p')"/>-->
                                     </td>
                                     <td>
                                         <span t-field="approval.note"/>
