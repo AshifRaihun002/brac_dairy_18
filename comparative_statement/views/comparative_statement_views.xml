@@ -40,7 +40,7 @@
                             <field name="concern_dept" readonly="state == 'done'"/>
                             <field name="approval_config_id" readonly="state != 'draft'" required="1" force_save="1"/>
                             <field name="date" readonly="1" force_save="1"/>
-                            <field invisible="1" name="company_id"/>
+                            <field invisible="0" name="company_id" readonly="1" force_save="1"/>
                             <field invisible="1" name="is_user_approver"/>
                             <field name="rfq_id" readonly="1" force_save="1"/>
                             <div style="border:1px solid #ccc; max-height:200px; overflow:auto; padding:5px;">

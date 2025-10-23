@@ -69,7 +69,8 @@ class PurchaseRequisitionLine(models.Model):
     )
     price_unit = fields.Float(
         string='Unit Price',
-        readonly=False
+        compute='_compute_price_unit',
+        store=True
     )
     uom_category_id = fields.Many2one(
         comodel_name='uom.category',
@@ -116,11 +117,18 @@ class PurchaseRequisitionLine(models.Model):
         readonly=False
     )
 
+    @api.depends('last_price_unit')
+    def _compute_price_unit(self):
+        for rec in self:
+            rec.price_unit = rec.last_price_unit or 0.0
+
+
     subtotal = fields.Float(
         string='Approximate Cost',
         compute='_compute_subtotal',
         store=True
     )
+
     remarks = fields.Text(
         string='Remarks',
         translate=True
@@ -554,6 +562,8 @@ class PurchaseRequisitionDeliverySchedule(models.Model):
 
     product_id = fields.Many2one('product.product', string='Product', required=True, ondelete='restrict')
     assign_person = fields.Many2one('hr.employee', string='Assigned Person', required=True, ondelete='restrict')
+    delivery_person = fields.Text(string='Delivery Man')
+    delivery_person_ph = fields.Text(string='Delivery Person Phone')
     delivery_qty = fields.Float(string='Delivery Quantity', required=True)
     assigned_date = fields.Datetime(string='Assigned Date')
     accepted_date = fields.Datetime(string='Accepted Date')
@@ -605,6 +615,12 @@ class PurchaseRequisition(models.Model):
         required=True, help='requisition Date.',
         default=datetime.today(), readonly=True
     )
+    store_type = fields.Selection([
+        ('store', "Store"),
+        ('spare_parts', "Spare Parts"),
+        ('ho', "HO"),
+        ('finish_goods', 'Finish Goods'),
+    ], string='Store', tracking=True, default='store')
     state = fields.Selection([
         ('draft', "Draft"),
         ('approval_pending', "Approval Pending"),
@@ -684,8 +700,14 @@ class PurchaseRequisition(models.Model):
         ], compute='compute_process_ids'
     )
     is_review = fields.Boolean(string='Is Review', default=False)
-    store_location = fields.Many2one('stock.location', string="Store",
-    domain="[('usage', '=', 'internal'), '|', ('company_id', '=', False), ('company_id', '=', company_id)]")
+
+    # store_type = fields.Selection([
+    #     ('store', "Store"),
+    #     ('spare_parts', "Spare Parts"),
+    #     ('ho', "HO"),
+    #     ('finish_goods', 'Finish Goods'),
+    # ], string='Store', tracking=True, default='store')
+
     required_date = fields.Date(string="Required Date")
 
     lead_time = fields.Integer(
