@@ -60,7 +60,7 @@
     <!-- Awaiting CIP Menu Item -->
     <menuitem id="menu_fleet_cip_awaiting"
               name="Awaiting CIP List"
-              parent="menu_cip_management"
+              parent="milk_receipt.menu_cip_management"
               action="action_fleet_cip_awaiting"
               sequence="20"/>
 
