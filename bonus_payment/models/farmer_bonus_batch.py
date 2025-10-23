@@ -54,6 +54,41 @@ class FarmerBonusBatch(models.Model):
                 'Current batch state: %s'
             ) % dict(self._fields['state'].selection)[self.state])
         
+        # Check if this batch already has draft or confirmed payments
+        existing_draft_payments = self.env['bonus.payment'].search([
+            ('bonus_batch_ids', 'in', self.id),
+            ('state', 'in', ['draft', 'confirmed']),
+        ])
+
+        if existing_draft_payments:
+            # Found existing draft/confirmed payment - open it instead
+            payment_names = ', '.join(existing_draft_payments.mapped('name'))
+
+            if len(existing_draft_payments) == 1:
+                message = _(
+                    "This batch '%s' is already included in an existing draft/confirmed payment: %s.\n\n"
+                    "Opening the existing payment instead of creating a duplicate."
+                ) % (self.name, payment_names)
+            else:
+                message = _(
+                    "This batch '%s' is already included in multiple draft/confirmed payments: %s.\n\n"
+                    "Opening the first payment. Please complete or cancel existing payments before creating new ones."
+                ) % (self.name, payment_names)
+
+            # Return action to open the first existing payment
+            return {
+                'name': _('Existing Payment - %s') % self.name,
+                'type': 'ir.actions.act_window',
+                'res_model': 'bonus.payment',
+                'res_id': existing_draft_payments[0].id,
+                'view_mode': 'form',
+                'target': 'current',
+                'context': {
+                    'default_show_warning': True,
+                    'warning_message': message,
+                }
+            }
+
         # Check if batch lines exist and have posted journal entries
         eligible_batch_lines = self.batch_line_ids.filtered(
             lambda l: l.paying_amount > 0 and l.move_id and l.move_id.state == 'posted'
