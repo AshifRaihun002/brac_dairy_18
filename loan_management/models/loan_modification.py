@@ -149,8 +149,14 @@ class LoanModification(models.Model):
         cc1_current_account = self.company_id.current_account_id
         cc2_current_account = self.to_company_id.current_account_id
 
+        cc2_loan_journal = self.to_company_id.loan_journal_id
+        ho_loan_journal = head_office.loan_journal_id
+
         if not cc1_current_account or not cc2_current_account:
             raise UserError(_("Current Accounts not found!"))
+
+        if not cc2_loan_journal or not ho_loan_journal:
+            raise UserError(_("Loan Journals not found for Head Office or Chilling Center!"))
 
 
         cc1_move = self.env['account.move'].sudo().create({
@@ -183,7 +189,7 @@ class LoanModification(models.Model):
 
         cc2_move = self.env['account.move'].sudo().create({
             'date': self.date,
-            'journal_id': self.staff_loan_id.journal_id.id,
+            'journal_id': cc2_loan_journal.id,
             'ref': f"Loan Modification for {self.staff_loan_id.name} - {self.name}",
             'company_id': self.to_company_id.id,
             'loan_modification_id': self.id,
@@ -211,7 +217,7 @@ class LoanModification(models.Model):
 
         ho_move = self.env['account.move'].sudo().create({
             'date': self.date,
-            'journal_id': self.staff_loan_id.journal_id.id,
+            'journal_id': ho_loan_journal.id,
             'ref': f"Loan Modification for {self.staff_loan_id.name} - {self.name}",
             'company_id': head_office.id,
             'loan_modification_id': self.id,

@@ -71,7 +71,7 @@
                     <group>
                         <group>
                             <field name="bonus_batch_ids" readonly="state != 'draft'"
-                                   options="{'no_create': True, 'no_create_edit': True}"
+                                   options="{'no_create': True, 'no_create_edit': True}" force_save="1"
                                    widget="many2many_tags" invisible="payment_type != 'bonus'"/>
                             <field name="batch_states" readonly="1" widget="badge"
                                    decoration-success="batch_states == 'Posted'"
@@ -100,7 +100,7 @@
                                    options="{'no_create': True, 'no_create_edit': True}"/>
                             <field name="payment_method" readonly="state != 'draft'"
                                    placeholder="e.g., Bank Transfer, Mobile Banking"/>
-                            <field name="company_id" readonly="state != 'draft'" 
+                            <field name="company_id" 
                                    options="{'no_create': True, 'no_create_edit': True}"/>
                             <field name="currency_id" readonly="1"/>
                         </group>
