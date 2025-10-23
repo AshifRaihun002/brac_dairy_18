@@ -521,9 +521,9 @@
     <!-- You can change the 'parent' to match your application's menu structure. -->
 
 
-    <menuitem id="menu_fleet_trip_root" name="Fleet Operations" parent="fleet.menu_root" sequence="10"/>
-    <menuitem id="menu_fuel_consumption_root" name="Fuel Consumption" parent="fleet.menu_root" sequence="18"/>
-    <menuitem id="menu_allowance_root" name="Trip Allowance" parent="fleet.menu_root" sequence="15"/>
+    <menuitem id="menu_fleet_trip_root" name="Fleet Operations" groups="fleet_management.group_fleet_trip_menu" parent="fleet.menu_root" sequence="10"/>
+    <menuitem id="menu_fuel_consumption_root" name="Fuel Consumption" groups="fleet_management.group_fleet_fuel_menu" parent="fleet.menu_root" sequence="18"/>
+    <menuitem id="menu_allowance_root" name="Trip Allowance" groups="fleet_management.group_fleet_allowance_menu" parent="fleet.menu_root" sequence="15"/>
     <menuitem
             id="menu_allowance"
             name="Trip Allowance"

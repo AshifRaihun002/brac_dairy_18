@@ -183,7 +183,7 @@
             id="menu_hr_employee_driver"
             name="Drivers &amp; Helpers"
             parent="fleet.fleet_vehicles"
-            groups="fleet_management.group_fleet_officer"
+            groups="fleet_management.group_fleet_master_data_access"
             action="action_hr_employee_driver"
             sequence="20"/>
 
