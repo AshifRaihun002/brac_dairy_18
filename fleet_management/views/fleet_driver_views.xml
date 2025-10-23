@@ -7,14 +7,19 @@
         <field name="inherit_id" ref="hr.view_employee_form"/>
         <field name="arch" type="xml">
             <xpath expr="//field[@name='job_title']" position="after">
-                <field name="pin_no"/>
-                <field name="nickname"/>
+                <field name="pin_no" placeholder="Pin No."/>
+                <field name="nickname" placeholder="Nickname"/>
             </xpath>
-
+            <xpath expr="//field[@name='job_title']" position="attributes">
+            <attribute name="invisible">1</attribute>
+            </xpath>
             <xpath expr="//field[@name='department_id']" position="after">
                 <field name="is_driver_helper"/>
             </xpath>
-
+            <xpath expr="//field[@name='parent_id']" position="attributes">
+                <attribute name="string">Supervisor</attribute>
+<!--                <field name="is_driver_helper"/>-->
+            </xpath>
             <xpath expr="//notebook" position="inside">
                 <page string="Driver/Helper Info" name="driver_helper_info_page"
                       invisible="not is_driver_helper">
@@ -178,6 +183,7 @@
             id="menu_hr_employee_driver"
             name="Drivers &amp; Helpers"
             parent="fleet.fleet_vehicles"
+            groups="fleet_management.group_fleet_master_data_access"
             action="action_hr_employee_driver"
             sequence="20"/>
 

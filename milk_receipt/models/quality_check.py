@@ -9,6 +9,13 @@ class QualityCheck(models.Model):
     _description = 'Quality Check'
     _rec_name = 'seq'
     _order = 'id desc'
+    
+    @api.model
+    def _valid_field_parameter(self, field, name):
+        # Allow 'states' parameter for quality_check_line_ids field
+        if name == 'states' and field.name == 'quality_check_line_ids':
+            return True
+        return super()._valid_field_parameter(field, name)
 
     # Sequence field
     seq = fields.Char(string='QC ID', default='New', copy=False)

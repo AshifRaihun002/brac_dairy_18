@@ -130,6 +130,7 @@
             id="fleet_route"
             name="Routes"
             parent="fleet.fleet_vehicles"
+            groups="fleet_management.group_fleet_master_data_access"
             action="fleet_route_action"
             sequence="15"/>
 

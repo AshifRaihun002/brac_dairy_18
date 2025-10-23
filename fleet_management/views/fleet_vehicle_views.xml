@@ -35,6 +35,12 @@
         <field name="model">fleet.vehicle</field>
         <field name="inherit_id" ref="fleet.fleet_vehicle_view_form"/>
         <field name="arch" type="xml">
+            <xpath expr="//label[@for='license_plate']" position="after">
+                <h4>BRTA Reg No.</h4>
+            </xpath>
+            <xpath expr="//label[@for='license_plate']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
             <xpath expr="//field[@name='driver_id']" position="after">
                 <field name="bdfp_driver_id" domain="[('driver_designation','=','driver')]"/>
                 <field name="helper_id" domain="[('driver_designation','=','helper')]"/>
@@ -80,7 +86,7 @@
                 <field name="racking_sys"/>
                 <field name="steering_sys"/>
                 <field name="ac_status"/>
-
+                <field name="is_any_attachment_expire" invisible="1"/>
             </xpath>
             <xpath expr="//field[@name='acquisition_date']" position="attributes">
                 <attribute name="invisible">1</attribute>
@@ -123,6 +129,17 @@
                         </group>
 
                     </group>
+                </page>
+                <page string="Vehicle Attachments">
+                    <field name="fleet_attachments" >
+                        <list string="Attachments" editable="top">
+                            <field name="name"/>
+                            <field name="description"/>
+                            <field name="attachment_data" widget="image"  class="oe_avatar" options="{'size': [128,128],'preview_image': 'attachment_data','zoom': true}"/>
+                            <field name="start_date"/>
+                            <field name="expiry_date" required="1"/>
+                        </list>
+                    </field>
                 </page>
             </xpath>
 
@@ -238,6 +255,7 @@
             id="operating_unit_menu"
             name="Operating Units"
             parent="fleet.fleet_vehicles_configuration"
+            groups="fleet_management.group_fleet_officer"
             action="operating_unit_action"
             sequence="10"/>
 
@@ -246,5 +264,6 @@
             name="Vehicle Groups"
             parent="fleet.fleet_vehicles_configuration"
             action="fleet_vehicle_group_action"
+            groups="fleet_management.group_fleet_officer"
             sequence="11"/>
 </odoo>

@@ -15,7 +15,7 @@ Long description of module's purpose
     # Check https://github.com/odoo/odoo/blob/15.0/odoo/addons/base/data/ir_module_category_data.xml
     # for the full list
     'category': 'Uncategorized',
-    'version': '18.0.1.0',
+    'version': '18.0.1.1',
     'license': 'LGPL-3',
     'depends': ['base', 'fleet_management', 'milk_delivery', 'report_xlsx'],
 
@@ -32,6 +32,7 @@ Long description of module's purpose
         'views/fleet_driver_activity_log_view.xml',
         'report/driver_activity_log_report_action.xml',
         'wizard/extend_trip_wizard_view.xml',
+        'wizard/create_trip_view.xml',
         'wizard/trip_summary_report_wizard_views.xml',
 
     ],

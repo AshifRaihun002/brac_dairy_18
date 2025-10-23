@@ -10,10 +10,10 @@ from datetime import date
 
 class HrEmployee(models.Model):
     _inherit = 'hr.employee'
-    _rec_names_search = ['driver_id','name']
+    _rec_names_search = ['driver_id', 'name', 'pin_no']
 
     # --- Fields from your original model ---
-    driver_id = fields.Char(string='Driver ID',default='New')
+    driver_id = fields.Char(string='Driver ID', default='New')
     party_code = fields.Char(string='Party Code')
     party_father_name = fields.Char(string="Father's Name")  # Matched from your list
     is_driver_helper = fields.Boolean(string='Is Driver/Helper',
@@ -31,11 +31,12 @@ class HrEmployee(models.Model):
     branch_id = fields.Many2one('branch.configuration', string="Branch", tracking=True)
     routing_number = fields.Char(string="Routing Number", tracking=True, related='branch_id.routing_number', store=True)
     bank_account_no = fields.Char(string='Bank Account No')
-    is_causal = fields.Boolean(string='Is Causal',default=False,compute='_compute_is_causal')
+    is_causal = fields.Boolean(string='Is Causal', default=False, compute='_compute_is_causal')
+
     @api.depends('driver_designation')
     def _compute_is_causal(self):
         for record in self:
-            if record.driver_designation=='helper':
+            if record.driver_designation == 'helper':
                 record.is_causal = True
             else:
                 record.is_causal = False
@@ -58,7 +59,6 @@ class HrEmployee(models.Model):
                     # vals['driver_id'] = f"EMP-{prefix}-{seq}"
                     vals['driver_id'] = self.env['ir.sequence'].next_by_code('hr.employee.seq') or _('New')
         return super().create(vals_list)
-
 
     driver_status = fields.Selection([
         ('available', 'Available'),
@@ -137,6 +137,15 @@ class HrEmployee(models.Model):
     remarks = fields.Text(string='Remarks / Comments')
 
     # --- Compute Methods ---
+    @api.depends('name', 'pin_no', 'driver_id')
+    def _compute_display_name(self):
+        for record in self:
+            name_parts = [record.name or '']
+            if record.pin_no:
+                name_parts.append(f"({record.pin_no})")
+            if record.driver_id:
+                name_parts.append(f"({record.driver_id})")
+            record.display_name = ' '.join(name_parts)
 
     @api.depends('join_date')
     def _compute_service_length(self):
@@ -156,6 +165,6 @@ class HrEmployee(models.Model):
             if employee.birthday:
                 today = date.today()
                 employee.age = today.year - employee.birthday.year - (
-                            (today.month, today.day) < (employee.birthday.month, employee.birthday.day))
+                        (today.month, today.day) < (employee.birthday.month, employee.birthday.day))
             else:
                 employee.age = 0

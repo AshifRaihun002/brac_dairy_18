@@ -105,6 +105,7 @@
                 name="Expense Sheets"
                 parent="menu_fleet_Expense_root"
                 action="action_hr_expense_sheet_form_inherit_fleet"
+                groups="fleet_management.group_fleet_expense_menu"
                 sequence="50"/>
     </data>
 </odoo>

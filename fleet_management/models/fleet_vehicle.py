@@ -1,7 +1,6 @@
 from email.policy import default
-
 from odoo import models, fields, api, _
-from datetime import date
+from datetime import date,timedelta
 
 class OperatingUnit(models.Model):
     _name = 'operating.unit'
@@ -21,7 +20,16 @@ class FleetVehicleGroup(models.Model):
     description = fields.Text(string='Description')
 
 
+class FleetAttachments(models.Model):
+    _name = 'fleet.attachments'
+    _description = 'Fleet Attachments'
 
+    name = fields.Char(string='Attachment Name')
+    description = fields.Text(string='Description')
+    attachment_data = fields.Binary(string='Attachment Data')
+    start_date = fields.Date(string='Start Date')
+    expiry_date = fields.Date(string='Expiry Date',default=fields.Date.today)
+    vehicle_id = fields.Many2one('fleet.vehicle', string='Vehicle')
 
 class FleetVehicle(models.Model):
     _inherit = 'fleet.vehicle'
@@ -137,6 +145,18 @@ class FleetVehicle(models.Model):
     fc_remaining = fields.Float(string='First Chamber Remaining',compute='_compute_fc_remaining')
     mc_remaining = fields.Float(string='Middle Chamber Remaining',compute='_compute_mc_remaining')
     rc_remaining = fields.Float(string='Rear Chamber Remaining',compute='_compute_rc_remaining')
+
+    fleet_attachments = fields.One2many('fleet.attachments', 'vehicle_id', string='Attachments')
+    near_expire_attachments = fields.One2many('fleet.attachments', 'vehicle_id', string='Near Expire Attachments')
+    is_any_attachment_expire = fields.Boolean(string='Any Attachment Expire',compute='_compute_is_any_attachment_expire')
+
+    @api.depends('fleet_attachments.expiry_date')
+    def _compute_is_any_attachment_expire(self):
+        for vehicle in self:
+            vehicle.near_expire_attachments = vehicle.fleet_attachments.filtered(lambda x: x.expiry_date < (fields.Date.today()+timedelta(days=15)))
+            vehicle.is_any_attachment_expire = any(vehicle.near_expire_attachments)
+
+
 
     @api.depends('name', 'vehicle_code')
     def _compute_display_name(self):
