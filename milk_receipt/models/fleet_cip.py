@@ -46,7 +46,6 @@ class FleetCIP(models.Model):
         related='fleet_trip_id.vehicle_id',
         store=True,
         readonly=False,
-        domain="[('fleet_body_type', '=', 'tanker'), ('state', '=', 'awaiting_cip')]",
         tracking=True,
         help="The selected vehicle for CIP (related to Trip)"
     )
