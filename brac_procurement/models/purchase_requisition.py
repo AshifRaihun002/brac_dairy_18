@@ -753,9 +753,10 @@ class PurchaseRequisition(models.Model):
 
         return super(PurchaseRequisition, self).unlink()
 
-    def action_send_email(self, next_stage):
+    def action_send_email(self, next_stage, initiator=None):
         """Send mail to Next approver with RFQ Item visit link"""
         self.ensure_one()
+        state = self.env.context.get('state')
         template = self.env.ref('brac_procurement.req_send_mail_template')
         # prepare current website url
         current_url = self.get_record_url()
@@ -765,8 +766,10 @@ class PurchaseRequisition(models.Model):
         approval_config = self.approval_config_id
         if not approval_config:
             raise ValidationError(_("No Approval Data Added to Approval Config. Please Add Data to Proceed."))
-
-        approval_user_emails = [email_list.email for email_list in next_stage.user_ids]
+        if initiator:
+            approval_user_emails = [email_list.email for email_list in initiator]
+        else:
+            approval_user_emails = [email_list.email for email_list in next_stage.user_ids]
         template.send_mail(
                 self.id,
                 email_values={
@@ -776,7 +779,7 @@ class PurchaseRequisition(models.Model):
                     'body_html': Markup(
                         f"""Dear Sir / Madam,  
                             <p>
-                                A Requisition is waiting ({next_stage.name}) for your approval</br> 
+                                A Requisition is waiting ({'Done' if state else next_stage.name}) for your approval</br> 
                                 Please click on the link below to see the requisition. </br>
                                 <a target="_blank" href='{current_url}'>REQ Link</a>
                             </p>
@@ -969,6 +972,8 @@ class PurchaseRequisition(models.Model):
                 # send mail to next approver
                 if next_stage.is_email_send:
                     self.action_send_email(next_stage)
+                if record.initiator and next_stage:
+                    self.action_send_email(next_stage, record.initiator)
 
             elif next_stage and self.env.user not in next_stage.user_ids:
                 raise UserError("You are not allowed to approve this stage.")
@@ -981,7 +986,8 @@ class PurchaseRequisition(models.Model):
 
                 record.write({'state': 'done'})
                 record.line_ids.state = 'done'
-                #     self.action_send_email(next_stage)
+                if record.initiator and current_stage_sequence:
+                    self.with_context(state=record.state).action_send_email(record.stage_id, record.initiator)
             else:
                 # If no next stage, raise an error (this should technically not happen)
                 raise ValidationError(_("No Approval Remaining"))
