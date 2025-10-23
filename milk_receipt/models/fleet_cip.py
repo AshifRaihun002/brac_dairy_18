@@ -25,13 +25,30 @@ class FleetCIP(models.Model):
         tracking=True
     )
 
+    # Trip information
+    fleet_trip_id = fields.Many2one(
+        'fleet.trip',
+        string='Trip Id',
+        store=True,
+        help="Fleet Trip of the vehicle"
+    )
+    trip_id = fields.Many2one(
+        'fleet.trip',
+        string='Last Trip',
+        compute='_compute_trip_info',
+        store=True,
+
+        help="Last trip of the vehicle"
+    )
     vehicle_id = fields.Many2one(
         'fleet.vehicle',
         string='Vehicle No.',
-        required=True,
+        related='fleet_trip_id.vehicle_id',
+        store=True,
+        readonly=False,
         domain="[('fleet_body_type', '=', 'tanker'), ('state', '=', 'awaiting_cip')]",
         tracking=True,
-        help="The selected vehicle for CIP"
+        help="The selected vehicle for CIP (related to Trip)"
     )
     # , ('state', '=', 'awaiting_cip')
     cip_operator_id = fields.Many2one(
@@ -45,15 +62,7 @@ class FleetCIP(models.Model):
 
     # ==================== CIP Information ====================
     
-    # Trip information (computed based on vehicle)
-    trip_id = fields.Many2one(
-        'fleet.trip',
-        string='Last Trip',
-        compute='_compute_trip_info',
-        store=True,
-    
-        help="Last trip of the vehicle"
-    )
+
 
     received_from_ids = fields.Many2many(
         'res.company',
@@ -87,12 +96,8 @@ class FleetCIP(models.Model):
     )
 
     # CIP Operator (as selection for done by)
-    cip_done_by = fields.Selection(
-        [
-            ('operator_1', 'Operator 1'),
-            ('operator_2', 'Operator 2'),
-            ('operator_3', 'Operator 3'),
-        ],
+    cip_done_by = fields.Many2one(
+        'hr.employee',
         string='CIP Done By',
         required=True,
         tracking=True,
@@ -192,7 +197,7 @@ class FleetCIP(models.Model):
             if rec.vehicle_id:
                 # Get the last completed trip for this vehicle
                 last_trip = self.env['fleet.trip'].search([
-                    ('vehicle_id', '=', rec.vehicle_id.id),
+                    # ('vehicle_id', '=', rec.vehicle_id.id),
                     ('state', 'in', ['awaiting_unloading', 'finished', 'milk_receipted', 'awaiting_cip'])
                 ], order='trip_end_time desc', limit=1)
                 
