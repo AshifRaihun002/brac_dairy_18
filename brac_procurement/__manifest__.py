@@ -36,6 +36,7 @@
         'wizard/po_and_supplier_materials_received_info.xml',
         'data/purchase_requisition_seq.xml',
         'data/req_approval_process.xml',
+        'report/purchase_requisition_action.xml',
         'data/purchase_order_email_template.xml',
         'data/server_action.xml',
         'data/reorder_notification_email_template.xml',
@@ -66,7 +67,7 @@
         'views/single_source_justification_view.xml',
         'report/brac_purchase_requisition_report_template.xml',  # Report custom paper formate template
         'report/report_purchase_requisition.xml',  # QWeb template file
-        'report/purchase_requisition_action.xml',
+
         'report/replenishment_report_templates.xml',
         # 'report/replenishment_report_views.xml',
         'data/purchase_requisition_mail_template.xml',

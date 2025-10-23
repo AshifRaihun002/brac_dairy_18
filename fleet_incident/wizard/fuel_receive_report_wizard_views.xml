@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!-- Wizard Form View -->
+        <record id="view_fuel_receive_report_wizard_form" model="ir.ui.view">
+            <field name="name">fuel.receive.report.wizard.form</field>
+            <field name="model">fuel.receive.report.wizard</field>
+            <field name="arch" type="xml">
+                <form string="Fuel Receive Report">
+                    <sheet>
+                        <group>
+                            <group>
+                                <field name="date_from"/>
+                                <field name="date_to"/>
+                            </group>
+                            <group>
+                                <field name="vehicle_ids" widget="many2many_tags"/>
+                                <field name="driver_ids" widget="many2many_tags"/>
+                                <field name="fuel_type"/>
+                            </group>
+                        </group>
+                        <footer>
+<!--                            <button name="preview_pdf_report" string="Preview Pdf Report" type="object" class="oe_highlight"/>-->
+                            <button name="action_generate_fuel_receive_report" string="Download Pdf Report" type="object" class="oe_highlight"/>
+                            <button string="Cancel" class="btn-secondary" special="cancel"/>
+                        </footer>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+        <!-- Action -->
+        <record id="action_fuel_receive_report_wizard" model="ir.actions.act_window">
+            <field name="name">Fuel Receive Report</field>
+            <field name="res_model">fuel.receive.report.wizard</field>
+            <field name="view_mode">form</field>
+            <field name="target">new</field>
+        </record>
+
+        <!-- Menu Item (Optional) -->
+        <menuitem id="menu_fuel_receive_report_wizard"
+                  name="Fuel Receive Report"
+                  parent="fleet.menu_fleet_reporting"
+                  action="action_fuel_receive_report_wizard"/>
+    </data>
+</odoo>

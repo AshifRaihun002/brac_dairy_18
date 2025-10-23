@@ -1,0 +1,387 @@
+# -*- coding: utf-8 -*-
+
+from odoo import models, fields, api, _
+from odoo.exceptions import UserError, ValidationError
+from datetime import datetime, timedelta
+
+
+class FleetCIP(models.Model):
+    """
+    CIP (Cleaning-in-Progress) Model
+    Manages the cleaning and sterilization process for milk tankers
+    """
+    _name = 'fleet.cip'
+    _description = 'Fleet CIP - Cleaning in Progress'
+    _inherit = ['mail.thread', 'mail.activity.mixin']
+    _order = 'cip_datetime desc'
+    _rec_name = 'name'
+
+    # ==================== General Information ====================
+    name = fields.Char(
+        string='CIP Reference',
+        default='New',
+        copy=False,
+        readonly=True,
+        tracking=True
+    )
+
+    vehicle_id = fields.Many2one(
+        'fleet.vehicle',
+        string='Vehicle No.',
+        required=True,
+        domain="[('fleet_body_type', '=', 'tanker'), ('state', '=', 'awaiting_cip')]",
+        tracking=True,
+        help="The selected vehicle for CIP"
+    )
+    # , ('state', '=', 'awaiting_cip')
+    cip_operator_id = fields.Many2one(
+        'hr.employee',
+        string='CIP Operator',
+        default=lambda self: self.env.user.employee_id,
+        required=True,
+        tracking=True,
+        help="The employee who performed the cleaning"
+    )
+
+    # ==================== CIP Information ====================
+    
+    # Trip information (computed based on vehicle)
+    trip_id = fields.Many2one(
+        'fleet.trip',
+        string='Last Trip',
+        compute='_compute_trip_info',
+        store=True,
+    
+        help="Last trip of the vehicle"
+    )
+
+    received_from_ids = fields.Many2many(
+        'res.company',
+        string='Received From',
+        compute='_compute_trip_info',
+        store=True,
+        help="List of Collection Centers from where milk was received"
+    )
+
+    dc_no = fields.Char(
+        string='DC No.',
+        required=True,
+        tracking=True,
+        help="Delivery Challan number"
+    )
+
+    dispatch_date = fields.Date(
+        string='Dispatch Date',
+        required=True,
+        default=fields.Date.context_today,
+        tracking=True,
+        help="Last Dispatch Date from CC"
+    )
+
+    cip_datetime = fields.Datetime(
+        string='CIP Date & Time',
+        default=fields.Datetime.now,
+        required=True,
+        tracking=True,
+        help="CIP Date & Time"
+    )
+
+    # CIP Operator (as selection for done by)
+    cip_done_by = fields.Selection(
+        [
+            ('operator_1', 'Operator 1'),
+            ('operator_2', 'Operator 2'),
+            ('operator_3', 'Operator 3'),
+        ],
+        string='CIP Done By',
+        required=True,
+        tracking=True,
+        help="CIP done by which operator"
+    )
+
+    cip_done_with = fields.Selection(
+        [
+            ('nitric_acid', 'Nitric Acid'),
+            ('caustic_soda', 'Caustic Soda'),
+            ('both', 'Both'),
+        ],
+        string='CIP Done With',
+        required=True,
+        tracking=True,
+        help="Chemical used for cleaning (e.g., 'Nitric Acid', 'Caustic Soda')"
+    )
+
+    chemical_residue = fields.Selection(
+        [
+            ('negative', 'Negative'),
+            ('positive', 'Positive'),
+        ],
+        string='Chemical Residue',
+        required=True,
+        tracking=True,
+        help="Chemical residue test result"
+    )
+
+    ph_flash_water = fields.Float(
+        string='pH of Flash Water',
+        required=True,
+        digits=(3, 2),
+        tracking=True,
+        help="pH level of the final rinse water"
+    )
+
+    physical_check = fields.Selection(
+        [
+            ('ok', 'OK'),
+            ('not_ok', 'NOT OK'),
+        ],
+        string='Physical Check',
+        required=True,
+        tracking=True,
+        help="Physical inspection result"
+    )
+
+    analyst_id = fields.Many2one(
+        'hr.employee',
+        string='Analyst',
+        required=True,
+        tracking=True,
+        help="CIP Analyst who verified the cleaning"
+    )
+
+    is_cip_checked = fields.Boolean(
+        string='Is CIP Checked',
+        default=False,
+        required=True,
+        tracking=True,
+        help="Is CIP checked or not"
+    )
+
+    # ==================== State Management ====================
+    state = fields.Selection(
+        [
+            ('draft', 'Draft'),
+            ('in_progress', 'In Progress'),
+            ('completed', 'Completed'),
+            ('cancelled', 'Cancelled'),
+        ],
+        string='Status',
+        default='draft',
+        required=True,
+        tracking=True
+    )
+
+    # ==================== Additional Information ====================
+    notes = fields.Text(
+        string='Notes',
+        help="Any additional comments or observations"
+    )
+
+    company_id = fields.Many2one(
+        'res.company',
+        string='Company',
+        default=lambda self: self.env.company,
+        required=True
+    )
+
+    # ==================== Computed Fields ====================
+    @api.depends('vehicle_id')
+    def _compute_trip_info(self):
+        """Compute trip and received from information based on the selected vehicle"""
+        for rec in self:
+            if rec.vehicle_id:
+                # Get the last completed trip for this vehicle
+                last_trip = self.env['fleet.trip'].search([
+                    ('vehicle_id', '=', rec.vehicle_id.id),
+                    ('state', 'in', ['awaiting_unloading', 'finished', 'milk_receipted', 'awaiting_cip'])
+                ], order='trip_end_time desc', limit=1)
+                
+                if last_trip:
+                    rec.trip_id = last_trip
+                    rec.received_from_ids = last_trip.chilling_center_ids
+                else:
+                    rec.trip_id = False
+                    rec.received_from_ids = [(5, 0, 0)]
+            else:
+                rec.trip_id = False
+                rec.received_from_ids = [(5, 0, 0)]
+
+    # ==================== Action Methods ====================
+    def action_view_trip(self):
+        """
+        Action to view the related trip
+        :return: Action dictionary to open the trip form view
+        """
+        self.ensure_one()
+        if not self.trip_id:
+            return {'type': 'ir.actions.act_window_close'}
+            
+        return {
+            'name': _('Trip'),
+            'view_mode': 'form',
+            'res_model': 'fleet.trip',
+            'res_id': self.trip_id.id,
+            'type': 'ir.actions.act_window',
+            'target': 'new',
+            'flags': {'mode': 'readonly'}
+        }
+
+    # ==================== CRUD Methods ====================
+    @api.model_create_multi
+    def create(self, vals_list):
+        """Generate sequence for CIP reference"""
+        for vals in vals_list:
+            if vals.get('name', 'New') == 'New':
+                vals['name'] = self.env['ir.sequence'].next_by_code('fleet.cip') or 'New'
+        return super(FleetCIP, self).create(vals_list)
+
+    # ==================== Constraints ====================
+    @api.constrains('ph_flash_water')
+    def _check_ph_value(self):
+        """Validate pH value range"""
+        for rec in self:
+            if rec.ph_flash_water < 0 or rec.ph_flash_water > 14:
+                raise ValidationError(_("pH value must be between 0 and 14."))
+
+    @api.constrains('chemical_residue', 'physical_check')
+    def _check_quality_parameters(self):
+        """Validate quality parameters"""
+        for rec in self:
+            if rec.state == 'completed':
+                if rec.chemical_residue == 'positive':
+                    raise ValidationError(_("Cannot complete CIP with positive chemical residue!"))
+                if rec.physical_check == 'not_ok':
+                    raise ValidationError(_("Cannot complete CIP when physical check is not OK!"))
+
+    # ==================== Action Methods ====================
+    def action_start_cip(self):
+        """Start the CIP process"""
+        for rec in self:
+            if rec.state != 'draft':
+                raise UserError(_("Only draft CIP records can be started."))
+            
+            # Validate vehicle state
+            if rec.vehicle_id.state != 'awaiting_cip':
+                raise UserError(_("Vehicle must be in 'Awaiting CIP' state to start cleaning."))
+            
+            rec.write({
+                'state': 'in_progress',
+                'cip_datetime': fields.Datetime.now()
+            })
+
+    def action_confirm_completion(self):
+        """Confirm CIP completion and update vehicle status"""
+        for rec in self:
+            if rec.state != 'in_progress':
+                raise UserError(_("Only in-progress CIP records can be completed."))
+            
+            # Validate all required fields are filled
+            if not rec.is_cip_checked:
+                raise UserError(_("Please check 'Is CIP Checked' before completion."))
+            
+            # Validate quality parameters
+            if rec.chemical_residue == 'positive':
+                raise UserError(_("Cannot complete CIP with positive chemical residue. Please re-clean the tanker."))
+            
+            if rec.physical_check == 'not_ok':
+                raise UserError(_("Cannot complete CIP when physical check is not OK. Please re-clean the tanker."))
+            
+            # Update CIP record
+            rec.write({
+                'state': 'completed'
+            })
+            
+            # Update vehicle status to 'Ready for Trip'
+            rec.vehicle_id.write({
+                'state': 'available',
+                'last_cip_time': rec.cip_datetime,
+                'last_cip_id': rec.id,
+            })
+            
+            # Update trip state if exists
+            if rec.trip_id and rec.trip_id.state == 'awaiting_cip':
+                rec.trip_id.write({'state': 'finished'})
+            
+            # Post message on vehicle
+            rec.vehicle_id.message_post(
+                body=_("CIP completed on %s by %s. Vehicle is now ready for trip.") % (
+                    rec.cip_datetime.strftime('%Y-%m-%d %H:%M:%S'),
+                    rec.cip_operator_id.name
+                ),
+                subject=_("CIP Completed")
+            )
+
+    def action_cancel(self):
+        """Cancel the CIP process"""
+        for rec in self:
+            if rec.state == 'completed':
+                raise UserError(_("Cannot cancel completed CIP records."))
+            
+            rec.write({
+                'state': 'cancelled'
+            })
+
+    def action_reset_to_draft(self):
+        """Reset to draft"""
+        for rec in self:
+            rec.write({
+                'state': 'draft'
+            })
+
+    # ==================== Scheduled Actions ====================
+    @api.model
+    def _cron_check_cip_time(self):
+        """
+        Scheduled action to check time since last CIP
+        Rules:
+        - If < 24 hours: Vehicle is clean and available for dispatch
+        - If 24-48 hours: Sterilization required
+        - If > 48 hours: Full CIP required again
+        """
+        vehicles = self.env['fleet.vehicle'].search([
+            ('fleet_body_type', '=', 'tanker'),
+            ('state', '=', 'available'),
+            ('last_cip_time', '!=', False)
+        ])
+        
+        now = fields.Datetime.now()
+        
+        for vehicle in vehicles:
+            if not vehicle.last_cip_time:
+                continue
+            
+            time_since_cip = (now - vehicle.last_cip_time).total_seconds() / 3600  # Hours
+            
+            if time_since_cip > 48:
+                # Requires full CIP
+                vehicle.write({
+                    'state': 'awaiting_cip',
+                    'cip_status': 'requires_full_cip'
+                })
+                vehicle.message_post(
+                    body=_("Vehicle requires full CIP process (>48 hours since last CIP)."),
+                    subject=_("CIP Required")
+                )
+            elif time_since_cip > 24:
+                # Requires sterilization only
+                vehicle.write({
+                    'cip_status': 'requires_sterilization'
+                })
+                vehicle.message_post(
+                    body=_("Vehicle requires sterilization (24-48 hours since last CIP)."),
+                    subject=_("Sterilization Required")
+                )
+            else:
+                # Clean and available
+                vehicle.write({
+                    'cip_status': 'clean'
+                })
+
+    @api.depends('name', 'vehicle_id', 'vehicle_id.name')
+    def _compute_display_name(self):
+        """Compute display name to show CIP reference with vehicle"""
+        for rec in self:
+            name = rec.name
+            if rec.vehicle_id:
+                name = f"{rec.name} - {rec.vehicle_id.name}"
+            rec.display_name = name
