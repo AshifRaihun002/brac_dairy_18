@@ -32,21 +32,30 @@
 
                         <group string="Replenishment Warnings">
                             <!-- Warning when min is set but max isn't -->
-                            <div name="max_qty_warning" class="alert alert-warning my-2" invisible="not (reordering_min_qty &gt; 0 and reordering_max_qty &lt;= 0)" role="alert">
+                            <div name="max_qty_warning" class="alert alert-warning my-2"
+                                 invisible="not (reordering_min_qty &gt; 0 and reordering_max_qty &lt;= 0)"
+                                 role="alert">
                                 <i class="fa fa-exclamation-triangle mr-2"/>
-                                <span>Minimum quantity set but no maximum quantity. This may lead to overstocking.</span>
+                                <span>Minimum quantity set but no maximum quantity. This may lead to overstocking.
+                                </span>
                             </div>
 
                             <!-- Warning when stock is critically low -->
-                            <div name="low_stock_warning" class="alert alert-warning my-2" invisible="not (reordering_min_qty &gt; 0 and qty_available &lt; reordering_min_qty)" role="alert">
+                            <div name="low_stock_warning" class="alert alert-warning my-2"
+                                 invisible="not (reordering_min_qty &gt; 0 and qty_available &lt; reordering_min_qty)"
+                                 role="alert">
                                 <i class="fa fa-exclamation-circle mr-2"/>
                                 <span>Stock level is below minimum quantity! Immediate replenishment needed.</span>
                             </div>
 
                             <!-- Warning when stock is very low -->
-                            <div name="critical_stock_warning" class="alert alert-warning my-2" invisible="not (reordering_min_qty &gt; 0 and qty_available &lt; reordering_min_qty * 0.5)" role="alert">
+                            <div name="critical_stock_warning" class="alert alert-warning my-2"
+                                 invisible="not (reordering_min_qty &gt; 0 and qty_available &lt; reordering_min_qty * 0.5)"
+                                 role="alert">
                                 <i class="fa fa-fire mr-2"/>
-                                <span>Stock level is critically low (less than 50% of minimum). Urgent action required!</span>
+                                <span>Stock level is critically low (less than 50% of minimum). Urgent action
+                                    required!
+                                </span>
                             </div>
                         </group>
                     </group>
@@ -54,7 +63,8 @@
                     <!-- Location-wise stock information -->
                     <group string="Location-wise Stock Status" invisible="critical_locations == 0">
                         <label for="stock_quant_ids" string="Locations Needing Replenishment"/>
-                        <field name="stock_quant_ids" id="stock_quant_ids" readonly="1" context="{'list_view_ref': 'brac_procurement.view_stock_quant_tree_replenishment'}">
+                        <field name="stock_quant_ids" id="stock_quant_ids" readonly="1"
+                               context="{'list_view_ref': 'brac_procurement.view_stock_quant_tree_replenishment'}">
                             <list>
                                 <field name="location_id" string="Location"/>
                                 <field name="quantity" string="Current Qty"/>
@@ -89,6 +99,30 @@
                 <field name="reordering_max_qty"/>
                 <field name="needs_replenishment" widget="boolean_favorite"/>
                 <field name="critical_locations"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="product_normal_form_view_inherit_custom" model="ir.ui.view">
+        <field name="name">product.product.form.inherit.custom</field>
+        <field name="model">product.product</field>
+        <field name="inherit_id" ref="product.product_normal_form_view"/>
+        <!-- 👆 reference your existing inherited view -->
+
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='default_code']" position="after">
+                <field name="store_type"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_product_category_form_inherit_store_type" model="ir.ui.view">
+        <field name="name">product.category.form.inherit.store_type</field>
+        <field name="model">product.category</field>
+        <field name="inherit_id" ref="product.product_category_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='parent_id']" position="after">
+                <field name="store_type"/>
             </xpath>
         </field>
     </record>

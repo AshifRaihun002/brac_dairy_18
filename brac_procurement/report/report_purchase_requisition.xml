@@ -228,33 +228,41 @@
                             <thead>
                                 <tr>
                                     <th rowspan="2" t-attf-class="b-rm-r">Item/Service</th>
-                                    <th rowspan="2" colspan="5" t-attf-class="b-rm-l">
+                                    <th rowspan="2" colspan="2" t-attf-class="b-rm-l">
                                         <span t-esc="schedule_line.product_id.name"/>
                                     </th>
-                                    <th colspan="5" t-attf-class="b-rm-r b-rm-b">Assigned Person:
+                                    <th t-attf-class="b-rm-r b-rm-b">Assigned Person:
                                         <span t-field="schedule_line.assign_person.name"/>
                                     </th>
-                                    <td t-attf-class="b-rm-l b-rm-b">Assigned Date:
+                                    <th t-attf-class="b-rm-r b-rm-b">Delivery Person:
+                                        <span t-field="schedule_line.delivery_person"/>
+                                    </th>
+
+                                    <th t-attf-class="b-rm-r b-rm-b">Delivery Person Phone:
+                                        <span t-field="schedule_line.delivery_person_ph"/>
+                                    </th>
+                                    <th t-attf-class="b-rm-l b-rm-b">Assigned Date:
                                         <span t-if="schedule_line.assigned_date"
                                               t-esc="schedule_line.assigned_date.strftime('%d-%m-%Y')"/>
-                                    </td>
+                                    </th>
                                 </tr>
 
                                 <tr>
-                                    <th colspan="5" t-attf-class="b-rm-r b-rm-t">Mobile:
+                                    <th t-attf-class="b-rm-r b-rm-t">Mobile:
                                         <span t-field="schedule_line.assign_person.mobile_phone"/>
                                     </th>
                                     <td t-attf-class="b-rm-l b-rm-t">Accepted Date:
                                         <span t-if="schedule_line.accepted_date"
                                               t-esc="schedule_line.accepted_date.strftime('%d-%m-%Y')"/>
                                     </td>
+                                    <td/>
                                 </tr>
 
                                 <tr>
                                     <th>SI</th>
-                                    <th colspan="2">Quantity</th>
-                                    <th colspan="2">Item Receive Date</th>
-                                    <th colspan="7">Delivery Place</th>
+                                    <th>Quantity</th>
+                                    <th>Item Receive Date</th>
+                                    <th colspan="4">Delivery Place</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -321,7 +329,7 @@
                                         <t t-set="custom_date"
                                            t-value="doc.report_delivery_custom_date(approval.date)"/>
                                         <span t-esc="custom_date"/>
-                                        <!--                                        <span t-esc="approval.date.strftime('%d-%m-%Y %I:%M %p')"/>-->
+                                        <!--                                        <span t-esc="approval.date.strftime('%m-%d-%Y %I:%M %p')"/>-->
                                     </td>
                                     <td>
                                         <span t-field="approval.note"/>

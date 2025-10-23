@@ -13,6 +13,7 @@
                     <field name="department_name"/>
                     <field name="requisition_date"/>
                     <field name="state"/>
+                    <field name="technical_partner_id"/>
                     <field name="procurement_method"/>
                     <field name="company_id" widget="many2one"/>
                 </list>
@@ -75,6 +76,7 @@
                                 <field name="subject" readonly="state in ('done', 'cancel', 'closed')"/>
                                 <field name="body" readonly="state in ('done', 'cancel', 'closed')"/>
                                 <field name="vendor_assignment_id"/>
+                                <field name="technical_partner_id" readonly="state in ('done', 'cancel', 'closed')"/>
                                 <field name="copy_from_requisition" readonly="state in ('done', 'cancel', 'closed')"/>
                             </group>
                         </group>
@@ -169,8 +171,8 @@
                                         <field name="responded" readonly="1" force_save="1"/>
                                         <field name="responded_date" readonly="1" force_save="1"/>
                                         <field name="notes"/>
-                                        <button name="send_email" type="object" string="Send Email" class="oe_highlight" invisible="parent.state not in ('done')"/>
-                                        <button name="print_rfq" type="object" string="Print RFQ" class="oe_highlight" invisible="parent.state not in ('done')"/>
+                                        <button name="send_email" type="object" string="Send Email" class="oe_highlight" invisible="1"/>
+                                        <button name="print_rfq" type="object" string="Print RFQ" class="oe_highlight" invisible="1"/>
                                     </list>
                                     <form>
                                         <group>
@@ -235,7 +237,7 @@
                                     <field name="tender_doc" readonly="state in ('done', 'cancel', 'closed')"/>
                                 </group>
                             </page>
-                            <page string="quotation Submission Dates">
+                            <page string="Quotation Submission Dates">
                                 <group>
                                     <field name="tender_submission_date"
                                            readonly="state in ('done', 'cancel', 'closed')" widget="date"/>
