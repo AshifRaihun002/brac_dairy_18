@@ -707,7 +707,7 @@ class PurchaseRequisition(models.Model):
     def report_delivery_custom_date(date_time):
         """This method will return the delivery date of the record with + 6 hours from date_time value"""
         delivery_date = date_time + timedelta(hours=6)
-        return delivery_date.strftime('%m-%d-%Y %I:%M %p')
+        return delivery_date.strftime('%d-%m-%Y %I:%M %p')
 
     def get_record_url(self):
         """Prepare current item url."""

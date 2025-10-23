@@ -1,5 +1,5 @@
 <odoo>
-    <data noupdate="0">
+    <data noupdate="1">
         <!-- Define the sequence for indent.process -->
         <record id="indent_process_seq" model="ir.sequence">
             <field name="name">Indent Process</field>

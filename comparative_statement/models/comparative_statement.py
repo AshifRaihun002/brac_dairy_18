@@ -447,8 +447,9 @@ class ComparativeStatement(models.Model):
         product_wise_data = {}
         vendor_totals = {}
         addition_cost = {}
+        vendor_position = []
 
-        for qo_id in self.quotation_order_ids: # qo order ids
+        for qo_id in self.quotation_order_ids.sorted(key=lambda q: q.price_total): # qo order ids
             for qo_line in qo_id.qo_vender_ids: #quotation line
                 product_name = qo_line.product_id.name
                 vendor_name = qo_id.vendor_id.name
@@ -488,6 +489,11 @@ class ComparativeStatement(models.Model):
 
                 vendor_totals[vendor_name] = vendor_totals.get(vendor_name, 0) + price_subtotal
 
+        for qo_id in self.quotation_order_ids.sorted(key=lambda q: q.price_total): # qo order ids
+            cs_position = qo_id.cs_position
+            vendor_name = qo_id.vendor_id.name
+            vendor_position.append(cs_position)
+
         for cs_product in self.awarded_history_ids:
             product_wise_data[cs_product.product_id.name]["approve"] = cs_product.product_id.name
 
@@ -509,6 +515,7 @@ class ComparativeStatement(models.Model):
             "vendor_totals": vendor_totals,
             "addition_cost": list(addition_cost.values()),
             "recommendation_box": self.recommendation_box,
+            "vendor_position": vendor_position
         }
 
 
@@ -520,7 +527,7 @@ class CSQuotationLine(models.Model):
     name = fields.Char(string='Quotation ID', default=lambda self: _('New'), copy=False, readonly=True, tracking=True)
     vendor_id = fields.Many2one('res.partner', string='Vendor', tracking=True)
     partner_ref = fields.Char(string='Vendor Reference')
-    expected_delivery_date = fields.Date(string='Expected Delivery Date', tracking=True)
+    expected_delivery_days = fields.Integer(string='Expected Delivery Days', tracking=True)
     payment_terms = fields.Char(string='Payment Terms')
     vat_and_ait = fields.Selection(
         [('including_vat_tax', 'Including VAT and Tax'),

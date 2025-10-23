@@ -42,7 +42,7 @@ class RFQOrders(models.Model):
                 'partner_ref': quotation.partner_ref,
                 'rfq_id': rfq.id,
                 'rfq_line_id': qol.lot_id.id,
-                'expected_delivery_date': quotation.expected_delivery_date,
+                'expected_delivery_days': quotation.expected_delivery_days,
                 'payment_terms': quotation.payment_terms,
                 'vat_and_ait': qol.vat_and_ait,
                 'vendor_specification': qol.vendor_specification,

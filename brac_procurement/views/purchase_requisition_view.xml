@@ -37,6 +37,8 @@
                         <button class="btn btn-warning" groups="brac_procurement.group_purchase_requisition_manager"
                                 invisible="state in ('draft','done', 'cancel') or not is_user_approver"
                                 name="send_back_note" string="Send Back" type="object"/>
+                        <button class="btn btn-primary" invisible="state not in ('done')" name="generate_procurement_process"
+                                string="Generate Procurement Process" type="object"/>
                         <button class="btn btn-warning" groups="brac_procurement.group_purchase_requisition_manager"
                                 invisible="state not in ('done') or not is_user_approver " name="review_requisition"
                                 string="Review" type="object"/>

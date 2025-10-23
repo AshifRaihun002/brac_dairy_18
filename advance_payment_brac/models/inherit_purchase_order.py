@@ -95,6 +95,7 @@ class InheritPurchaseOrder(models.Model):
             'context': {
                 'default_purchase_order_id': self.id,
                 'default_payment_type': 'outbound',
+                'default_amount': self.advance_amount,
                 # 'default_purchase_process': self.purchase_process,
                 # 'default_local_currency': self.local_currency if self.purchase_process == 'foreign_purchase' else 0.0,
                 # 'default_po_amount_foreign_total': self.amount_total_cc / self.local_currency

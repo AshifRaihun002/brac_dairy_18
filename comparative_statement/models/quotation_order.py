@@ -51,7 +51,7 @@ class QuotationOrder(models.Model):
     partner_ref = fields.Char(string='Vendor Reference')
     rfq_id = fields.Many2one('request.for.quotation', string='Request For Quotation')
     procurement_method = fields.Selection(related='rfq_id.procurement_method', store=True)
-    expected_delivery_date = fields.Date(string='Expected Delivery Date', tracking=True)
+    expected_delivery_days = fields.Integer(string='Expected Delivery Days', tracking=True)
     payment_terms = fields.Selection([('bank', 'Bank'), ('cash', 'Cash')], string='Payment Terms', default='bank')
     position = fields.Char(string='Position', tracking=True)
     cs_id = fields.Many2one('comparative.statement', string='CS', copy=False)
@@ -166,7 +166,7 @@ class QuotationOrder(models.Model):
     def _compute_available_vendors(self):
         for record in self:
             if record.rfq_id:
-                created_vendor_ids = record.rfq_id.quotation_order_ids.mapped('vendor_id').ids
+                created_vendor_ids = record.rfq_id.quotation_order_ids.filtered(lambda x: x.state != 'cancel').mapped('vendor_id').ids
                 vendor_ids = record.rfq_id.vendor_assignment_ids.mapped('vendor_id').ids
                 # Remove already created vendors
                 available_vendor_ids = list(set(vendor_ids) - set(created_vendor_ids))
@@ -678,7 +678,7 @@ class QuotationOrder(models.Model):
                 'partner_ref': record.partner_ref,
                 'rfq_id': rfq.id,
                 'rfq_line_id': qo_line.lot_id.id,
-                'expected_delivery_date': record.expected_delivery_date,
+                'expected_delivery_days': record.expected_delivery_days,
                 'payment_terms': record.payment_terms,
                 'vat_and_ait': qo_line.vat_and_ait,
                 'vendor_specification': qo_line.vendor_specification,
