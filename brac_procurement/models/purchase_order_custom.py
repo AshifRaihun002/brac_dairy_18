@@ -291,7 +291,7 @@ class PurchaseOrder(models.Model):
                         <td>{line.purchase_order_line.lot_id.lot_number}</td>
                         <td>{line.product_id.name}</td>
                         <td>{line.quantity}</td>
-                        <td>{line.date + timedelta(hours=6)}</td>
+                        <td>{(line.date + timedelta(hours=6)).strftime('%d-%m-%Y')}</td>
                         <td>
                         {line.delivery_place.company_id.name}, {line.delivery_place.partner_id.street}.
                         {line.assign_person.name}, Mobile No.: {line.assign_person.mobile_phone}
@@ -332,7 +332,7 @@ class PurchaseOrder(models.Model):
                 <tr>
                     <td>{line.ps_number}</td>
                     <td>{line.ps_amount}</td>
-                    <td>{line.ps_date}</td>
+                    <td>{line.ps_date.strftime('%d-%m-%Y')}</td>
                 </tr>
                 """
             table_rows += row

@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Silo Management Action -->
+    <record id="action_silo_management" model="ir.actions.act_window">
+        <field name="name">Silo Management</field>
+        <field name="res_model">silo.management</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first silo
+            </p>
+        </field>
+    </record>
+
+    <!-- Tree View -->
+    <record id="view_silo_management_tree" model="ir.ui.view">
+        <field name="name">silo.management.tree</field>
+        <field name="model">silo.management</field>
+        <field name="arch" type="xml">
+            <list string="Silos" decoration-success="available_space_kgs &gt; 0" decoration-danger="available_space_kgs &lt; 1">
+                <field name="name"/>
+                <field name="code"/>
+                <field name="capacity_kgs"/>
+                <field name="current_quantity"/>
+                <field name="available_space_kgs"/>
+                <field name="location_id"/>
+                <field name="active" invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Form View -->
+    <record id="view_silo_management_form" model="ir.ui.view">
+        <field name="name">silo.management.form</field>
+        <field name="model">silo.management</field>
+        <field name="arch" type="xml">
+            <form string="Silo">
+                <header>
+                    <field name="active" invisible="1"/>
+                    <field name="state" widget="statusbar" statusbar_visible="active,archived"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="toggle_active" type="object" class="oe_stat_button" icon="fa-archive">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_text">Archive</span>
+                            </div>
+                        </button>
+                    </div>
+
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" placeholder="Silo Name"/>
+                        </h1>
+                    </div>
+
+                    <group>
+                        <group>
+                            <field name="code" placeholder="e.g., SILO-001"/>
+                            <field name="location_id" options="{'no_create': True, 'no_open': True}"/>
+                            <field name="capacity_kgs"/>
+                        </group>
+                        <group>
+                            <field name="current_quantity"/>
+                            <field name="available_space_kgs" readonly="1"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page string="Details">
+                            <group>
+                                <field name="note" placeholder="Add internal notes..." nolabel="1"/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Search View -->
+    <record id="view_silo_management_search" model="ir.ui.view">
+        <field name="name">silo.management.search</field>
+        <field name="model">silo.management</field>
+        <field name="arch" type="xml">
+            <search string="Search Silos">
+                <field name="name"/>
+                <field name="code"/>
+                <field name="location_id"/>
+                <filter string="Active" name="active" domain="[('active', '=', True)]"/>
+                <filter string="Archived" name="inactive" domain="[('active', '=', False)]"/>
+                <group expand="0" string="Group By">
+                    <filter string="Location" name="group_by_location" context="{'group_by':'location_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+</odoo>

@@ -136,6 +136,11 @@
                             <field name="item_quantity" invisible="trip_type == 'staff_transport'"/>
                             <field name="item_value" invisible="trip_type == 'staff_transport'"/>
                             <field name="distance_covered"/>
+                            <field name="allowance_id"/>
+                            <field name="driver_allowance"/>
+                            <field name="helper_allowance"/>
+<!--                            <button name="action_compute_allowance" string="Compute Allowance" type="object"/>-->
+
                             <field name="distance_covered_from_odometer"/>
                         </group>
                     </group>
@@ -434,14 +439,98 @@
             </p>
         </field>
     </record>
+    
+    <record id="view_trip_allowance_form" model="ir.ui.view">
+        <field name="name">trip.allowance.form</field>
+        <field name="model">trip.allowance</field>
+        <field name="arch" type="xml">
+            <form string="Trip Allowance">
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <!-- The record's display name is the trip, so we show it here -->
+                            <field name="name"  placeholder="e.g., Q4 Driver Allowance"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="is_active"  widget="boolean_toggle"/>
+                            <field name="is_default"  widget="boolean_toggle"/>
+                        </group>
 
+                    </group>
+                    <notebook>
+                        <page string="Allowance Slabs" name="allowance_slabs">
+                            <field name="line_ids">
+                                <list editable="bottom">
+                                    <field name="distance_from"/>
+                                    <field name="distance_to" help="Set to 0 for 'and above'"/>
+                                    <field name="driver_allowance_per_km"/>
+                                    <field name="helper_allowance_per_km"/>
+                                    <!-- This field is needed for the widget but can be hidden -->
+<!--                                    <field name="currency_id" invisible="1"/>-->
+                                </list>
+                            </field>
+                            <div class="oe_grey" style="margin-top: 15px;">
+                                <strong>Instructions:</strong>
+                                <p>Define allowance rates based on distance slabs. The slabs must not overlap.</p>
+                                <ul>
+                                    <li><b>Example 1:</b> 0 km to 100 km @ $0.50/km</li>
+                                    <li><b>Example 2:</b> 100.01 km to 500 km @ $0.45/km</li>
+                                    <li><b>Example 3:</b> 500.01 km to 0 (infinity) @ $0.40/km</li>
+                                </ul>
+                            </div>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- list View for Trip Allowance -->
+    <record id="view_trip_allowance_list" model="ir.ui.view">
+        <field name="name">trip.allowance.list</field>
+        <field name="model">trip.allowance</field>
+        <field name="arch" type="xml">
+            <list string="Trip Allowances">
+                <!-- _rec_name is trip_id, so it shows by default -->
+<!--                <field name="trip_id"/>-->
+                <field name="name"/>
+                <field name="is_active"/>
+                <field name="is_default"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Window Action for Trip Allowance -->
+    <record id="action_trip_allowance" model="ir.actions.act_window">
+        <field name="name">Trip Allowances</field>
+        <field name="res_model">trip.allowance</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create a new Trip Allowance
+            </p><p>
+                Define distance-based allowance policies for your fleet trips.
+            </p>
+        </field>
+    </record>
+    
     <!-- Menu Item -->
     <!-- This assumes you have a top-level menu from the standard Fleet module. -->
     <!-- You can change the 'parent' to match your application's menu structure. -->
 
 
-    <menuitem id="menu_fleet_trip_root" name="Fleet Operations" parent="fleet.menu_root" sequence="10"/>
-    <menuitem id="menu_fuel_consumption_root" name="Fuel Consumption" parent="fleet.menu_root" sequence="18"/>
+    <menuitem id="menu_fleet_trip_root" name="Fleet Operations" groups="fleet_management.group_fleet_trip_menu" parent="fleet.menu_root" sequence="10"/>
+    <menuitem id="menu_fuel_consumption_root" name="Fuel Consumption" groups="fleet_management.group_fleet_fuel_menu" parent="fleet.menu_root" sequence="18"/>
+    <menuitem id="menu_allowance_root" name="Trip Allowance" groups="fleet_management.group_fleet_allowance_menu" parent="fleet.menu_root" sequence="15"/>
+    <menuitem
+            id="menu_allowance"
+            name="Trip Allowance"
+            parent="menu_allowance_root"
+            action="action_trip_allowance"
+            sequence="10"/>
+
     <menuitem
             id="menu_fuel_consumption"
             name="Fuel Consumption"

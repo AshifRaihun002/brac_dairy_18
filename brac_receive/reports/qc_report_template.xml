@@ -25,7 +25,7 @@
                                 </td>
                                 <td>
                                     <b>GRN Date:</b>
-                                    <span t-esc="o.scheduled_date"/>
+                                    <span t-esc="o.scheduled_date.strftime('%d-%m-%Y')"/>
                                 </td>
                             </tr>
                             <tr>
@@ -35,13 +35,13 @@
                                 </td>
                                 <td>
                                     <b>Inspection Date:</b>
-                                    <span t-esc="o.date_done"/>
+                                    <span t-esc="o.date_done.strftime('%d-%m-%Y')"/>
                                 </td>
                             </tr>
                             <tr>
                                 <td>
                                     <b>Manufacturing Date:</b>
-                                    <span t-esc="o.inspection_date"/>
+                                    <span t-esc="o.inspection_date.strftime('%d-%m-%Y')"/>
                                 </td>
                                 <td>
                                     <b>Sampling Date:</b>
@@ -50,7 +50,7 @@
                             <tr>
                                 <td>
                                     <b>Expiry Date:</b>
-                                    <span t-esc="o.scheduled_date"/>
+                                    <span t-esc="o.scheduled_date.strftime('%d-%m-%Y')"/>
                                 </td>
                                 <td>
                                     <b>Sampling By:</b>

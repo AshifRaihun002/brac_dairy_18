@@ -75,7 +75,7 @@
                                     <field name="product_id" readonly="1" force_save="1"/>
                                     <field force_save="1" name="vendor_id" readonly="1" widget="many2one_avatar_user"/>
                                     <field force_save="1" name="partner_ref" readonly="1"/>
-                                    <field force_save="1" name="expected_delivery_date" readonly="1"/>
+                                    <field force_save="1" name="expected_delivery_days" readonly="1"/>
                                     <field force_save="1" name="payment_terms" readonly="1"/>
                                     <field force_save="1" name="vat_and_ait" readonly="1"/>
                                     <field name="product_qty" readonly="1" force_save="1"/>

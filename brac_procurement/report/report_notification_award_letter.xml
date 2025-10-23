@@ -92,7 +92,7 @@
                                     </p>
                                     <p>
                                         <strong>Date:</strong>
-                                        <t t-esc="doc.date"/>
+                                        <t t-esc="doc.date.strftime('%d-%m-%Y')"/>
                                     </p>
                                     <p>
                                         <strong>To:</strong>
@@ -233,7 +233,7 @@
                                     <t t-esc="doc.assign_employee_id.job_title"/>
                                 </p>
                                 <p>
-                                    <t t-esc="doc.date"/>
+                                    <t t-esc="doc.date.strftime('%d-%m-%Y')"/>
                                 </p>
                                 <p>
                                     <b>[This is a System generated NOAL, No need to sign]</b>

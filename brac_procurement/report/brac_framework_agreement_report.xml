@@ -129,7 +129,7 @@
                                                 </th>
                                                 <th width="50%">
                                                     <b>Contract Date :
-                                                        <t t-esc="o.contract_date"/>
+                                                        <t t-esc="o.contract_date.strftime('%d-%m-%Y')"/>
                                                     </b>
                                                 </th>
                                             </tr>

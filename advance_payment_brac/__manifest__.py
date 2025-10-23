@@ -8,7 +8,7 @@
     "website": "https://www.mirinfosys.com",
     "version": "18.0.0.0.5",
     # any module necessary for this one to work correctly
-    "depends": ["base", "mail", "portal", "brac_procurement", "sale", "account",'nm_approval','bdfp_account'],
+    "depends": ["base", "mail", "portal", "brac_procurement", "sale", "account",'nm_approval','bdfp_account', 'comparative_statement'],
     # always loaded
     "data": [
         'security/security.xml',

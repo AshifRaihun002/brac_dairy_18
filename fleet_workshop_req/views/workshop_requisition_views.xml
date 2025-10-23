@@ -90,7 +90,7 @@
             </p>
         </field>
     </record>
-    <menuitem id="menu_fleet_workshop_req_root" name="Workshop Requisition" parent="fleet.menu_root" sequence="12"/>
+    <menuitem id="menu_fleet_workshop_req_root" name="Workshop Requisition" parent="fleet.menu_root" groups="fleet_management.group_fleet_wreq_menu" sequence="12"/>
 
     <menuitem
         id="menu_workshop_requisition"

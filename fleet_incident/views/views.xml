@@ -99,5 +99,6 @@
               name="Incidents"
               parent="menu_fleet_trip_root"
               action="action_fleet_trip_incident"
+              groups="fleet_management.group_fleet_incident_menu"
               sequence="50"/>
 </odoo>

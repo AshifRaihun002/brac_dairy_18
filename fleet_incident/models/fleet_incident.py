@@ -58,9 +58,9 @@ class FleetTrip(models.Model):
             milk_transfer.trip_id = False
 
 
-        self.trip_requisition_ids.unlink()
-        self.trip_stops.unlink()
-        self.subroute_id.unlink()
+        self.trip_requisition_ids.sudo().unlink()
+        self.trip_stops.sudo().unlink()
+        self.subroute_id.sudo().unlink()
 
         self.write({'state': 'aborted'})
         self.milk_transfer_ids = [(5, 0, 0)]

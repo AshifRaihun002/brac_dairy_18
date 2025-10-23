@@ -35,7 +35,8 @@
                             type="object"
                             string="Create Milk Transfer"
                             class="btn-warning"
-                            invisible="has_milk_transfers or state not in ('approved','trip_confirmed')"/>
+                            invisible="state not in ('approved','trip_confirmed')"/>
+<!--                            invisible="has_milk_transfers or state not in ('approved','trip_confirmed')"/>-->
 
 
                     <field name="approval_stage_id"

@@ -63,6 +63,13 @@ class WeightManagement(models.Model):
     _description = 'Weight Management for Tankers'
     _order = 'create_date desc'
     _rec_name = 'name'
+    
+    @api.model
+    def _valid_field_parameter(self, field, name):
+        # Allow 'tracking' parameter for state field
+        if name == 'tracking' and field.name == 'state':
+            return True
+        return super()._valid_field_parameter(field, name)
 
     name = fields.Char(default='New', copy=False, string='Name')
 

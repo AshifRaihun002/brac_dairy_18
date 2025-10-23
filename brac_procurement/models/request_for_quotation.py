@@ -847,7 +847,7 @@ class RequestForQuotation(models.Model):
                         <td>{line.rfq_line_id.lot_number}</td>
                         <td>{line.product_id.name}</td>
                         <td>{line.delivery_qty}</td>
-                        <td>{line.receive_date + timedelta(hours=6)}</td>
+                        <td>{(line.receive_date + timedelta(hours=6)).strftime('%d-%m-%Y %I:%M %p')}</td>
                         <td>
                         {line.delivery_place.company_id.name}, {line.delivery_place.partner_id.street}.
                         {line.assign_person.name}, Mobile No.: {line.assign_person.mobile_phone}
