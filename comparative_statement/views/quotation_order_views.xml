@@ -60,7 +60,7 @@
                                    readonly="state in ('done', 'cancel')" widget="many2one_avatar_user"/>
                             <field invisible="1" name="all_line_done" readonly="0" force_save="1"/>
                             <field name="partner_ref" readonly="state in ('done', 'cancel')"/>
-                            <field name="expected_delivery_date" readonly="state in ('done', 'cancel')"/>
+                            <field name="expected_delivery_days" readonly="state in ('done', 'cancel')"/>
                             <field name="payment_terms" readonly="state in ('done', 'cancel')"/>
                             <field name="company_id" readonly="1" force_save="1"/>
                             <field name="available_vendor_ids" readonly="1" force_save="1" widget="many2many_tags" invisible="1"/>
@@ -84,10 +84,10 @@
                             <field name="price_total"/>
                         </group>
                         <group string="Advance Payment">
-                            <field name="is_advance_payment" readonly="state in ( 'cancel')" force_save="1"/>
-                            <field name="advance_type" invisible="not is_advance_payment" readonly="state in ( 'cancel')" force_save="1"/>
-                            <field name="advance_percentage" invisible="not is_advance_payment or advance_type == 'fix_amount'" readonly="state in ( 'cancel')" force_save="1"/>
-                            <field name="advance_amount" invisible="not is_advance_payment" readonly="state in ( 'cancel')" force_save="1"/>
+                            <field name="is_advance_payment" readonly="state in ('done', 'cancel')" force_save="1"/>
+                            <field name="advance_type" invisible="not is_advance_payment" readonly="state in ('done', 'cancel')" force_save="1"/>
+                            <field name="advance_percentage" invisible="not is_advance_payment or advance_type == 'fix_amount'" readonly="state in ('done', 'cancel')" force_save="1"/>
+                            <field name="advance_amount" invisible="not is_advance_payment" readonly="1" force_save="1"/>
                         </group>
                     </group>
                     <notebook>
@@ -180,7 +180,7 @@
                 <field name="name"/>
                 <field name="vendor_id"/>
                 <field name="partner_ref"/>
-                <field name="expected_delivery_date"/>
+                <field name="expected_delivery_days"/>
                 <field name="payment_terms"/>
                 <field name="state" readonly="1" statusbar_visible="draft,confirm,done"/>
             </list>
