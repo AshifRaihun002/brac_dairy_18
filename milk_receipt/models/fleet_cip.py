@@ -29,7 +29,7 @@ class FleetCIP(models.Model):
         'fleet.vehicle',
         string='Vehicle No.',
         required=True,
-        domain="[('fleet_body_type', '=', 'tanker')]",
+        domain="[('fleet_body_type', '=', 'tanker'), ('state', '=', 'awaiting_cip')]",
         tracking=True,
         help="The selected vehicle for CIP"
     )
