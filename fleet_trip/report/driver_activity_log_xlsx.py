@@ -5,6 +5,7 @@ from datetime import datetime
 class DriverActivityLogXlsx(models.AbstractModel):
     _name = 'report.fleet_trip.report_driver_activity_log_xlsx'
     _inherit = 'report.report_xlsx.abstract'
+    _description = 'Driver Activity XLSX Report'
 
     def generate_xlsx_report(self, workbook, data, objs):
         sheet = workbook.add_worksheet("Driver Activity Log")

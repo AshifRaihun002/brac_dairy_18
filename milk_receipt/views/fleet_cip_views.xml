@@ -149,7 +149,7 @@
                 <field name="chemical_residue"/>
                 <field name="physical_check"/>
                 <templates>
-                    <t t-name="kanban-box">
+                     <t t-name="card">
                         <div class="oe_kanban_global_click">
                             <div class="o_kanban_record_top">
                                 <div class="o_kanban_record_headings">
@@ -164,9 +164,9 @@
                             <div class="o_kanban_record_body">
                                 <field name="vehicle_id"/>
                                 <br/>
-                                <i class="fa fa-user"/> <field name="cip_operator_id"/>
+                                <i class="fa fa-user" title="CIP Operator"/> <field name="cip_operator_id"/>
                                 <br/>
-                                <i class="fa fa-calendar"/> <field name="cip_datetime"/>
+                                <i class="fa fa-calendar" title="CIP Date"/> <field name="cip_datetime"/>
                             </div>
                             <div class="o_kanban_record_bottom">
                                 <div class="oe_kanban_bottom_left">
