@@ -1,6 +1,6 @@
 {
     'name': 'Milk Delivery',
-    'version': '18.0.1.0.7',
+    'version': '18.0.1.0.8',
     'category': 'Operations',
     'summary': 'Milk Tanker Requisition and Transfer Management',
     'description': """
@@ -14,7 +14,10 @@
         'uom',
         'product',
         'account',  # For invoice creation
-        'producer_management'  # For approval.line and approval.history models
+        'producer_management',  # For approval.line and approval.history models
+        'milk_collection',  # For price chart and settings
+        'bdfp_stock',  # For is_milk field on product
+        'farmer_bill'  # For commission and carrying_cost fields
     ],
     'data': [
         'security/ir.model.access.csv',
