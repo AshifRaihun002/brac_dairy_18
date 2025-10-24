@@ -104,6 +104,12 @@ class ProducerRegistration(models.Model):
     country_id = fields.Many2one('res.country', string="Country",
                                  default=_get_default_county, tracking=True)
 
+    @api.constrains('bank_information', 'mobile_banking')
+    def _check_bank_and_mobile_banking(self):
+        for rec in self:
+            if rec.bank_information and rec.mobile_banking:
+                raise UserError(_("Bank Information and Mobile Banking cannot both be selected at the same time."))
+
     @api.onchange('producer_name')
     def onchange_producer_name(self):
         for record in self:
@@ -308,14 +314,14 @@ class ProducerRegistration(models.Model):
                 'nid_number': rec.nid_number or '',
                 'dairy_milk_prod': rec.dairy_milk_prod or 0.0,
                 'present_milking_cow': rec.present_milking_cow or '',
-                'account_holder_name': rec.account_holder_name or '',
-                'account_number': rec.account_number or '',
-                'bank_id': rec.bank_id.id or False,
-                'branch_id': rec.branch_id.id or False,
-                'routing_number': rec.routing_number or '',
+                'account_holder_name': rec.account_holder_name or '' if rec.bank_information else '',
+                'account_number': rec.account_number or '' if rec.bank_information else '',
+                'bank_id': rec.bank_id.id or False if rec.bank_information else '',
+                'branch_id': rec.branch_id.id or False if rec.bank_information else '',
+                'routing_number': rec.routing_number or '' if rec.bank_information else '',
                 'bank_attachment': rec.bank_attachment or False,
-                'bkash_account_number': rec.bkash_account_number or '',
-                'bkash_account_holder_name': rec.bkash_account_holder_name or '',
+                'bkash_account_number': rec.bkash_account_number or '' if rec.mobile_banking else '',
+                'bkash_account_holder_name': rec.bkash_account_holder_name or '' if rec.mobile_banking else '',
                 'bkash_attachment': rec.bkash_attachment or False,
                 'registration_id': rec.id,
                 'image_1920': rec.producer_image or False,

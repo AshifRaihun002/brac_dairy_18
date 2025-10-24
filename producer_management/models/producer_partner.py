@@ -119,6 +119,7 @@ class ResPartner(models.Model):
     calf = fields.Integer (string="Calf", tracking=True, default=0)
     total_cows = fields.Integer (string="Total Cows", compute='_compute_total_cows', store=True)
     update_cattle_info = fields.Boolean(string="Update Cattle Info", default=False, compute='_compute_update_cattle_info')
+    registration_date = fields.Date(string="Registration Date", related='registration_id.registration_date', store=True)
 
     @api.depends_context('uid')
     def _compute_update_cattle_info(self):
