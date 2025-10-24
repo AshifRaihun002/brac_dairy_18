@@ -68,7 +68,7 @@
                             <field name="bonus_time_range_id"
                                    options="{'no_create': True}"
                                    readonly="state != 'draft'" domain="[('purpose', '=', 'bonus')]"/>
-                            <field name="chilling_center_ids" widget="many2many_tags" domain="[('id', 'in', allowed_company_ids)]"
+                            <field name="chilling_center_ids" widget="many2many_tags" domain="[('id', 'in', allowed_company_ids)]" options="{'no_create': True}"
                                    readonly="state != 'draft'"/>
                             <field name="company_id" groups="base.group_multi_company" readonly="1"/>
                             <field name="active" invisible="1"/>
