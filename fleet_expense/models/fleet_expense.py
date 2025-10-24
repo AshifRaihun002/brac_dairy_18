@@ -306,6 +306,99 @@ class HrExpenseSheet(models.Model):
         return res
 
 
+
+class TripExpenseHead(models.Model):
+    """
+    Main model to group expense heads under a single trip template/category.
+    """
+    _name = 'trip.expense.head'
+    _description = 'Trip Expense Head'
+
+    name = fields.Char(
+        string='Name',
+        required=True,
+        help="The primary name for this group of expenses (e.g., 'Q4 Sales Conference', 'Standard US Travel')."
+    )
+    is_default = fields.Boolean("Is Default", default=False)
+
+    @api.constrains("is_default")
+    def _check_is_default(self):
+        for record in self:
+            if record.is_default:
+                if self.search_count([('is_default', '=', True), ('id', '!=', record.id)]) > 0:
+                    raise ValidationError(_("Only one trip expense head can be set as default."))
+    description = fields.Text(
+        string='Description',
+        help="A brief explanation of what this expense group is for."
+    )
+
+    # This is the one-to-many relationship
+    # 'head_id' is the corresponding Many2one field in the 'trip.expense.head.line' model
+    line_ids = fields.One2many(
+        'trip.expense.head.line',
+        'head_id',
+        string='Expense Lines',
+        help="The individual expense lines associated with this head."
+    )
+
+    company_id = fields.Many2one(
+        'res.company',
+        string='Company',
+        default=lambda self: self.env.company
+    )
+
+
+class TripExpenseHeadLine(models.Model):
+    """
+    Represents a single line item category within a TripExpenseHead.
+    """
+    _name = 'trip.expense.head.line'
+    _description = 'Trip Expense Head Line'
+    _order = 'sequence, id'
+
+    # This is the corresponding many-to-one field for the relationship
+    head_id = fields.Many2one(
+        'trip.expense.head',
+        string='Head',
+        required=True,
+        ondelete='cascade',  # If the parent 'head' is deleted, delete these lines
+        help="The trip expense head this line belongs to."
+    )
+
+    account_head_id = fields.Many2one(
+        'account.account',
+        string='Expense Account',
+        required=True,
+        ondelete='cascade',  # If the parent 'head' is deleted, delete these lines
+        help="The trip expense head this line belongs to."
+    )
+    product_id = fields.Many2one(
+        comodel_name='product.product',
+        string="Category",
+        tracking=True,
+        check_company=True,
+        domain=[('can_be_expensed', '=', True)],
+        ondelete='restrict',
+    )
+    product_description = fields.Text(
+        string='Product Description',
+        help="A description of the product or service."
+    )
+
+    name = fields.Char(
+        string='Name',
+        required=True,
+        help="The name of the specific expense category (e.g., 'Airfare', 'Lodging', 'Client Meals')."
+    )
+    description = fields.Text(
+        string='Description',
+        help="An optional description or policy note for this specific line (e.g., 'Economy Plus seating only')."
+    )
+
+    sequence = fields.Integer(string='Sequence', default=10)
+
+
+
 class FleetTrip(models.Model):
     """
     Inherit FleetTrip to add the expense sheet creation logic.
@@ -338,13 +431,36 @@ class FleetTrip(models.Model):
 
         if not self.driver_id:
             raise UserError(_("A driver must be assigned to the trip to create an expense sheet."))
+        default_expense_head = self.env['trip.expense.head'].search([('is_default', '=', True)], limit=1)
+        if not default_expense_head:
+            raise UserError(_("No default expense head found. Please create a default expense head."))
 
         # Create the draft expense sheet
-        new_expense_sheet = self.env['hr.expense.sheet'].create({
+        new_expense_sheet = self.env['hr.expense.sheet'].sudo().create({
             'name': f"Expense Sheet for Trip: {self.name}",
             'employee_id': self.driver_id.id,
             'trip_id': self.id,
         })
+        expense_lines_to_create = []
+        for expense_head_line in default_expense_head.line_ids:
+            expense_lines_to_create.append({
+                'name': expense_head_line.name,
+                'product_id': expense_head_line.product_id.id,
+                'employee_id': self.driver_id.id,
+                'company_id': self.env.company.id,
+                'product_description': expense_head_line.product_description,
+                'quantity': 1,
+                'price_unit': 1,
+                'currency_id': self.env.company.currency_id.id,
+                'total_amount': 0,
+                'sheet_id': new_expense_sheet.id,
+                'account_id': expense_head_line.account_head_id.id,
+            })
+
+        # new_expense_sheet.sudo().write({'expense_line_ids': (0,0,expense_lines_to_create)})
+        if expense_lines_to_create:
+            # Create all expense lines in one batch
+            self.env['hr.expense'].create(expense_lines_to_create)
 
         # Return an action to open the newly created expense sheet form view
         return {
