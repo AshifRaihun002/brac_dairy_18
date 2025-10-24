@@ -575,7 +575,7 @@ class MilkCollectionLine(models.Model):
     chilling_center_id = fields.Many2one('res.company', string="Chilling Center",
                                          related='milk_collection_id.chilling_center_id', store=True)
     warehouse_id = fields.Many2one('stock.warehouse', string="Collection Point")
-    location_id = fields.Many2one('stock.location', string="Cooling Tanker", requried=True,
+    location_id = fields.Many2one('stock.location', string="Cooling Tanker",
                                   domain="[('usage', '=', 'internal'), ('warehouse_id', '=', warehouse_id)]")
     partner_id = fields.Many2one('res.partner', string="Producer", required=True)
     producer_code = fields.Char(string="Producer Code", related='partner_id.producer_code', store=True)

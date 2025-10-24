@@ -82,7 +82,6 @@ class SaleOrder(models.Model):
                             )
                             continue
 
-                if all(picking.state == "done" for picking in order.picking_ids):
                     try:
                         invoice = order._create_invoices()
                         if invoice:
@@ -131,7 +130,7 @@ class ProducerServiceInstallment(models.Model):
     chilling_center_id = fields.Many2one('res.company', string="Chilling Center", related='sale_order_id.company_id',
                                          store=True)
     producer_service_type = fields.Selection(related='sale_order_id.producer_service_type', store=True)
-    account_move_id = fields.Many2one('account.move', string="Account Move")
+    account_move_id = fields.Many2one('account.move', string="Account Move") # inverse field of one2many in invoice
     adjustment_move_id = fields.Many2one('account.move', string="Adjustment Journal Entry")
 
 
@@ -144,7 +143,7 @@ class AccountMove(models.Model):
     producer_service_type = fields.Selection(related='sale_order_id.producer_service_type', store=True, string="Service Type")
     producer_service_installment_id = fields.Many2one('producer.service.installment', string="Producer Service Installment")
     is_adjusted_with_bill = fields.Boolean(string="Is Adjusted with Bill", default=False)
-    adjustment_move_id = fields.Many2one('account.move', string="Adjustment Journal Entry")
+    adjustment_move_id = fields.Many2one('account.move', string="Adjustment Journal Entry") # used to track the adjustment of producer service
     loan_account_id = fields.Many2one('account.account', string="Loan Account")
 
     def action_post(self):

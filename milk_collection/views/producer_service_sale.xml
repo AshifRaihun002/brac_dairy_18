@@ -48,7 +48,7 @@
                 <field name="sale_order_id" readonly="1" force_save="1"/>
                 <field name="is_producer_service" invisible="not is_producer_service" readonly="1" force_save="1"/>
                 <field name="producer_service_type" invisible="not is_producer_service" readonly="1" force_save="1"/>
-                <field name="is_adjusted_with_bill" invisible="is_adjusted_with_bill == False" readonly="1" force_save="1"/>
+                <field name="is_adjusted_with_bill" readonly="1" force_save="1"/>
             </xpath>
             <xpath expr="//notebook/page[@name='invoice_tab']" position="after">
                 <page name="installment_tab" string="Installments" invisible="producer_service_type != 'loan'">
