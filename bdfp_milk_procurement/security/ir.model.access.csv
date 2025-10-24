@@ -1,0 +1,3 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_milk_collection_statistics_user,milk.collection.statistics user,model_milk_collection_statistics,base.group_user,1,1,1,1
+access_user_role_statistics,user.role.statistics,model_user_role_statistics,,1,1,1,1
