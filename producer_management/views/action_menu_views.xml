@@ -25,11 +25,11 @@
         <field name="name">Society Managers</field>
         <field name="res_model">res.partner</field>
         <field name="view_mode">list,form</field>
-        <field name="view_ids"
-               eval="[(5, 0, 0),
-                          (0, 0, {'view_mode': 'list', 'view_id': ref('producer_management.view_res_partner_producer_list')}),
-                          (0, 0, {'view_mode': 'form', 'view_id': ref('base.view_partner_form')}),
-                          ]"/>
+<!--        <field name="view_ids"-->
+<!--               eval="[(5, 0, 0),-->
+<!--                          (0, 0, {'view_mode': 'list', 'view_id': ref('producer_management.view_res_partner_producer_list')}),-->
+<!--                          (0, 0, {'view_mode': 'form', 'view_id': ref('base.view_partner_form')}),-->
+<!--                          ]"/>-->
         <field name="context">{'create': False}</field>
         <field name="domain">[('is_society_manager', '=', True)]</field>
     </record>
@@ -38,11 +38,11 @@
         <field name="name">Farmers</field>
         <field name="res_model">res.partner</field>
         <field name="view_mode">list,form</field>
-        <field name="view_ids"
-               eval="[(5, 0, 0),
-                          (0, 0, {'view_mode': 'list', 'view_id': ref('producer_management.view_res_partner_producer_list')}),
-                          (0, 0, {'view_mode': 'form', 'view_id': ref('base.view_partner_form')}),
-                          ]"/>
+<!--        <field name="view_ids"-->
+<!--               eval="[(5, 0, 0),-->
+<!--                          (0, 0, {'view_mode': 'list', 'view_id': ref('producer_management.view_res_partner_producer_list')}),-->
+<!--                          (0, 0, {'view_mode': 'form', 'view_id': ref('base.view_partner_form')}),-->
+<!--                          ]"/>-->
         <field name="context">{'create': False}</field>
         <field name="domain">[('is_farmer', '=', True)]</field>
     </record>
