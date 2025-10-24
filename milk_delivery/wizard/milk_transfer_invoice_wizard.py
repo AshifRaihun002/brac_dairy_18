@@ -241,82 +241,89 @@ class MilkTransferInvoiceWizard(models.TransientModel):
         milk_product = self.env['product.product'].sudo().search([('is_milk', '=', True)], limit=1)
         if not milk_product:
             raise UserError(_('Milk product not found. Please create a milk product with "is_milk" field set to True.'))
-        
-        # Get chilling center from first transfer
-        chilling_center = self.transfer_ids[0].chilling_center_id if self.transfer_ids else None
 
-        if not chilling_center or not chilling_center.active_price_chart_id:
-            raise UserError(_(
-                'Unable to calculate price. Please ensure the chilling center company has an active price chart configured.'
-            ))
+        # Create separate invoice for each transfer
+        created_invoices = self.env['account.move']
 
-        # Prepare invoice line description with breakdown
-        description_lines = [_('Milk Delivery - Multiple Transfers')]
-        description_lines.append(_('\nTransfer Details:'))
+        for wizard_line in self.wizard_line_ids:
+            transfer = wizard_line.transfer_id
+            chilling_center = transfer.chilling_center_id
 
-        # Add individual transfer details
-        for line in self.wizard_line_ids:
-            description_lines.append(
-                _('  %s: %.2f Ltr × %.2f (Fat %.2f%%) = %.2f') % (
-                    line.transfer_name,
-                    line.factory_qty_ltr,
-                    line.unit_price,
-                    line.fat_factory_percent,
-                    line.subtotal
-                )
-            )
+            if not chilling_center or not chilling_center.active_price_chart_id:
+                raise UserError(_(
+                    'Unable to calculate price for transfer %s. Please ensure the chilling center company has an active price chart configured.'
+                ) % transfer.name)
 
-        description_lines.append(_('\nSummary:'))
-        description_lines.append(_('  Total Quantity: %.2f Ltr') % self.total_quantity_ltr)
-        description_lines.append(_('  Average Unit Price: %.2f') % self.unit_price)
+            # Prepare invoice line description with breakdown for this transfer
+            description_lines = [_('Milk Delivery - %s') % transfer.name]
+            description_lines.append(_('\nTransfer Details:'))
+            description_lines.append(_('  Date: %s') % transfer.transfer_date)
+            description_lines.append(_('  Quantity: %.2f Ltr') % wizard_line.factory_qty_ltr)
+            description_lines.append(_('  Fat: %.2f%%') % wizard_line.fat_factory_percent)
 
-        # Add price component breakdown from chilling center
-        description_lines.append(_('\nPrice Components (from chilling center):'))
-        description_lines.append(_('  Price Chart: %s') % (chilling_center.active_price_chart_id.name if chilling_center.active_price_chart_id else 'N/A'))
+            # Add price component breakdown
+            description_lines.append(_('\nPrice Breakdown (Per Ltr):'))
+            description_lines.append(_('  Base Price: %.2f') % wizard_line.base_price)
+            if wizard_line.bonus:
+                description_lines.append(_('  Bonus: %.2f') % wizard_line.bonus)
+            if wizard_line.commission:
+                description_lines.append(_('  Commission: %.2f') % wizard_line.commission)
+            if wizard_line.carrying_cost:
+                description_lines.append(_('  Carrying Cost: %.2f') % wizard_line.carrying_cost)
+            if wizard_line.addition_1:
+                description_lines.append(_('  Addition 1: %.2f') % wizard_line.addition_1)
 
-        if chilling_center.bonus_amount:
-            description_lines.append(_('  Bonus: %.2f') % chilling_center.bonus_amount)
+            description_lines.append(_('  Unit Price: %.2f') % wizard_line.unit_price)
+            description_lines.append(_('\nTotal Amount: %.2f') % wizard_line.subtotal)
 
-        if chilling_center.commission:
-            description_lines.append(_('  Commission: %.2f') % chilling_center.commission)
-        if chilling_center.carrying_cost:
-            description_lines.append(_('  Carrying Cost: %.2f') % chilling_center.carrying_cost)
+            product_description = '\n'.join(description_lines)
 
-        product_description = '\n'.join(description_lines)
+            # Create individual invoice for this transfer
+            invoice_vals = {
+                'move_type': 'out_invoice',
+                'partner_id': self.customer_id.id,
+                'invoice_date': self.invoice_date,
+                'invoice_origin': transfer.name,
+                'invoice_line_ids': [(0, 0, {
+                    'product_id': milk_product.id,
+                    'name': product_description,
+                    'quantity': wizard_line.factory_qty_ltr,
+                    'product_uom_id': milk_product.uom_id.id if milk_product.uom_id else False,
+                    'price_unit': wizard_line.unit_price,
+                })],
+            }
 
-        # Create invoice with single line summing all transfers
-        invoice_vals = {
-            'move_type': 'out_invoice',
-            'partner_id': self.customer_id.id,
-            'invoice_date': self.invoice_date,
-            'invoice_origin': ', '.join(self.transfer_ids.mapped('name')),
-            'invoice_line_ids': [(0, 0, {
-                'product_id': milk_product.id,
-                'name': product_description,
-                'quantity': self.total_quantity_ltr,
-                'product_uom_id': milk_product.uom_id.id if milk_product.uom_id else False,
-                'price_unit': self.unit_price,
-            })],
-        }
-        
-        invoice = self.env['account.move'].sudo().create(invoice_vals)
-        
-        # Link invoice to transfers
-        for transfer in self.transfer_ids:
+            invoice = self.env['account.move'].sudo().create(invoice_vals)
+            created_invoices |= invoice
+
+            # Link invoice to transfer
             transfer.write({
                 'invoice_ids': [(4, invoice.id)],
                 'invoice_status': 'invoiced'
             })
-        
-        # Return action to view the created invoice
-        return {
-            'type': 'ir.actions.act_window',
-            'name': _('Customer Invoice'),
-            'res_model': 'account.move',
-            'res_id': invoice.id,
-            'view_mode': 'form',
-            'target': 'current',
-        }
+
+        # Return action to view the created invoices
+        if len(created_invoices) == 1:
+            # Single invoice - show form view
+            return {
+                'type': 'ir.actions.act_window',
+                'name': _('Customer Invoice'),
+                'res_model': 'account.move',
+                'res_id': created_invoices.id,
+                'view_mode': 'form',
+                'target': 'current',
+            }
+        else:
+            # Multiple invoices - show list view
+            return {
+                'type': 'ir.actions.act_window',
+                'name': _('Customer Invoices'),
+                'res_model': 'account.move',
+                'view_mode': 'list,form',
+                'domain': [('id', 'in', created_invoices.ids)],
+                'target': 'current',
+                'context': {'create': False},
+            }
 
 
 class MilkTransferInvoiceWizardLine(models.TransientModel):
