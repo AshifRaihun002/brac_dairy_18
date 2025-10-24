@@ -33,6 +33,7 @@
         'wizards/views_cc_wise_milk_collection_report.xml',
         'wizards/views_fat_based_filtration_report.xml',
         'wizards/views_dispatch_sheet_wizard_pdf_report.xml',
-        'report/milk_collection_sheet_pdf_report.xml'
+        'report/milk_collection_sheet_pdf_report.xml',
+        'wizards/views_monthly_bonus_report_excel.xml'
     ],
 }

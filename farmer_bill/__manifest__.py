@@ -21,5 +21,7 @@
         'views/res_config_settings.xml',
         'views/additional_addition_deduction.xml',
         'views/farmer_loan_service_others_view.xml',
+        'wizard/views_farmer_bill_add_deduct_wizard_excel.xml',
+        'report/weekly_milk_bill_report.xml'
     ],
 }

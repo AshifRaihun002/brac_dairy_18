@@ -27,7 +27,8 @@
         'views/action_menu_views.xml',
         'views/res_config_settings.xml',
         'views/res_partner_view.xml',
-        'wizard/send_back_wizard_view.xml'
+        'wizard/send_back_wizard_view.xml',
+        'wizard/views_new_add_and_drop_wizard_report_excel.xml'
     ],
     'demo': [
         'demo/model_farmer_data.xml',
