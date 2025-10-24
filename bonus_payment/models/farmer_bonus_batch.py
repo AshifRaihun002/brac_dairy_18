@@ -61,33 +61,22 @@ class FarmerBonusBatch(models.Model):
         ])
 
         if existing_draft_payments:
-            # Found existing draft/confirmed payment - open it instead
+            # Found existing draft/confirmed payment - show warning
             payment_names = ', '.join(existing_draft_payments.mapped('name'))
 
             if len(existing_draft_payments) == 1:
                 message = _(
                     "This batch '%s' is already included in an existing draft/confirmed payment: %s.\n\n"
-                    "Opening the existing payment instead of creating a duplicate."
+                    "Please complete or cancel the existing payment before creating a new one."
                 ) % (self.name, payment_names)
             else:
                 message = _(
                     "This batch '%s' is already included in multiple draft/confirmed payments: %s.\n\n"
-                    "Opening the first payment. Please complete or cancel existing payments before creating new ones."
+                    "Please complete or cancel existing payments before creating new ones."
                 ) % (self.name, payment_names)
 
-            # Return action to open the first existing payment
-            return {
-                'name': _('Existing Payment - %s') % self.name,
-                'type': 'ir.actions.act_window',
-                'res_model': 'bonus.payment',
-                'res_id': existing_draft_payments[0].id,
-                'view_mode': 'form',
-                'target': 'current',
-                'context': {
-                    'default_show_warning': True,
-                    'warning_message': message,
-                }
-            }
+            # Show warning notification
+            raise UserError(message)
 
         # Check if batch lines exist and have posted journal entries
         eligible_batch_lines = self.batch_line_ids.filtered(
@@ -193,6 +182,38 @@ class FarmerBonusBatch(models.Model):
         if not posted_batches:
             raise UserError(_("Only posted batches can be included in payments. Please select posted batches."))
         
+        # Check if any of the selected batches already have draft or confirmed payments
+        batches_with_existing_payments = []
+        existing_payments_info = []
+
+        for batch in posted_batches:
+            existing_draft_payments = self.env['bonus.payment'].search([
+                ('bonus_batch_ids', 'in', batch.id),
+                ('state', 'in', ['draft', 'confirmed']),
+            ])
+
+            if existing_draft_payments:
+                batches_with_existing_payments.append(batch.name)
+                for payment in existing_draft_payments:
+                    existing_payments_info.append(f"  • Batch '{batch.name}' → Payment '{payment.name}' ({payment.state})")
+
+        # If any batch has existing draft/confirmed payments, show warning and stop
+        if batches_with_existing_payments:
+            if len(batches_with_existing_payments) == 1:
+                message = _(
+                    "Cannot create payment: The following batch is already included in existing draft/confirmed payment(s):\n\n"
+                    "%s\n\n"
+                    "Please complete or cancel existing payments before creating new ones."
+                ) % '\n'.join(existing_payments_info)
+            else:
+                message = _(
+                    "Cannot create payment: %d of the selected batches are already included in existing draft/confirmed payments:\n\n"
+                    "%s\n\n"
+                    "Please complete or cancel existing payments before creating new ones."
+                ) % (len(batches_with_existing_payments), '\n'.join(existing_payments_info))
+
+            raise UserError(message)
+
         # Check if any batch lines exist with paying amount > 0
         total_batch_lines = 0
         time_ranges = set()
