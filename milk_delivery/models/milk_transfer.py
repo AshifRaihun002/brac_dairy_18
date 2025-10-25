@@ -694,12 +694,12 @@ class MilkTransfer(models.Model):
                 ('product_id', '=', milk_product.id),
                 ('location_id', 'child_of', record.default_location_id.id)
             ])
-            qty_kg = sum(quants.mapped('quantity')) or 0.0
-            record.previous_stock_kg = qty_kg
+            qty_ltr = sum(quants.mapped('quantity')) or 0.0
+            record.previous_stock_ltr = qty_ltr
 
             # Convert kg -> litres using company's litre_to_kg_factor (1 L -> X kg).
             factor = record.chilling_center_id.litre_to_kg_factor or 1.027
-            record.previous_stock_ltr = qty_kg / factor if factor else 0.0
+            record.previous_stock_kg = qty_ltr * factor if factor else 0.0
 
     previous_stock_ltr = fields.Float(string="Previous Stock (ltr)", readonly=True,
                                       compute='_compute_previous_stock_kg', store=False)
