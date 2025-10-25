@@ -1,0 +1,43 @@
+<odoo>
+    <record id="view_addition_deduction_report_wizard" model="ir.ui.view">
+        <field name="name">monthly.addition.deduction.report.wizard.form</field>
+        <field name="model">monthly.addition.deduction.report.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Monthly Addition Deduction Report">
+                <sheet>
+                    <!-- Group fields in 2 columns for neat layout -->
+                    <group col="2" >
+                        <field name="from_date"/>
+                        <field name="to_date"/>
+                        <field name="chilling_center_id"/>
+                    </group>
+
+                    <!-- Footer buttons -->
+                    <footer>
+                        <button string="Export Excel" type="object"
+                                name="action_export_excel" class="btn-primary"/>
+                        <button string="Cancel" special="cancel" class="btn-secondary"/>
+                    </footer>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Wizard Action -->
+    <record id="action_addition_deduction_report_wizard" model="ir.actions.act_window">
+        <field name="name">Monthly Addition Deduction Report</field>
+        <field name="res_model">monthly.addition.deduction.report.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <!-- Menu item -->
+    <menuitem id="menu_reporting"
+              name="Reporting"
+              parent="menu_farmer_billing_root"
+              sequence="15"/>
+    <menuitem id="menu_addition_deduction_report"
+              name="Monthly Addition Deduction Report"
+              parent="menu_reporting"
+              action="action_addition_deduction_report_wizard"/>
+</odoo>

@@ -16,6 +16,28 @@ class ResCompany(models.Model):
     cc_code = fields.Char(string="Chilling Center Code", help="Chilling Center Code")
     area_id = fields.Many2one('area.area', string="Area")
     region_id = fields.Many2one('region.region', string="Region", related='area_id.region_id', store=True)
+    collection_point_ids = fields.One2many('stock.warehouse', 'company_id', string="Collection Points")
+    collection_point_count = fields.Integer(string="Collection Point Count", compute="_compute_collection_point_count", store=True)
+
+    @api.depends('collection_point_ids.is_collection_point')
+    def _compute_collection_point_count(self):
+        for record in self:
+            if record.collection_point_ids:
+                collection_points = record.collection_point_ids.filtered(lambda x: x.is_collection_point)
+                record.collection_point_count = len(collection_points)
+            else:
+                record.collection_point_count = 0
+
+    def action_view_collection_point(self):
+        self.ensure_one()
+        return {
+            'name': 'Collection Points',
+            'type': 'ir.actions.act_window',
+            'view_mode': 'list,form',
+            'res_model': 'stock.warehouse',
+            'domain': [('company_id', '=', self.id), ('is_collection_point', '=', True)],
+            'context': {'create': False, 'edit': False, 'delete': False},
+        }
 
     @api.constrains('is_chilling_center', 'cc_code')
     def _check_cc_code_required_unique(self):

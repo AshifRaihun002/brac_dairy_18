@@ -22,6 +22,7 @@ class FleetVehicle(models.Model):
         'fleet.cip',
         string='Last CIP Record',
         readonly=True,
+        ondelete='cascade',
         help="Reference to the last CIP record"
     )
 

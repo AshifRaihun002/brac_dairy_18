@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 
 from odoo import models, fields, api, _
+from odoo.api import ondelete
 from odoo.exceptions import UserError, ValidationError
 from datetime import datetime, timedelta
 
@@ -30,6 +31,7 @@ class FleetCIP(models.Model):
         'fleet.trip',
         string='Trip Id',
         store=True,
+        ondelete='cascade',
         help="Fleet Trip of the vehicle"
     )
     trip_id = fields.Many2one(

@@ -49,11 +49,14 @@
                             <field name="registration_id" readonly="1" force_save="1"/>
                             <field name="producer_code" readonly="1" force_save="1"/>
                             <field name="chilling_center_producer_code"/>
+                            <field name="area_id"/>
+                            <field name="region_id"/>
                             <field name="father_husband_name"/>
                             <field name="nationality"/>
                             <field name="gender"/>
                             <field name="marital_status"/>
                             <field name="nid_number"/>
+                            <field name="registration_date"/>
                         </group>
                     </group>
                 </page>
@@ -96,6 +99,33 @@
                     </group>
                 </page>
             </xpath>
+        </field>
+    </record>
+
+    <record id="view_res_partner_producer_list" model="ir.ui.view">
+        <field name="name">res.partner.producer.list</field>
+        <field name="model">res.partner</field>
+        <field name="arch" type="xml">
+            <list string="Producer Information" create="false" decoration-success="active_status == 'active'"
+                  decoration-danger="active_status == 'inactive'">
+                <field name="name"/>
+                <field name="producer_code"/>
+                <field name="chilling_center_producer_code" string="Legacy ID"/>
+                <field name="is_farmer"/>
+                <field name="is_society_manager"/>
+                <field name="region_id"/>
+                <field name="area_id"/>
+                <field name="village"/>
+                <field name="post_office"/>
+                <field name="district_id"/>
+                <field name="division_id"/>
+                <field name="upazila_id"/>
+                <field name="mobile_number"/>
+                <field name="registration_date"/>
+                <field name="company_id" string="Chilling Center"/>
+                <field name="active_status" widget="badge" decoration-success="active_status == 'active'"
+                       decoration-danger="active_status == 'inactive'"/>
+            </list>
         </field>
     </record>
 

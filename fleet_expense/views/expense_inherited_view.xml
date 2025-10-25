@@ -72,7 +72,7 @@
                             <field name="total_amount_currency" options="{'currency_field': 'currency_id'}"
                                    string="Subtotal In Currency" optional="show"
                                    groups="base.group_multi_currency"/>
-                            <field name="total_amount" string="Subtotal"/>
+                            <field name="total_amount" string="Subtotal" readonly="1"/>
                         </list>
                     </field>
                 </xpath>

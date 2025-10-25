@@ -15,6 +15,7 @@
     <menuitem
             id="menu_milk_procurement_root"
             name="Milk Procurement"
+            web_icon="milk_collection,static/description/icon.png"
             sequence="10"
     />
 

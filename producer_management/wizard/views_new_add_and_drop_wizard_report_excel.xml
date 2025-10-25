@@ -1,0 +1,48 @@
+<odoo>
+    <record id="view_new_add_and_dropout_report_wizard" model="ir.ui.view">
+        <field name="name">new.add.and.dropout.report.wizard.excel.form</field>
+        <field name="model">new.add.and.dropout.report.wizard.excel</field>
+        <field name="arch" type="xml">
+            <form string="New Add and Dropout Report">
+                <sheet>
+                    <group>
+                        <field name="from_date"/>
+                        <field name="to_date"/>
+                    </group>
+                    <group>
+                        <field name="region_ids" widget="many2many_tags"/>
+                        <field name="area_ids" widget="many2many_tags"
+                               domain="[('region_id', 'in', region_ids)]"
+                               options="{'no_create': True}"/>
+                        <field name="chilling_center_ids" widget="many2many_tags"
+                               domain="[('area_id', 'in', area_ids), ('is_chilling_center', '=', True)]"
+                               options="{'no_create': True}"/>
+                    </group>
+                    <footer>
+                        <button string="Export Excel" type="object"
+                                name="action_export_excel" class="btn-primary"/>
+                        <button string="Cancel" special="cancel" class="btn-secondary"/>
+                    </footer>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_new_add_and_dropout_report_wizard" model="ir.actions.act_window">
+        <field name="name">New Add and Dropout Report</field>
+        <field name="res_model">new.add.and.dropout.report.wizard.excel</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <menuitem id="menu_reporting"
+              name="Reporting"
+              parent="menu_form_root"
+              sequence="50"/>
+
+    <menuitem id="menu_new_add_and_dropout_report"
+              name="New Add and Dropout Report"
+              parent="menu_reporting"
+              action="action_new_add_and_dropout_report_wizard"
+              sequence="10"/>
+</odoo>

@@ -117,6 +117,7 @@ class TransportRequisition(models.Model):
     driver_contact = fields.Char(string="Driver Contact", related='driver_id.phone', store=True)
 
     allowed_trip_ids = fields.Many2many('fleet.trip', string='Allowed Trips')
+    visited_trip_ids = fields.Many2many('fleet.trip', 'req_visited_trip_rel', string='Visited Trips')
 
     # in your models/milk_tanker_requisition.py
 
@@ -483,9 +484,13 @@ class FleetTrip(models.Model):
         return self.vehicle_id.helper_id
 
     driver_id = fields.Many2one('hr.employee', string='Driver', tracking=True,
-                                related='vehicle_id.bdfp_driver_id', store=True)
+                                related='vehicle_id.bdfp_driver_id',
+                                domain=[('is_driver_helper', '=', True), ('driver_designation', '=', 'driver'),
+                                        ('driver_status', '=', 'available')], store=True)
 
-    helper_id = fields.Many2one('hr.employee', string='Helper', related='vehicle_id.helper_id', tracking=True,
+    helper_id = fields.Many2one('hr.employee', string='Helper', related='vehicle_id.helper_id',
+                                domain=[('is_driver_helper', '=', True), ('driver_designation', '=', 'helper'),
+                                        ('driver_status', '=', 'available')], tracking=True,
                                 store=True)
     start_location_id = fields.Many2one('res.company', string='Start Point', help="Starting point of the trip",
                                         default=lambda self: self.env.user.company_id)
@@ -636,11 +641,13 @@ class FleetTrip(models.Model):
     )
     allowance_id = fields.Many2one('trip.allowance', string='Allowance',
                                    default=lambda self: self.env['trip.allowance'].search([('is_default', '=', True)]))
-    driver_allowance = fields.Float(string='Driver Allowance (Tk)', tracking=True, store=True)
-    helper_allowance = fields.Float(string='Helper Allowance (Tk)', tracking=True)
+    driver_allowance = fields.Float(string='Driver Allowance (Tk)', compute="_compute_allowance", tracking=True,
+                                    store=True)
+    helper_allowance = fields.Float(string='Helper Allowance (Tk)', compute="_compute_allowance", tracking=True,
+                                    store=True)
 
-    # @api.depends('allowance_id','distance_covered','state')
-    def action_compute_allowance(self):
+    @api.depends('allowance_id', 'distance_covered', 'state')
+    def _compute_allowance(self):
         for trip in self:
             trip.helper_allowance = 0
             trip.driver_allowance = 0
@@ -660,7 +667,7 @@ class FleetTrip(models.Model):
                 trip.helper_allowance = this_line.helper_allowance_per_km * trip.distance_covered
                 trip.driver_allowance = this_line.driver_allowance_per_km * trip.distance_covered
 
-    def action_add_requisitions_to_trip(self, new_requisitions):
+    def action_add_requisitions_to_trip(self, milk_transfers):
         """
         Public method to add one or more new requisitions to a trip
         and automatically rebuild the trip stops.
@@ -670,10 +677,13 @@ class FleetTrip(models.Model):
         :param new_requisitions: A recordset of 'milk.tanker.requisition'
         """
         self.ensure_one()
-
+        new_requisitions = milk_transfers.tanker_requisition_id
         # --- 1. Validation ---
         if self.state in ('finished', 'cancelled', 'aborted'):
             raise UserError(_("You cannot add new stops to a trip that is finished or cancelled."))
+
+        if not milk_transfers:
+            return True
 
         if not new_requisitions:
             return True  # Nothing to add
@@ -767,83 +777,256 @@ class FleetTrip(models.Model):
         })
 
     # --- Action Buttons ---
+
     def action_confirm(self, from_extend=False):
-        route_sudo = self.env['fleet.route'].sudo()
+        """
+        Confirms the trip, validates it, assigns a route,
+        generates stops, and updates related requisitions.
+
+        This method is now a coordinator, calling atomic helper methods.
+        """
         for trip in self:
-            self._validate_capacity()
-            if not from_extend:
-                self._validate_vehicle_state()
-            if trip.chilling_center_ids and trip.start_location_id and trip.ending_location_id:
-                chilling_center_ids = set(trip.trip_requisition_ids.mapped('company_id').ids)
-                for req in trip.requisition_ids:
-                    req.state = 'trip_confirmed'
-                # Find if an existing route already covers all these chilling centers
-                existing_route_found = None
-                if chilling_center_ids:
-                    active_routes = route_sudo.search([])
-                    inactive_routes = route_sudo.search([('active', '=', False)])
-                    all_routes = active_routes | inactive_routes
-                    for route in all_routes:
-                        route_chilling_center_ids = set(route.chilling_center_ids.mapped('id'))
+            # Operation 1: Validate the trip
+            can_process_stops = trip._validate_trip_for_confirmation(from_extend)
 
-                        if chilling_center_ids.issubset(route_chilling_center_ids):
-                            existing_route_found = route
-                            break
-                if not existing_route_found and len(trip.route_ids) > 1:
-                    # stops_in_order_for_route = trip.trip_requisition_ids.mapped('company_id')
-                    # all_locations_for_route = [trip.start_location_id] + list(stops_in_order_for_route) + [
-                    #     trip.ending_location_id]
-                    all_ccs = list(trip.chilling_center_ids)
-                    all_ccs.insert(0, trip.start_location_id)
-                    all_ccs.append(trip.ending_location_id)
-                    route_stops_vals = []
-                    for i in range(len(all_ccs) - 1):
-                        route_stops_vals.append((0, 0, {
-                            'sequence': i + 1,
-                            'from_company_id': all_ccs[i].id,
-                            'to_company_id': all_ccs[i + 1].id,
-                        }))
+            # if can_process_stops:
+            # Operation 2: Find or create a route and assign it
+            # trip._assign_subroute_from_stops()
 
-                    if route_stops_vals:
-                        self.trip_stops = [(5, 0, 0)]
-                        new_subroute = self.env['fleet.route'].create({
-                            'route_name': f"Route from {trip.name}",
-                            'active': False,  # Created as inactive for review
-                            'start_location_id': trip.start_location_id.id,
-                            'end_location_id': trip.ending_location_id.id,
-                            'stop_ids': route_stops_vals,
-                            'company_id': trip.driver_id.company_id.id if trip.driver_id else self.env.company.id,
-                        })
-                        trip.write({'subroute_id': new_subroute.id})
+            # Operation 3: Generate the trip_stops for this specific trip
+            # trip._generate_trip_stops_from_ccs()
 
-                else:
-                    if len(trip.route_ids) == 1:
-                        trip.write({'subroute_id': trip.route_ids[0].id})
-                    else:
-                        trip.write({'subroute_id': existing_route_found.id})
+            # Operation 4: Update related requisitions
+            trip._update_related_requisitions()
 
-                # Assuming chilling centers are intermediate stops.
-                # You may need to add sorting logic here based on the route sequence.
-
-            stops_in_order = trip.chilling_center_ids
-
-            all_locations = [trip.start_location_id] + list(stops_in_order) + [trip.ending_location_id]
-
-            stops_vals = []
-            for i in range(len(all_locations) - 1):
-                stops_vals.append((0, 0, {
-                    'from_company_id': all_locations[i].id,
-                    'to_company_id': all_locations[i + 1].id,
-                }))
-
-            if stops_vals:
-                # Use write to add the stops to the newly created trip
-                trip.write({'trip_stops': stops_vals})
-            for reqs in trip.trip_requisition_ids:
-                reqs.write({'trip_id': trip.id})
-            for treq in trip.requisition_ids:
-                treq.write({'trip_id': trip.id})
+            # Operation 5: Set the final state
             trip.write({'state': 'awaiting_gate_out'})
+
+    # -------------------------------------------------------------------------
+    # HELPER METHODS (Atomic Operations)
+    # -------------------------------------------------------------------------
+
+    def _validate_trip_for_confirmation(self, from_extend=False):
+        """
+        Runs all pre-confirmation validation checks.
+        Returns True if stop/route processing can continue.
+        """
+        self.ensure_one()
+        self._validate_capacity()
+        if not from_extend:
+            self._validate_vehicle_state()
+        if self.driver_id.driver_status != 'available':
+            raise UserError("Driver must be available to create a trip.")
+        if self.helper_id.driver_status != 'available':
+            raise UserError("Helper must be available to create a trip.")
+        if self.vehicle_id.state != 'available':
+            raise UserError("Vehicle must be available to create a trip.")
+        # This check protects both route logic and stop generation logic
+        if not self.chilling_center_ids or not self.start_location_id or not self.ending_location_id:
+            return False
+
+        return True
+
+    def _assign_subroute_from_stops(self):
+        """
+        Finds an existing route that matches the trip's stops.
+        If no route is found, it creates a new (inactive) subroute.
+        Assigns the result to the trip's 'subroute_id'.
+        """
+        self.ensure_one()
+        route_sudo = self.env['fleet.route'].sudo()
+        chilling_center_ids = set(self.trip_requisition_ids.mapped('company_id').ids)
+
+        existing_route = self._find_existing_route(chilling_center_ids, route_sudo)
+
+        subroute_to_assign_id = False
+        if not existing_route and len(self.route_ids) > 1:
+            # Create a new inactive route
+            new_subroute = self._create_new_subroute_from_trip()
+            if new_subroute:
+                subroute_to_assign_id = new_subroute.id
+        else:
+            # Use an existing route
+            if len(self.route_ids) == 1:
+                subroute_to_assign_id = self.route_ids[0].id
+            elif existing_route:
+                subroute_to_assign_id = existing_route.id
+
+        if subroute_to_assign_id:
+            self.write({'subroute_id': subroute_to_assign_id})
+
+    def _find_existing_route(self, chilling_center_ids, route_sudo):
+        """
+        Searches all routes (active and inactive) to find one that
+        contains all the required chilling centers.
+
+        :param chilling_center_ids: set() of company IDs
+        :param route_sudo: sudo'd 'fleet.route' browse record
+        :return: 'fleet.route' record or None
+        """
+        if not chilling_center_ids:
+            return None
+
+        # Search active and inactive routes
+        all_routes = route_sudo.search([('active', 'in', [True, False])])
+
+        for route in all_routes:
+            route_chilling_center_ids = set(route.chilling_center_ids.mapped('id'))
+            if chilling_center_ids.issubset(route_chilling_center_ids):
+                return route
+        return None
+
+    def _create_new_subroute_from_trip(self):
+        """
+        Creates a new, inactive 'fleet.route' based on the trip's stops.
+        This also clears the trip's existing 'trip_stops'.
+
+        :return: 'fleet.route' record or None
+        """
+        self.ensure_one()
+        all_ccs = [self.start_location_id] + list(self.chilling_center_ids) + [self.ending_location_id]
+
+        route_stops_vals = []
+        for i in range(len(all_ccs) - 1):
+            route_stops_vals.append((0, 0, {
+                'sequence': i + 1,
+                'from_company_id': all_ccs[i].id,
+                'to_company_id': all_ccs[i + 1].id,
+            }))
+
+        if route_stops_vals:
+            # Clear existing trip stops before creating the route
+            self.write({'trip_stops': [(5, 0, 0)]})
+
+            return self.env['fleet.route'].create({
+                'route_name': f"Route from {self.name}",
+                'active': False,  # Created as inactive for review
+                'start_location_id': self.start_location_id.id,
+                'end_location_id': self.ending_location_id.id,
+                'stop_ids': route_stops_vals,
+                'company_id': self.driver_id.company_id.id if self.driver_id else self.env.company.id,
+            })
+        return None
+
+    def _generate_trip_stops_from_ccs(self):
+        """
+        Generates the 'trip_stops' (O2M) for the trip itself,
+        based on the start, chilling centers, and end locations.
+        """
+        self.ensure_one()
+        stops_in_order = self.chilling_center_ids
+        all_locations = [self.start_location_id] + list(stops_in_order) + [self.ending_location_id]
+
+        stops_vals = []
+        for i in range(len(all_locations) - 1):
+            stops_vals.append((0, 0, {
+                'from_company_id': all_locations[i].id,
+                'to_company_id': all_locations[i + 1].id,
+            }))
+
+        if stops_vals:
+            # This write *replaces* any stops cleared by _create_new_subroute_from_trip
+            self.write({'trip_stops': stops_vals})
+
+    def _update_related_requisitions(self):
+        """
+        Updates all related requisitions ('requisition_ids' and
+        'trip_requisition_ids') to link them to this trip and set
+        their state to 'trip_confirmed'.
+
+        This method is optimized to reduce database writes.
+        """
+        self.ensure_one()
+
+        # Update 'requisition_ids'
+        if self.requisition_ids:
+            self.requisition_ids.write({
+                'state': 'trip_confirmed',
+                'trip_id': self.id
+            })
+
+        # Update 'trip_requisition_ids'
+        if self.trip_requisition_ids:
+            # Avoid writing 'state' if it's not on this model
+            self.trip_requisition_ids.write({'trip_id': self.id})
+
+    # def action_confirm(self, from_extend=False):
+    #     route_sudo = self.env['fleet.route'].sudo()
+    #     for trip in self:
+    #         self._validate_capacity()
+    #         if not from_extend:
+    #             self._validate_vehicle_state()
+    #         if trip.chilling_center_ids and trip.start_location_id and trip.ending_location_id:
+    #             chilling_center_ids = set(trip.trip_requisition_ids.mapped('company_id').ids)
+    #             for req in trip.requisition_ids:
+    #                 req.state = 'trip_confirmed'
+    #             # Find if an existing route already covers all these chilling centers
+    #             existing_route_found = None
+    #             if chilling_center_ids:
+    #                 active_routes = route_sudo.search([])
+    #                 inactive_routes = route_sudo.search([('active', '=', False)])
+    #                 all_routes = active_routes | inactive_routes
+    #                 for route in all_routes:
+    #                     route_chilling_center_ids = set(route.chilling_center_ids.mapped('id'))
+    #
+    #                     if chilling_center_ids.issubset(route_chilling_center_ids):
+    #                         existing_route_found = route
+    #                         break
+    #             if not existing_route_found and len(trip.route_ids) > 1:
+    #                 # stops_in_order_for_route = trip.trip_requisition_ids.mapped('company_id')
+    #                 # all_locations_for_route = [trip.start_location_id] + list(stops_in_order_for_route) + [
+    #                 #     trip.ending_location_id]
+    #                 all_ccs = list(trip.chilling_center_ids)
+    #                 all_ccs.insert(0, trip.start_location_id)
+    #                 all_ccs.append(trip.ending_location_id)
+    #                 route_stops_vals = []
+    #                 for i in range(len(all_ccs) - 1):
+    #                     route_stops_vals.append((0, 0, {
+    #                         'sequence': i + 1,
+    #                         'from_company_id': all_ccs[i].id,
+    #                         'to_company_id': all_ccs[i + 1].id,
+    #                     }))
+    #
+    #                 if route_stops_vals:
+    #                     self.trip_stops = [(5, 0, 0)]
+    #                     new_subroute = self.env['fleet.route'].create({
+    #                         'route_name': f"Route from {trip.name}",
+    #                         'active': False,  # Created as inactive for review
+    #                         'start_location_id': trip.start_location_id.id,
+    #                         'end_location_id': trip.ending_location_id.id,
+    #                         'stop_ids': route_stops_vals,
+    #                         'company_id': trip.driver_id.company_id.id if trip.driver_id else self.env.company.id,
+    #                     })
+    #                     trip.write({'subroute_id': new_subroute.id})
+    #
+    #             else:
+    #                 if len(trip.route_ids) == 1:
+    #                     trip.write({'subroute_id': trip.route_ids[0].id})
+    #                 else:
+    #                     trip.write({'subroute_id': existing_route_found.id})
+    #
+    #             # Assuming chilling centers are intermediate stops.
+    #             # You may need to add sorting logic here based on the route sequence.
+    #
+    #         stops_in_order = trip.chilling_center_ids
+    #
+    #         all_locations = [trip.start_location_id] + list(stops_in_order) + [trip.ending_location_id]
+    #
+    #         stops_vals = []
+    #         for i in range(len(all_locations) - 1):
+    #             stops_vals.append((0, 0, {
+    #                 'from_company_id': all_locations[i].id,
+    #                 'to_company_id': all_locations[i + 1].id,
+    #             }))
+    #
+    #         if stops_vals:
+    #             # Use write to add the stops to the newly created trip
+    #             trip.write({'trip_stops': stops_vals})
+    #         for reqs in trip.trip_requisition_ids:
+    #             reqs.write({'trip_id': trip.id})
+    #         for treq in trip.requisition_ids:
+    #             treq.write({'trip_id': trip.id})
+    #         trip.write({'state': 'awaiting_gate_out'})
 
     def action_move_to_factory(self):
         """Action for when the vehicle is ready at the factory gate."""
@@ -1008,7 +1191,7 @@ class HrEmployee(models.Model):
     def _compute_trip_details(self):
         for employee in self:
             all_trips = employee._get_all_trips()
-            completed_trips = all_trips.filtered(lambda t: t.state in ('finished','aborted','awaiting_gross_weight'))
+            completed_trips = all_trips.filtered(lambda t: t.state in ('finished', 'aborted', 'awaiting_gross_weight'))
 
             # Separate completed trips into paid and unpaid categories
             paid_trips = completed_trips.filtered(lambda t: t.financial_status == 'paid')
@@ -1019,23 +1202,22 @@ class HrEmployee(models.Model):
             paid_helper_allowance = sum(sum(t.mapped('helper_allowance')) for t in paid_trips)
             unpaid_driver_allowance = sum(sum(t.mapped('driver_allowance')) for t in unpaid_trips)
             unpaid_helper_allowance = sum(sum(t.mapped('helper_allowance')) for t in unpaid_trips)
-            driver_unpaid_distance=0
-            helper_unpaid_distance=0
-            driver_paid_distance=0
-            helper_paid_distance=0
+            driver_unpaid_distance = 0
+            helper_unpaid_distance = 0
+            driver_paid_distance = 0
+            helper_paid_distance = 0
             for trip in completed_trips:
-                trip.action_compute_allowance()
+                trip._compute_allowance()
                 if trip.financial_status == 'paid':
-                    if trip.driver_id.id==employee.id:
+                    if trip.driver_id.id == employee.id:
                         driver_paid_distance += trip.driver_allowance
-                    if trip.helper_id.id==employee.id:
+                    if trip.helper_id.id == employee.id:
                         helper_paid_distance += trip.helper_allowance
                 else:
-                    if trip.driver_id.id==employee.id:
+                    if trip.driver_id.id == employee.id:
                         driver_unpaid_distance += trip.driver_allowance
-                    if trip.helper_id.id==employee.id:
+                    if trip.helper_id.id == employee.id:
                         helper_unpaid_distance += trip.helper_allowance
-
 
                 # driver_unpaid_distance = sum(
                 #     sum(t.mapped('driver_allowance')) for t in employee.driver_trip_ids if t in unpaid_driver_allowance)
@@ -1061,7 +1243,7 @@ class HrEmployee(models.Model):
         """
         for employee in self:
             all_trips = employee._get_all_trips()
-            completed_trips = all_trips.filtered(lambda t: t.state in ('finished','aborted','awaiting_gross_weight'))
+            completed_trips = all_trips.filtered(lambda t: t.state in ('finished', 'aborted', 'awaiting_gross_weight'))
 
             # Separate completed trips into paid and unpaid categories
             paid_trips = completed_trips.filtered(lambda t: t.financial_status == 'paid')

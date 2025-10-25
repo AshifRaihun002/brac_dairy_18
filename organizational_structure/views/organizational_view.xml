@@ -6,24 +6,30 @@
         <field name="model">res.company</field>
         <field name="inherit_id" ref="base.view_company_form"/>
         <field name="arch" type="xml">
-            <xpath expr="//sheet" position="inside">
-                <div class="oe_button_box" name="button_box">
-                    <button name="action_view_region"
-                            type="object"
-                            class="oe_stat_button"
-                            icon="fa-home"
-                            invisible="region_count == 0">
-                        <field name="region_count" widget="statinfo" string="Regions"/>
-                    </button>
+            <xpath expr="//sheet/div[@name='button_box']" position="inside">
+<!--                <button name="action_view_region"-->
+<!--                        type="object"-->
+<!--                        class="oe_stat_button"-->
+<!--                        icon="fa-home"-->
+<!--                        invisible="region_count == 0">-->
+<!--                    <field name="region_count" widget="statinfo" string="Regions"/>-->
+<!--                </button>-->
 
-                    <button name="action_view_area"
-                            type="object"
-                            class="oe_stat_button"
-                            icon="fa-home"
-                            invisible="area_count == 0">
-                        <field name="area_count" widget="statinfo" string="Areas"/>
-                    </button>
-                </div>
+<!--                <button name="action_view_area"-->
+<!--                        type="object"-->
+<!--                        class="oe_stat_button"-->
+<!--                        icon="fa-home"-->
+<!--                        invisible="area_count == 0">-->
+<!--                    <field name="area_count" widget="statinfo" string="Areas"/>-->
+<!--                </button>-->
+
+                <button name="action_view_collection_point"
+                        type="object"
+                        class="oe_stat_button"
+                        icon="fa-home"
+                        invisible="collection_point_count == 0">
+                    <field name="collection_point_count" widget="statinfo" string="Collection Points"/>
+                </button>
             </xpath>
 
             <xpath expr="//div[hasclass('oe_title')]/h1" position="after">

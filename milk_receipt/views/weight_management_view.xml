@@ -104,19 +104,19 @@
         </record>
 
         <!-- Action to open Weight Management -->
-        <record id="action_weight_management" model="ir.actions.act_window">
-            <field name="name">Weight Management</field>
-            <field name="res_model">weight.management</field>
-            <field name="view_mode">list,form</field>
-            <field name="help" type="html">
-                <p class="o_view_nocontent_smiling_face">
-                    Create a new weight management record
-                </p>
-                <p>
-                    Use this to manage the weighing process for tankers, including gross and tare weights.
-                </p>
-            </field>
-        </record>
+<!--        <record id="action_weight_management" model="ir.actions.act_window">-->
+<!--            <field name="name">Weight Management</field>-->
+<!--            <field name="res_model">weight.management</field>-->
+<!--            <field name="view_mode">list,form</field>-->
+<!--            <field name="help" type="html">-->
+<!--                <p class="o_view_nocontent_smiling_face">-->
+<!--                    Create a new weight management record-->
+<!--                </p>-->
+<!--                <p>-->
+<!--                    Use this to manage the weighing process for tankers, including gross and tare weights.-->
+<!--                </p>-->
+<!--            </field>-->
+<!--        </record>-->
 <!--        <record id="view_line_of_weight_log_list" model="ir.ui.view">-->
 <!--            <field name="name">weight.log.line.list</field>-->
 <!--            <field name="model">weight.log.line</field>-->
@@ -149,16 +149,16 @@
 <!--        </record>-->
 
         <!-- Menu Item -->
-        <menuitem id="menu_weight_management"
-                  name="Weight Management"
-                  parent="milk_receipt.menu_dairy_milk_receipt_root"
-                  sequence="30"/>
+<!--        <menuitem id="menu_weight_management"-->
+<!--                  name="Weight Management"-->
+<!--                  parent="milk_receipt.menu_dairy_milk_receipt_root"-->
+<!--                  sequence="30"/>-->
 
-        <menuitem id="menu_weight_management_sub"
-                  name="Weight Management"
-                  parent="milk_receipt.menu_weight_management"
-                  action="milk_receipt.action_weight_management"
-                  sequence="30"/>
+<!--        <menuitem id="menu_weight_management_sub"-->
+<!--                  name="Weight Management"-->
+<!--                  parent="milk_receipt.menu_weight_management"-->
+<!--                  action="milk_receipt.action_weight_management"-->
+<!--                  sequence="30"/>-->
 
     </data>
 </odoo>

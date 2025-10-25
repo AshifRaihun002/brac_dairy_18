@@ -107,6 +107,7 @@
                                    domain="[('driver_designation', '=', 'helper'), ('driver_status', '=', 'available')]"
                                    readonly="state != 'draft'" required="1"/>
                             <field name="start_location_id" string="Start Point"
+
                                    readonly="state not in ['draft', 'confirmed']"/>
                             <field name="ending_location_id" string="End Point"
                                    readonly="state not in ['draft', 'confirmed']"/>
@@ -137,15 +138,15 @@
                             <field name="item_value" invisible="trip_type == 'staff_transport'"/>
                             <field name="distance_covered"/>
                             <field name="allowance_id"/>
-                            <field name="driver_allowance"/>
-                            <field name="helper_allowance"/>
+                            <field name="driver_allowance" readonly="1"/>
+                            <field name="helper_allowance" readonly="1"/>
 <!--                            <button name="action_compute_allowance" string="Compute Allowance" type="object"/>-->
 
                             <field name="distance_covered_from_odometer"/>
                         </group>
                     </group>
                     <notebook>
-                        <page string="Requisitions Lines">
+                        <page string="Requisitions Lines" readonly="1">
                             <field name="trip_requisition_ids">
                                 <list editable="bottom">
                                     <field name="trip_sequence" widget="handle" force_save="1"/>
