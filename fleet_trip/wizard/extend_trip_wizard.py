@@ -30,14 +30,15 @@ class FleetTripExtendWizard(models.TransientModel):
             trip_lines_vals = [(0,0, {'requisition_id': req_id.id}) for req_id in self.requisition_ids]
             for line in self.requisition_ids:
                 line.write({'state': 'trip_confirmed'})
-            current_state = self.trip_id.state
-            self.trip_id.write({'trip_requisition_ids': trip_lines_vals})
-            self.trip_id.trip_stops =[(5,0,0)]
-            self.trip_id.action_confirm(from_extend=True)
-            self.trip_id.write({'state': current_state})
-
-            for req in self.requisition_ids:
-                req.write({'trip_id': self.trip_id.id})
+                line.allowed_trip_ids = [(4, self.trip_id.id)]
+            # current_state = self.trip_id.state
+            # self.trip_id.write({ 'trip_requisition_ids': trip_lines_vals})
+            # self.trip_id.trip_stops =[(5,0,0)]
+            # self.trip_id.action_confirm(from_extend=True)
+            # self.trip_id.write({'state': current_state})
+            #
+            # for req in self.requisition_ids:
+            #     req.write({'trip_id': self.trip_id.id})
             # # The (4, req_id) command adds an existing record to a Many2many field
             # for req in self.requisition_ids:
             #     self.trip_id.write({'requisition_ids': [(4, req.id)]})

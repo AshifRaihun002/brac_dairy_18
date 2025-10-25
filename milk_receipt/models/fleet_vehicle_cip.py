@@ -22,6 +22,7 @@ class FleetVehicle(models.Model):
         'fleet.cip',
         string='Last CIP Record',
         readonly=True,
+        ondelete='cascade',
         help="Reference to the last CIP record"
     )
 
@@ -105,7 +106,7 @@ class FleetVehicle(models.Model):
             'type': 'ir.actions.act_window',
             'name': _('CIP Records'),
             'res_model': 'fleet.cip',
-            'view_mode': 'tree,form',
+            'view_mode': 'list,form',
             'domain': [('vehicle_id', '=', self.id)],
             'context': {
                 'default_vehicle_id': self.id,
@@ -113,24 +114,27 @@ class FleetVehicle(models.Model):
             }
         }
 
+
     def action_create_cip(self):
-        """Create a new CIP record for this vehicle"""
+        """Open form to create a new CIP record for this vehicle"""
         self.ensure_one()
-        
-        # Check if vehicle is tanker
+
         if self.fleet_body_type != 'tanker':
             from odoo.exceptions import UserError
             raise UserError(_("CIP is only applicable for tanker vehicles."))
-        
+
+        view_id = self.env.ref('milk_receipt.view_fleet_cip_form').id
+
         return {
             'type': 'ir.actions.act_window',
             'name': _('Create CIP'),
             'res_model': 'fleet.cip',
             'view_mode': 'form',
+            'views': [(view_id, 'form')],
             'target': 'new',
             'context': {
                 'default_vehicle_id': self.id,
-            }
+            },
         }
 
     def action_check_cip_status(self):

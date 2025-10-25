@@ -86,7 +86,7 @@
                 <field name="racking_sys"/>
                 <field name="steering_sys"/>
                 <field name="ac_status"/>
-                <field name="is_any_attachment_expire" invisible="1"/>
+                <field name="is_any_attachment_expire"/>
             </xpath>
             <xpath expr="//field[@name='acquisition_date']" position="attributes">
                 <attribute name="invisible">1</attribute>
@@ -131,16 +131,22 @@
                     </group>
                 </page>
                 <page string="Vehicle Attachments">
-                    <field name="fleet_attachments" >
+                    <field name="fleet_attachments">
                         <list string="Attachments" editable="top">
                             <field name="name"/>
                             <field name="description"/>
-                            <field name="attachment_data" widget="image"  class="oe_avatar" options="{'size': [128,128],'preview_image': 'attachment_data','zoom': true}"/>
+                            <field name="attachment_data" widget="image" class="oe_avatar"
+                                   options="{'size': [128,128],'preview_image': 'attachment_data','zoom': true}"/>
                             <field name="start_date"/>
                             <field name="expiry_date" required="1"/>
                         </list>
                     </field>
                 </page>
+            </xpath>
+            <xpath expr="//field[@name='state_id']" position="after">
+                <div class="alert alert-danger" role="alert" invisible="not is_any_attachment_expire">
+                    Some Documents are near expiry.
+                </div>
             </xpath>
 
             <xpath expr="//field[@name='state_id']" position="replace">
@@ -249,7 +255,9 @@
             </p>
         </field>
     </record>
-
+    <record model="ir.ui.menu" id="fleet.fleet_vehicle_menu">
+        <field name="groups_id" eval="[(6,0,[ref('fleet_management.group_fleet_master_data_access')])]"/>
+    </record>
 
     <menuitem
             id="operating_unit_menu"
