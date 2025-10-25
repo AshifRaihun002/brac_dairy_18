@@ -114,11 +114,12 @@ class InterCompanyTransfer(models.Model):
 
         move_lines_out = []
         for line in self.transfer_line_ids:
+            source_cost = line.product_id.with_company(self.source_company_id).standard_price
             move_lines_out.append((0, 0, {
                 'name': line.product_id.display_name,
                 'product_id': line.product_id.id,
                 'product_uom_qty': line.quantity,
-                'price_unit': line.product_id.standard_price,
+                'price_unit': source_cost,
                 'product_uom': line.product_uom_id.id,
                 'location_id': self.source_location_id.id,
                 'location_dest_id': source_adjustment_location.id,
@@ -141,12 +142,13 @@ class InterCompanyTransfer(models.Model):
 
         move_lines_in = []
         for line in self.transfer_line_ids:
+            source_cost = line.product_id.with_company(self.source_company_id).standard_price
             move_lines_in.append((0, 0, {
                 'name': line.product_id.display_name,
                 'product_id': line.product_id.id,
                 'product_uom_qty': line.quantity,
                 'product_uom': line.product_uom_id.id,
-                'price_unit': line.product_id.standard_price,
+                'price_unit': source_cost,
                 'location_id': destination_adjustment_location.id,
                 'location_dest_id': self.destination_location_id.id,
                 'inter_company_transfer_line_id': line.id,
@@ -167,11 +169,45 @@ class InterCompanyTransfer(models.Model):
         picking_in.sudo().button_validate()
 
         self.state = 'done'
+        self.post_ho_journal_entry()
         self.message_post(
             body=_("Two internal transfers (%s, %s) have been created for the transfer: %s → Adjustment → %s.") % (
                 picking_out.name, picking_in.name, self.source_warehouse_id.name, self.destination_warehouse_id.name
             )
         )
+
+    def post_ho_journal_entry(self):
+        self.ensure_one()
+        for line in self.transfer_line_ids:
+            ho = self.env['res.company'].search([('is_head_office', '=', True)])
+            if not ho:
+                raise UserError("Head Office company not found!")
+
+            valuation_journal = ho.inter_company_stock_valuation_journal_id
+            if not valuation_journal:
+                raise UserError("Head Office Inter Company Stock Valuation Journal not found!")
+
+            move = self.env['account.move'].sudo().create({
+                'ref': f"HO Journal Entry for {self.name}",
+                'date': fields.Date.context_today(self),
+                'journal_id': valuation_journal.id,
+                'company_id': ho.id,
+                'line_ids': [(0, 0, {
+                    'name': line.product_id.display_name,
+                    'debit': (line.product_id.standard_price * line.quantity),
+                    'credit': 0.0,
+                    'account_id': self.destination_company_id.current_account_id.id,
+                    'company_id': ho.id
+                }), (0, 0, {
+                    'name': line.product_id.display_name,
+                    'debit': 0.0,
+                    'credit': (line.product_id.standard_price * line.quantity),
+                    'account_id': self.source_company_id.current_account_id.id  ,
+                    'company_id': ho.id
+                })],
+            })
+
+            move.sudo().action_post()
 
 
 class InterCompanyTransferLine(models.Model):

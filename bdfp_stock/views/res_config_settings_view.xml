@@ -12,6 +12,10 @@
                         <field name="inter_company_adjustment_location_id" options="{'no_create': True}"
                                 domain="[('usage', '=', 'inventory')]"/>
                     </setting>
+
+                    <setting id="inter_company_stock_valuation_journal" string="Inter Company Stock Valuation Journal">
+                        <field name="inter_company_stock_valuation_journal_id" options="{'no_create': True}"/>
+                    </setting>
                 </block>
             </block>
         </field>

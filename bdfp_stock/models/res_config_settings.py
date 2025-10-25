@@ -11,6 +11,12 @@ class ResCompany(models.Model):
         check_company=True
     )
 
+    inter_company_stock_valuation_journal_id = fields.Many2one(
+        comodel_name='account.journal',
+        string="Inter Company Stock Valuation Journal",
+        check_company=True
+    )
+
 
 class ResConfigSettings(models.TransientModel):
     _inherit = 'res.config.settings'
@@ -19,6 +25,14 @@ class ResConfigSettings(models.TransientModel):
         comodel_name='stock.location',
         related="company_id.inter_company_adjustment_location_id",
         string="Inter Company Adjustment Location",
+        readonly=False,
+        check_company=True
+    )
+
+    inter_company_stock_valuation_journal_id = fields.Many2one(
+        comodel_name='account.journal',
+        related="company_id.inter_company_stock_valuation_journal_id",
+        string="Inter Company Stock Valuation Journal",
         readonly=False,
         check_company=True
     )
