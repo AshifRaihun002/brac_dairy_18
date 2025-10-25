@@ -7,7 +7,7 @@
             <field name="inherit_id" ref="milk_delivery.view_milk_transfer_form"/>
             <field name="arch" type="xml">
                 <xpath expr="//group[@name='vehicle_info']/field[@name='tanker_in_time']" position="before">
-                    <field name="trip_id"  domain="[('id', 'in', allowed_trip_ids)]"/>
+                    <field name="trip_id"  domain="[('id', 'in', allowed_trip_ids)]" readonly="overall_transfer_state != 'draft'"/>
                     <field name="tanker_id"/>
                     <field name="driver_id"/>
                 </xpath>

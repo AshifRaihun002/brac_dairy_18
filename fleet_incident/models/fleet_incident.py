@@ -51,8 +51,11 @@ class FleetTrip(models.Model):
 
     def action_abort_trip(self):
         """ Cancels the trip and releases associated resources due to an incident. """
+        self.ensure_one()
         for requisition in self.requisition_ids:
             requisition.trip_id = False
+            requisition.sudo().write({'allowed_trip_ids':[(3, self.id)]})
+            requisition.sudo().write({'visited_trip_ids':[(3, self.id)]})
             # requisition.state = 'cancel'
         for milk_transfer in self.milk_transfer_ids:
             milk_transfer.trip_id = False
