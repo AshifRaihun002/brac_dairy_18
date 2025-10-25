@@ -169,8 +169,8 @@ class TankerEntry(models.Model):
 
     def action_confirm(self):
         self.ensure_one()
-        if not self.trip_id.ending_odometer:
-            raise UserError("Please enter the Ending Odometer reading before Gate Out.")
+        # if not self.trip_id.ending_odometer:
+        #     raise UserError("Please enter the Ending Odometer reading before Gate Out.")
         log_sudo = self.env['fleet.vehicle.log'].sudo()
         in_log = log_sudo._create_trip_log(trip_id=self.trip_id.id, company_id=self.env.company.id,
                                            event_type='gate_in', time_stamp=self.gate_entry_datetime,
@@ -179,6 +179,7 @@ class TankerEntry(models.Model):
         self.trip_id.write({'state': 'awaiting_gross_weight', 'trip_end_time': self.gate_entry_datetime, 'gate_in_id': self.id})
         self.trip_id.driver_id.write({'driver_status': 'available'})
         self.trip_id.helper_id.write({'driver_status': 'available'})
+        self.trip_id._assign_subroute_from_stops()
         self.vehicle_id.write({'state': 'awaiting_gross_weight'})
         # self.write({'state': 'confirm'})
         self.write({'state': 'awaiting_qc'})

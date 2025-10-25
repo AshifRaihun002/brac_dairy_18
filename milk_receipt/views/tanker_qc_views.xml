@@ -184,32 +184,32 @@
             </field>
         </record>
 
-        <record id="action_milk_qc_check" model="ir.actions.act_window">
-            <field name="name">Milk QC Checks</field>
-            <field name="res_model">milk.qc.check</field>
-            <field name="view_mode">list,form</field>
-            <field name="help" type="html">
-                <p class="o_view_nocontent_smiling_face">
-                    Create a new Milk QC Check
-                </p>
-            </field>
-        </record>
+<!--        <record id="action_milk_qc_check" model="ir.actions.act_window">-->
+<!--            <field name="name">Milk QC Checks</field>-->
+<!--            <field name="res_model">milk.qc.check</field>-->
+<!--            <field name="view_mode">list,form</field>-->
+<!--            <field name="help" type="html">-->
+<!--                <p class="o_view_nocontent_smiling_face">-->
+<!--                    Create a new Milk QC Check-->
+<!--                </p>-->
+<!--            </field>-->
+<!--        </record>-->
 
         <!--        <menuitem id="menu_milk_qc_check_root" name="Quality Control" sequence="10"/>-->
         <!--        <menuitem id="menu_milk_qc_check" name="Milk QC Checks"-->
         <!--                  parent="menu_milk_qc_check_root"-->
         <!--                  action="action_milk_qc_check"-->
         <!--                  sequence="10"/>-->
-        <menuitem id="menu_milk_qc_check_root"
-                  name="Quality Control"
-                  parent="milk_receipt.menu_dairy_milk_receipt_root"
-                  sequence="20"/>
+<!--        <menuitem id="menu_milk_qc_check_root"-->
+<!--                  name="Quality Control"-->
+<!--                  parent="milk_receipt.menu_dairy_milk_receipt_root"-->
+<!--                  sequence="20"/>-->
 
-        <menuitem id="menu_milk_qc_check"
-                  name="Quality Control"
-                  parent="milk_receipt.menu_milk_qc_check_root"
-                  action="milk_receipt.action_milk_qc_check"
-                  sequence="20"/>
+<!--        <menuitem id="menu_milk_qc_check"-->
+<!--                  name="Quality Control"-->
+<!--                  parent="milk_receipt.menu_milk_qc_check_root"-->
+<!--                  action="milk_receipt.action_milk_qc_check"-->
+<!--                  sequence="20"/>-->
 
     </data>
 </odoo>

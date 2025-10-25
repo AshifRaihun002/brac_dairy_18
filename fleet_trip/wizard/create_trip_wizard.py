@@ -7,8 +7,10 @@ class CreateTripLines(models.TransientModel):
 
     create_trips_wizard_id = fields.Many2one('create.trips.wizard', string='Wizard')
     vehicle_id = fields.Many2one('fleet.vehicle', string='Vehicle')
-    driver_id = fields.Many2one('hr.employee', string='Driver')
-    helper_id = fields.Many2one('hr.employee', string='Helper')
+    driver_id = fields.Many2one('hr.employee', string='Driver',domain=[('is_driver_helper', '=', True), ('driver_designation', '=', 'driver'),
+                                        ('driver_status', '=', 'available')])
+    helper_id = fields.Many2one('hr.employee', string='Helper',domain=[('is_driver_helper', '=', True), ('driver_designation', '=', 'helper'),
+                                        ('driver_status', '=', 'available')])
 
 
 
@@ -22,6 +24,11 @@ class CreateTripsWizard(models.TransientModel):
     def action_create_trips(self):
         for wizard in self:
             trips=[]
+            for req in wizard.requisition_ids:
+                if req.state != 'approved':
+                    raise UserError(_("Requisition %s is not in 'Approved' state.") % req.name)
+                req.allowed_trip_ids = [(5,0,0)]
+
             for trip_line in wizard.trip_lines_ids:
                 trip = self.env['fleet.trip'].create({
                     'vehicle_id': trip_line.vehicle_id.id,

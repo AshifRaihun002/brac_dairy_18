@@ -8,11 +8,12 @@
                 <header>
 
                     <button name="action_approve" string="Approve" type="object" class="oe_highlight"
-                            invisible="state not in ['pending_approval','draft']"/>
+                            invisible="state not in ['pending_approval','draft']" groups="account.group_account_invoice"/>
                     <button name="action_disburse" string="Disburse" type="object" class="oe_highlight"
-                            invisible="state != 'approved'"/>
+                            invisible="state != 'approved'" groups="account.group_account_invoice"/>
                     <button name="action_cancel" string="Cancel" type="object"
-                            invisible="state in ['disbursed', 'settled', 'cancelled']"/>
+                            invisible="state in ['disbursed', 'settled', 'cancelled']"
+                            groups="account.group_account_invoice"/>
                     <button name="action_reset_to_draft" string="Reset to Draft" type="object"
                             invisible="state not in ['cancelled']"/>
                     <field name="state" widget="statusbar"
@@ -113,7 +114,8 @@
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">
                 Create a new reason for advances
-            </p><p>
+            </p>
+            <p>
                 Here you can define all the possible reasons an employee might request a cash advance.
             </p>
         </field>
