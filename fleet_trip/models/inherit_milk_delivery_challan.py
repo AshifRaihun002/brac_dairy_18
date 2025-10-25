@@ -160,6 +160,8 @@ class MilkDeliveryChallan(models.Model):
             rec.trip_id.current_position = rec.chilling_center_id
             if to_stops:
                 for stp in to_stops:
+                    if stp.is_visited:
+                        continue
                     stp.is_visited = True
 
 
