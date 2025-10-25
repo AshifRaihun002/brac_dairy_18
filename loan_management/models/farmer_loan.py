@@ -177,17 +177,23 @@ class LoanManagement(models.Model):
         installments = []
         total_created = 0.0
         current_date = self.installment_start_date
+        weekday = current_date.weekday()
 
-        generated_weeks = 0
-        months_done = 0
-
-        while months_done < self.loan_period:
-            month = current_date.month
+        for m in range(int(self.loan_period)):
             year = current_date.year
-            weeks_in_month = 0
+            month = current_date.month
 
-            while current_date.month == month and weeks_in_month < 4 and months_done < self.loan_period:
-                if generated_weeks == total_weeks - 1:
+            month_days = calendar.monthrange(year, month)[1]
+            dates_in_month = [
+                date(year, month, d)
+                for d in range(1, month_days + 1)
+                if date(year, month, d).weekday() == weekday
+            ]
+
+            selected_dates = dates_in_month[:4]
+
+            for i, inst_date in enumerate(selected_dates):
+                if len(installments) == total_weeks - 1:
                     amount = round(self.total_amount - total_created, 2)
                 else:
                     amount = base_amount
@@ -195,34 +201,13 @@ class LoanManagement(models.Model):
 
                 installments.append({
                     'loan_management_id': self.id,
-                    'date': current_date,
+                    'date': inst_date,
                     'amount': amount,
                     'adjust_with_bill': True,
                     'status': 'not_adjusted',
                 })
 
-                generated_weeks += 1
-                weeks_in_month += 1
-                current_date += timedelta(days=7)
-
-            months_done += 1
-
-            if current_date.month == month:
-                if month == 12:
-                    current_date = date(year + 1, 1, 1)
-                else:
-                    current_date = date(year, month + 1, 1)
-
-        if generated_weeks < total_weeks:
-            remaining = round(self.total_amount - total_created, 2)
-            if remaining > 0:
-                installments.append({
-                    'loan_management_id': self.id,
-                    'date': current_date,
-                    'amount': remaining,
-                    'adjust_with_bill': True,
-                    'status': 'not_adjusted',
-                })
+            current_date = (date(year, month, 1) + relativedelta(months=+1))
 
         self.env['loan.installment'].sudo().create(installments)
 
