@@ -643,12 +643,11 @@ class MilkCollectionLine(models.Model):
             if chart:
                 match = chart.line_ids.filtered(lambda l: l.fat == line.fat and l.clr == line.clr)
                 if match:
-                    line.rate_per_ltr = match.price
+                    line.rate_per_ltr = match[0].price
                 else:
-                    closest = min(chart.line_ids, key=lambda l: abs(l.fat - line.fat) + abs(
-                        l.clr - line.clr)) if chart.line_ids else None
-                    if closest:
-                        line.rate_per_ltr = closest.price
+                    # closest = min(chart.line_ids, key=lambda l: abs(l.fat - line.fat) + abs(
+                    #     l.clr - line.clr)) if chart.line_ids else None
+                    line.rate_per_ltr = 0
             else:
                 raise UserError(_("Please set the price chart in the company settings first!"))
 
@@ -664,6 +663,19 @@ class MilkCollectionLine(models.Model):
     def _compute_amount(self):
         for line in self:
             line.amount = line.quantity * line.rate_per_ltr if line.quantity and line.rate_per_ltr else 0.0
+
+    @api.constrains('fat', 'clr')
+    def _check_fat_clr(self):
+        for line in self:
+            price_chart = line.chilling_center_id.active_price_chart_id
+            if price_chart:
+                minimum_fat = min(price_chart.line_ids, key=lambda l: l.fat).fat
+                maximum_fat = max(price_chart.line_ids, key=lambda l: l.fat).fat
+                minimum_clr = min(price_chart.line_ids, key=lambda l: l.clr).clr
+                maximum_clr = max(price_chart.line_ids, key=lambda l: l.clr).clr
+                if line.fat < minimum_fat or line.fat > maximum_fat or line.clr < minimum_clr or line.clr > maximum_clr:
+                    raise UserError(
+                        f"Fat and CLR values must be between {minimum_fat} and {maximum_fat} and between {minimum_clr} and {maximum_clr}!")
 
 
 class MilkChemicalConsumptionLine(models.Model):
