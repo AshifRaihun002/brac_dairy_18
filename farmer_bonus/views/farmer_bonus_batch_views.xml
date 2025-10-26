@@ -15,16 +15,16 @@
                     <!-- Batch Approval Buttons -->
                     <button string="Batch Approve Non-Eligible" name="action_batch_approve_non_eligible" type="object"
                             class="btn-success" icon="fa-check-circle"
-                            invisible="state != 'confirmed' or pending_approval_count == 0"
+                            invisible="state != 'confirmed' or pending_approval_count == 0 or all_non_eligible_approved"
                             help="Approve non-eligible amounts for all batch lines at current approval stage"/>
                     <button string="Batch Reject Non-Eligible" name="action_batch_reject_non_eligible" type="object"
                             class="btn-danger" icon="fa-times-circle"
-                            invisible="state != 'confirmed' or not batch_approval_stage_id"
+                            invisible="state != 'confirmed' or not batch_approval_stage_id or all_non_eligible_approved"
                             confirm="Are you sure you want to reject non-eligible amounts for all batch lines at current stage?"
                             help="Reject non-eligible amounts for all batch lines at current approval stage"/>
                     <button string="Send Back" name="action_send_back_batch_approval" type="object"
                             class="btn-warning" icon="fa-arrow-left"
-                            invisible="state != 'confirmed' or not batch_approval_stage_id"
+                            invisible="state != 'confirmed' or not batch_approval_stage_id or all_non_eligible_approved"
                             confirm="Are you sure you want to send back batch approval to previous stage?"
                             help="Send back batch approval to previous stage for all lines at current stage"/>
                     
@@ -89,6 +89,7 @@
                                    readonly="state != 'draft'"/>
                             <field name="company_id" groups="base.group_multi_company" readonly="1"/>
                             <field name="active" invisible="1"/>
+                            <field name="all_non_eligible_approved" invisible="1"/>
                         </group>
                         <group string="Batch Approval Status" invisible="state not in ['confirmed', 'posted']">
                             <field name="batch_approval_stage_id" readonly="1"

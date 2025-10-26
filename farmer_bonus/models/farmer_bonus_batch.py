@@ -116,6 +116,14 @@ class FarmerBonusBatch(models.Model):
         store=True,
         help="Number of batch lines pending approval at current stage"
     )
+    
+    # All lines approved flag
+    all_non_eligible_approved = fields.Boolean(
+        string='All Non-Eligible Approved',
+        compute='_compute_all_non_eligible_approved',
+        store=True,
+        help="True if all batch lines with non-eligible amounts are fully approved"
+    )
 
     @api.depends('name', 'bonus_time_range_id', 'state')
     def _compute_display_name(self):
@@ -143,6 +151,25 @@ class FarmerBonusBatch(models.Model):
                 record.pending_approval_count = len(pending_lines)
             else:
                 record.pending_approval_count = 0
+    
+    @api.depends('batch_line_ids.non_eligible_amount', 'batch_line_ids.non_eligible_approved', 'batch_line_ids.approval_stage_id')
+    def _compute_all_non_eligible_approved(self):
+        """Check if there are any lines still pending approval (not finally approved and not rejected)"""
+        for record in self:
+            # Get lines that need approval (have non_eligible_amount > 0)
+            lines_with_non_eligible = record.batch_line_ids.filtered(lambda l: l.non_eligible_amount > 0)
+            
+            if not lines_with_non_eligible:
+                # No lines with non-eligible amounts
+                record.all_non_eligible_approved = True
+            else:
+                # Find lines that are still pending (not finally approved AND not rejected)
+                pending_lines = lines_with_non_eligible.filtered(
+                    lambda l: not l.non_eligible_approved and l.approval_stage_id
+                )
+                
+                # Hide buttons only if NO pending lines exist (all are either approved or rejected)
+                record.all_non_eligible_approved = len(pending_lines) == 0
 
     @api.depends('bonus_ids', 'bonus_ids.is_eligible', 'bonus_ids.net_bonus', 'bonus_ids.gross_bonus', 'bonus_ids.amount_to_pay', 'bonus_ids.state', 'batch_line_ids.move_id')
     def _compute_statistics(self):
@@ -952,16 +979,8 @@ class FarmerBonusBatch(models.Model):
             message_type='notification'
         )
         
-        return {
-            'type': 'ir.actions.client',
-            'tag': 'display_notification',
-            'params': {
-                'title': _('Batch Approval Completed'),
-                'message': _('%d batch lines processed successfully') % successfully_approved,
-                'type': 'success' if not failed_approvals else 'warning',
-                'sticky': bool(failed_approvals),
-            }
-        }
+        # Return success without sticky notification to allow page refresh
+        return True
     
     def action_batch_reject_non_eligible(self):
         """Batch-level rejection: Reject non-eligible amounts for all batch lines at current stage"""
@@ -1023,15 +1042,8 @@ class FarmerBonusBatch(models.Model):
             message_type='notification'
         )
         
-        return {
-            'type': 'ir.actions.client',
-            'tag': 'display_notification',
-            'params': {
-                'title': _('Batch Rejection Completed'),
-                'message': _('%d batch lines rejected') % successfully_rejected,
-                'type': 'warning',
-            }
-        }
+        # Return success without sticky notification to allow page refresh
+        return True
     
     def action_send_back_batch_approval(self):
         """Send back batch approval to previous stage"""
@@ -1103,15 +1115,8 @@ class FarmerBonusBatch(models.Model):
             message_type='notification'
         )
         
-        return {
-            'type': 'ir.actions.client',
-            'tag': 'display_notification',
-            'params': {
-                'title': _('Batch Sent Back'),
-                'message': _('%d batch lines sent back to %s') % (successfully_sent_back, previous_stage.name),
-                'type': 'info',
-            }
-        }
+        # Return success without sticky notification to allow page refresh
+        return True
 
 
 class FarmerBonusBatchSummary(models.Model):
