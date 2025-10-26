@@ -11,6 +11,23 @@
                             class="oe_highlight" invisible="state != 'draft'"/>
                     <button string="Confirm All Bonuses" name="action_confirm_all_bonuses" type="object"
                             class="oe_highlight" invisible="state != 'processing'"/>
+                    
+                    <!-- Batch Approval Buttons -->
+                    <button string="Batch Approve Non-Eligible" name="action_batch_approve_non_eligible" type="object"
+                            class="btn-success" icon="fa-check-circle"
+                            invisible="state != 'confirmed' or pending_approval_count == 0"
+                            help="Approve non-eligible amounts for all batch lines at current approval stage"/>
+                    <button string="Batch Reject Non-Eligible" name="action_batch_reject_non_eligible" type="object"
+                            class="btn-danger" icon="fa-times-circle"
+                            invisible="state != 'confirmed' or not batch_approval_stage_id"
+                            confirm="Are you sure you want to reject non-eligible amounts for all batch lines at current stage?"
+                            help="Reject non-eligible amounts for all batch lines at current approval stage"/>
+                    <button string="Send Back" name="action_send_back_batch_approval" type="object"
+                            class="btn-warning" icon="fa-arrow-left"
+                            invisible="state != 'confirmed' or not batch_approval_stage_id"
+                            confirm="Are you sure you want to send back batch approval to previous stage?"
+                            help="Send back batch approval to previous stage for all lines at current stage"/>
+                    
                     <button string="Post Approved Bonuses" name="action_post_approved_bonuses" type="object"
                             class="oe_highlight" invisible="state != 'confirmed'"/>
 <!--                    <button string="Pay Posted Bonuses" name="action_pay_posted_bonuses" type="object"-->
@@ -73,9 +90,12 @@
                             <field name="company_id" groups="base.group_multi_company" readonly="1"/>
                             <field name="active" invisible="1"/>
                         </group>
-<!--                        <group string="Other Options">-->
-<!--                            -->
-<!--                        </group>-->
+                        <group string="Batch Approval Status" invisible="state not in ['confirmed', 'posted']">
+                            <field name="batch_approval_stage_id" readonly="1"
+                                   widget="badge" decoration-info="1"/>
+                            <field name="pending_approval_count" readonly="1"
+                                   widget="statinfo"/>
+                        </group>
                     </group>
 
                     <group string="Processing Information"
@@ -162,17 +182,23 @@
                                     <button name="action_approve_non_eligible" string="Approve"
                                             type="object" column_invisible="parent.state != 'confirmed'"
                                             class="btn-primary" icon="fa-check"
-                                            invisible="non_eligible_amount == 0 or non_eligible_approved or not approval_stage_id or state in ['completed']"/>
+                                            invisible="non_eligible_amount == 0 or non_eligible_approved or not approval_stage_id or state in ['completed'] or is_final_approval_stage"/>
 
                                     <button name="action_reject_non_eligible" string="Reject"
                                             type="object" column_invisible="parent.state != 'confirmed'"
                                             class="btn-danger" icon="fa-times"
-                                            invisible="non_eligible_amount == 0 or non_eligible_approved or not approval_stage_id or state in ['completed']"/>
+                                            invisible="non_eligible_amount == 0 or non_eligible_approved or not approval_stage_id or state in ['completed'] or is_final_approval_stage"/>
+                                    
+                                    <button name="action_approve_non_eligible" string="Final Approve"
+                                            type="object" column_invisible="parent.state != 'confirmed'"
+                                            class="btn-success" icon="fa-check-circle"
+                                            invisible="non_eligible_amount == 0 or non_eligible_approved or not approval_stage_id or state in ['completed'] or not is_final_approval_stage"/>
 
                                     <field name="approval_stage_id" widget="badge" optional="show"
                                            decoration-info="state == 'confirmed'"
                                            decoration-success="state == 'posted'"
                                            domain="[('company_id', '=', chilling_center_id)]"/>
+                                    <field name="is_final_approval_stage" column_invisible="1"/>
                                     <field name="currency_id" column_invisible="1"/>
                                     <field name="move_id" readonly="1" optional="hide"/>
                                     <!-- Critical: Include bonus_ids to prevent data loss on save -->
