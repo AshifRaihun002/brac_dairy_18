@@ -2,6 +2,9 @@
 from odoo import api, fields, models, _
 from datetime import datetime
 
+from odoo.exceptions import UserError
+
+
 class FleetTripAllowanceWizard(models.TransientModel):
     _name = "fleet.trip.allowance.wizard"
     _description = "Fleet Trip Allowance Report Wizard"
@@ -52,8 +55,8 @@ class FleetTripAllowanceWizard(models.TransientModel):
         else:
             drivers = self.driver_ids
 
-        get_param = self.env['ir.config_parameter'].sudo().get_param
-        driver_rate = float(get_param('fleet_trip.driver_per_km_compensation', 0.0))
+        # get_param = self.env['ir.config_parameter'].sudo().get_param
+        # driver_rate = float(get_param('fleet_trip.driver_per_km_compensation', 0.0))
 
         for driver in drivers:
             trips = self.env['fleet.trip'].sudo().search([
@@ -62,8 +65,21 @@ class FleetTripAllowanceWizard(models.TransientModel):
                 ('ending_date', '<=', date_end),
                 ('company_id', '=', self.company_id.id),
             ])
+            # total_distance = sum(trips.mapped('distance_covered'))
+            # total_allowance = total_distance * driver_rate
+
+            allowance_lines = trips.allowance_id.line_ids
+            if not allowance_lines:
+                raise UserError("Allowance lines not found")
+            this_line = allowance_lines.filtered(
+                lambda x: x.distance_from <= trips.distance_covered <= x.distance_to)
+            if not this_line:
+                raise UserError("Allowance line for this distance found")
+
             total_distance = sum(trips.mapped('distance_covered'))
-            total_allowance = total_distance * driver_rate
+            total_allowance = this_line.driver_allowance_per_km * total_distance
+            # helper_allowance = this_line.helper_allowance_per_km * trips.distance_covered
+
 
             report_data.append({
                 'pin': driver.pin,
@@ -138,8 +154,8 @@ class FleetTripAllowanceWizard(models.TransientModel):
                 ('company_id', '=', self.company_id.id),
             ])
 
-        get_param = self.env['ir.config_parameter'].sudo().get_param
-        helper_rate = float(get_param('fleet_trip.helper_per_km_compensation', 0.0))
+        # get_param = self.env['ir.config_parameter'].sudo().get_param
+        # helper_rate = float(get_param('fleet_trip.helper_per_km_compensation', 0.0))
 
         for helper in helpers:
             trips = self.env['fleet.trip'].sudo().search([
@@ -150,10 +166,24 @@ class FleetTripAllowanceWizard(models.TransientModel):
             ])
 
             total_trips = len(trips)
-            total_allowance = total_trips * helper_rate
 
             total_locations = " - ".join(trips.chilling_center_ids.mapped('name')) if trips.chilling_center_ids else ''
+
+            # total_allowance = total_trips * helper_rate
+            # total_distance = sum(trips.mapped('distance_covered'))
+
+            allowance_lines = trips.allowance_id.line_ids
+            if not allowance_lines:
+                raise UserError("Allowance lines not found")
+            this_line = allowance_lines.filtered(
+                lambda x: x.distance_from <= trips.distance_covered <= x.distance_to)
+            if not this_line:
+                raise UserError("Allowance line for this distance found")
+
             total_distance = sum(trips.mapped('distance_covered'))
+            # total_allowance = this_line.driver_allowance_per_km * total_distance
+
+            total_allowance = this_line.helper_allowance_per_km * trips.distance_covered
 
             report_data.append({
                 'pin': helper.pin,
