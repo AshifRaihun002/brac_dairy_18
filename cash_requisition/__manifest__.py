@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Cash Requisition',
-    'version': '18.0.0.0.6',
+    'version': '18.0.0.0.7',
     'summary': 'Manage cash requisitions for chilling centers with approval workflow',
     'description': '''
         Cash Requisition module helps manage cash requirements for chilling centers.
