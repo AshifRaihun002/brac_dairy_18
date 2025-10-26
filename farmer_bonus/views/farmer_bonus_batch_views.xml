@@ -113,6 +113,7 @@
                                 <list string="Chilling Center-wise Bonus Summary" decoration-info="eligible_percentage &gt; 80"
                                       decoration-warning="eligible_percentage &lt; 50" decoration-muted="total_bonuses == 0">
                                     <field name="company_id"/>
+                                    <field name="total_farmers" string="Farmers"/>
                                     <field name="total_bonuses"/>
                                     <field name="currency_id" column_invisible="1"/>
                                     <field name="eligible_bonuses" string="Total Eligible" optional="show"/>

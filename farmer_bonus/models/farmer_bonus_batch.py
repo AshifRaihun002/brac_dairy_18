@@ -214,6 +214,7 @@ class FarmerBonusBatch(models.Model):
                     company_data[company.id] = {
                         'company_id': company.id,
                         'batch_id': batch.id,
+                        'total_farmers': set(),  # Use set to track unique farmers
                         'total_bonuses': 0,
                         'eligible_bonuses': 0,
                         'non_eligible_bonuses': 0,
@@ -233,6 +234,7 @@ class FarmerBonusBatch(models.Model):
                 
                 data = company_data[company.id]
                 data['total_bonuses'] += 1
+                data['total_farmers'].add(bonus.farmer_id.id)  # Add farmer to set
                 
                 # Calculate all three amount types
                 data['total_bonus_amount'] += bonus.net_bonus
@@ -256,6 +258,7 @@ class FarmerBonusBatch(models.Model):
                 vals = {
                     'company_id': company_id,
                     'batch_id': batch.id,
+                    'total_farmers': len(data['total_farmers']),  # Convert set to count
                     'total_bonuses': data['total_bonuses'],
                     'eligible_bonuses': data['eligible_bonuses'],
                     'non_eligible_bonuses': data['non_eligible_bonuses'],
@@ -1129,6 +1132,9 @@ class FarmerBonusBatchSummary(models.Model):
     # Basic Information
     batch_id = fields.Many2one('farmer.bonus.batch', string='Batch', required=True, ondelete='cascade')
     company_id = fields.Many2one('res.company', string='Chilling Center', required=True)
+    
+    # Farmer Count
+    total_farmers = fields.Integer(string='Total Farmers', help='Number of unique farmers with bonuses in this chilling center')
     
     # Bonus Count Statistics
     total_bonuses = fields.Integer(string='Total Bonuses')
