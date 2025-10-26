@@ -37,6 +37,7 @@ class BonusPaymentLine(models.Model):
     branch_id = fields.Many2one(related='partner_id.branch_id', string='Branch')
     bkash_account_number = fields.Char(related='partner_id.bkash_account_number', string='Bkash Account Number')
     bkash_account_holder_name = fields.Char(related='partner_id.bkash_account_holder_name', string='Bkash Account Holder Name')
+    active_payment_method = fields.Selection(related='partner_id.active_payment_method', string='Payment Method', store=True)
     # Link to Batch Line (source of data)
     batch_line_id = fields.Many2one(
         'farmer.bonus.batch.line',

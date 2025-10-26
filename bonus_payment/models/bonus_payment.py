@@ -196,6 +196,27 @@ class BonusPayment(models.Model):
         compute='_compute_payment_move_count',
         store=True
     )
+    payment_line_count = fields.Integer(
+        string='Number of Payment Lines',
+        compute='_compute_payment_line_count',
+        store=True
+    )
+
+    @api.depends('payment_line_ids')
+    def _compute_payment_line_count(self):
+        for record in self:
+            record.payment_line_count = len(record.payment_line_ids) if record.payment_line_ids else 0
+
+    def action_view_payment_lines(self):
+        self.ensure_one()
+        return {
+            'name': 'Payment List',
+            'view_type': 'form',
+            'view_mode': 'list',
+            'res_model': 'bonus.payment.line',
+            'type': 'ir.actions.act_window',
+            'domain': [('id', 'in', self.payment_line_ids.ids)],
+        }
 
     @api.depends('payment_move_ids')
     def _compute_payment_move_count(self):
@@ -873,8 +894,9 @@ class BonusPayment(models.Model):
             ho_move = self.env["account.move"].sudo().create(ho_move_vals)
             ho_move.action_post()
 
-            if self.bill_id:
-                self.bill_id.state = "paid"
+            if self.bill_ids:
+                for bill in self.bill_ids:
+                    bill.state = "paid"
 
             self.message_post(body=_("Bill Payment processed successfully for %s") % self.name)
 
