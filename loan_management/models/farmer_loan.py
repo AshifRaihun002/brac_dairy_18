@@ -71,6 +71,11 @@ class LoanManagement(models.Model):
     total_cash_recovery_amount = fields.Float(string='Cash Recovery Amount', tracking=True, default=0.0)
     remaining_amount =  fields.Float(string='Remaining Amount', tracking=True, default=0.0, compute='_compute_remaining_amount', store=True)
 
+    @api.depends('name', 'partner_id')
+    def _compute_display_name(self):
+        for rec in self:
+            rec.display_name = f"{rec.name} - {rec.partner_id.name}"
+
     @api.depends('total_amount', 'total_adjusted_amount')
     def _compute_remaining_amount(self):
         for rec in self:

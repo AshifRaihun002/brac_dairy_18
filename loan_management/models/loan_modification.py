@@ -11,7 +11,7 @@ class LoanModification(models.Model):
     name = fields.Char(string='Loan Modification Reference', required=True, readonly=True, default='New', copy=False)
     staff_loan_id = fields.Many2one('staff.loan', string='Loan', ondelete='cascade', index=True)
     date = fields.Date(string='Modification Date', default=fields.Date.context_today)
-    type = fields.Selection([('hold', 'Loan Hold'), ('transfer', 'Loan Transfer'), ('early_settlement', 'Early Settlement')],
+    type = fields.Selection([('hold', 'Loan Hold'), ('transfer', 'Loan Transfer')],
                             string="Type", tracking=True)
     installment_id = fields.Many2one('staff.loan.installment.line', string="Installment", tracking=True)
     installment_due_date = fields.Date(string="Installment Due Date", related='installment_id.due_date', store=True)
