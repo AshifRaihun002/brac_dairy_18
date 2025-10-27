@@ -65,20 +65,31 @@ class FleetTripAllowanceWizard(models.TransientModel):
                 ('ending_date', '<=', date_end),
                 ('company_id', '=', self.company_id.id),
             ])
+            if not trips:
+                continue
+
+            total_distance = 0.0
+            total_allowance = 0.0
+
             # total_distance = sum(trips.mapped('distance_covered'))
             # total_allowance = total_distance * driver_rate
 
-            allowance_lines = trips.allowance_id.line_ids
-            if not allowance_lines:
-                raise UserError("Allowance lines not found")
-            this_line = allowance_lines.filtered(
-                lambda x: x.distance_from <= trips.distance_covered <= x.distance_to)
-            if not this_line:
-                raise UserError("Allowance line for this distance found")
+            for trip in trips:
+                allowance_lines = trip.allowance_id.line_ids
+                if not allowance_lines:
+                    continue  # skip if no allowance lines set for this trip
 
-            total_distance = sum(trips.mapped('distance_covered'))
-            total_allowance = this_line.driver_allowance_per_km * total_distance
-            # helper_allowance = this_line.helper_allowance_per_km * trips.distance_covered
+                this_line = allowance_lines.filtered(
+                    lambda x: x.distance_from <= trip.distance_covered <= x.distance_to
+                )
+                if not this_line:
+                    continue
+
+                total_distance += trip.distance_covered or 0.0
+                total_allowance += (this_line.driver_allowance_per_km or 0.0) * (trip.distance_covered or 0.0)
+
+            if total_distance == 0.0:
+                continue
 
 
             report_data.append({
@@ -142,10 +153,6 @@ class FleetTripAllowanceWizard(models.TransientModel):
         date_start = datetime.combine(self.date_from, datetime.min.time())
         date_end = datetime.combine(self.date_to, datetime.max.time())
 
-        helpers = self.env['hr.employee'].sudo().search([
-            ('id', 'in', self.helper_ids.ids)
-        ])
-
         if not self.helper_ids:
             helpers = self.env['hr.employee'].sudo().search([
                 ('is_driver_helper', '=', True),
@@ -153,6 +160,8 @@ class FleetTripAllowanceWizard(models.TransientModel):
                 ('driver_designation', '=', 'helper'),
                 ('company_id', '=', self.company_id.id),
             ])
+        else:
+            helpers = self.helper_ids
 
         # get_param = self.env['ir.config_parameter'].sudo().get_param
         # helper_rate = float(get_param('fleet_trip.helper_per_km_compensation', 0.0))
@@ -165,25 +174,32 @@ class FleetTripAllowanceWizard(models.TransientModel):
                 ('company_id', '=', self.company_id.id),
             ])
 
+            if not trips:
+                continue
+
             total_trips = len(trips)
+            total_distance = 0.0
+            total_allowance = 0.0
+
+            for trip in trips:
+                allowance_lines = trip.allowance_id.line_ids
+                if not allowance_lines:
+                    continue
+
+                this_line = allowance_lines.filtered(
+                    lambda x: x.distance_from <= trip.distance_covered <= x.distance_to
+                )
+                if not this_line:
+                    continue
+
+                total_distance += trip.distance_covered or 0.0
+                total_allowance += (this_line.helper_allowance_per_km or 0.0) * (trip.distance_covered or 0.0)
 
             total_locations = " - ".join(trips.chilling_center_ids.mapped('name')) if trips.chilling_center_ids else ''
 
             # total_allowance = total_trips * helper_rate
             # total_distance = sum(trips.mapped('distance_covered'))
 
-            allowance_lines = trips.allowance_id.line_ids
-            if not allowance_lines:
-                raise UserError("Allowance lines not found")
-            this_line = allowance_lines.filtered(
-                lambda x: x.distance_from <= trips.distance_covered <= x.distance_to)
-            if not this_line:
-                raise UserError("Allowance line for this distance found")
-
-            total_distance = sum(trips.mapped('distance_covered'))
-            # total_allowance = this_line.driver_allowance_per_km * total_distance
-
-            total_allowance = this_line.helper_allowance_per_km * trips.distance_covered
 
             report_data.append({
                 'pin': helper.pin,

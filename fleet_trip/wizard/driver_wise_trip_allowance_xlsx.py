@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 from odoo import models, fields
 from datetime import datetime
 
@@ -7,46 +8,43 @@ class TripAllowanceXlsx(models.AbstractModel):
     _inherit = 'report.report_xlsx.abstract'
     _description = 'Driver Trip Allowance XLSX Report'
 
-    # -------------------------------------------------------------------------
-    # Helper Methods
-    # -------------------------------------------------------------------------
     def _get_trip_data(self, driver, date_from, date_to, company_id):
         """Fetch all trips for a specific driver within the given date range."""
         date_start = datetime.combine(date_from, datetime.min.time())
         date_end = datetime.combine(date_to, datetime.max.time())
 
-        trips = self.env['fleet.trip'].search([
+        trips = self.env['fleet.trip'].sudo().search([
             ('driver_id', '=', driver.id),
-            ('trip_end_time', '>=', date_start),
-            ('trip_end_time', '<=', date_end),
+            ('starting_date', '>=', date_start),
+            ('ending_date', '<=', date_end),
             ('company_id', '=', company_id.id if company_id else self.env.company.id),
-        ], order='trip_end_time asc')
+        ], order='starting_date asc')
 
         return trips
 
-    def _get_driver_rate(self):
-        """Fetch the driver's per-KM compensation rate from system parameters."""
-        driver_rate = float(
-            self.env['ir.config_parameter'].sudo().get_param(
-                'fleet_trip.driver_per_km_compensation', 0.0
-            )
-        )
-        return driver_rate
+    def _calculate_trip_allowance(self, trip):
+        """Calculate allowance per trip using allowance_id.line_ids logic."""
+        distance = trip.distance_covered or trip.distance_covered_from_odometer or 0.0
+        total_allowance = 0.0
 
-    # -------------------------------------------------------------------------
-    # XLSX Report Generator
-    # -------------------------------------------------------------------------
+        if trip.allowance_id and trip.allowance_id.line_ids:
+            allowance_lines = trip.allowance_id.line_ids
+            matched_line = allowance_lines.filtered(
+                lambda x: x.distance_from <= distance <= x.distance_to
+            )
+            if matched_line:
+                total_allowance = (matched_line.driver_allowance_per_km or 0.0) * distance
+        return distance, total_allowance
+
+
     def generate_xlsx_report(self, workbook, data, wizard):
         """
         Generates Driver Wise Trip Allowance Report (XLSX)
         """
         date_from = fields.Date.from_string(data['date_from'])
         date_to = fields.Date.from_string(data['date_to'])
-        driver_rate = self._get_driver_rate()
 
-        # ---------------------------------------------------------------------
-        # Excel Formatting
-        # ---------------------------------------------------------------------
+
         title_format = workbook.add_format({'bold': True, 'font_size': 14, 'align': 'center'})
         header_format = workbook.add_format({
             'bold': True, 'bg_color': '#D3D3D3', 'border': 1,
@@ -64,9 +62,7 @@ class TripAllowanceXlsx(models.AbstractModel):
                                                     'bg_color': '#F2F2F2', 'align': 'right',
                                                     'num_format': '#,##0.00', 'valign': 'vcenter'})
 
-        # ---------------------------------------------------------------------
-        # Driver Selection
-        # ---------------------------------------------------------------------
+
         if not wizard.driver_ids:
             drivers = self.env['hr.employee'].sudo().search([
                 ('is_driver_helper', '=', True),
@@ -77,9 +73,7 @@ class TripAllowanceXlsx(models.AbstractModel):
         else:
             drivers = wizard.driver_ids
 
-        # ---------------------------------------------------------------------
-        # Worksheet Generation (Per Driver)
-        # ---------------------------------------------------------------------
+
         for driver in drivers:
             trips = self._get_trip_data(driver, date_from, date_to, wizard.company_id)
             if not trips:
@@ -100,10 +94,8 @@ class TripAllowanceXlsx(models.AbstractModel):
             sheet.set_column('I:K', 10)
             sheet.set_column('L:M', 12)
 
-            # -----------------------------------------------------------------
-            # Title Section
-            # -----------------------------------------------------------------
-            sheet.merge_range('A1:M1', self.env.company.name or 'BRAC Dairy & Food Project', title_format)
+
+            sheet.merge_range('A1:M1', wizard.company_id.name or 'BRAC Dairy & Food Project', title_format)
             date_range_str = f"Driver Wise Trip Allowance Report from {date_from.strftime('%d.%m.%Y')} - {date_to.strftime('%d.%m.%Y')}"
             sheet.merge_range('A2:M2', date_range_str, title_format)
 
@@ -114,9 +106,7 @@ class TripAllowanceXlsx(models.AbstractModel):
             sheet.merge_range(r, 4, r, 5, driver.name or '', data_center_format)
             sheet.write(r, 6, driver.company_id.name or '', data_center_format)
 
-            # -----------------------------------------------------------------
-            # Table Headers
-            # -----------------------------------------------------------------
+
             row = 6
             sheet.set_row(row, 29)
             headers = [
@@ -127,15 +117,12 @@ class TripAllowanceXlsx(models.AbstractModel):
             for idx, header in enumerate(headers):
                 sheet.write(row, idx, header, header_format)
 
-            # -----------------------------------------------------------------
-            # Data Rows
-            # -----------------------------------------------------------------
+
             row += 1
             total_qty = total_item_qty = total_dist = total_allowance = 0.0
 
             for trip in trips:
-                distance = trip.distance_covered or trip.distance_covered_from_odometer or 0.0
-                trip_allowance = distance * driver_rate
+                distance, trip_allowance = self._calculate_trip_allowance(trip)
 
                 # Route Names
                 route_names = ', '.join([r.route_name or '' for r in trip.route_ids]) or ''
@@ -179,9 +166,8 @@ class TripAllowanceXlsx(models.AbstractModel):
                 sheet.set_row(row, 29)
                 row += 1
 
-            # -----------------------------------------------------------------
+
             # Subtotal & Grand Total
-            # -----------------------------------------------------------------
             sheet.merge_range(row, 0, row, 7, 'Sub Total', subtotal_format)
             sheet.write(row, 8, total_qty, subtotal_data_format)
             sheet.write(row, 9, total_qty, subtotal_data_format)
