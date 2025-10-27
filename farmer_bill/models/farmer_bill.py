@@ -215,29 +215,27 @@ class FarmerBill(models.Model):
                 requested_date = vals.get('date')
                 vals['name'] = self.env['ir.sequence'].next_by_code('farmer.bill',requested_date) or '/'
 
-            region_id = vals.get('region_id')
-            area_id = vals.get('area_id')
-            time_range_id = vals.get('time_range_id')
+        return super(FarmerBill, self).create(vals_list)
 
+    @api.constrains('region_id', 'area_id', 'time_range_id', 'chilling_center_ids')
+    def _check_unique_bill(self):
+        for rec in self:
             domain = [
-                ('region_id', '=', region_id),
-                ('area_id', '=', area_id),
-                ('time_range_id', '=', time_range_id),
+                ('id', '!=', rec.id),
+                ('region_id', '=', rec.region_id.id),
+                ('area_id', '=', rec.area_id.id),
+                ('time_range_id', '=', rec.time_range_id.id),
+                ('chilling_center_ids', 'in', rec.chilling_center_ids.ids),
                 ('state', '!=', 'cancel'),
             ]
-
-            existing_bill = self.env['farmer.bill'].sudo().search(domain, limit=1)
-            if existing_bill:
+            if self.sudo().search_count(domain):
                 raise UserError(_(
-                    "A Farmer Bill already exists for Region: %s, Area: %s, and Time Range: %s. "
-                    "Please cancel the existing bill before creating a new one."
+                    "A Farmer Bill already exists for Region %s, Area %s, and Time Range %s."
                 ) % (
-                                    self.env['region.region'].browse(region_id).display_name,
-                                    self.env['area.area'].browse(area_id).display_name,
-                                    self.env['bonus.time.range'].browse(time_range_id).display_name,
-                                ))
-
-        return super(FarmerBill, self).create(vals_list)
+                                          rec.region_id.display_name,
+                                          rec.area_id.display_name,
+                                          rec.time_range_id.display_name,
+                                      ))
 
     def action_generate_bill_lines(self):
         self.ensure_one()

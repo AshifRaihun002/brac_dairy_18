@@ -95,11 +95,17 @@ class NotificationAwardLetter(models.Model):
 
     def action_send_email(self):
         self.ensure_one()
-        template = self.env.ref('brac_procurement.notification_award_letter_email_template')
+
+        # Get the email template
+        template = self.env.ref('brac_procurement.notification_award_letter_email_template', raise_if_not_found=False)
         if not template:
             raise UserError("Email template not found!")
 
-        # Compose the context for the email compose wizard
+        # Make sure vendor_id and email exist
+        if not self.vendor_id or not self.vendor_id.email:
+            raise UserError("Vendor email address not found. Please check the vendor details.")
+
+        # Prepare the context for the email compose wizard
         context = dict(self.env.context or {})
         context.update({
             'default_model': 'notification.award.letter',
@@ -108,9 +114,11 @@ class NotificationAwardLetter(models.Model):
             'default_composition_mode': 'comment',
             'default_email_layout_xmlid': "mail.mail_notification_layout_with_responsible_signature",
             'mark_rfq_as_sent': True,
+            'default_partner_ids': [self.vendor_id.id],  # Link vendor partner to the email
+            'default_email_to': self.vendor_id.email,  # Prefill “To” field with vendor email
         })
 
-        # Define the action for opening the email compose wizard without sending immediately
+        # Define the action for opening the email compose wizard
         return {
             'name': 'Compose Email',
             'type': 'ir.actions.act_window',

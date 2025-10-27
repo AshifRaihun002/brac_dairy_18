@@ -2,7 +2,7 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 {
     'name': 'Brac Purchase Requisition',
-    'version': '18.0.1.4.1',
+    'version': '18.0.1.4.2',
 
     'category': 'Purchase',
     'summary': ' Purchase Requisition in Odoo 18',
@@ -36,8 +36,7 @@
         'wizard/po_and_supplier_materials_received_info.xml',
         'data/purchase_requisition_seq.xml',
         'data/req_approval_process.xml',
-        'report/purchase_requisition_action.xml',
-        'data/purchase_order_email_template.xml',
+        'report/purchase_order_bill_report.xml',
         'data/server_action.xml',
         'data/reorder_notification_email_template.xml',
         'data/ir_cron_data.xml',
@@ -69,14 +68,16 @@
         'report/report_purchase_requisition.xml',  # QWeb template file
 
         'report/replenishment_report_templates.xml',
-        # 'report/replenishment_report_views.xml',
-        'data/purchase_requisition_mail_template.xml',
-        'data/notification_award_letter_email_template.xml',  # Report action file
+        # 'report/replenishment_report_views.xml',  # Report action file
         'report/report_notification_award_letter.xml',
         'report/report_request_for_quotation.xml',
         'data/request_for_quotation_mail_template.xml',
-        'report/report_single_source_purchase.xml',
+        'report/purchase_requisition_action.xml',
+        'data/purchase_requisition_mail_template.xml',
+        'data/notification_award_letter_email_template.xml',
         'report/brac_framework_agreement_report.xml',
+        'report/report_single_source_purchase.xml',
+        'data/purchase_order_email_template.xml',
         'report/report_purchase_order.xml',
         'report/purchase_register_report.xml',
     ],

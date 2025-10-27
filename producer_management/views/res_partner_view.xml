@@ -92,6 +92,7 @@
                             <field name="bank_attachment"/>
                         </group>
                         <group>
+                            <field name="active_payment_method"/>
                             <field name="bkash_account_number"/>
                             <field name="bkash_account_holder_name"/>
                             <field name="bkash_attachment"/>

@@ -14,6 +14,14 @@
                         </group>
                     </block>
                 </app>
+                <app string="Purchase Received Settings" name="purchase_received_settings">
+                    <block title="Purchase Over Receive Limits" name="purchase_over_receive_limits">
+                        <group>
+                            <field name="is_purchase_over_receipt_active" options="{'no_create': True}"/>
+                            <field name="purchase_over_receipt_percentage" options="{'no_create': True}"/>
+                        </group>
+                    </block>
+                </app>
             </xpath>
         </field>
     </record>

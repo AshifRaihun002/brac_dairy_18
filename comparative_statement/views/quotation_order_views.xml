@@ -27,7 +27,7 @@
                             invisible="state != 'done' or procurement_method != 'framework_purchase'" name="create_fa"
                             string="Create FA" type="object"/>
                     <button class="oe_hightlight btn btn-primary" groups="comparative_statement.group_qo_manager"
-                            invisible="noal_count!=0 or state != 'done' or procurement_method not in ('ltm', 'otm','dp-ss')"
+                            invisible="noal_count!=0 or state != 'done' or procurement_method not in ('ltm', 'otm','dp-ss','framework_purchase')"
                             name="create_noal" string="Create NOAL" type="object"/>
                     <button class="oe_highlight btn-info" groups="comparative_statement.group_cs_request"
                             invisible="state not in ('done') or all_line_done ==1" name="update_cs" string="Update CS"

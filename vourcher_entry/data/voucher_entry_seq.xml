@@ -1,0 +1,41 @@
+<odoo>
+    <data noupdate="0">
+        <!-- Define the sequence for procurement.plan -->
+
+        <record id="seq_debit_voucher" model="ir.sequence">
+            <field name="name">Debit Voucher Sequence</field>
+            <field name="code">debit.voucher</field>
+            <field name="prefix">DV/%(year)s/%(month)s/</field>
+            <field name="padding">5</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
+        <!-- Sequence for Credit Voucher -->
+        <record id="seq_credit_voucher" model="ir.sequence">
+            <field name="name">Credit Voucher Sequence</field>
+            <field name="code">credit.voucher</field>
+            <field name="prefix">CV/%(year)s/%(month)s/</field>
+            <field name="padding">5</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
+        <!-- Sequence for Transfer Voucher -->
+        <record id="seq_transfer_voucher" model="ir.sequence">
+            <field name="name">Transfer Voucher Sequence</field>
+            <field name="code">transfer.voucher</field>
+            <field name="prefix">TV/%(year)s/%(month)s/</field>
+            <field name="padding">5</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
+        <record id="seq_journal_voucher" model="ir.sequence">
+            <field name="name">Journal Voucher Sequence</field>
+            <field name="code">journal.voucher</field>
+            <field name="prefix">JV/%(year)s/%(month)s/</field>
+            <field name="padding">5</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
+
+    </data>
+</odoo>

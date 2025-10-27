@@ -70,7 +70,7 @@ class DisbursementWizard(models.TransientModel):
     def button_confirm(self):
         self.ensure_one()
 
-        if not self.journal_id:
+        if not self.journal_id and self.disbursement_from == 'bdfp':
             raise UserError(_("Please select a journal!"))
 
         cc_current_account = self.requesting_cc_id.current_account_id
@@ -86,7 +86,7 @@ class DisbursementWizard(models.TransientModel):
             raise UserError(_("Amount to disburse must be greater than zero!"))
 
         move = self.env['account.move'].sudo().create({
-            'journal_id': self.journal_id.id,
+            'journal_id': self.journal_id.id if self.disbursement_from == 'bdfp' else self.company_id.cash_requisition_journal_id.id,
             'date': self.disbursement_date,
             'ref': f'Disbursement for Master Cash Requisition - {self.bulk_requisition_id.name}',
             'company_id': self.company_id.id,
