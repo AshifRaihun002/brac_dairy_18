@@ -52,6 +52,14 @@
                                 <field name="picking_count" widget="statinfo" string="Transfers"/>
                             </div>
                         </button>
+
+                        <button name="action_view_account_moves" type="object"
+                                class="oe_stat_button" icon="fa-list"
+                                invisible="account_move_count == 0">
+                            <div class="o_field_widget o_stat_info">
+                                <field name="account_move_count" widget="statinfo" string="Journal Entries"/>
+                            </div>
+                        </button>
                     </div>
 
                     <div class="oe_title">
@@ -63,6 +71,7 @@
 
                     <group>
                         <group string="Transfer Info">
+                            <field name="is_fixed_asset_transfer" readonly="1" force_save="1" invisible="not is_fixed_asset_transfer"/>
                             <field name="date" required="1" readonly="state in ('done','cancel')"/>
                             <field name="notes" placeholder="Enter transfer notes here..."/>
                             <field name="transfer_status" widget="badge" readonly="1" force_save="1"
@@ -88,6 +97,9 @@
                                       decoration-info="transfer_status == 'partial'">
                                     <field name="product_id" options="{'no_create': True}"/>
                                     <field name="product_uom_id"/>
+                                    <field name="asset_id" options="{'no_create': True}" column_invisible="not parent.is_fixed_asset_transfer"/>
+                                    <field name="asset_value" column_invisible="not parent.is_fixed_asset_transfer"/>
+                                    <field name="book_value" column_invisible="not parent.is_fixed_asset_transfer"/>
                                     <field name="quantity"/>
                                     <field name="received_quantity"/>
                                     <field name="transfer_status" widget="badge" readonly="1" force_save="1"
@@ -115,9 +127,28 @@
         </field>
     </record>
 
+    <record id="action_bdfp_asset_transfer" model="ir.actions.act_window">
+        <field name="name">Asset Transfers</field>
+        <field name="res_model">inter.company.transfer</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('is_fixed_asset_transfer', '=', True)]</field>
+        <field name="context">{'default_is_fixed_asset_transfer': True}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create a new Asset Transfer
+            </p>
+        </field>
+    </record>
+
     <menuitem id="menu_inter_company_transfer_root"
               name="Inter Company Transfers"
               parent="stock.menu_stock_root"
               action="action_inter_company_transfer"
               sequence="50"/>
+
+    <menuitem id="menu_inter_company_asset_transfer_root"
+              name="Asset Transfers"
+              parent="stock.menu_stock_root"
+              action="action_bdfp_asset_transfer"
+              sequence="51"/>
 </odoo>
