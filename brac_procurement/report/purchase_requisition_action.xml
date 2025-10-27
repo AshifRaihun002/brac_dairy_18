@@ -25,13 +25,25 @@
     </record>
 
     <record id="action_report_brac_purchase_order" model="ir.actions.report">
-        <field name="name"> BRAC Purchase Order</field>
+        <field name="name">BRAC Purchase Order</field>
         <field name="model">purchase.order</field>
         <field name="report_type">qweb-html</field>
         <field name="report_name">brac_procurement.report_purchase_order</field>
         <field name="report_file">brac_procurement.report_purchase_order</field>
         <field name="print_report_name">'Purchase Order- %s' % (object.name)</field>
-        <field name="binding_model_id" ref ="model_purchase_order"/>
+        <field name="binding_model_id" ref="model_purchase_order"/>
+        <field name="paperformat_id" ref="brac_procurement.brac_purchase_requisition_report_template"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <record id="action_report_brac_account_move" model="ir.actions.report">
+        <field name="name">BRAC Dairy Invoice</field>
+        <field name="model">account.move</field>
+        <field name="report_type">qweb-html</field>
+        <field name="report_name">brac_procurement.report_account_move</field>
+        <field name="report_file">brac_procurement.report_account_move</field>
+        <field name="print_report_name">'Invoice - %s' % (object.name)</field>
+        <field name="binding_model_id" ref="model_account_move"/>
         <field name="paperformat_id" ref="brac_procurement.brac_purchase_requisition_report_template"/>
         <field name="binding_type">report</field>
     </record>
