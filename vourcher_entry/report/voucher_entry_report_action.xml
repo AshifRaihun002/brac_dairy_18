@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="paperformat_voucher_misl" model="report.paperformat">
+        <field name="name">Vouchers Format</field>
+        <field name="default" eval="True"/>
+        <field name="format">A4</field>
+        <field name="page_height">0</field>
+        <field name="page_width">0</field>
+        <field name="orientation">Portrait</field>
+        <field name="margin_top">5</field>
+        <field name="margin_bottom">8</field>
+        <field name="margin_left">5</field>
+        <field name="margin_right">5</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">0</field>
+        <field name="dpi">90</field>
+    </record>
+
+
+    <record id="action_report_credit_voucher" model="ir.actions.report">
+        <field name="name">Credit Voucher Report</field>
+        <field name="model">voucher.entry</field>
+        <field name="report_type">qweb-html</field>
+        <field name="report_name">vourcher_entry.report_credit_voucher_entry</field>
+        <field name="report_file">vourcher_entry.report_credit_voucher_entry</field>
+        <field name="print_report_name">'Credit Voucher- %s' % (object.name)</field>
+        <field name="binding_model_id" ref="model_voucher_entry"/>
+        <field name="paperformat_id" ref="vourcher_entry.paperformat_voucher_misl"/>
+        <field name="binding_type">report</field>
+    </record>
+
+
+    <record id="action_report_debit_voucher" model="ir.actions.report">
+        <field name="name">Debit Voucher Report</field>
+        <field name="model">voucher.entry</field>
+        <field name="report_type">qweb-html</field>
+        <field name="report_name">vourcher_entry.report_debit_voucher_entry</field>
+        <field name="report_file">vourcher_entry.report_debit_voucher_entry</field>
+        <field name="print_report_name">'Debit Voucher- %s' % (object.name)</field>
+        <field name="paperformat_id" ref="vourcher_entry.paperformat_voucher_misl"/>
+        <field name="binding_model_id" ref="model_voucher_entry"/>
+<!--        <field name="paperformat_id" ref="loan_management.employee_loan_management_report_template"/>-->
+        <field name="binding_type">report</field>
+    </record>
+
+     <record id="action_report_transfer_voucher" model="ir.actions.report">
+        <field name="name">Transfer Voucher Report</field>
+        <field name="model">voucher.entry</field>
+        <field name="report_type">qweb-html</field>
+        <field name="report_name">vourcher_entry.transfer_voucher_entry</field>
+        <field name="report_file">vourcher_entry.transfer_voucher_entry</field>
+        <field name="print_report_name">'Transfer Voucher- %s' % (object.name)</field>
+        <field name="paperformat_id" ref="vourcher_entry.paperformat_voucher_misl"/>
+        <field name="binding_model_id" ref="model_voucher_entry"/>
+<!--        <field name="paperformat_id" ref="loan_management.employee_loan_management_report_template"/>-->
+        <field name="binding_type">report</field>
+    </record>
+
+    <record id="action_report_journal_voucher" model="ir.actions.report">
+        <field name="name">Journal Voucher Report</field>
+        <field name="model">voucher.entry</field>
+        <field name="report_type">qweb-html</field>
+        <field name="report_name">vourcher_entry.report_journal_voucher_entry</field>
+        <field name="report_file">vourcher_entry.report_journal_voucher_entry</field>
+        <field name="print_report_name">'Journal Voucher- %s' % (object.name)</field>
+        <field name="paperformat_id" ref="vourcher_entry.paperformat_voucher_misl"/>
+        <field name="binding_model_id" ref="model_voucher_entry"/>
+<!--        <field name="paperformat_id" ref="loan_management.employee_loan_management_report_template"/>-->
+        <field name="binding_type">report</field>
+    </record>
+
+
+</odoo>
