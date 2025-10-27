@@ -31,6 +31,30 @@ class StockPicking(models.Model):
     )
     receive_summary_ids = fields.One2many('receive.summary', 'picking_id', string='Receive Summary')
 
+    # @api.constrains('invoice_number')
+    # def _check_unique_invoice_number(self):
+    #     for record in self:
+    #         if record.invoice_number:
+    #             existing = self.search([
+    #                 ('invoice_number', '=', record.invoice_number),
+    #                 ('id', '!=', record.id)
+    #             ], limit=1)
+    #             if existing:
+    #                 raise ValidationError('Invoice Number "%s" already exists!' % record.invoice_number)
+
+
+    @api.constrains('invoice_number')
+    def _check_unique_number(self):
+        for record in self:
+            if record.invoice_number:
+                exist = self.search([
+                    ('invoice_number', '=', record.invoice_number),
+                    ('id', '!=', record.id)
+                ], limit=1)
+                if exist:
+                    raise ValidationError(_('Invoice Number "%s" already exists!') % record.invoice_number)
+
+
     @api.model
     def default_get(self, field_list):
         res = super().default_get(field_list)
