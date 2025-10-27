@@ -57,7 +57,8 @@ class HelperWiseTripAllowanceXlsx(models.AbstractModel):
             sheet.write(row, 6, rec.get('company') or '', text_left)
 
             grand_trips += rec.get('trip_count', 0)
-            grand_distance += rec.get('distance_covered', 0)
+            # grand_distance += rec.get('distance_covered', 0)
+            grand_distance += rec.get('total_distance', 0)
             grand_allowance += rec.get('total_allowance', 0)
             row += 1
 
