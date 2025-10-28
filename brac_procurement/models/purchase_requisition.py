@@ -116,6 +116,7 @@ class PurchaseRequisitionLine(models.Model):
         store=True,
         readonly=False
     )
+    lead_time = fields.Integer(string="Lead Time (Days)")
 
     @api.depends('last_price_unit')
     def _compute_price_unit(self):

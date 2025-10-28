@@ -111,7 +111,7 @@
                                 <t t-esc="doc.requisition_date.strftime('%d-%m-%Y')"/>
                                 <br/>
                                 <strong>Store:</strong>
-                                <t t-esc="doc.store_location.name"/>
+                                <t t-esc="doc.store_type"/>
 
                             </div>
                         </div>

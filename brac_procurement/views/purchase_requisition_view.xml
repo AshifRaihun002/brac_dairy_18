@@ -91,7 +91,7 @@
                         <notebook>
                             <page string="Purchase Requisition Lines">
                                 <field name="line_ids"
-                                       readonly="state in ('done', 'cancel') or (state == 'approval_pending' and not is_user_approver)"
+                                       readonly="state not in ('draft') or (state == 'approval_pending' and not is_user_approver)"
                                        widget="section_and_note_one2many">
                                     <list create="true" edit="true" editable="bottom" readonly="state == 'done'">
                                         <field force_save="1" name="purchase_order_line_ids" readonly="parent.is_review == True" optional="hide"/>
@@ -108,9 +108,8 @@
                                         <field force_save="1" name="rfq_product_qty" optional="hide" readonly="1"
                                                string="RFQ Qty"/>
                                         <field name="po_quantity" string="PO Qty"/>
-                                        <field force_save="1" name="po_rec_qty" optional="show" readonly="1"
-                                               string="Received Qty"/>
-                                        <!--                                        <field name="po_product_qty" readonly="1" force_save="1" optional="hide"/>-->
+                                        <field force_save="1" name="po_rec_qty" optional="show" readonly="1" string="Received Qty"/>
+                                        <field name="lead_time" force_save="1" optional="hide"/>
                                         <field force_save="1" name="rfq_selected_qty" optional="hide" readonly="1"/>
                                         <field force_save="1" name="selected_qty" optional="hide" readonly="1"/>
                                         <field force_save="1" name="remaining_qty" optional="hide" readonly="1"/>
@@ -125,8 +124,7 @@
                                         <field force_save="1" name="subtotal" readonly="1"/>
                                         <field force_save="1" name="stock_qty" optional="hide" readonly="1"/>
                                         <field name="responsible_person" readonly="state == 'done'"/>
-                                        <field name="company_id" force_save="1" readonly="1" optional="hide"
-                                               invisible="1"/>
+                                        <field name="company_id" force_save="1" readonly="1" optional="hide" invisible="1"/>
                                         <field force_save="1" name="remarks" readonly="parent.is_review == True"/>
                                         <field column_invisible="True" name="state"/>
                                         <button groups="brac_procurement.group_purchase_requisition_request"
