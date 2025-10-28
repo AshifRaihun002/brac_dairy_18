@@ -254,7 +254,7 @@ class RequestForQuotation(models.Model):
         tracking=True,
         default=lambda self: datetime.today() + timedelta(days=7)
     )
-    tender_opening_date = fields.Datetime(string='Quotation Opening Date', tracking=True, default=datetime.today())
+    tender_opening_date = fields.Datetime(string='Quotation Opening Date', tracking=True, default=lambda self: datetime.today() + timedelta(days=7))
     offer_validity_date = fields.Integer(string='Offer Validity Days', default=1)
     submission_place = fields.Char(
         string='Quotation Submission Place', default="BRAC at 66, Bir Uttom A K Khandorkar Road, Mohakhalid Dhaka 1212"
