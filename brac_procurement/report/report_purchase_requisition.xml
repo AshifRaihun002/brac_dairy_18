@@ -28,7 +28,8 @@
                          t-att-src="'report/barcode/?barcode_type=%s&amp;value=%s&amp;
                                                                 width=%s&amp;height=%s'%('EAN13',doc.name,265,80)"/>
                     <br/>
-                    <span t-field="doc.name"/><br/>
+                    <span t-field="doc.name"/>
+                    <br/>
                     <span t-field="doc.state"/>
                 </div>
             </div>
@@ -52,8 +53,8 @@
                     <table class="table table-bordered">
                         <tbody>
                             <tr>
-                                <td>User:
-                                    <t t-esc="env.user.name"/>
+                                <td>Initiator:
+                                    <t t-esc="doc.initiator.name"/>
                                 </td>
                                 <td>Printing Date &amp; Time:
                                     <t t-esc="current_time.strftime('%d/%m/%Y %I:%M %p')"/>
@@ -135,6 +136,7 @@
                                     <th rowspan="2" style="text-align:center;">Quantity</th>
                                     <th colspan="2" style="text-align:center;">Approx. Const</th>
                                     <th rowspan="2" style="text-align:center;">Present Stock</th>
+                                    <th rowspan="2" style="text-align:center;">Lead Time(Days)</th>
                                     <th rowspan="2" style="text-align:center;">Remarks</th>
                                 </tr>
                                 <tr>
@@ -193,6 +195,9 @@
                                     </td>
                                     <td style="text-align:right;">
                                         <span t-field="line.prod_current_stock"/>
+                                    </td>
+                                    <td style="text-align:right;">
+                                        <span t-field="line.lead_time"/>
                                     </td>
                                     <td>
                                         <span t-field="line.remarks"/>
