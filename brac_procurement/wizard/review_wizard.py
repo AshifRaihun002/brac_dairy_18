@@ -43,9 +43,9 @@ class ReqReviewWizard(models.TransientModel):
         # Reset the requisition to the first stage and back to draft
         requisition.write({
             'stage_id': first_stage.id,
-            'state': 'approval_pending'
+            'state': 'draft'
         })
-        requisition.line_ids.write({'state': 'approval_pending'})
+        requisition.line_ids.write({'state': 'draft'})
 
         # Prepare history data for the reset
         history_data = {

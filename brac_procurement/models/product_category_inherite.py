@@ -4,10 +4,11 @@ class ProductCategoryInherit(models.Model):
     _inherit = "product.category"
 
     store_type = fields.Selection([
-        ('store', "Store"),
-        ('spare_parts', "Spare Parts"),
-        ('ho', "HO"),
-        ('finish_goods', 'Finish Goods'),
+        ('store', "General Store"),
+        ('spare_parts', "Spare Store"),
+        ('ho', "Admin Store HO"),
+        ('finish_goods', 'Finished Goods'),
+        ('spare_store_workshop', 'Spare Sore / Automobile Workshop'),
     ], string='Store', tracking=True, default='store')
 
     @api.onchange('parent_id')
