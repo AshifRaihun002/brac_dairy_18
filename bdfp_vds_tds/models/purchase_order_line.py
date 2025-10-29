@@ -9,6 +9,14 @@ class PurchaseOrderLine(models.Model):
     tds_category_id = fields.Many2one('vds.tds.category', string='TDS Category')
     tax_rate = fields.Float('Tax Rate', digits=(16, 2))
     tax_amount = fields.Float('Tax Amount', digits=(16, 2), compute='_compute_tax_amount', store=True)
+    rebate_applicable = fields.Boolean(string='Rebate Applicable', default=False)
+
+    @api.onchange('product_id')
+    def _onchange_product_set_rebate(self):
+        if self.product_id:
+            self.rebate_applicable = self.product_id.product_tmpl_id.rebate_applicable
+        else:
+            self.rebate_applicable = False
 
     def _prepare_account_move_line(self, move=False):
         result = super()._prepare_account_move_line(move=move)
@@ -110,12 +118,18 @@ class PurchaseOrderLine(models.Model):
 
     @api.onchange('vds_category_id')
     def _onchange_vds_category(self):
-        taxes = self.taxes_id
-        if self.vds_category_id and self.vds_category_id.account_tax_id:
-            taxes |= self.vds_category_id.account_tax_id
-        elif self.vds_category_id and self.vds_category_id.excluding_account_tax_id:
-            taxes |= self.vds_category_id.excluding_account_tax_id
-
+        taxes = self.taxes_id.filtered(lambda t: False)
+        if self.vds_category_id:
+            if self.rebate_applicable:
+                if self.vds_category_id.rebate_account_tax_id:
+                    taxes |= self.vds_category_id.rebate_account_tax_id
+                elif self.vds_category_id.rebate_excluding_account_tax_id:
+                    taxes |= self.vds_category_id.rebate_excluding_account_tax_id
+            else:
+                if self.vds_category_id.account_tax_id:
+                    taxes |= self.vds_category_id.account_tax_id
+                elif self.vds_category_id.excluding_account_tax_id:
+                    taxes |= self.vds_category_id.excluding_account_tax_id
         self.taxes_id = taxes
 
     @api.onchange('tds_category_id')

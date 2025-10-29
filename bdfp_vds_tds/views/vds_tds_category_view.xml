@@ -33,6 +33,8 @@
                             <field name="account_id" options="{'no_create': True}"/>
                             <field name="account_tax_id" options="{'no_create': True}" invisible="type != 'vds'"/>
                             <field name="excluding_account_tax_id" options="{'no_create': True}" invisible="type != 'vds'"/>
+                            <field name="rebate_account_tax_id" options="{'no_create': True}" invisible="type != 'vds'"/>
+                            <field name="rebate_excluding_account_tax_id" options="{'no_create': True}" invisible="type != 'vds'"/>
                         </group>
                     </group>
                 </sheet>
