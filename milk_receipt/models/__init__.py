@@ -8,3 +8,4 @@ from . import unloading
 from . import fleet_cip
 from . import fleet_vehicle_cip
 from . import silo_management
+from . import factory_milk_price_chart

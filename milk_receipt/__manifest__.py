@@ -41,7 +41,7 @@
         'views/inherit_challan_views.xml',
         'views/res_config_views.xml',
         'views/milk_unloading_views.xml',
-        # 'views/templates.xml',
+        'views/factory_milk_price_chart_view.xml',
         
         # Menu items (must be loaded after all views and actions they reference)
         'views/menu_items.xml',
