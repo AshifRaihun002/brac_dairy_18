@@ -46,6 +46,11 @@ class StaffLoan(models.Model):
     ho_company_id = fields.Many2one('res.company', string='Head Office', default=_get_default_ho_company)
     is_installment_generated = fields.Boolean(string="Is Installment Generated", default=False)
 
+    @api.depends('name', 'employee_id')
+    def _compute_display_name(self):
+        for rec in self:
+            rec.display_name = f"{rec.name} - {rec.employee_id.name}"
+
     @api.constrains('installment_start_date')
     def _check_installment_start_date(self):
         for rec in self:

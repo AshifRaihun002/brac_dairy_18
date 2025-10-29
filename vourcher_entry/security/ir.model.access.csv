@@ -1,0 +1,17 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+
+access_voucher_management_manager,access_voucher_management_manager,model_voucher_entry,base.group_user,1,1,1,1
+access_voucher_management_account,access_voucher_management_account,model_voucher_entry,base.group_user,1,1,1,1
+access_voucher_management_user,access_voucher_management_user,model_voucher_entry,base.group_user,1,1,1,1
+
+
+access_journal_voucher_user,access_journal_voucher_user,vourcher_entry.model_journal_voucher_entry,base.group_user,1,1,1,1
+
+access_debit_voucher_manager,access_debit_voucher_user,vourcher_entry.model_debit_line_entry,base.group_user,1,1,1,1
+access_credit_voucher_manager,access_credit_voucher_manager,vourcher_entry.model_credit_line_entry,base.group_user,1,1,1,1
+
+
+
+
+
+

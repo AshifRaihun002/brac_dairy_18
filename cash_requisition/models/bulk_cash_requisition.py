@@ -197,22 +197,22 @@ class BulkCashRequisition(models.Model):
                 vals['name'] = sequence
         return super(BulkCashRequisition, self).create(vals_list)
 
-    @api.constrains('requisition_ids')
-    def _check_requisitions(self):
-        """Validate requisitions"""
-        for record in self:
-            if not record.requisition_ids:
-                raise ValidationError(_("At least one cash requisition must be selected."))
-            
-            # Check all requisitions are from the same chilling center
-            # companies = record.requisition_ids.mapped('chilling_center_id')
-            # if len(companies) > 1:
-            #     raise ValidationError(_("All requisitions must be from the same chilling center."))
-            
-            # Check all requisitions are approved
-            non_approved = record.requisition_ids.filtered(lambda r: r.state != 'approved')
-            if non_approved:
-                raise ValidationError(_("Only approved requisitions can be added to bulk requisition."))
+    # @api.constrains('requisition_ids')
+    # def _check_requisitions(self):
+    #     """Validate requisitions"""
+    #     for record in self:
+    #         if not record.requisition_ids:
+    #             raise ValidationError(_("At least one cash requisition must be selected."))
+    #
+    #         # Check all requisitions are from the same chilling center
+    #         # companies = record.requisition_ids.mapped('chilling_center_id')
+    #         # if len(companies) > 1:
+    #         #     raise ValidationError(_("All requisitions must be from the same chilling center."))
+    #
+    #         # Check all requisitions are approved
+    #         non_approved = record.requisition_ids.filtered(lambda r: r.state != 'approved')
+    #         if non_approved:
+    #             raise ValidationError(_("Only approved requisitions can be added to bulk requisition."))
 
     @api.constrains('final_amount')
     def _check_final_amount(self):
@@ -232,14 +232,15 @@ class BulkCashRequisition(models.Model):
         for record in self:
             if record.state != 'draft':
                 raise UserError(_("Only draft bulk requisitions can be confirmed."))
-            if not record.requisition_ids:
-                raise UserError(_("Please select at least one requisition."))
-            
+            # if not record.requisition_ids:
+            #     raise UserError(_("Please select at least one requisition."))
+            #
             # Mark selected requisitions as merged
-            record.requisition_ids.write({
-                'state': 'merged',
-                'bulk_requisition_id': record.id
-            })
+            if record.requisition_ids:
+                record.requisition_ids.write({
+                    'state': 'merged',
+                    'bulk_requisition_id': record.id
+                })
             
             record.write({'state': 'confirmed'})
             record.message_post(body="Bulk cash requisition confirmed.")

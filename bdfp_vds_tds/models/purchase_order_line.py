@@ -9,6 +9,14 @@ class PurchaseOrderLine(models.Model):
     tds_category_id = fields.Many2one('vds.tds.category', string='TDS Category')
     tax_rate = fields.Float('Tax Rate', digits=(16, 2))
     tax_amount = fields.Float('Tax Amount', digits=(16, 2), compute='_compute_tax_amount', store=True)
+    rebate_applicable = fields.Boolean(string='Rebate Applicable', default=False)
+
+    @api.onchange('product_id')
+    def _onchange_product_set_rebate(self):
+        if self.product_id:
+            self.rebate_applicable = self.product_id.product_tmpl_id.rebate_applicable
+        else:
+            self.rebate_applicable = False
 
     def _prepare_account_move_line(self, move=False):
         result = super()._prepare_account_move_line(move=move)
@@ -108,13 +116,28 @@ class PurchaseOrderLine(models.Model):
                 }
             }
 
-    @api.onchange('vds_category_id')
+    @api.onchange('vds_category_id', 'vat_and_ait')
     def _onchange_vds_category(self):
-        taxes = self.taxes_id
-        if self.vds_category_id and self.vds_category_id.account_tax_id:
-            taxes |= self.vds_category_id.account_tax_id
-        elif self.vds_category_id and self.vds_category_id.excluding_account_tax_id:
-            taxes |= self.vds_category_id.excluding_account_tax_id
+        taxes = self.taxes_id.filtered(lambda t: False)
+
+        if not self.vds_category_id:
+            self.taxes_id = taxes
+            return
+
+        rebate = self.rebate_applicable
+        category = self.vds_category_id
+
+        if self.vat_and_ait == 'including_vat_tax':
+            taxes |= rebate and category.rebate_account_tax_id or category.account_tax_id
+
+        elif self.vat_and_ait in ('vat_exclude_tax_include', 'excluding_vat_tax'):
+            taxes |= rebate and category.rebate_excluding_account_tax_id or category.excluding_account_tax_id
+
+        elif self.vat_and_ait == 'vat_exempted_tax_include':
+            taxes = self.env['account.tax']
+
+        elif self.vat_and_ait == 'vat_include_tax_exempted':
+            taxes |= rebate and category.rebate_account_tax_id or category.account_tax_id
 
         self.taxes_id = taxes
 

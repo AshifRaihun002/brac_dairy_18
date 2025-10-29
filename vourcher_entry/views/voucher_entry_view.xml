@@ -1,0 +1,188 @@
+<odoo>
+    <!-- Voucher Entry Form View -->
+    <record id="view_voucher_entry_form" model="ir.ui.view">
+        <field name="name">voucher.entry.form</field>
+        <field name="model">voucher.entry</field>
+        <field name="arch" type="xml">
+            <form string="Voucher Entry">
+                <header>
+                    <button name="confirm_voucher" string="Confirm" invisible="state in ('confirm', 'posted')"
+                            type="object" class="oe_highlight"/>
+                    <!--                    <button string="Create Journal Entry" type="object" name="action_create_journal_entry"-->
+                    <!--                            state="draft" class="btn-primary" invisible="state in ('posted')"/>-->
+                    <button string="Post" type="object" name="action_post"
+                            invisible="1" class="btn-primary"/>
+
+                    <button string="Reset to Draft" type="object" name="action_draft"
+                            state="posted" class="btn-secondary" invisible="state in ('draft','confirm')"/>
+
+                    <button name="approve_voucher" type="object" string="Approve" class="oe_highlight"
+                            invisible="state in ('posted','draft')"/>
+
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="draft,confirm,posted" readonly="1"/>
+                </header>
+                <sheet>
+                    <group readonly="state == 'posted'">
+                        <field name="voucher_type" invisible="1" force_save="1"/>
+                        <field name="name" readonly="1"/>
+                        <field name="date" readonly="state == 'posted'"/>
+                        <field name="amount" readonly="voucher_type != 'transfer_voucher' or state == 'posted'"
+                               force_save="1"
+                               invisible="voucher_type == 'journal_voucher'"/>
+                        <field name="description" readonly="state == 'posted'"/>
+                        <field name="bank_name" invisible="voucher_type != 'transfer_voucher'"
+                               readonly="state == 'posted'"/>
+                        <field name="cheque_number" placeholder="Enter Cheque Number" invisible="1"
+                               readonly="state == 'posted'"/>
+                        <field name="voucher_number"/>
+                        <field name="jv_journal_id" options="{'no_create': True, 'no_edit':True}"
+                               invisible="voucher_type in('debit_voucher','transfer_voucher','credit_voucher')"
+                               domain="[('company_id', '=', company_id)]"
+                               readonly="state=='posted'"/>
+                        <field name="company_id"/>
+                    </group>
+
+                    <group string="Credit Account" invisible="voucher_type != 'credit_voucher'"
+                           readonly="state == 'posted'">
+                        <field name="journal_id" string="Voucher Journal" domain="[('company_id', '=', company_id)]"
+                               options="{'no_create': True, 'no_edit':True}"/>
+                        <field name="payment_journal_id" required="voucher_type=='credit_voucher'"
+                               options="{'no_create': True, 'no_edit':True}"
+                               readonly="state == 'posted'" string="Payment Journal"
+                               domain="[('type', 'in', ('bank', 'cash')), ('company_id', '=', company_id)]"
+                        />
+                    </group>
+                    <group string="Debit Account" invisible="voucher_type != 'debit_voucher'"
+                           readonly="state in ('posted','confirm')">
+                        <field name="deb_journal_id" required="voucher_type=='debit_voucher'"
+                               options="{'no_create': True, 'no_edit':True}"
+                               readonly="state == 'posted'" string="Voucher Journal"
+                               domain="[('type', '=', 'general'), ('company_id', '=', company_id)]"/>
+                        <field name="deb_payment_journal_id" required="voucher_type=='debit_voucher'"
+                               options="{'no_create': True, 'no_edit':True}"
+                               readonly="state == 'posted'" string="Payment Journal"
+                               domain="[('type', 'in', ('bank', 'cash')), ('company_id', '=', company_id)]"/>
+                    </group>
+
+                    <group string="Transfer Account" invisible="voucher_type != 'transfer_voucher'"
+                           readonly="state in ('posted','confirm')">
+                        <field name="from_journal_id" required="voucher_type=='transfer_voucher'"
+                               options="{'no_create': True, 'no_edit':True}"
+                               readonly="state == 'posted'" domain="[('type', 'in', ('bank', 'cash')), ('company_id', '=', company_id)]"/>
+                        <field name="to_journal_id" required="voucher_type=='transfer_voucher'"
+                               options="{'no_create': True, 'no_edit':True}"
+                               readonly="state == 'posted'" domain="[('type', 'in', ('bank', 'cash')), ('company_id', '=', company_id)]"/>
+                    </group>
+                    <notebook>
+                        <page string="Journal Voucher Lines" invisible="voucher_type != 'journal_voucher'">
+                            <field name="jv_line_ids" readonly="state=='posted'">
+                                <list editable="bottom" create="True">
+                                    <field name="account_id"/>
+                                    <field name="partner_id"/>
+                                    <field name="currency_id"/>
+                                    <field name="name"/>
+                                    <field name="debit"/>
+                                    <field name="credit"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Debit Voucher Lines" invisible="voucher_type != 'debit_voucher'">
+                            <field name="deb_account_id" readonly="state=='posted'">
+                                <list editable="bottom" create="True">
+                                    <field name="deb_account"/>
+                                    <field name="remarks"/>
+                                    <field name="amount"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Credit Voucher Lines" invisible="voucher_type != 'credit_voucher'">
+                            <field name="account_id" readonly="state=='posted'">
+                                <list editable="bottom" create="True">
+                                    <field name="credit_account"/>
+                                    <field name="remarks"/>
+                                    <field name="amount"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_voucher_entry_tree" model="ir.ui.view">
+        <field name="name">voucher.entry.tree</field>
+        <field name="model">voucher.entry</field>
+        <field name="arch" type="xml">
+            <list string="Voucher Entries">
+                <field name="name"/>
+                <field name="voucher_type"/>
+                <field name="date"/>
+                <field name="amount"/>
+                <field name="company_id"/>
+                <field name="state"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_voucher_entry" model="ir.actions.act_window">
+        <field name="name">Voucher Entries</field>
+        <field name="res_model">voucher.entry</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first voucher entry
+            </p>
+        </field>
+    </record>
+
+    <record id="action_debit_voucher_entry" model="ir.actions.act_window">
+        <field name="name">Debit Vouchers</field>
+        <field name="res_model">voucher.entry</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('voucher_type', '=', 'debit_voucher')]</field>
+        <field name="context">{'default_voucher_type': 'debit_voucher'}</field>
+    </record>
+
+    <record id="action_credit_voucher_entry" model="ir.actions.act_window">
+        <field name="name">Credit Vouchers</field>
+        <field name="res_model">voucher.entry</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('voucher_type', '=', 'credit_voucher')]</field>
+        <field name="context">{'default_voucher_type': 'credit_voucher'}</field>
+    </record>
+
+    <record id="action_transfer_voucher_entry" model="ir.actions.act_window">
+        <field name="name">Transfer Vouchers</field>
+        <field name="res_model">voucher.entry</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('voucher_type', '=', 'transfer_voucher')]</field>
+        <field name="context">{'default_voucher_type': 'transfer_voucher'}</field>
+    </record>
+
+    <record id="action_journal_voucher_entry" model="ir.actions.act_window">
+        <field name="name">Journal Vouchers</field>
+        <field name="res_model">voucher.entry</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('voucher_type', '=', 'journal_voucher')]</field>
+        <field name="context">{'default_voucher_type': 'journal_voucher'}</field>
+    </record>
+
+
+    <!-- Voucher Entry Menu -->
+    <menuitem id="menu_voucher_management" name="Vouchers" web_icon="vourcher_entry,static/description/icon.png"
+              sequence="7"/>
+    <menuitem id="menu_debit_voucher_entry" name="Debit Vouchers" parent="menu_voucher_management"
+              action="action_debit_voucher_entry" sequence="1"/>
+    <menuitem id="menu_credit_voucher_entry" name="Credit Vouchers" parent="menu_voucher_management"
+              action="action_credit_voucher_entry" sequence="2"/>
+    <menuitem id="menu_transfer_voucher_entry" name="Transfer Vouchers" parent="menu_voucher_management"
+              action="action_transfer_voucher_entry" sequence="3"/>
+    <menuitem id="menu_journal_voucher_entry" name="Journal Vouchers" parent="menu_voucher_management"
+              action="action_journal_voucher_entry" sequence="4"/>
+    <!--    <menuitem id="menu_voucher_entry" name="Voucher Entries" parent="menu_voucher_management"-->
+    <!--              action="action_voucher_entry" sequence="1"/>-->
+</odoo>

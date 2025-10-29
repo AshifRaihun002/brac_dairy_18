@@ -211,7 +211,7 @@
                                     <br/>
                                     ________________________
                                     <br/>
-                                    <span t-esc="o.date_done.strftime('%d-%m-%Y')"/>
+                                    <t t-if="o.date_done" t-esc="o.date_done.strftime('%d-%m-%Y')"/>
                                 </td>
                             </tr>
                         </table>

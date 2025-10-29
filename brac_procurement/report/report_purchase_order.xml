@@ -65,11 +65,30 @@
                 <t t-foreach="docs" t-as="doc">
                     <div class="page o_content_pdf">
                         <p style="text-align:center; font-weight:bold;">Purchase Order (PO)</p><br/>
-                        <p style="text-align:center; font-weight:bold;"><strong>TIN:</strong>
-                            <t t-esc="doc.partner_id.trade_license_no"/>,
-                            <strong>BIN:</strong>
-                            <t t-esc="doc.partner_id.bin_number"/>
-                        </p>
+                        <div class="col-12">
+                            <table class="table table-bordered">
+                                <thead>
+                                    <tr style="background-color: #f8f9fa;">
+                                        <th style="padding: 8px; border: 1px solid #dee2e6; text-align: left;">Company BIN
+                                            Number
+                                        </th>
+                                        <th style="padding: 8px; border: 1px solid #dee2e6; text-align: left;">Company BIN
+                                            Address
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td style="padding: 8px; border: 1px solid #dee2e6;">
+                                            <span t-field="doc.company_id.partner_id.bin_number"/>
+                                        </td>
+                                        <td style="padding: 8px; border: 1px solid #dee2e6;">
+                                            <span t-field="doc.company_id.partner_id.bin_address"/>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
                         <div class="oe_structure">
 <!--                            <div class="row">-->
 <!--                                <div class="col-3 pb-2">-->
@@ -89,7 +108,9 @@
                             </p>
                             <p>
                                 <strong>Requisition NO:</strong>
-                                <t t-esc="doc.order_line.requisition_id.name"/>
+                                <t t-esc="doc.order_line.requisition_id.name"/><br/>
+                                <strong>Requisition Date:</strong>
+                                <t t-esc="doc.order_line.requisition_id.requisition_date"/>
                             </p>
                             <span>Requester Detailes</span>
                             <p>
@@ -227,59 +248,6 @@
                         </div>
                     </div>
                     <div class="row pb-2">
-<!--                        <div class="col-7">-->
-<!--                            <h5>-->
-<!--                                <t t-if="doc.company_person_id.sudo().digitized_signature">-->
-<!--                                    <img t-att-src="image_data_uri(doc.company_person_id.sudo().digitized_signature)"-->
-<!--                                         style="max-height: 2cm; max-width: 6cm"/>-->
-<!--                                </t>-->
-<!--                            </h5>-->
-<!--                            <h5>-->
-<!--                                <t t-esc="doc.company_person_id.name"/>-->
-<!--                            </h5>-->
-<!--                            <h5>-->
-<!--                                <t t-esc="doc.company_person_id.job_title"/>-->
-<!--                            </h5>-->
-<!--                            <h5>-->
-<!--                                <t t-esc="doc.company_person_id.mobile_phone"/>-->
-<!--                            </h5>-->
-<!--                        </div>-->
-<!--                        <div class="col-5">-->
-<!--                            <div>-->
-<!--                                <h5>-->
-<!--                                    <t t-if="doc.company_person_id.parent_id.digitized_signature">-->
-<!--                                        <img t-att-src="image_data_uri(doc.company_person_id.parent_id.digitized_signature)"-->
-<!--                                             style="max-height: 2cm; max-width: 6cm"/>-->
-<!--                                    </t>-->
-<!--                                </h5>-->
-<!--                                <h5>-->
-<!--                                    <t t-esc="doc.company_person_id.parent_id.name"/>-->
-<!--                                </h5>-->
-<!--                                <h5>-->
-<!--                                    <t t-esc="doc.company_person_id.parent_id.job_title"/>-->
-<!--                                </h5>-->
-<!--                                <h5>-->
-<!--                                    <t t-esc="doc.company_person_id.parent_id.mobile_phone"/>-->
-<!--                                </h5>-->
-<!--                            </div>-->
-<!--                        </div>-->
-<!--                        <div class="row pt-1">-->
-<!--                            <t t-foreach="doc.terms_and_condition_id.assign_employee_ids" t-as="assign_person">-->
-<!--                                <div class="col-6 pt-5">-->
-<!--                                    <t t-if="assign_person.digitized_signature">-->
-<!--                                        <img t-att-src="image_data_uri(assign_person.digitized_signature)"-->
-<!--                                             style="max-height: 2cm; max-width: 6cm"/>-->
-<!--                                    </t>-->
-<!--                                    <div style="border-bottom: 2px dotted black; width:200px;"></div>-->
-<!--                                    <u>-->
-<!--                                        <h6 class="mt-2">-->
-<!--                                            <t t-esc="assign_person.name" class="text-uppercase"/>-->
-<!--                                        </h6>-->
-<!--                                    </u>-->
-<!--                                    <t t-esc="assign_person.job_id.name"/>-->
-<!--                                </div>-->
-<!--                            </t>-->
-<!--                        </div>-->
                     </div>
                 </t>
             </main>

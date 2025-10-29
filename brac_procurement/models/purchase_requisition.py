@@ -116,6 +116,7 @@ class PurchaseRequisitionLine(models.Model):
         store=True,
         readonly=False
     )
+    lead_time = fields.Integer(string="Lead Time (Days)")
 
     @api.depends('last_price_unit')
     def _compute_price_unit(self):
@@ -361,6 +362,15 @@ class PurchaseRequisitionLine(models.Model):
         return result
 
     def write(self, vals):
+
+        if 'price_unit' in vals:
+            # Check if the new price is <= 0
+            if vals['price_unit'] <= 0:
+                for rec in self:
+                    product_name = rec.product_id.display_name or 'Unknown Product'
+                    raise ValidationError(
+                        _('Unit Price must be greater than 0. Product: %s') % product_name
+                    )
         tracking_notes = []
         if vals.get('product_uom_qty'):
             qty_notes = "\t\t" + u'\u2022' + " Requested Quantity Updated for Product {}".format(
@@ -394,11 +404,11 @@ class PurchaseRequisitionLine(models.Model):
                 order_line.state != 'cancel' and order_line.product_id.id == line.product_id.id)
             line.po_quantity = total_qty
 
-    @api.constrains('price_unit')
-    def _check_price_unit(self):
-        for rec in self:
-            if rec.price_unit <= 0:
-                raise ValidationError(_('Unit Price must be greater than 0. product: {}'.format(rec.product_id.name)))
+    # @api.constrains('price_unit')
+    # def _check_price_unit(self):
+    #     for rec in self:
+    #         if rec.price_unit <= 0:
+    #             raise ValidationError(_('Unit Price must be greater than 0. product: {}'.format(rec.product_id.name)))
 
     @api.depends('rfq_line_ids.selected_qty')
     def compute_rfq_product_qty(self):
@@ -616,10 +626,11 @@ class PurchaseRequisition(models.Model):
         default=datetime.today(), readonly=True
     )
     store_type = fields.Selection([
-        ('store', "Store"),
-        ('spare_parts', "Spare Parts"),
-        ('ho', "HO"),
-        ('finish_goods', 'Finish Goods'),
+        ('store', "General Store"),
+        ('spare_parts', "Spare Store"),
+        ('ho', "Admin Store HO"),
+        ('finish_goods', 'Finished Goods'),
+        ('spare_store_workshop', 'Spare Sore / Automobile Workshop'),
     ], string='Store', tracking=True, default='store')
     state = fields.Selection([
         ('draft', "Draft"),
@@ -1035,6 +1046,11 @@ class PurchaseRequisition(models.Model):
 
     def confirm_requisition(self):
         for rec in self:
+            for line in rec.line_ids:
+                if line.price_unit <= 0:
+                    raise ValidationError(
+                        _('Unit Price must be greater than 0 for product: %s') % (line.product_id.display_name or 'Unknown Product')
+                    )
             rec.state = 'approval_pending'
 
     @api.depends('stage_id.user_ids')
