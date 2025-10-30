@@ -200,6 +200,8 @@ class CSReviewWizard(models.TransientModel):
         if not first_stage:
             raise UserError(_('No stages defined for this approval workflow.'))
 
+        cs_obj.keep_sendback_history(first_stage, cs_obj.stage_id, self.note)
+
         # Update CS to first stage and set state to approval_pending
         cs_obj.write({
             'stage_id': first_stage.id,
@@ -207,17 +209,17 @@ class CSReviewWizard(models.TransientModel):
         })
 
         # Record history
-        history_data = {
-            'action_type': 'review',
-            'res_model': 'comparative.statement',
-            'res_id': cs_obj.id,
-            'stage_id': first_stage.id,
-            'user_id': self.env.user.id,
-            'note': self.note,
-            'company_id': cs_obj.company_id.id,
-            'date': fields.Datetime.now(),
-        }
-        self.env['approval.history'].create(history_data)
+        # history_data = {
+        #     'action_type': 'review',
+        #     'res_model': 'comparative.statement',
+        #     'res_id': cs_obj.id,
+        #     'stage_id': first_stage.id,
+        #     'user_id': self.env.user.id,
+        #     'note': self.note,
+        #     'company_id': cs_obj.company_id.id,
+        #     'date': fields.Datetime.now(),
+        # }
+        # self.env['approval.history'].create(history_data)
 
         # Mark the record as reviewed
         cs_obj.message_post(body=_("Comparative Statement reviewed and sent back to first approval stage."))

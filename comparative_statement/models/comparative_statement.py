@@ -74,6 +74,14 @@ class ComparativeStatement(models.Model):
         copy=True
     )
 
+    def keep_sendback_history(self, from_stage, to_stage, note='Review'):
+        self._log_history(
+            action_type='review',
+            stage_id=from_stage.id,
+            to_stage_id=to_stage.id if to_stage else False,
+            note=_("%s by %s") % (note, self.env.user.name)
+        )
+
     @api.onchange('purchase_type', 'concern_dept', 'company_id')
     def _onchange_approval_config_id(self):
         for rec in self:
@@ -91,19 +99,6 @@ class ComparativeStatement(models.Model):
     def action_review_cs(self):
         """Open the Review Wizard for the CS."""
         self.ensure_one()
-
-        # Prevent review if related POs are already approved (similar to your RFQ logic)
-        # purchase_orders = self.env['purchase.order'].search([
-        #     ('cs_id', '=', self.id),
-        #     ('state', '!=', 'cancel')
-        # ])
-        # if purchase_orders:
-        #     po_names = ", ".join(purchase_orders.mapped('name'))
-        #     raise UserError(_(
-        #         "You cannot review this Comparative Statement because the following Purchase Order(s) "
-        #         "have already been created from it:\n%s\n\n"
-        #         "Please cancel these Purchase Order(s) before reviewing."
-        #     ) % po_names)
 
         return {
             'type': 'ir.actions.act_window',

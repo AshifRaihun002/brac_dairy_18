@@ -651,14 +651,8 @@ class RequestForQuotation(models.Model):
 
     def confirm(self):
         for record in self:
-            # Check if the tender committee is empty
-            # if not record.tender_committee_id:
-            #     # Raise an error if no records in tender_committee_id
-            #     raise ValidationError(_(
-            #         "Invalid Fields: \n"
-            #         "Reason: To confirm the RFQ, you must add at least one Tender Committee entry."
-            #     ))
-            # If tender_committee_id has entries, confirm the RFQ
+            if not (record.vendor_assignment_ids and record.terms_condition_id):
+                raise ValidationError(_("Need to add vendor and Terms & Condition"))
             record.sudo().write({"state": "approval_pending"})
 
     def send_back_note(self):

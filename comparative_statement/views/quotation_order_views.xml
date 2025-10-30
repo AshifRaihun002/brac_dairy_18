@@ -88,7 +88,7 @@
                             <field name="is_advance_payment" readonly="state in ('done', 'cancel')" force_save="1"/>
                             <field name="advance_type" invisible="not is_advance_payment" readonly="state in ('done', 'cancel')" force_save="1"/>
                             <field name="advance_percentage" invisible="not is_advance_payment or advance_type == 'fix_amount'" readonly="state in ('done', 'cancel')" force_save="1"/>
-                            <field name="advance_amount" invisible="not is_advance_payment" readonly="1" force_save="1"/>
+                            <field name="advance_amount" invisible="not is_advance_payment" readonly="advance_type != 'fix_amount' or state in ('done', 'cancel')" force_save="1"/>
                         </group>
                     </group>
                     <notebook>
