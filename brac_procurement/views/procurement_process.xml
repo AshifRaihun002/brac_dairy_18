@@ -134,27 +134,30 @@
                         </group>
                         <group>
                             <field name="remarks" readonly="state=='done'"/>
+                            <field name="is_same_vendor" invisible="procurement_method != 'direct_purchase'" readonly="state=='done'"/>
+                            <field name="select_vendor_id" invisible="not is_same_vendor" readonly="state=='done'"/>
                         </group>
                         <notebook>
                             <page delete="fales" string="Procurement Lines">
-                                <field name="line_ids" force_save="1" readonly="1">
+                                <field name="line_ids">
                                     <list create="false" delete="false" editable="bottom" force_save="1">
-                                        <field name="lot_number"/>
+                                        <field name="lot_number" force_save="1" readonly="1"/>
                                         <!--                                        <field column_invisible="1" name="budget_code"/>-->
-                                        <field name="product_id"/>
-                                        <field name="pp_id" optional="hide"/>
-                                        <field name="specification"/>
-                                        <field name="uom_id"/>
-                                        <field name="product_uom_qty"/>
-                                        <field name="price_unit"/>
-                                        <field name="last_po_id" force_save="1"/>
+                                        <field name="product_id" force_save="1" readonly="1"/>
+                                        <field name="pp_id" optional="hide" force_save="1" readonly="1"/>
+                                        <field name="specification" force_save="1" readonly="1"/>
+                                        <field name="uom_id" force_save="1" readonly="1"/>
+                                        <field name="product_uom_qty" force_save="1" readonly="1"/>
+                                        <field name="price_unit" force_save="1" readonly="1"/>
+                                        <field name="select_vendor_id" column_invisible="parent.procurement_method != 'direct_purchase'" required="parent.procurement_method == 'direct_purchase'" readonly="parent.state not in ('draft', 'lot_generated')" force_save="1"/>
+                                        <field name="last_po_id" force_save="1" readonly="1"/>
                                         <field name="fa_order_id" force_save="1" readonly="1" column_invisible="parent.fa_order_id == False" optional="hide"/>
                                         <field name="fa_line_id" force_save="1" readonly="1" column_invisible="parent.fa_order_id == False" optional="hide"/>
                                         <field name="fa_unit_price" readonly="1" force_save="1" column_invisible="parent.fa_order_id == False"/>
-                                        <field name="po_unit_price" force_save="1"/>
-                                        <field name="last_po_qty" force_save="1"/>
-                                        <field name="is_repeat_purchase"/>
-                                        <field name="remarks"/>
+                                        <field name="po_unit_price" force_save="1" readonly="1"/>
+                                        <field name="last_po_qty" force_save="1" readonly="1"/>
+                                        <field name="is_repeat_purchase" force_save="1" readonly="1"/>
+                                        <field name="remarks" force_save="1" readonly="1"/>
                                         <field name="company_id" force_save="1" readonly="1"/>
                                         <field force_save="1" name="subtotal" readonly="1"/>
                                     </list>

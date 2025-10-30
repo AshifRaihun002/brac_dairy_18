@@ -34,7 +34,7 @@
                             <div class="col-6">
                                 <p>
                                     <b>INVOICE DATE:</b>
-                                    <t t-esc="o.invoice_date.strftime('%d-%b-%Y') if o.invoice_date else ''"/>
+                                    <t t-esc="o.invoice_date.strftime('%d-%m-%Y') if o.invoice_date else ''"/>
                                 </p>
                                 <p>
                                     <b>SUPPLIER INVOICE NO:</b>
@@ -42,11 +42,11 @@
                                 </p>
                                 <p>
                                     <b>SUPPLIER INVOICE DATE:</b>
-                                    <t t-esc="o.date.strftime('%d-%b-%Y') if o.date else ''"/>
+                                    <t t-esc="o.date.strftime('%d-%m-%Y') if o.date else ''"/>
                                 </p>
                                 <p>
                                     <b>PO DATE:</b>
-                                    <t t-esc="o.invoice_line_ids[0].purchase_order_id.create_date.strftime('%d-%b-%Y') if o.invoice_line_ids[0].purchase_order_id else ''"/>
+                                    <t t-esc="o.invoice_line_ids[0].purchase_order_id.create_date.strftime('%d-%m-%Y') if o.invoice_line_ids[0].purchase_order_id else ''"/>
                                 </p>
                             </div>
                         </div>

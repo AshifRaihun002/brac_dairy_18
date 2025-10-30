@@ -12,7 +12,7 @@
                                 <t t-esc="o.requesting_department_id.name"/>
                             </div>
                             <div class="col-6" style="text-align:right;">
-                                <p>INDENT DATE: <t t-esc="o.indent_date.strftime('%d-%b-%Y')"/></p>
+                                <p>INDENT DATE: <t t-esc="o.indent_date.strftime('%d-%m-%Y')"/></p>
                                 <p>INDENT NO: <t t-esc="o.name"/></p>
                                 <p>ISSUE DATE:</p>
                             </div>

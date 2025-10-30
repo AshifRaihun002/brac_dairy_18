@@ -116,12 +116,16 @@ class QuotationOrder(models.Model):
             for line in rec.qo_vender_ids:
                 line.vat_and_ait = 'excluding_vat_tax'
 
-    @api.onchange('is_advance_payment', 'advance_percentage')
+    @api.onchange('is_advance_payment', 'advance_percentage', 'advance_type')
     def onchange_is_advance_payment(self):
         for rec in self:
             if not rec.is_advance_payment:
+                rec.advance_amount = 0.0
                 continue
+            if rec.is_advance_payment and not rec.advance_type:
+                raise ValidationError(_("Please select Advance Type."))
             if rec.advance_type != 'percentage':
+                rec.advance_percentage = 0.0
                 continue
             try:
                 advance_amount = (rec.advance_percentage * rec.price_total) / 100
