@@ -108,15 +108,11 @@ class ProcurementProcessLine(models.Model):
     fa_unit_price = fields.Float(string='FA Unit Price', related='fa_line_id.price_unit')
     fa_product_id = fields.Many2one(comodel_name='product.product', string='FA Product')
     fa_specification = fields.Text(string='FA Specification')
-
     fa_line_id = fields.Many2one(
-        comodel_name='framework.agreement.line',
-        string='FA Line',
-        domain="[('fp_id', '=', fa_order_id)]",
-        compute='_compute_fa_line_id',
-        store=True,
-        readonly=False
+        comodel_name='framework.agreement.line', string='FA Line', domain="[('fp_id', '=', fa_order_id)]",
+        compute='_compute_fa_line_id', store=True, readonly=False
     )
+    select_vendor_id = fields.Many2one('res.partner', domain=[('is_vendor', '=', True)], string='Select Vendor')
 
     @api.depends('product_id', 'fa_order_id')
     def _compute_fa_line_id(self):
@@ -250,15 +246,6 @@ class ProcurementProcessLine(models.Model):
     def _compute_subtotal(self):
         for line in self:
             line.subtotal = line.product_uom_qty * line.price_unit
-
-
-# @api.depends('product_id')
-# def _compute_uom_id(self):
-#     for line in self:
-#         if line.product_id:
-#             line.uom_id = line.product_id.uom_id.id
-#         else:
-#             line.uom_id = False
 
 
 class ProcurementProcessSchedule(models.Model):
@@ -423,10 +410,7 @@ class ProcurementProcess(models.Model):
         store=True
     )
     rfq_id = fields.Many2one(
-        'request.for.quotation',
-        string='Request for Quotation',
-        compute='_compute_rfq_info',
-        store=True
+        'request.for.quotation', string='Request for Quotation', compute='_compute_rfq_info', store=True
     )
 
     ssdp_id = fields.Many2one('single.source.req', string='Single Source Id', tracking=True)
@@ -447,7 +431,7 @@ class ProcurementProcess(models.Model):
 
     purchase_order_ids = fields.One2many(
         'purchase.order',
-        'procurement_process_id',
+        'procurement_id',
         string='Purchase Orders'
     )
 
@@ -462,7 +446,6 @@ class ProcurementProcess(models.Model):
         compute='_compute_can_create_fa_po',
         store=True
     )
-    name = fields.Char(string="Name")
     doc_file = fields.Binary(string="Document File")
     doc_filename = fields.Char(string="File Name")
     attachment_ids = fields.Many2many(
@@ -470,6 +453,17 @@ class ProcurementProcess(models.Model):
         'procurement_process_id', 'attachment_id',
         string="Attachments"
     )
+    is_same_vendor = fields.Boolean('Is same Vendor?')
+    select_vendor_id = fields.Many2one('res.partner', domain=[('is_vendor', '=', True)], string="Select Vendor")
+
+    @api.onchange('is_same_vendor', 'select_vendor_id')
+    def select_unselect_vendor_in_line(self):
+        for rec in self:
+            for line in rec.line_ids:
+                if rec.is_same_vendor:
+                    line.select_vendor_id = rec.select_vendor_id.id
+                else:
+                    line.select_vendor_id = None
 
     @api.depends('procurement_method', 'state', 'purchase_order_ids', 'purchase_order_ids.state')
     def _compute_can_create_fa_po(self):
@@ -672,10 +666,9 @@ class ProcurementProcess(models.Model):
             'view_mode': 'list,form',
             'res_model': 'purchase.order',
             'type': 'ir.actions.act_window',
-            'domain': [('procurement_process_id', '=', self.id)],
+            'domain': [('procurement_id', '=', self.id)],
             'context': {
-                'default_procurement_process_id': self.id,
-                'default_procurement_process_id': self.id,
+                'default_procurement_id': self.id,
                 'create': False,
             }
         }
@@ -1144,11 +1137,13 @@ class ProcurementProcess(models.Model):
         }
 
     def po_generate(self):
-        """Generate Purchase Order with send context
-        Note: Modified to handle repeat purchase validation and previous PO checks
-        """
+        """Generate Purchase Order with full validation for repeat purchase and previous PO checks."""
+        PurchaseOrder = self.env['purchase.order']
+        RepeatConfig = self.env['repeat.purchase.config']
+
+        created_po_ids = []
         for procurement in self:
-            # ✅ NEW CHECK for repeat purchase (last_po_id must be set on all lines)
+            # 🔹 Step 1: Validate repeat purchase references
             if procurement.is_report_purchase:
                 missing_refs = procurement.line_ids.filtered(lambda l: not l.last_po_id)
                 if missing_refs:
@@ -1160,99 +1155,110 @@ class ProcurementProcess(models.Model):
                         "You cannot create a Repeat Purchase order without a previous PO reference."
                     ) % product_names)
 
-            # Existing previous_po_id validation
+            # 🔹 Step 2: Validate previous PO pricing if exists
             if procurement.previous_po_id:
                 self._validate_previous_po_prices(procurement)
 
-            # Get the configured repeat purchase percentage
-            config = self.env['repeat.purchase.config'].search([
+            # 🔹 Step 3: Get repeat purchase configuration (default to 100%)
+            config = RepeatConfig.search([
                 ('company_id', '=', self.env.company.id),
                 ('is_active', '=', True)
             ], limit=1)
             repeat_percentage = config.repeat_purchase_percentage if config else 100
 
-            # Validate repeat purchase quantities before generating PO
+            # 🔹 Step 4: Validate repeat purchase quantities
             error_messages = []
             for line in procurement.line_ids:
-                if line.last_po_id and line.last_po_qty > 0:
-                    # Calculate minimum allowed quantity based on percentage
-                    min_allowed_qty = (line.last_po_qty * repeat_percentage) / 100
+                if not (line.last_po_id and line.last_po_qty > 0):
+                    continue
 
-                    if line.product_uom_qty > min_allowed_qty:
-                        error_messages.append(_(
-                            "Product: %(product_name)s\n"
-                            "Previous PO Quantity: %(last_qty)s\n"
-                            "Your entered quantity: %(entered_qty)s\n"
-                            "Max allowed quantity: %(min_qty)s (based on %(percentage)s%%)\n"
-                            "Please reduce quantity to at max %(min_qty)s or contact administrator."
-                        ) % {
-                                                  'product_name': line.product_id.display_name,
-                                                  'last_qty': line.last_po_qty,
-                                                  'entered_qty': line.product_uom_qty,
-                                                  'min_qty': min_allowed_qty,
-                                                  'percentage': repeat_percentage
-                                              })
+                max_allowed_qty = (line.last_po_qty * repeat_percentage) / 100
+                if line.product_uom_qty > max_allowed_qty:
+                    error_messages.append(_(
+                        "Product: %(product_name)s\n"
+                        "Previous PO Quantity: %(last_qty)s\n"
+                        "Entered Quantity: %(entered_qty)s\n"
+                        "Max Allowed Quantity: %(max_qty)s (based on %(percentage)s%%)\n"
+                        "Please reduce the quantity or contact the administrator."
+                    ) % {
+                                              'product_name': line.product_id.display_name,
+                                              'last_qty': line.last_po_qty,
+                                              'entered_qty': line.product_uom_qty,
+                                              'max_qty': max_allowed_qty,
+                                              'percentage': repeat_percentage,
+                                          })
 
-            # If there are validation errors, show them and prevent PO generation
             if error_messages:
-                error_title = _("Repeat Purchase Validation Failed")
-                error_message = "\n\n".join(error_messages)
-                raise ValidationError(f"{error_title}:\n\n{error_message}")
+                raise ValidationError(
+                    _("Repeat Purchase Validation Failed:\n\n%s") % "\n\n".join(error_messages)
+                )
 
-            # Validate purchase types consistency
+            # 🔹 Step 5: Validate purchase types (must be consistent)
             purchase_types = procurement.requisition_ids.mapped('purchase_type')
             if len(set(purchase_types)) > 1:
                 raise ValidationError(_("Multiple requisitions have different purchase types."))
 
-        # Get rfq_id from the first line's last_po_id if available
-        rfq_id = False
-        if self.line_ids and self.line_ids[0].last_po_id and self.line_ids[0].last_po_id.rfq_id:
-            rfq_id = self.line_ids[0].last_po_id.rfq_id.id
+            # 🔹 Step 6: Common data for PO creation
+            rfq_id = False
+            if procurement.line_ids and procurement.line_ids[0].last_po_id and procurement.line_ids[0].last_po_id.rfq_id:
+                rfq_id = procurement.line_ids[0].last_po_id.rfq_id.id
 
-        # Get partner_id from procurement process
-        partner_id = self.partner_id.id if self.partner_id else False
+            procurement_method = procurement.procurement_method or 'direct_purchase'
 
-        # Get procurement method from procurement process
-        procurement_method = self.procurement_method if self.procurement_method else 'direct_purchase'
+            # 🔹 Step 7: Group lines by vendor to create POs per vendor
+            po_data_map = {}
+            for line in procurement.line_ids:
+                if procurement.is_report_purchase:
+                    vendor_id = procurement.partner_id.id if procurement.partner_id else None
+                else:
+                    vendor_id = line.select_vendor_id.id if line.select_vendor_id else None
+                if not vendor_id:
+                    raise ValidationError(_("Please select a vendor for all lines before generating the PO."))
 
-        # Prepare order lines
-        order_lines = []
-        for line in self.line_ids:
-            line_vals = {
-                'requisition_id': line.requisition_id.id,
-                'requisition_line_id': line.requisition_line_id.id,
-                'product_id': line.product_id.id,
-                'product_qty': line.product_uom_qty,
-                'product_uom': line.uom_id.id,
-                'price_unit': line.price_unit,
-                'name': line.specification or line.product_id.name,
-            }
+                if vendor_id not in po_data_map:
+                    po_data_map[vendor_id] = {
+                        'partner_id': vendor_id,
+                        'procurement_id': procurement.id,
+                        'procurement_method': procurement_method,
+                        'purchase_type': purchase_types[0] if purchase_types else False,
+                        'previous_po_id': procurement.previous_po_id.id if procurement.previous_po_id else False,
+                        'rfq_id': rfq_id,
+                        'order_line': [],
+                    }
 
-            # Add previous PO reference if available (from line's last_po_id)
-            if line.last_po_id:
-                line_vals['previous_po_id'] = line.last_po_id.id
+                po_data_map[vendor_id]['order_line'].append({
+                    'requisition_id': line.requisition_id.id,
+                    'requisition_line_id': line.requisition_line_id.id,
+                    'product_id': line.product_id.id,
+                    'product_qty': line.product_uom_qty,
+                    'product_uom': line.uom_id.id,
+                    'price_unit': line.price_unit,
+                    'name': line.specification or line.product_id.name,
+                    'previous_po_id': line.last_po_id.id if line.last_po_id else None,
+                })
 
-            order_lines.append((0, 0, line_vals))
+            # 🔹 Step 8: Create Purchase Orders
+            for vendor_data in po_data_map.values():
+                po = PurchaseOrder.sudo().create({
+                    'partner_id': vendor_data['partner_id'],
+                    'procurement_method': vendor_data['procurement_method'],
+                    'procurement_id': vendor_data['procurement_id'],
+                    'purchase_type': vendor_data['purchase_type'],
+                    'previous_po_id': vendor_data['previous_po_id'],
+                    'rfq_id': vendor_data['rfq_id'],
+                    'order_line': [(0, 0, line) for line in vendor_data['order_line']],
+                })
+                created_po_ids.append(po.id)
 
-        context = {
-            'default_procurement_method': procurement_method,
-            'default_procurement_id': self.id,
-            'default_purchase_type': purchase_types[0] if purchase_types else False,
-            'default_previous_po_id': self.previous_po_id.id if self.previous_po_id else False,
-            'default_rfq_id': rfq_id,
-            'default_partner_id': partner_id,
-            'default_order_line': order_lines,
-            'default_repeat_purchase_percentage': repeat_percentage,
-        }
-
+        # 🔹 Step 9: Return action to show created POs
         return {
             'type': 'ir.actions.act_window',
-            'name': _('Generate Purchase Order'),
+            'name': _('Generated Purchase Orders'),
             'res_model': 'purchase.order',
             'target': 'current',
-            'view_mode': 'form',
-            'view_type': 'form',
-            'context': context,
+            'view_mode': 'list,form',
+            'domain': [('id', 'in', created_po_ids)],
+            'context': {'create': False},
         }
 
     def _validate_previous_po_prices(self, procurement):

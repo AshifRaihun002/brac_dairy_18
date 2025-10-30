@@ -23,14 +23,14 @@ class PriceNegotiation(models.TransientModel):
     )
     comment_required = fields.Boolean(string='Comment Required', default=False)
 
-    @api.onchange('qo_line_id', 'new_price')
-    def onchange_product(self):
-        for line in self:
-            rfq_line_product_price = line.qo_line_id.lot_id.price_unit
-            if rfq_line_product_price < line.new_price:
-                line.comment_required = True
-            else:
-                line.comment_required = False
+    # @api.onchange('qo_line_id', 'new_price')
+    # def onchange_product(self):
+    #     for line in self:
+    #         rfq_line_product_price = line.qo_line_id.lot_id.price_unit
+    #         if rfq_line_product_price < line.new_price:
+    #             line.comment_required = True
+    #         else:
+    #             line.comment_required = False
 
     @api.model_create_multi
     def create(self, vals_list):
