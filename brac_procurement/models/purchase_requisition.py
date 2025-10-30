@@ -38,6 +38,13 @@ class PurchaseRequisitionLine(models.Model):
     specification = fields.Text(
         string='Specification', required=True
     )
+    stage_id = fields.Many2one(
+        "approval.line",
+        "Approval Stage",
+        related= "requisition_id.stage_id",
+        copy=False,
+        tracking=True,
+    )
     product_cat_id = fields.Many2one(
         'product.category',
         string='Product Category',
@@ -121,7 +128,11 @@ class PurchaseRequisitionLine(models.Model):
     @api.depends('last_price_unit')
     def _compute_price_unit(self):
         for rec in self:
-            rec.price_unit = rec.last_price_unit or 0.0
+            if rec.last_price_unit and rec.last_price_unit > 0:
+                rec.price_unit = rec.last_price_unit
+            else:
+                rec.price_unit = rec.price_unit
+
 
 
     subtotal = fields.Float(
@@ -180,7 +191,7 @@ class PurchaseRequisitionLine(models.Model):
         'requisition_line_id',
         string='Procurement Process Lines'
     )
-    stock_qty = fields.Float(string='Stock Quantity', compute='get_stock_qty', store=True)
+    stock_qty = fields.Float(string='Current Stock', compute='get_stock_qty', store=True)
     prod_current_stock = fields.Float(string="Present Stock", related="product_id.qty_available",store=True)
 
     company_id = fields.Many2one(
@@ -477,13 +488,13 @@ class PurchaseRequisitionLine(models.Model):
         for line in self:
             line.subtotal = line.product_uom_qty * line.price_unit
 
-    @api.depends('product_id')
-    def _compute_price_unit(self):
-        for line in self:
-            if line.product_id:
-                line.price_unit = line.product_id.standard_price
-            else:
-                line.price_unit = 0.0
+    # @api.depends('product_id')
+    # def _compute_price_unit(self):
+    #     for line in self:
+    #         if line.product_id:
+    #             line.price_unit = line.product_id.standard_price
+    #         else:
+    #             line.price_unit = line.price_unit
 
     @api.depends('product_id')
     def _compute_uom_id(self):
@@ -726,6 +737,15 @@ class PurchaseRequisition(models.Model):
         compute="_compute_lead_time",
         store=True,
     )
+
+    def keep_sendback_history(self, first_stage, note):
+
+        self._log_history(
+            action_type='review',
+            stage_id=self.stage_id.id,
+            to_stage_id = first_stage.id if first_stage else False,
+            note=_("%s by %s") % (note,self.env.user.name)
+        )
 
     @api.depends("requisition_date", "required_date")
     def _compute_lead_time(self):
