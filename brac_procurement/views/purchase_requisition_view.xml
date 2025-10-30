@@ -16,6 +16,7 @@
                     <field name="state"/>
                     <field name="stage_id"/>
                     <field name="is_review"/>
+                    <field name="action_type"/>
                     <field name="store_type"/>
                     <field name="processing_status"/>
                     <field name="company_id"/>
@@ -87,8 +88,9 @@
                                 <field name="product_cat_id" readonly="state in ('done', 'cancel')" invisible="1"/>
                                 <field name="processing_status"/>
                                 <field name="store_type" readonly="state in ('done', 'cancel')" required="1"/>
-                                <field name="required_date" readonly="state in ('done', 'cancel')" required="0"/>
-                                <field name="lead_time"/>
+                                <field name="required_date" readonly="state in ('done', 'cancel')" required="0" invisible="1"/>
+                                <field name="action_type" force_save="1" readonly="1"/>
+                                <field name="lead_time" invisible="1"/>
                             </group>
                         </group>
                         <notebook>

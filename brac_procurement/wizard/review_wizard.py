@@ -35,11 +35,7 @@ class ReqReviewWizard(models.TransientModel):
 
 
         # Fetch the first stage by finding the minimum sequence stage
-        first_stage = self.env['approval.line'].sudo().search(
-            [('config_id', '=', approval_config.id)],
-            order='sequence asc',
-            limit=1
-        )
+        first_stage = requisition.stage_id.first_stage(requisition.approval_config_id.id)
 
 
         if not first_stage:

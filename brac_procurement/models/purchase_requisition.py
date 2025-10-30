@@ -41,7 +41,7 @@ class PurchaseRequisitionLine(models.Model):
     stage_id = fields.Many2one(
         "approval.line",
         "Approval Stage",
-        related= "requisition_id.stage_id",
+        related="requisition_id.stage_id",
         copy=False,
         tracking=True,
     )
@@ -111,11 +111,12 @@ class PurchaseRequisitionLine(models.Model):
         store=True,
         readonly=False
     )
-    last_po_vendor = fields.Many2one('res.partner', string="Last Po Vendor",related="last_po_id.partner_id", store=True)
+    last_po_vendor = fields.Many2one('res.partner', string="Last Po Vendor", related="last_po_id.partner_id",
+                                     store=True)
     last_po_qty = fields.Float(string="Last PO QTY",
-        related="last_po_line_id.product_qty",
-        store=True,
-        readonly=False)
+                               related="last_po_line_id.product_qty",
+                               store=True,
+                               readonly=False)
 
     last_price_unit = fields.Float(
         string="Last Unit Price",
@@ -132,8 +133,6 @@ class PurchaseRequisitionLine(models.Model):
                 rec.price_unit = rec.last_price_unit
             else:
                 rec.price_unit = rec.price_unit
-
-
 
     subtotal = fields.Float(
         string='Approximate Cost',
@@ -192,7 +191,7 @@ class PurchaseRequisitionLine(models.Model):
         string='Procurement Process Lines'
     )
     stock_qty = fields.Float(string='Current Stock', compute='get_stock_qty', store=True)
-    prod_current_stock = fields.Float(string="Present Stock", related="product_id.qty_available",store=True)
+    prod_current_stock = fields.Float(string="Present Stock", related="product_id.qty_available", store=True)
 
     company_id = fields.Many2one(
         'res.company',
@@ -221,7 +220,6 @@ class PurchaseRequisitionLine(models.Model):
     def _product_cat_get(self):
         for line in self:
             line.product_cat_id = line.product_id.categ_id.id if line.product_id else False
-
 
     @api.constrains('product_id', 'order_id')
     def _check_product_category(self):
@@ -385,7 +383,8 @@ class PurchaseRequisitionLine(models.Model):
         tracking_notes = []
         if vals.get('product_uom_qty'):
             qty_notes = "\t\t" + u'\u2022' + " Requested Quantity Updated for Product {}".format(
-                self.product_id.display_name) + "\n" + str(self.product_uom_qty) + u'\u2192' + str(vals['product_uom_qty'])
+                self.product_id.display_name) + "\n" + str(self.product_uom_qty) + u'\u2192' + str(
+                vals['product_uom_qty'])
             tracking_notes += [qty_notes]
         if vals.get('product_id'):
             product_change_notes = "\t\t" + u'\u2022' + " Product Changed" + "\n" + str(
@@ -629,7 +628,8 @@ class PurchaseRequisition(models.Model):
         default='central',
         required=True
     )
-    concern_dept = fields.Many2one('hr.department', string='Concern Department', readonly=False, domain="[('is_procurement', '=', True)]")
+    concern_dept = fields.Many2one('hr.department', string='Concern Department', readonly=False,
+                                   domain="[('is_procurement', '=', True)]")
 
     requisition_date = fields.Date(
         string='Requisition Date ',
@@ -655,7 +655,7 @@ class PurchaseRequisition(models.Model):
     )
 
     remarks = fields.Text(translate=True)
-    
+
     product_cat_id = fields.Many2one('product.category', string='Product Category', tracaking=True, capy=False)
 
     warehouse_id = fields.Many2one('stock.warehouse', string='Warehouse')
@@ -667,8 +667,7 @@ class PurchaseRequisition(models.Model):
         copy=True, auto_join=True
     )
 
-    requesting_dept = fields.Many2one('hr.department',string="Requesting Department")
-
+    requesting_dept = fields.Many2one('hr.department', string="Requesting Department")
 
     delivery_schedule_ids = fields.One2many(
         comodel_name='purchase.requisition.delivery.schedule',
@@ -707,6 +706,22 @@ class PurchaseRequisition(models.Model):
         compute='_compute_is_user_approver'
     )
     company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company, tracking=True)
+    action_type = fields.Selection(
+        [
+            ('create', 'Create'),
+            ('authorized', 'Authorized'),
+            ('sent_back', 'Sent Back'),
+            ('review', 'Review'),
+            ('cancel', 'Cancel'),
+            ('draft', 'Reset to Draft'),
+            ('confirmed', 'Confirm'),
+            ('posted', 'Post'),
+            ('paid', 'Paid'),
+        ],
+        string='Action Type',
+        compute='_compute_action_type',
+        store=False,
+    )
 
     rfq_ids = fields.Many2many('request.for.quotation', compute='compute_rfq_ids')
     rfq_count = fields.Integer(compute='compute_rfq_ids')
@@ -743,8 +758,8 @@ class PurchaseRequisition(models.Model):
         self._log_history(
             action_type='review',
             stage_id=self.stage_id.id,
-            to_stage_id = first_stage.id if first_stage else False,
-            note=_("%s by %s") % (note,self.env.user.name)
+            to_stage_id=first_stage.id if first_stage else False,
+            note=_("%s by %s") % (note, self.env.user.name)
         )
 
     @api.depends("requisition_date", "required_date")
@@ -755,6 +770,14 @@ class PurchaseRequisition(models.Model):
                 rec.lead_time = delta.days
             else:
                 rec.lead_time = 0
+
+    @api.depends('approval_history_new_ids.action_type', 'approval_history_new_ids.create_date')
+    def _compute_action_type(self):
+        for record in self:
+            # Sort by create_date descending to get the latest
+            histories = record.approval_history_new_ids.sorted(lambda h: h.create_date or fields.Datetime.now(),
+                                                               reverse=True)
+            record.action_type = histories[0].action_type if histories else False
 
     @staticmethod
     def report_delivery_custom_date(date_time):
@@ -824,29 +847,30 @@ class PurchaseRequisition(models.Model):
         else:
             approval_user_emails = [email_list.email for email_list in next_stage.user_ids]
         template.send_mail(
-                self.id,
-                email_values={
-                    'email_to': ','.join(approval_user_emails),
-                    'email_from': self.env.user.email if self.env.user.email else self.company_id.email,
-                    'subject': "Purchase Requisition approval mail",
-                    'body_html': Markup(
-                        f"""Dear Sir / Madam,  
+            self.id,
+            email_values={
+                'email_to': ','.join(approval_user_emails),
+                'email_from': self.env.user.email if self.env.user.email else self.company_id.email,
+                'subject': "Purchase Requisition approval mail",
+                'body_html': Markup(
+                    f"""Dear Sir / Madam,  
                             <p>
                                 A Requisition is waiting ({'Done' if state else next_stage.name}) for your approval</br> 
                                 Please click on the link below to see the requisition. </br>
                                 <a target="_blank" href='{current_url}'>REQ Link</a>
                             </p>
                         """
-                    ),
-                }, force_send=True,
-            )
+                ),
+            }, force_send=True,
+        )
 
     @api.onchange('approval_config_id')
     def onchange_approval_config_id(self):
         for rec in self:
 
             if rec.approval_config_id:
-                rec.stage_id = self.env["approval.line"].search([('config_id', '=', rec.approval_config_id.id)], limit=1).id
+                rec.stage_id = self.env["approval.line"].search([('config_id', '=', rec.approval_config_id.id)],
+                                                                limit=1).id
             # rec.concern_dept = rec.approval_config_id.approval_dept.id
 
     def compute_rfq_ids(self):
@@ -856,14 +880,18 @@ class PurchaseRequisition(models.Model):
 
     def compute_process_ids(self):
         for rec in self:
-            process_ids = self.line_ids.procurement_process_line_ids.mapped('pp_id') + self.env['procurement.process'].search([('requisition_ids', '=', rec.id)])
+            process_ids = self.line_ids.procurement_process_line_ids.mapped('pp_id') + self.env[
+                'procurement.process'].search([('requisition_ids', '=', rec.id)])
             rec.process_ids = process_ids
             rec.process_count = len(set(process_ids))
-            if all(not line.procurement_process_line_ids.filtered(lambda line: line.pp_id.state != 'cancel') for line in rec.line_ids):
+            if all(not line.procurement_process_line_ids.filtered(lambda line: line.pp_id.state != 'cancel') for line in
+                   rec.line_ids):
                 rec.processing_status = 'pending'
-            elif all(line.procurement_process_line_ids.filtered(lambda line: line.pp_id.state != 'cancel') for line in rec.line_ids):
+            elif all(line.procurement_process_line_ids.filtered(lambda line: line.pp_id.state != 'cancel') for line in
+                     rec.line_ids):
                 rec.processing_status = 'done'
-            elif any(line.procurement_process_line_ids.filtered(lambda line: line.pp_id.state != 'cancel') for line in rec.line_ids):
+            elif any(line.procurement_process_line_ids.filtered(lambda line: line.pp_id.state != 'cancel') for line in
+                     rec.line_ids):
                 rec.processing_status = 'partial'
 
     def get_rfq_action(self):
@@ -907,7 +935,8 @@ class PurchaseRequisition(models.Model):
             if vals.get('name', _("New")) == _("New"):
                 requested_date = datetime.today().date()
                 company_id = vals.get('company_id') or self.env.company.id
-                new_seq = self.env['ir.sequence'].with_company(company_id).next_by_code('brac.purchase.requisition', requested_date) or '/'
+                new_seq = self.env['ir.sequence'].with_company(company_id).next_by_code('brac.purchase.requisition',
+                                                                                        requested_date) or '/'
                 vals['name'] = new_seq
         return super(PurchaseRequisition, self).create(vals_list)
 
@@ -1045,8 +1074,6 @@ class PurchaseRequisition(models.Model):
                 # If no next stage, raise an error (this should technically not happen)
                 raise ValidationError(_("No Approval Remaining"))
 
-
-
     def send_back_note(self):
         """Open wizard to capture send-back note"""
         self.ensure_one()
@@ -1069,7 +1096,8 @@ class PurchaseRequisition(models.Model):
             for line in rec.line_ids:
                 if line.price_unit <= 0:
                     raise ValidationError(
-                        _('Unit Price must be greater than 0 for product: %s') % (line.product_id.display_name or 'Unknown Product')
+                        _('Unit Price must be greater than 0 for product: %s') % (
+                                    line.product_id.display_name or 'Unknown Product')
                     )
             rec.state = 'approval_pending'
 
@@ -1188,4 +1216,3 @@ class PurchaseRequisition(models.Model):
 
             }
         }
-
