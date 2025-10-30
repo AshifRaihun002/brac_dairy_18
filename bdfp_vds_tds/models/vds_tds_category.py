@@ -14,6 +14,8 @@ class VdsTdsCategory(models.Model):
     excluding_account_tax_id = fields.Many2one('account.tax', string='Tax (Excluding)', tracking=True)
     active = fields.Boolean(string='Active', default=True, tracking=True)
     type = fields.Selection([('vds', 'VDS'), ('tds', 'TDS')], tracking=True, string='Type')
+    rebate_account_tax_id = fields.Many2one('account.tax', string='Tax (Including - Rebate)', tracking=True)
+    rebate_excluding_account_tax_id = fields.Many2one('account.tax', string='Tax (Excluding - Rebate)', tracking=True)
 
 
     @api.depends('name', 'code')
