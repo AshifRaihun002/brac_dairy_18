@@ -15,6 +15,8 @@
                     <field name="requisition_date"/>
                     <field name="state"/>
                     <field name="stage_id"/>
+                    <field name="is_review"/>
+                    <field name="action_type"/>
                     <field name="store_type"/>
                     <field name="processing_status"/>
                     <field name="company_id"/>
@@ -38,7 +40,8 @@
                         <button class="btn btn-warning" groups="brac_procurement.group_purchase_requisition_manager"
                                 invisible="state in ('draft','done', 'cancel') or not is_user_approver"
                                 name="send_back_note" string="Send Back" type="object"/>
-                        <button class="btn btn-primary" invisible="state not in ('done')" name="generate_procurement_process"
+                        <button class="btn btn-primary" invisible="state not in ('done')"
+                                name="generate_procurement_process"
                                 string="Generate Procurement Process" type="object"/>
                         <button class="btn btn-warning" groups="brac_procurement.group_purchase_requisition_manager"
                                 invisible="state not in ('done') or not is_user_approver " name="review_requisition"
@@ -72,7 +75,8 @@
                                 <field force_save="1" name="purchase_type"
                                        readonly="state in ('approval_pending', 'done','cancel','in_progress')"
                                        widget="radio"/>
-                                <field force_save="1" name="concern_dept" readonly="state in('done','cancel')" required="1"/>
+                                <field force_save="1" name="concern_dept" readonly="state in('done','cancel')"
+                                       required="1"/>
                                 <field name="requesting_dept" readonly="state in('done','cancel')" required="1"/>
                                 <field force_save="1" name="company_id" readonly="1"/>
                             </group>
@@ -84,8 +88,9 @@
                                 <field name="product_cat_id" readonly="state in ('done', 'cancel')" invisible="1"/>
                                 <field name="processing_status"/>
                                 <field name="store_type" readonly="state in ('done', 'cancel')" required="1"/>
-                                <field name="required_date" readonly="state in ('done', 'cancel')" required="0"/>
-                                <field name="lead_time"/>
+                                <field name="required_date" readonly="state in ('done', 'cancel')" required="0" invisible="1"/>
+                                <field name="action_type" force_save="1" readonly="1"/>
+                                <field name="lead_time" invisible="1"/>
                             </group>
                         </group>
                         <notebook>
@@ -94,11 +99,15 @@
                                        readonly="state not in ('draft') or (state == 'approval_pending' and not is_user_approver)"
                                        widget="section_and_note_one2many">
                                     <list create="true" edit="true" editable="bottom" readonly="state == 'done'">
-                                        <field force_save="1" name="purchase_order_line_ids" readonly="parent.is_review == True" optional="hide"/>
-                                        <field force_save="1" name="product_id" readonly="parent.is_review == True" options="{'no_create': True}" domain="[('store_type', '=', parent.store_type)]"/>
+                                        <field force_save="1" name="purchase_order_line_ids"
+                                               readonly="parent.is_review == True" optional="hide"/>
+                                        <field force_save="1" name="product_id" readonly="parent.is_review == True"
+                                               options="{'no_create': True}"
+                                               domain="[('store_type', '=', parent.store_type)]"/>
                                         <field force_save="1" name="specification"
                                                readonly="state == 'done'"/>
-                                        <field name="product_cat_id" readonly="1" force_save="1" options="{'no_create': True}"/>
+                                        <field name="product_cat_id" readonly="1" force_save="1"
+                                               options="{'no_create': True}"/>
                                         <field column_invisible="1" force_save="1" name="uom_category_id"
                                                readonly="parent.is_review == True"/>
                                         <field domain="[('category_id', '=', uom_category_id)]" force_save="1"
@@ -108,7 +117,8 @@
                                         <field force_save="1" name="rfq_product_qty" optional="hide" readonly="1"
                                                string="RFQ Qty"/>
                                         <field name="po_quantity" string="PO Qty"/>
-                                        <field force_save="1" name="po_rec_qty" optional="show" readonly="1" string="Received Qty"/>
+                                        <field force_save="1" name="po_rec_qty" optional="show" readonly="1"
+                                               string="Received Qty"/>
                                         <field name="lead_time" force_save="1" optional="hide"/>
                                         <field force_save="1" name="rfq_selected_qty" optional="hide" readonly="1"/>
                                         <field force_save="1" name="selected_qty" optional="hide" readonly="1"/>
@@ -124,7 +134,8 @@
                                         <field force_save="1" name="subtotal" readonly="1"/>
                                         <field force_save="1" name="stock_qty" optional="hide" readonly="1"/>
                                         <field name="responsible_person" readonly="state == 'done'"/>
-                                        <field name="company_id" force_save="1" readonly="1" optional="hide" invisible="1"/>
+                                        <field name="company_id" force_save="1" readonly="1" optional="hide"
+                                               invisible="1"/>
                                         <field force_save="1" name="remarks" readonly="parent.is_review == True"/>
                                         <field column_invisible="True" name="state"/>
                                         <button groups="brac_procurement.group_purchase_requisition_request"
@@ -229,32 +240,25 @@
             <field name="model">brac.purchase.requisition.line</field>
             <field name="arch" type="xml">
                 <list string="Purchase Requisition Lines" default_order="id desc">
-                    <field name="requisition_id" widget="many2one_clickable"/>
-                    <field name="product_id" widget="many2one_clickable"/>
+                    <field name="requisition_id" string="Requisition" widget="many2one_clickable"/>
                     <field name="product_cat_id" readonly="1" force_save="1"/>
+                    <field name="product_id" widget="many2one_clickable"/>
                     <field name="specification"/>
-                    <field name="product_uom_qty"/>
-                    <field name="selected_qty"/>
-                    <field name="remaining_qty"/>
-                    <field name="po_quantity" string="PO Quantity"/>
                     <field name="uom_id"/>
-                    <field name="price_unit"/>
-                    <field name="last_po_id" readonly="1" force_save="1"/>
-                    <field name="last_po_line_id" readonly="1" force_save="1"/>
-                    <field name="subtotal"/>
-                    <field name="state" widget="statusbar"
-                           statusbar_visible="draft,approval_pending,done,sent_back,cancel"/>
+                    <field name="product_uom_qty"/>
                     <field name="stock_qty"/>
-                    <field name="po_quantity"/>
-                    <field name="company_id"/>
-                    <field name="concern_dept" readonly="1" force_save="1"/>
-                    <field name="requesting_dept" readonly="1" force_save="1"/>
-                    <field name="purchase_type" readonly="1" force_save="1"/>
+                    <field name="po_quantity" string="PO Quantity"/>
                     <field name="po_rec_qty"/>
-                    <field name="rfq_product_qty"/>
-                    <field name="rfq_selected_qty"/>
-                    <field name="selected" invisible="1"/>
-                    <field name="is_processed" invisible="1"/>
+                    <field name="price_unit"/>
+                    <field name="last_po_id" readonly="1" force_save="1" optional="hide"/>
+                    <field name="subtotal"/>
+                    <field name="state"/>
+                    <field name="stage_id"/>
+                    <field name="company_id" optional="hide"/>
+                    <field name="concern_dept" readonly="1" force_save="1" optional="hide"/>
+                    <field name="requesting_dept" readonly="1" force_save="1" optional="hide"/>
+                    <field name="purchase_type" readonly="1" force_save="1" optional="hide"/>
+                    <field name="rfq_product_qty" optional="hide"/>
                 </list>
             </field>
         </record>
@@ -299,8 +303,6 @@
                   parent="purchase.menu_purchase_root" sequence="1"/>
         <menuitem id="menu_purchase_requisition_config" name="Configuration" parent="menu_purchase_requisition_root"
                   sequence="20"/>
-        <menuitem action="action_purchase_requisition" id="menu_purchase_requisition_all" name="Purchase"
-                  parent="purchase.menu_purchase_root" sequence="10"/>
         <menuitem id="menu_purchase_requisition_line"
                   name="Requisition Item"
                   parent="menu_purchase_requisition"
