@@ -6,6 +6,10 @@
         <field name="model">indent.process</field>
         <field name="arch" type="xml">
             <list string="Indents">
+                <header>
+                    <button name="action_generate_purchase_requisition" string="Generate Purchase Requisition"
+                            type="object" class="btn-primary"/>
+                </header>
                 <field name="name"/>
                 <field name="company_id"/>
                 <field name="indent_date"/>
@@ -97,10 +101,11 @@
                                    readonly="1" force_save="1"/>
                             <field name="indent_date" required="1" readonly="state in ('approved', 'cancel')"
                                    force_save="1"/>
+                            <field name="store_type" readonly="state in ('approved', 'cancel')" required="1"/>
                             <field name="approval_config_id" invisible="1" force_save="1"/>
                         </group>
                         <group>
-                            <field name="purchase_requisition_ids" invisible="1"/>
+                            <field name="purchase_requisition_ids" widget="many2many_tags" invisible="1" force_save="1"/>
                             <field name="picking_ids" invisible="1"/>
                             <field name="indent_ref" readonly="state in ('approved', 'cancel')" force_save="1"/>
                             <field name="requesting_department_id" options="{'no_create': True,'no_create_edit': True}"
@@ -116,20 +121,24 @@
                     </group>
                     <notebook>
                         <page string="Indent Lines">
-                            <field name="indent_line_ids">
+                            <field name="indent_line_ids" readonly="state in ('approved', 'cancel')">
                                 <list editable="bottom">
+                                    <field name="product_domain_ids" column_invisible="1"/>
+                                    <field name="serial_no" readonly="1" force_save="1"/>
+                                    <field name="product_cat_id" column_invisible="0" force_save="1"
+                                           readonly="parent.state in ('approved', 'cancel')" domain="[('store_type', '=', parent.store_type)]"/>
                                     <field name="product_id" options="{'no_create': True,'no_create_edit': True}"
                                            readonly="parent.state in ('approved', 'cancel')" force_save="1"
-                                           required="1"/>
+                                           required="1" domain="[('id', 'in', product_domain_ids)]"/>
                                     <field name="product_specification" readonly="1" force_save="1"/>
                                     <field name="quantity" required="1"
                                            readonly="parent.state in ('approved', 'cancel')" force_save="1"/>
                                     <field name="product_uom" required="1"
                                            readonly="parent.state in ('approved', 'cancel')" force_save="1"/>
                                     <field name="unit_price" readonly="1" force_save="1"/>
-                                    <field name="remaining_qty" readonly="1" force_save="1"/>
-                                    <field name="transferred_qty" readonly="1" force_save="1"/>
                                     <field name="on_hand_qty" readonly="1" force_save="1"/>
+                                    <field name="transferred_qty" readonly="1" force_save="1"/>
+                                    <field name="remaining_qty" readonly="1" force_save="1"/>
                                     <field name="remarks" readonly="parent.state in ('approved', 'cancel')"
                                            force_save="1"/>
                                     <button class="oe_highlight" name="action_open_quants"
@@ -156,6 +165,7 @@
             </form>
         </field>
     </record>
+
     <!-- Actions and Menus -->
     <record id="action_indent_process" model="ir.actions.act_window">
         <field name="name">Indents</field>
@@ -163,6 +173,69 @@
         <field name="res_model">indent.process</field>
         <field name="view_mode">list,form</field>
     </record>
+
+    <record id="view_indent_line_list" model="ir.ui.view">
+        <field name="name">indent.line.list</field>
+        <field name="model">indent.line</field>
+        <field name="arch" type="xml">
+            <list string="Indents" create="false" delete="false" edit="false" editable="bottom">
+                <header>
+                    <button class="btn-success" name="create_transfer" string="Issue" type="object"/>
+                    <button name="action_generate_purchase_requisition" type="object"
+                            string="Generate Purchase Requisition" class="btn-primary"/>
+                </header>
+                <field name="serial_no"/>
+                <field name="indent_id" widget="many2one_clickable"/>
+                <field name="product_id"/>
+                <field name="product_specification"/>
+                <field name="quantity"/>
+                <field name="product_uom"/>
+                <field name="unit_price" optional="hide"/>
+                <field name="on_hand_qty"/>
+                <field name="transferred_qty"/>
+                <field name="remaining_qty"/>
+                <field name="indent_state"/>
+                <field name="remarks"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_indent_items_search" model="ir.ui.view">
+        <field name="name">indent.line.search</field>
+        <field name="model">indent.line</field>
+        <field name="arch" type="xml">
+            <search string="Indent Item Search">
+                <field name="serial_no"/>
+                <field name="indent_id"/>
+                <field name="product_id"/>
+                <field name="product_specification"/>
+                <field name="quantity"/>
+                <field name="product_uom"/>
+                <field name="unit_price"/>
+                <field name="transferred_qty"/>
+                <field name="remaining_qty"/>
+                <field name="on_hand_qty"/>
+                <field name="indent_state"/>
+                <field name="remarks"/>
+                <filter name="approved_indent_state" string="Approved Indent"
+                        domain="[('indent_state', '=', 'approved')]"/>
+<!--                <group expand="1" string="Group By">-->
+<!--                    <filter name="group_by_indent" string="Indent Process" context="{'group_by':'indent_id'}"/>-->
+<!--                </group>-->
+            </search>
+        </field>
+    </record>
+
+    <!-- Actions and Menus -->
+    <record id="action_indent_items" model="ir.actions.act_window">
+        <field name="name">Indent Items</field>
+        <field name="type">ir.actions.act_window</field>
+        <field name="res_model">indent.line</field>
+        <field name="view_mode">list,search</field>
+<!--        <field name="context">{'search_default_group_by_indent':1}</field>-->
+    </record>
+
     <menuitem id="menu_indent_root" name="Indent" sequence="95" web_icon="indent_process,static/description/icon.png"/>
     <menuitem action="action_indent_process" id="menu_indent_process" name="Indents" parent="menu_indent_root"/>
+    <menuitem id="menu_indent_list" action="action_indent_items" name="Indent Items" parent="menu_indent_root"/>
 </odoo>

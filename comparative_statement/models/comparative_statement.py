@@ -74,7 +74,7 @@ class ComparativeStatement(models.Model):
         copy=True
     )
 
-    def keep_sendback_history(self, from_stage, to_stage, note='Review'):
+    def keep_review_history(self, from_stage, to_stage, note='Review'):
         self._log_history(
             action_type='review',
             stage_id=from_stage.id,
@@ -92,9 +92,9 @@ class ComparativeStatement(models.Model):
                 ('approval_dept', '=', rec.concern_dept.id),
             ]
             return {'domain': {'approval_config_id': domain}}
+
     def copy(self, default=None):
         raise UserError(_('Duplicate Comparative Statement is not allowed'))
-
 
     def action_review_cs(self):
         """Open the Review Wizard for the CS."""
@@ -136,6 +136,7 @@ class ComparativeStatement(models.Model):
             "domain": [("id", "in", qo_line_ids), ("is_addition_cost", "=", False),('cs_quotation_order_ids.state','=','done')],
             "context": ctx,
         }
+
 
     def get_record_url(self):
         """Prepare current item url."""
