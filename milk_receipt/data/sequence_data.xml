@@ -81,4 +81,14 @@
             <field name="company_id" eval="False"/>
         </record>
     </data>
+    <data noupdate="0">
+        <!-- Define the sequence for quality.check.custom -->
+        <record id="unloading_seq" model="ir.sequence">
+            <field name="name">Unloading Sequence</field>
+            <field name="code">unloading.custom.sequence</field>
+            <field name="prefix">UL/%(year)s/%(month)s/</field>
+            <field name="padding">5</field>
+            <field name="company_id" eval="False"/>
+        </record>
+    </data>
 </odoo>

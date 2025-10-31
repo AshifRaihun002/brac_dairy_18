@@ -1,9 +1,9 @@
-
 import logging
 from odoo import models, fields, api, _
 from odoo.exceptions import UserError, ValidationError
 
 _logger = logging.getLogger(__name__)
+
 
 class MilkUnloading(models.Model):
     """
@@ -13,7 +13,8 @@ class MilkUnloading(models.Model):
     _name = 'milk.unloading'
     _description = 'Milk Unloading Process'
     _order = 'create_date desc'
-    
+    _inherit = ["mail.thread", "mail.activity.mixin"]
+
     @api.model
     def _valid_field_parameter(self, field, name):
         # Allow 'tracking' parameter for state field
@@ -24,11 +25,60 @@ class MilkUnloading(models.Model):
     name = fields.Char(default='New', copy=False, string='Unloading No.')
     # The domain ensures users can only select tankers ready for unloading.
     trip_id = fields.Many2one('fleet.trip', string="Trip", required=True,
-                              domain="[('state', '=', 'awaiting_unload')]")
-    weight_management_id = fields.Many2one('weight.management', string='Weight Management',
-                                           related='trip_id.weight_management_id', store=True, readonly=True)
+                              domain="[('state', '=', 'awaiting_unloading')]")
     vehicle_id = fields.Many2one('fleet.vehicle', string='Vehicle No', related='trip_id.vehicle_id', store=True,
                                  readonly=True)
+    weight_management_id = fields.Many2one('weight.management', string='Weight Management',
+                                           related='trip_id.weight_management_id', store=True, readonly=True)
+    gross_weight = fields.Float(string="Gross Weight (Kgs)", related='weight_management_id.gross_weight', store=True)
+    dispatch_weight = fields.Float(string="Dispatch Weight (Kgs)", related='weight_management_id.dispatch_weight',
+                                   store=True)
+    challan_ids = fields.One2many('milk.transfer', 'weight_management_id', string="Challans",
+                                  compute='_compute_challan_ids')
+
+    is_partial_unload = fields.Boolean(string="Partial Unload", default=True, compute='_compute_partial_unload')
+    is_fully_unload = fields.Boolean(string="Fully Unload", default=False, compute='_compute_partial_unload')
+
+    is_fc_filled = fields.Boolean(string="Is FC filled", related='weight_management_id.is_fc_filled')
+    is_mc_filled = fields.Boolean(string="Is MC filled", related='weight_management_id.is_mc_filled')
+    is_rc_filled = fields.Boolean(string="Is RC filled", related='weight_management_id.is_rc_filled')
+
+    @api.depends('trip_id')
+    def _compute_challan_ids(self):
+        for rec in self:
+            # rec.challan_ids = [6, 0, rec.trip_id.milk_transfer_ids.ids]
+            if rec.challan_ids:
+                rec.challan_ids = [[6, 0, []]]
+            rec.challan_ids = rec.trip_id.milk_transfer_ids.ids
+
+    unloading_date_time = fields.Datetime(string="Unloading Time", default=fields.Datetime.now)
+    outlet_seal_no = fields.Char(string="Outlet Seal No.", related='vehicle_id.outlet_lock_number')
+    unload_operator = fields.Many2one('hr.employee', string="Unload Operator")
+    remarks = fields.Text(string="Remarks")
+
+    is_fc_unloaded = fields.Boolean(string="FC Unloaded", default=False, compute='_compute_is_chamber_unloaded',
+                                    store=True)
+    is_mc_unloaded = fields.Boolean(string="MC Unloaded", default=False, compute='_compute_is_chamber_unloaded',
+                                    store=True)
+    is_rc_unloaded = fields.Boolean(string="RC Unloaded", default=False, compute='_compute_is_chamber_unloaded',
+                                    store=True)
+
+    # @api.depends('unloading_line_ids.compartment_fc', 'unloading_line_ids.compartment_mc',
+    #              'unloading_line_ids.compartment_rc')
+    # def _compute_is_chamber_unloaded(self):
+    #     for rec in self:
+    #         rec.is_fc_unloaded = rec.unloading_line_ids.compartment_fc
+    #         rec.is_mc_unloaded = rec.unloading_line_ids.compartment_mc
+    #         rec.is_rc_unloaded = rec.unloading_line_ids.compartment_rc
+
+    @api.depends('is_fc_filled', 'is_mc_filled', 'is_rc_filled', 'is_fc_unloaded', 'is_mc_unloaded', 'is_fc_unloaded')
+    def _compute_partial_unload(self):
+        for rec in self:
+            rec.is_fully_unload = all(((rec.is_fc_filled and rec.is_fc_unloaded),
+                                       (rec.is_mc_filled and rec.is_mc_unloaded),
+                                       (rec.is_rc_filled and rec.is_rc_unloaded)))
+            rec.is_partial_unload = not rec.is_fully_unload
+
     state = fields.Selection([
         ('draft', 'Draft'),
         ('in_progress', 'In Progress'),
@@ -39,12 +89,62 @@ class MilkUnloading(models.Model):
     unloading_line_ids = fields.One2many('milk.unloading.line', 'unloading_id', string="Compartment Details")
     total_unloaded_qty = fields.Float(string="Total Unloaded Qty (Kgs)", compute='_compute_total_unloaded_qty',
                                       store=True)
+    ###qc informations
+    factory_qc_id = fields.Many2one('milk.qc.check', string="Factory QC", related='trip_id.factory_qc_id', store=True)
+
+    fc_mbrt = fields.Integer(string="FC MBRT", related='factory_qc_id.fc_mbrt')
+    mc_mbrt = fields.Integer(string="MC MBRT", related='factory_qc_id.fc_mbrt')
+    rc_mbrt = fields.Integer(string="RC MBRT", related='factory_qc_id.fc_mbrt')
+
+    fc_sp_gr = fields.Float(string="FC SP GR", related='factory_qc_id.fc_sp_gr')
+    mc_sp_gr = fields.Float(string="MC SP GR", related='factory_qc_id.fc_sp_gr')
+    rc_sp_gr = fields.Float(string="RC SP GR", related='factory_qc_id.fc_sp_gr')
+
+    fc_fat = fields.Float(string="FC FAT", related='factory_qc_id.fc_fat')
+    mc_fat = fields.Float(string="MC FAT", related='factory_qc_id.fc_fat')
+    rc_fat = fields.Float(string="RC FAT", related='factory_qc_id.fc_fat')
+
+    fc_clr = fields.Float(string="FC CLR", related='factory_qc_id.fc_clr')
+    mc_clr = fields.Float(string="MC CLR", related='factory_qc_id.fc_clr')
+    rc_clr = fields.Float(string="RC CLR", related='factory_qc_id.fc_clr')
+
+    fc_snf = fields.Float(string="FC SNF", related='factory_qc_id.fc_snf')
+    mc_snf = fields.Float(string="MC SNF", related='factory_qc_id.fc_snf')
+    rc_snf = fields.Float(string="RC SNF", related='factory_qc_id.fc_snf')
+
+    fc_acidity = fields.Float(string="FC Acidity", related='factory_qc_id.fc_acidity')
+    mc_acidity = fields.Float(string="MC Acidity", related='factory_qc_id.fc_acidity')
+    rc_acidity = fields.Float(string="RC Acidity", related='factory_qc_id.fc_acidity')
+
+    fc_alcohol = fields.Selection(string="FC Alcohol", related='factory_qc_id.fc_alcohol')
+    mc_alcohol = fields.Selection(string="MC Alcohol", related='factory_qc_id.fc_alcohol')
+    rc_alcohol = fields.Selection(string="RC Alcohol", related='factory_qc_id.fc_alcohol')
+
+    fc_temp = fields.Float(string="FC Temp", related='factory_qc_id.fc_temp')
+    mc_temp = fields.Float(string="MC Temp", related='factory_qc_id.fc_temp')
+    rc_temp = fields.Float(string="RC Temp", related='factory_qc_id.fc_temp')
+
+    fc_quantity = fields.Float(string="FC Quantity", related='factory_qc_id.fc_quantity')
+    mc_quantity = fields.Float(string="MC Quantity", related='factory_qc_id.fc_quantity')
+    rc_quantity = fields.Float(string="RC Quantity", related='factory_qc_id.fc_quantity')
+
+    fc_sugar_test = fields.Selection(string="FC Sugar Test", related='factory_qc_id.fc_sugar_test')
+    mc_sugar_test = fields.Selection(string="MC Sugar Test", related='factory_qc_id.fc_sugar_test')
+    rc_sugar_test = fields.Selection(string="RC Sugar Test", related='factory_qc_id.fc_sugar_test')
+
+    fc_salt_test = fields.Selection(string="FC Salt Test", related='factory_qc_id.fc_salt_test')
+    mc_salt_test = fields.Selection(string="MC Salt Test", related='factory_qc_id.fc_salt_test')
+    rc_salt_test = fields.Selection(string="RC Salt Test", related='factory_qc_id.fc_salt_test')
+
+    fc_result = fields.Selection(string="FC Result", related='factory_qc_id.fc_result')
+    mc_result = fields.Selection(string="MC Result", related='factory_qc_id.fc_result')
+    rc_result = fields.Selection(string="RC Result", related='factory_qc_id.fc_result')
 
     @api.model_create_multi
     def create(self, val_lists):
         for vals in val_lists:
             if vals.get('name', 'New') == 'New':
-                vals['name'] = self.env['ir.sequence'].next_by_code('milk.unloading.sequence') or 'New'
+                vals['name'] = self.env['ir.sequence'].next_by_code('unloading.custom.sequence') or 'New'
         return super(MilkUnloading, self).create(val_lists)
 
     @api.depends('unloading_line_ids.unloaded_qty_kgs')
@@ -62,19 +162,31 @@ class MilkUnloading(models.Model):
         for rec in self:
             if rec.state == 'done':
                 raise UserError(_("Cannot cancel an unloading that is already completed."))
-                
+
             # Update the unloading record state
             rec.state = 'cancel'
-            
+
             # If the trip is in progress, return it to awaiting_unload state
             if rec.trip_id.state == 'in_progress':
                 rec.trip_id.write({
                     'state': 'awaiting_unload',
                     'unloading_id': False
                 })
-            
+
             _logger.info(f"Milk unloading {rec.name} has been cancelled.")
         return True
+
+    def action_create_unload(self):
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'res_model': 'milk.unloading.line',
+            'name': 'Initiate Unload',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'default_unloading_id': self.id, 'default_weight_management_id': self.weight_management_id.id,
+                        'default_initial_tare_weight': self.weight_management_id.total_tare_weight},
+        }
 
     def action_confirm_unload(self):
         """
@@ -108,7 +220,7 @@ class MilkUnloading(models.Model):
             last_weight = last_line.final_tare_weight
 
         if last_weight > 0 and self.weight_management_id:
-            self.env['weight.log.line'].create({
+            self.env['tare.weight.management'].create({
                 'weight_management_id': self.weight_management_id.id,
                 'weight_kgs': last_weight,
             })
@@ -116,19 +228,19 @@ class MilkUnloading(models.Model):
 
         # Step 4.4.7: Update the trip's status to move it to the next stage
         self.trip_id.state = 'awaiting_cip'
-        
+
         # Update vehicle state to 'awaiting_cip'
         if self.vehicle_id and self.vehicle_id.fleet_body_type == 'tanker':
             self.vehicle_id.write({
                 'state': 'awaiting_cip'
             })
-            
+
             # Post message on vehicle
             self.vehicle_id.message_post(
                 body="Unloading completed. Vehicle is now awaiting CIP (Cleaning-in-Progress).",
                 subject="Awaiting CIP"
             )
-        
+
         self.write({'state': 'done'})
 
         return True
@@ -142,23 +254,43 @@ class MilkUnloadingLine(models.Model):
     _name = 'milk.unloading.line'
     _description = 'Milk Unloading Line'
     _order = 'id asc'
+    _inherit = ["mail.thread", "mail.activity.mixin"]
 
     unloading_id = fields.Many2one('milk.unloading', string="Unloading Record", ondelete='cascade', required=True)
+    weight_management_id = fields.Many2one('weight.management', string='Weight Management',
+                                           related='unloading_id.weight_management_id', store=True)
+    weight_log_id = fields.Many2one('tare.weight.management', string='Tare Weight Log', readonly=True)
     # TODO: This should be linked to a compartment model or populated from the trip.
+
     # A simple character field is used here as a placeholder.
-    compartment_name = fields.Char(string="Compartment", required=True)
+    compartment_fc = fields.Boolean(string="FC", default=False)
+    compartment_mc = fields.Boolean(string="MC", default=False)
+    compartment_rc = fields.Boolean(string="RC", default=False)
+
+    # @api.constrains('compartment_fc', 'compartment_mc', 'compartment_rc')
+    def _validate_chambers(self):
+        for rec in self:
+            if rec.compartment_fc and rec.unloading_id.is_fc_unloaded:
+                raise ValidationError(_("Cannot select FC. Already Unloaded"))
+            if rec.compartment_mc and rec.unloading_id.is_mc_unloaded:
+                raise ValidationError(_("Cannot select MC. Already Unloaded"))
+            if rec.compartment_rc and rec.unloading_id.is_rc_unloaded:
+                raise ValidationError(_("Cannot select RC. Already Unloaded"))
+
     silo_id = fields.Many2one('silo.management', string="Destination Silo", required=False, check_company=True)
 
     # Related fields to help the user choose a silo (Step 4.4.2)
     silo_capacity = fields.Float(string="Silo Capacity (Kgs)", compute='_compute_silo_info', store=True, readonly=False)
-    silo_available_space = fields.Float(string="Silo Available Space (Kgs)", compute='_compute_silo_info', store=True, readonly=False)
-    
+    silo_available_space = fields.Float(string="Silo Available Space (Kgs)", compute='_compute_silo_info', store=True,
+                                        readonly=False)
+
     @api.depends('silo_id')
     def _compute_silo_info(self):
         for line in self:
             if line.silo_id:
                 line.silo_capacity = line.silo_id.capacity_kgs if hasattr(line.silo_id, 'capacity_kgs') else 0.0
-                line.silo_available_space = line.silo_id.available_space_kgs if hasattr(line.silo_id, 'available_space_kgs') else 0.0
+                line.silo_available_space = line.silo_id.available_space_kgs if hasattr(line.silo_id,
+                                                                                        'available_space_kgs') else 0.0
             else:
                 line.silo_capacity = 0.0
                 line.silo_available_space = 0.0
@@ -166,9 +298,44 @@ class MilkUnloadingLine(models.Model):
     # Step 4.4.3: Tare weight before unloading this compartment
     initial_tare_weight = fields.Float(string="Tare Weight (Before)")
     # Step 4.4.4: Tare weight after unloading this compartment
-    final_tare_weight = fields.Float(string="Tare Weight (After)")
+    final_tare_weight = fields.Float(string="Tare Weight")
 
     unloaded_qty_kgs = fields.Float(string="Unloaded Qty (Kgs)", compute='_compute_unloaded_qty', store=True)
+
+    # def _compute_current_tare_weight(self):
+    #     for rec in self:
+    #         rec.initial_tare_weight = rec.weight_management_id.total_tare_weight
+
+    def action_confirm_unloading(self):
+        for rec in self:
+            rec._validate_chambers()
+            if rec.compartment_fc:
+                rec.unloading_id.is_fc_unloaded = True
+            if rec.compartment_mc:
+                rec.unloading_id.is_mc_unloaded = True
+            if rec.compartment_rc:
+                rec.unloading_id.is_rc_unloaded = True
+
+            if rec.unloading_id.is_fully_unload:
+                rec.unloading_id.sate = 'done'
+                rec.weight_management_id.is_fully_unloaded = True
+            if rec.unloading_id.is_partial_unload:
+                rec.unloading_id.state = 'partial'
+            rec.trip_id.state = 'awaiting_tare_weight'
+
+            ##create a tare weight record
+            rec.action_confirm_tare_weight()
+
+    def action_confirm_tare_weight(self):
+        for rec in self:
+            if rec.final_tare_weight > 0:
+                rec.weight_log_id = rec.env['tare.weight.management'].create({
+                    'weight_management_id': rec.weight_management_id.id,
+                    'weight_kgs': rec.final_tare_weight,
+                    'weight_time': fields.Datetime.now(),
+                })
+            else:
+                rec.unloaded_qty_kgs = 0.0
 
     @api.depends('initial_tare_weight', 'final_tare_weight')
     def _compute_unloaded_qty(self):

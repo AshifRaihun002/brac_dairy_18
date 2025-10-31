@@ -42,8 +42,8 @@
               sequence="10"/>
 
     <!-- Quality Check Menu -->
-    <menuitem id="menu_quality_check" name="Quality Check" parent="milk_receipt.menu_dairy_milk_receipt_root"
-              sequence="20"/>
+    <!--    <menuitem id="menu_quality_check" name="Quality Check" parent="milk_receipt.menu_dairy_milk_receipt_root"-->
+    <!--              sequence="20"/>-->
 
     <!-- Quality Check Action -->
     <record id="action_quality_check_custom" model="ir.actions.act_window">
@@ -59,8 +59,8 @@
     </record>
 
     <!-- Quality Check Menu Item -->
-    <menuitem id="menu_quality_check_list" name="Quality Checks" parent="menu_quality_check"
-              action="action_quality_check_custom" groups="milk_receipt.group_quality_control" sequence="10"/>
+    <!--    <menuitem id="menu_quality_check_list" name="Quality Checks" parent="menu_quality_check"-->
+    <!--              action="action_quality_check_custom" groups="milk_receipt.group_quality_control" sequence="10"/>-->
 
     <!-- Security Officer Dashboard -->
     <!--        <menuitem id="menu_security_dashboard" name="Security Dashboard" parent="menu_tanker_entry" sequence="20" groups="group_security_officer"/>-->
@@ -69,6 +69,15 @@
     <menuitem id="menu_cip_management" name="CIP Management" parent="milk_receipt.menu_dairy_milk_receipt_root"
               sequence="30"/>
 
+
+    <menuitem id="menu_silo_management" name="SILO Management" parent="milk_receipt.menu_dairy_milk_receipt_root"
+              sequence="50"/>
+
+    <menuitem id="menu_silo_records"
+              name="SILO Management"
+              parent="menu_silo_management"
+              action="action_silo_management"
+              sequence="10"/>
     <!-- CIP Records Menu Item -->
     <menuitem id="menu_fleet_cip_records"
               name="CIP Records"
@@ -88,7 +97,7 @@
               name="Milk Unloading"
               parent="milk_receipt.menu_dairy_milk_receipt_root"
               action="action_milk_unloading"
-              sequence="15"/>
+              sequence="25"/>
 
     <record id="action_weight_management" model="ir.actions.act_window">
         <field name="name">Weight Management</field>
@@ -106,7 +115,7 @@
     <menuitem id="menu_weight_management"
               name="Weight Management"
               parent="milk_receipt.menu_dairy_milk_receipt_root"
-              sequence="30"/>
+              sequence="15"/>
 
     <menuitem id="menu_weight_management_sub"
               name="Weight Management"

@@ -385,6 +385,9 @@ class FleetTrip(models.Model):
     name = fields.Char(string='Trip ID', readonly=True, default='New', copy=False)
 
     # Improvised state machine to match the process description
+
+    company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company)
+    # --- Core Trip Information ---
     state = fields.Selection([
         ('draft', 'Draft'),
         ('confirmed', 'Confirmed'),
@@ -395,15 +398,13 @@ class FleetTrip(models.Model):
         ('awaiting_gross_weight', 'Awaiting for Gross Weight'),
         ('awaiting_qc', 'Awaiting for QC'),
         ('awaiting_unloading', 'Awaiting for Unloading'),
+        ('awaiting_tare_weight', 'Awaiting for Tare Weight'),
         ('awaiting_cip', 'Awaiting for CIP'),
         ('finished', 'Finished'),
         ('milk_receipted', 'Milk Receipted'),
         ('cancelled', 'Cancelled'),
         ('aborted', 'Aborted'),
     ], string='Status', default='draft', readonly=True, tracking=True)
-
-    company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company)
-    # --- Core Trip Information ---
     # trip_requisition_ids = fields.One2many('trip.requisition.line', 'trip_id', string='Trip Requisition(s)')
     #
     # requisition_ids = fields.One2many('milk.tanker.requisition', 'trip_id', string='Requisition(s)')
