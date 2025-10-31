@@ -200,7 +200,7 @@ class CSReviewWizard(models.TransientModel):
         if not first_stage:
             raise UserError(_('No stages defined for this approval workflow.'))
 
-        cs_obj.keep_sendback_history(first_stage, cs_obj.stage_id, self.note)
+        cs_obj.keep_review_history(cs_obj.stage_id, first_stage, self.note)
 
         # Update CS to first stage and set state to approval_pending
         cs_obj.write({

@@ -1,5 +1,6 @@
 from datetime import datetime
 from odoo import models, fields, api, _, tools
+from odoo.api import ValuesType, Self
 from odoo.tools import float_round
 from odoo.exceptions import ValidationError, UserError
 
@@ -38,15 +39,30 @@ class IndentProcess(models.Model):
     )
     picking_ids = fields.One2many('stock.picking', 'indent_id', string='Picking', tracking=True)
     picking_count = fields.Integer('Picking Count', compute='_compute_picking_count')
-    purchase_requisition_ids = fields.One2many(
-        'brac.purchase.requisition', 'indent_id', string='Purchase Requisition ID'
+    purchase_requisition_ids = fields.Many2many(
+        'brac.purchase.requisition', string='Purchase Requisition ID', compute='_compute_purchase_requisition'
     )
     purchase_requisition_count = fields.Integer('Purchase Requisition Count', compute='_compute_purchase_requisition_count')
+    store_type = fields.Selection([
+        ('store', "General Store"),
+        ('spare_parts', "Spare Store"),
+        ('ho', "Admin Store HO"),
+        ('finish_goods', 'Finished Goods'),
+        ('spare_store_workshop', 'Spare Sore / Automobile Workshop'),
+    ], string='Store', tracking=True, default='store')
+
+
 
     @api.depends('picking_ids')
     def _compute_picking_count(self):
         for rec in self:
             rec.picking_count = len(rec.picking_ids)
+
+    def _compute_purchase_requisition(self):
+        for indent in self:
+            indent.purchase_requisition_ids = self.env['brac.purchase.requisition'].sudo().search([
+                ('indent_ids', 'in', indent.id)
+            ])
 
     @api.depends('purchase_requisition_ids')
     def _compute_purchase_requisition_count(self):
@@ -75,13 +91,18 @@ class IndentProcess(models.Model):
             rec.write({'state': 'approval_pending'})
 
     def action_generate_purchase_requisition(self):
-        """Generate Purchase Requisition from Indent Process lines."""
-        for rec in self:
-            pr_lines_vals = []
-            for line in rec.indent_line_ids:
+        """Generate a Purchase Requisition from multiple selected Indent Processes."""
+        if not self:
+            raise UserError(_("Please select at least one Indent Process."))
+
+        pr_lines_vals = []
+        indent_ids = self.ids  # all selected indent process IDs
+
+        for indent in self:
+            for line in indent.indent_line_ids:
                 if line.remaining_qty > 0:
                     pr_lines_vals.append((0, 0, {
-                        'indent_id': rec.id,
+                        'indent_id': indent.id,
                         'indent_line_id': line.id,
                         'product_id': line.product_id.id,
                         'specification': tools.html2plaintext(line.product_specification or ''),
@@ -92,28 +113,30 @@ class IndentProcess(models.Model):
                         'process_id': False,
                     }))
 
-            if not pr_lines_vals:
-                raise UserError(_("No lines meet the stock condition for Purchase Requisition."))
+        if not pr_lines_vals:
+            raise UserError(_("No valid indent lines found to create Purchase Requisition."))
 
-            # requisition = self.env['brac.purchase.requisition'].sudo().create({
-            requisition = {
-                'default_initiator': rec.requesting_user_id.user_id.id if rec.requesting_user_id.user_id else self.env.user.id,
-                'default_requesting_dept': rec.requesting_department_id.id,
-                'default_requisition_date': fields.Date.today(),
-                'default_warehouse_id': rec.warehouse_id.id or False,
-                'default_concern_dept': rec.concern_dept_id.id,
-                'default_line_ids': pr_lines_vals,
-                'default_indent_id': rec.id,
-            }
-            return {
-                'name': _('Purchase Requisition'),
-                'type': 'ir.actions.act_window',
-                'res_model': 'brac.purchase.requisition',
-                'view_mode': 'form',
-                'domain': [('indent_id', '=', rec.id)],
-                'target': 'current',
-                'context': requisition
-            }
+        # Use first indent as default for contextual fields
+        first_indent = self[0]
+        requisition_ctx = {
+            'default_initiator': first_indent.requesting_user_id.user_id.id if first_indent.requesting_user_id.user_id else self.env.user.id,
+            'default_requesting_dept': first_indent.requesting_department_id.id,
+            'default_requisition_date': fields.Date.today(),
+            'default_warehouse_id': first_indent.warehouse_id.id or False,
+            'default_store_type': first_indent.store_type,
+            'default_concern_dept': first_indent.concern_dept_id.id,
+            'default_line_ids': pr_lines_vals,
+            'default_indent_ids': indent_ids,
+        }
+
+        return {
+            'name': _('Purchase Requisition'),
+            'type': 'ir.actions.act_window',
+            'res_model': 'brac.purchase.requisition',
+            'view_mode': 'form',
+            'target': 'current',
+            'context': requisition_ctx,
+        }
 
     def action_view_purchase_requisition(self):
         self.ensure_one()
@@ -296,11 +319,17 @@ class IndentProcess(models.Model):
 class IndentLine(models.Model):
     _name = 'indent.line'
     _description = 'Indent Line'
+    _order = 'id desc'
     _inherit = ['mail.thread', 'mail.activity.mixin', 'child.tracking.mixin']
     _parent_tracking_field = 'indent_id'
 
+    serial_no = fields.Char(string='Ref', default=_('New'))
     indent_id = fields.Many2one('indent.process', string='Indent', tracking=True)
+    indent_state = fields.Selection(related='indent_id.state', string='Indent State', tracking=True)
     product_id = fields.Many2one('product.product', string='Product', tracking=True)
+    product_cat_id = fields.Many2one(
+        'product.category', string='Product Category', compute='_product_cat_get', tracking=True,
+        store=True)
     product_specification = fields.Html(string='Product Specification')
     quantity = fields.Float(string='Quantity', default=1.0, tracking=True)
     product_uom = fields.Many2one('uom.uom', string='Unit', tracking=True)
@@ -309,6 +338,111 @@ class IndentLine(models.Model):
     remaining_qty = fields.Float(string='Remaining Qty', tracking=True, compute='_compute_remaining_qty', store=False)
     on_hand_qty = fields.Float(string='Available Qty', compute="_get_on_hand_qty", store=False)
     remarks = fields.Text(string='Remarks', tracking=True)
+    product_domain_ids = fields.Binary(compute='_compute_product_domain_ids')
+
+    @api.depends('product_cat_id', 'indent_id.store_type')
+    def _compute_product_domain_ids(self):
+        for rec in self:
+            if rec.indent_id.store_type and rec.product_cat_id:
+                rec.product_domain_ids = self.env['product.product'].search(
+                    [('store_type', '=', rec.indent_id.store_type),
+                     ('categ_id', '=', rec.product_cat_id.id)]).ids
+            else:
+                rec.product_domain_ids = self.env['product.product'].search(
+                    [('store_type', '=', rec.indent_id.store_type)]).ids
+
+    @api.depends('product_id')
+    def _product_cat_get(self):
+        for line in self:
+            line.product_cat_id = line.product_id.categ_id.id if line.product_id else False
+
+    def action_generate_purchase_requisition(self):
+        """Generate a Purchase Requisition from selected Indent Lines."""
+        if not self:
+            raise UserError(_("Please select at least one Indent Line."))
+
+        pr_lines_vals = []
+
+        # Collect all selected lines with remaining quantity
+        for line in self:
+            if line.remaining_qty <= 0:
+                continue
+            pr_lines_vals.append((0, 0, {
+                'indent_id': line.indent_id.id,
+                'indent_line_id': line.id,
+                'product_id': line.product_id.id,
+                'specification': tools.html2plaintext(line.product_specification or ''),
+                'product_uom_qty': line.remaining_qty,
+                'uom_id': line.product_id.uom_id.id,
+                'price_unit': line.unit_price or 0.0,
+                'remarks': line.remarks or '',
+                'process_id': False,
+            }))
+
+        if not pr_lines_vals:
+            raise UserError(_("No valid indent lines selected to create Purchase Requisition."))
+
+        # Use the first line's indent as default values
+        first_indent = self[0].indent_id
+        requisition_ctx = {
+            'default_initiator': first_indent.requesting_user_id.user_id.id if first_indent.requesting_user_id.user_id else self.env.user.id,
+            'default_requesting_dept': first_indent.requesting_department_id.id,
+            'default_requisition_date': fields.Date.today(),
+            'default_warehouse_id': first_indent.warehouse_id.id or False,
+            'default_store_type': first_indent.store_type,
+            'default_concern_dept': first_indent.concern_dept_id.id,
+            'default_line_ids': pr_lines_vals,
+            'default_indent_ids': list(set(line.indent_id.id for line in self)),
+        }
+
+        return {
+            'name': _('Purchase Requisition'),
+            'type': 'ir.actions.act_window',
+            'res_model': 'brac.purchase.requisition',
+            'view_mode': 'form',
+            'target': 'current',
+            'context': requisition_ctx,
+        }
+
+    def create_transfer(self):
+        pass
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        """
+        Generate serial_no like <indent_name>-001, -002, etc.
+        Works even for multi-record creation with the same indent.
+        """
+        # Group records by indent_id for bulk numbering
+        indent_groups = {}
+        for vals in vals_list:
+            indent_id = vals.get('indent_id')
+            if not indent_id:
+                raise ValidationError(_("Indent reference is missing."))
+            indent_groups.setdefault(indent_id, []).append(vals)
+
+        for indent_id, records in indent_groups.items():
+            indent = self.env['indent.process'].browse(indent_id)
+            if not indent:
+                raise ValidationError(_("Indent not found."))
+
+            # Find the last number already used for this indent
+            existing_lines = self.env['indent.line'].search([('indent_id', '=', indent_id)], order='id desc', limit=1)
+            last_number = 0
+            if existing_lines and existing_lines.serial_no:
+                # Extract the last numeric part if it exists (e.g. "IND00035-005" → 5)
+                try:
+                    last_number = int(existing_lines.serial_no.split('-')[-1])
+                except ValueError:
+                    last_number = 0
+
+            # Assign serial numbers incrementally
+            for i, vals in enumerate(records, start=1):
+                if vals.get('serial_no', _('New')) == _('New'):
+                    next_number = last_number + i
+                    vals['serial_no'] = f"{indent.name}-{next_number:03d}"
+
+        return super(IndentLine, self).create(vals_list)
 
     @api.onchange('product_id')
     def onchange_based_product_id(self):
