@@ -4,6 +4,7 @@ from odoo.exceptions import ValidationError, UserError
 
 class ReqReviewWizard(models.TransientModel):
     _name = 'req.review.wizard'
+    _inherit = 'log.history.mixin'
     _description = 'Review Wizard'
 
     note = fields.Text(string='Note')
@@ -14,6 +15,7 @@ class ReqReviewWizard(models.TransientModel):
         REQ-`is_review` -> True.
         And only access user will be edit lines `product price` only.
         """
+        self.ensure_one()
 
         requisition_id = self.env.context.get('active_id')
         requisition = self.env['brac.purchase.requisition'].browse(requisition_id)
@@ -30,16 +32,15 @@ class ReqReviewWizard(models.TransientModel):
         if not approval_config:
             raise ValidationError(_("No Approval Data Added to Approval Config. Please Add Data to Proceed."))
 
+
+
         # Fetch the first stage by finding the minimum sequence stage
-        first_stage = self.env['approval.line'].sudo().search(
-            [('config_id', '=', approval_config.id)],
-            order='sequence asc',
-            limit=1
-        )
+        first_stage = requisition.stage_id.first_stage(requisition.approval_config_id.id)
+
 
         if not first_stage:
             raise UserError(_('No stages are defined for the requisition workflow.'))
-
+        requisition.keep_sendback_history(first_stage, self.note)
         # Reset the requisition to the first stage and back to draft
         requisition.write({
             'stage_id': first_stage.id,
@@ -48,15 +49,15 @@ class ReqReviewWizard(models.TransientModel):
         requisition.line_ids.write({'state': 'draft'})
 
         # Prepare history data for the reset
-        history_data = {
-            'action_type': 'reset_to_draft',
-            'requisition_id': requisition.id,
-            'stage_id': first_stage.id,
-            'user_id': self.env.user.id,
-            'note': self.note,
-            'date': fields.Datetime.now()
-        }
-        self.env['req.approval.history'].create(history_data)
+        # history_data = {
+        #     'action_type': 'reset_to_draft',
+        #     'requisition_id': requisition.id,
+        #     'stage_id': first_stage.id,
+        #     'user_id': self.env.user.id,
+        #     'note': self.note,
+        #     'date': fields.Datetime.now()
+        # }
+        # self.env['req.approval.history'].create(history_data)
         requisition.is_review = True
 
 
@@ -113,11 +114,7 @@ class RFQReviewWizard(models.TransientModel):
     note = fields.Text(string='Note')
 
     def rfq_review_wizard(self):
-        """Review wizard for Request for Quotation.
-        It will take note and state -> `approval_pending` and stage_id -> `1st option`.
-        RFQ-`is_review` -> True.
-        And only access user will be edit lines `Specification` only.
-        """
+
 
         rfq_id = self.env.context.get('active_id')
         rfq_obj = self.env['request.for.quotation'].browse(rfq_id)
@@ -147,9 +144,9 @@ class RFQReviewWizard(models.TransientModel):
         # Reset the rfq to the first stage and back to draft
         rfq_obj.write({
             'stage_id': first_stage.id,
-            'state': 'approval_pending'
+            'state': 'draft'
         })
-        rfq_obj.line_ids.write({'state': 'approval_pending'})
+        rfq_obj.line_ids.write({'state': 'draft'})
 
         # Prepare history data for the reset
         history_data = {
