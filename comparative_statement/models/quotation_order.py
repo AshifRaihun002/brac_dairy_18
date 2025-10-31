@@ -689,12 +689,12 @@ class QuotationOrder(models.Model):
         """
         for record in self:
             rfq = record.rfq_id
-            cs = rfq.cs_ids.search([], limit=1)
+            cs = rfq.cs_ids
             # if no CS yet, create it
             if not cs:
                 cs = self.env['comparative.statement'].sudo().create({
                     'rfq_id': rfq.id, 'request_by_id': self.env.user.id,
-                    'concern_dept': rfq.concern_dept,
+                    'concern_dept': rfq.concern_dept.id,
                     'purchase_type': rfq.purchase_type,
                 })
             cs_lines = []
@@ -721,7 +721,7 @@ class QuotationOrder(models.Model):
 
             if cs:
                 # update cs lines
-                cs.sudo().write({'quotation_ids': cs_lines})
+                cs[0].sudo().write({'quotation_ids': cs_lines})
             else:
                 # create cs lines
                 cs = self.env['comparative.statement'].sudo().create({
