@@ -30,6 +30,25 @@ class InterCompanyTransfer(models.Model):
     picking_count = fields.Integer(string="Transfer Count", compute='_compute_picking_count', store=True)
     transfer_line_ids = fields.One2many('inter.company.transfer.line', 'transfer_id', string='Transfer Lines')
     active=fields.Boolean(default=True)
+    is_fixed_asset_transfer = fields.Boolean(default=False, string="Fixed Asset Transfer?")
+    account_move_ids = fields.One2many('account.move', 'inter_company_transfer_id', string='Account Moves')
+    account_move_count = fields.Integer(string="Account Move Count", compute='_compute_account_move_count', store=True)
+
+    def action_view_account_moves(self):
+        self.ensure_one()
+        return {
+            'name': 'Account Moves',
+            'view_mode': 'list,form',
+            'res_model': 'account.move',
+            'type': 'ir.actions.act_window',
+            'domain': [('id', 'in', self.account_move_ids.ids)],
+            'context': {'create': False, 'delete': False}
+        }
+
+    @api.depends('account_move_ids')
+    def _compute_account_move_count(self):
+        for record in self:
+            record.account_move_count = len(record.account_move_ids) if record.account_move_ids else 0
 
     def button_cancel(self):
         for record in self:
@@ -114,11 +133,12 @@ class InterCompanyTransfer(models.Model):
 
         move_lines_out = []
         for line in self.transfer_line_ids:
+            source_cost = line.product_id.with_company(self.source_company_id).standard_price
             move_lines_out.append((0, 0, {
                 'name': line.product_id.display_name,
                 'product_id': line.product_id.id,
                 'product_uom_qty': line.quantity,
-                'price_unit': line.product_id.standard_price,
+                'price_unit': source_cost,
                 'product_uom': line.product_uom_id.id,
                 'location_id': self.source_location_id.id,
                 'location_dest_id': source_adjustment_location.id,
@@ -141,12 +161,13 @@ class InterCompanyTransfer(models.Model):
 
         move_lines_in = []
         for line in self.transfer_line_ids:
+            source_cost = line.product_id.with_company(self.source_company_id).standard_price
             move_lines_in.append((0, 0, {
                 'name': line.product_id.display_name,
                 'product_id': line.product_id.id,
                 'product_uom_qty': line.quantity,
                 'product_uom': line.product_uom_id.id,
-                'price_unit': line.product_id.standard_price,
+                'price_unit': source_cost,
                 'location_id': destination_adjustment_location.id,
                 'location_dest_id': self.destination_location_id.id,
                 'inter_company_transfer_line_id': line.id,
@@ -167,11 +188,150 @@ class InterCompanyTransfer(models.Model):
         picking_in.sudo().button_validate()
 
         self.state = 'done'
+        self.post_ho_journal_entry() if not self.is_fixed_asset_transfer else self.post_asset_journal_entry()
         self.message_post(
             body=_("Two internal transfers (%s, %s) have been created for the transfer: %s → Adjustment → %s.") % (
                 picking_out.name, picking_in.name, self.source_warehouse_id.name, self.destination_warehouse_id.name
             )
         )
+
+    def post_ho_journal_entry(self):
+        self.ensure_one()
+        for line in self.transfer_line_ids:
+            ho = self.env['res.company'].search([('is_head_office', '=', True)])
+            if not ho:
+                raise UserError("Head Office company not found!")
+
+            valuation_journal = ho.inter_company_stock_valuation_journal_id
+            if not valuation_journal:
+                raise UserError("Head Office Inter Company Stock Valuation Journal not found!")
+
+            move = self.env['account.move'].sudo().create({
+                'ref': f"HO Journal Entry for {self.name}",
+                'date': fields.Date.context_today(self),
+                'journal_id': valuation_journal.id,
+                'company_id': ho.id,
+                'line_ids': [(0, 0, {
+                    'name': line.product_id.display_name,
+                    'debit': (line.product_id.standard_price * line.quantity),
+                    'credit': 0.0,
+                    'account_id': self.destination_company_id.current_account_id.id,
+                    'company_id': ho.id
+                }), (0, 0, {
+                    'name': line.product_id.display_name,
+                    'debit': 0.0,
+                    'credit': (line.product_id.standard_price * line.quantity),
+                    'account_id': self.source_company_id.current_account_id.id  ,
+                    'company_id': ho.id
+                })],
+            })
+
+            move.sudo().action_post()
+
+    def post_asset_journal_entry(self):
+        self.ensure_one()
+        ho = self.env['res.company'].search([('is_head_office', '=', True)])
+        ho_current_account = ho.current_account_id
+        if not ho or not ho_current_account:
+            raise UserError("Head Office Current Account not found!")
+
+        cc1_current_account = self.source_company_id.current_account_id
+        cc2_current_account = self.destination_company_id.current_account_id
+
+        if not cc1_current_account or not cc2_current_account:
+            raise UserError("Current Account not found!")
+
+        for line in self.transfer_line_ids:
+            remaining_value = line.asset_value - line.book_value
+
+            cc1_move = self.env['account.move'].sudo().create({
+                'ref': f"{self.source_company_id.name} Journal Entry for {self.name}",
+                'date': fields.Date.context_today(self),
+                'journal_id': line.asset_id.journal_id.id,
+                'company_id': self.source_company_id.id,
+                'inter_company_transfer_id': self.id,
+                'line_ids': [(0, 0, {
+                    'name': line.asset_id.name,
+                    'account_id': ho_current_account.id,
+                    'debit': line.asset_value,
+                    'company_id': self.source_company_id.id
+                }), (0, 0, {
+                    'name': line.asset_id.name,
+                    'account_id': line.asset_id.account_asset_id.id,
+                    'credit': line.asset_value,
+                    'company_id': self.source_company_id.id
+                }), (0, 0, {
+                    'name': line.asset_id.name,
+                    'account_id': line.asset_id.account_depreciation_id.id,
+                    'debit': remaining_value,
+                    'company_id': self.source_company_id.id
+                }), (0, 0, {
+                    'name': line.asset_id.name,
+                    'account_id': ho_current_account.id,
+                    'credit': remaining_value,
+                    'company_id': self.source_company_id.id
+                })]
+            })
+            cc1_move.sudo().action_post()
+
+            cc2_move = self.env['account.move'].sudo().create({
+                'ref': f"{self.destination_company_id.name} Journal Entry for {self.name}",
+                'date': fields.Date.context_today(self),
+                'journal_id': self.env['account.journal'].search(
+                    [('company_id', '=', self.destination_company_id.id), ('type', '=', 'general')], limit=1).id,
+                'company_id': self.destination_company_id.id,
+                'inter_company_transfer_id': self.id,
+                'line_ids': [(0, 0, {
+                    'name': line.asset_id.name,
+                    'account_id': line.asset_id.account_asset_id.id,
+                    'debit': line.asset_value,
+                    'company_id': self.destination_company_id.id
+                }), (0, 0, {
+                    'name': line.asset_id.name,
+                    'account_id': ho_current_account.id,
+                    'credit': line.asset_value,
+                    'company_id': self.destination_company_id.id
+                }), (0, 0, {
+                    'name': line.asset_id.name,
+                    'account_id': line.asset_id.account_depreciation_id.id,
+                    'credit': remaining_value,
+                    'company_id': self.destination_company_id.id
+                }), (0, 0, {
+                    'name': line.asset_id.name,
+                    'account_id': ho_current_account.id,
+                    'debit': remaining_value,
+                    'company_id': self.destination_company_id.id
+                })]
+            })
+            cc2_move.sudo().action_post()
+
+            ho_move = self.env['account.move'].sudo().create({
+                'ref': f"{ho.name} Journal Entry for {self.name}",
+                'date': fields.Date.context_today(self),
+                'journal_id': self.env['account.journal'].sudo().search(
+                    [('company_id', '=', ho.id), ('type', '=', 'general')], limit=1).id,
+                'company_id': ho.id,
+                'inter_company_transfer_id': self.id,
+                'line_ids': [(0, 0, {
+                    'name': line.asset_id.name,
+                    'account_id': cc2_current_account.id,
+                    'debit': (line.asset_value - line.book_value),
+                    'credit': 0.0,
+                    'company_id': ho.id
+                }), (0, 0, {
+                    'name': line.asset_id.name,
+                    'account_id': cc1_current_account.id,
+                    'credit': (line.asset_value - line.book_value),
+                    'debit': 0.0,
+                    'company_id': ho.id
+                })]
+            })
+            ho_move.sudo().action_post()
+
+            line.asset_id.sudo().write({'company_id': self.destination_company_id.id,
+                                        'asset_location_id': self.destination_warehouse_id.id})
+
+
 
 
 class InterCompanyTransferLine(models.Model):
@@ -180,13 +340,28 @@ class InterCompanyTransferLine(models.Model):
 
     transfer_id = fields.Many2one('inter.company.transfer', string='Transfer', required=True, ondelete='cascade')
     product_id = fields.Many2one('product.product', string='Product')
+    asset_id = fields.Many2one('account.asset', string='Asset')
+    book_value = fields.Float(string='Book Value')
+    asset_value = fields.Float(string='Asset Value')
     product_uom_id = fields.Many2one('uom.uom', string='UoM', related='product_id.uom_id', store=True)
-    quantity = fields.Float(string='Quantity')
+    quantity = fields.Float(string='Quantity', deafult=1)
     transfer_status = fields.Selection([('pending', 'Pending'), ('partial', 'Partially Transferred'),
                                         ('full', 'Fully Transferred')], string="Transfer Status", default='pending',
                                        compute='_compute_transfer_status', store=True)
     move_ids = fields.One2many('stock.move', 'inter_company_transfer_line_id', string='Moves')
     received_quantity = fields.Float(string='Received Quantity', compute='_compute_received_quantity', store=True)
+
+    @api.constrains('quantity')
+    def _check_quantity(self):
+        for line in self:
+            if line.transfer_id.is_fixed_asset_transfer and line.quantity != 1:
+                raise UserError("Quantity must be 1 for Fixed Asset Transfer")
+
+    @api.onchange('asset_id')
+    def _onchange_asset_id(self):
+        for line in self:
+            line.book_value = line.asset_id.book_value
+            line.asset_value = line.asset_id.original_value
 
     @api.depends('move_ids.move_line_ids.quantity')
     def _compute_received_quantity(self):
@@ -214,3 +389,7 @@ class InterCompanyTransferLine(models.Model):
                 line.transfer_status = 'pending'
 
 
+class AccountMove(models.Model):
+    _inherit = 'account.move'
+
+    inter_company_transfer_id = fields.Many2one('inter.company.transfer', string='Inter Company Transfer Line')

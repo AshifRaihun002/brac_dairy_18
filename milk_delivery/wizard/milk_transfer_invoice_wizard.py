@@ -77,6 +77,7 @@ class MilkTransferInvoiceWizard(models.TransientModel):
                     # Calculate unit price with breakdown for this specific transfer
                     price_breakdown = wizard._calculate_transfer_unit_price(
                         transfer.fat_factory_percent,
+                        transfer.clr_factory,
                         chilling_center,
                         chilling_center
                     )
@@ -87,6 +88,7 @@ class MilkTransferInvoiceWizard(models.TransientModel):
                         'transfer_date': transfer.transfer_date,
                         'factory_qty_ltr': transfer.factory_qty_ltr,
                         'fat_factory_percent': transfer.fat_factory_percent,
+                        'fat_clr': transfer.clr_factory,
                         'base_price': price_breakdown['base_price'],
                         'bonus': price_breakdown['bonus'],
                         'commission': price_breakdown['commission'],
@@ -150,7 +152,7 @@ class MilkTransferInvoiceWizard(models.TransientModel):
         
         return res
 
-    def _calculate_transfer_unit_price(self, fat_percent, chilling_center, chilling_center_dup):
+    def _calculate_transfer_unit_price(self, fat_percent, clr,  chilling_center, chilling_center_dup):
         """Calculate unit price per liter for a specific transfer based on:
         - Price from chilling center's price chart (matching fat%)
         - Bonus amount from chilling center
@@ -175,29 +177,23 @@ class MilkTransferInvoiceWizard(models.TransientModel):
         if not price_chart or not price_chart.line_ids:
             return result
 
-        # Find the price chart line that matches the fat percentage
-        matching_line = None
-        closest_line = None
-        min_diff = float('inf')
-
-        for line in price_chart.line_ids:
-            if abs(line.fat - fat_percent) < 0.01:  # Exact match with tolerance
-                matching_line = line
-                break
-
-            # Track closest match
-            diff = abs(line.fat - fat_percent)
-            if diff < min_diff:
-                min_diff = diff
-                closest_line = line
-
-        # Use matching line or closest line
-        price_line = matching_line or closest_line
-        if not price_line:
+        price_chart = chilling_center.active_price_chart_id
+        if not price_chart or not price_chart.line_ids:
             return result
 
-        # Base price from chart
-        result['base_price'] = price_line.price
+        match = price_chart.line_ids.filtered(
+            lambda l: l.fat == fat_percent and l.clr == clr
+        )
+        if match:
+            base_price = match[0].price
+        else:
+            closest = min(
+                price_chart.line_ids,
+                key=lambda l: abs(l.fat - fat_percent) + abs(l.clr - clr)
+            ) if price_chart.line_ids else None
+            base_price = closest.price if closest else 0.0
+
+        result['base_price'] = base_price
 
         # Add bonus amount from chilling center
         result['bonus'] = chilling_center.bonus_amount or 0.0
@@ -336,6 +332,7 @@ class MilkTransferInvoiceWizardLine(models.TransientModel):
     transfer_date = fields.Date(string='Date', readonly=True)
     factory_qty_ltr = fields.Float(string='Qty (Ltr)', readonly=True)
     fat_factory_percent = fields.Float(string='Fat %', readonly=True)
+    fat_clr= fields.Float(string='CLR', readonly=True)
 
     # Price breakdown fields
     base_price = fields.Float(string='Base Price', readonly=True, help="Price from price chart based on fat%")

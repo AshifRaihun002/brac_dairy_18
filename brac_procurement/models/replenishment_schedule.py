@@ -70,10 +70,11 @@ class ProductProduct(models.Model):
     needs_replenishment = fields.Boolean(string='Needs Replenishment', compute='_compute_needs_replenishment', store=True)
 
     store_type = fields.Selection([
-        ('store', "Store"),
-        ('spare_parts', "Spare Parts"),
-        ('ho', "HO"),
-        ('finish_goods', 'Finish Goods'),
+        ('store', "General Store"),
+        ('spare_parts', "Spare Store"),
+        ('ho', "Admin Store HO"),
+        ('finish_goods', 'Finished Goods'),
+        ('spare_store_workshop', 'Spare Sore / Automobile Workshop'),
     ], string='Store', tracking=True, default='store')
 
     categ_id = fields.Many2one(

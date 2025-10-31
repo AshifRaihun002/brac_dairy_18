@@ -47,6 +47,12 @@
                                 invisible="bonus_count == 0">
                             <field name="bonus_count" widget="statinfo" string="Bonuses"/>
                         </button>
+
+                        <button name="action_view_payment_lines" type="object"
+                                class="oe_stat_button" icon="fa-list"
+                                invisible="payment_line_count == 0">
+                            <field name="payment_line_count" widget="statinfo" string="Payment List"/>
+                        </button>
                     </div>
                     
                     <!-- Payment Status Alert -->
@@ -133,6 +139,7 @@
                                     <field name="sequence" widget="handle"/>
                                     <field name="partner_id" 
                                            options="{'no_create': True, 'no_create_edit': True}"/>
+                                    <field name="active_payment_method"/>
                                     <field name="account_holder_name" string="Account Holder" 
                                            optional="hide"/>
                                     <field name="account_number" string="Account Number" optional="hide"/>
@@ -147,16 +154,16 @@
                                            options="{'no_create': True, 'no_create_edit': True}"/>
                                     <field name="actual_amount" string="Actual Amount" 
                                            widget="monetary" options="{'currency_field': 'currency_id'}"
-                                           decoration-bf="1"/>
+                                           decoration-bf="1" column_invisible="parent.payment_type != 'bonus'"/>
                                     <field name="amount" string="Paying Amount" sum="Total Amount" force_save="1"
                                            widget="monetary" options="{'currency_field': 'currency_id'}"/>
                                     <field name="due_amount" string="Due Amount" 
                                            widget="monetary" options="{'currency_field': 'currency_id'}"
-                                           decoration-danger="due_amount &gt; 0"/>
-                                    <field name="bonus_count" string="Bonuses"/>
-                                    <field name="bonus_periods" string="Periods"/>
-                                    <field name="description"/>
-                                    <field name="has_journal_entries" widget="boolean_toggle" 
+                                           decoration-danger="due_amount &gt; 0" column_invisible="parent.payment_type != 'bonus'"/>
+                                    <field name="bonus_count" string="Bonuses" column_invisible="parent.payment_type != 'bonus'"/>
+                                    <field name="bonus_periods" string="Periods" column_invisible="parent.payment_type != 'bonus'"/>
+                                    <field name="description" column_invisible="parent.payment_type != 'bonus'"/>
+                                    <field name="has_journal_entries" widget="boolean_toggle"  column_invisible="parent.payment_type != 'bonus'"
                                            string="Has JE" optional="hide"/>
                                     <field name="state" widget="badge" 
                                            decoration-info="state == 'confirmed'"
@@ -178,17 +185,17 @@
                                             invisible="not batch_line_id"/>
                                     <button name="action_merge_with_farmer_lines" type="object"
                                             string="Merge Lines" icon="fa-compress" 
-                                            invisible="state == 'paid'"
+                                            invisible="state == 'paid' or parent.payment_type != 'bonus'"
                                             confirm="Merge this line with other lines for the same farmer?"/>
                                     <button name="action_set_full_amount" type="object"
                                             string="Pay Full" icon="fa-money" 
-                                            invisible="due_amount == 0 or state == 'paid'"
+                                            invisible="due_amount == 0 or state == 'paid' or parent.payment_type != 'bonus'"
                                             confirm="Set payment amount to full actual amount?"/>
                                 </list>
                             </field>
                         </page>
                         
-                        <page string="Bonus Details" name="bonus_details">
+                        <page string="Bonus Details" name="bonus_details" invisible="payment_type != 'bonus'">
                             <group string="Bonus Summary by Farmer">
                                 <field name="payment_line_ids" readonly="1" nolabel="1">
                                     <list string="Farmer Bonus Summary" create="false" delete="false">
@@ -212,22 +219,22 @@
                         </page>
                         
                         <page string="Company Summary" name="company_summary">
-                            <group string="Bonus Summary by Chilling Center">
+                            <group string="Summary by Chilling Center">
                                 <field name="company_summary_ids" force_save="1" nolabel="1">
-                                    <list string="Company Bonus Summary" create="false" delete="false" editable="bottom">
+                                    <list string="Bonus Summary" create="false" delete="false" editable="bottom">
                                         <field name="company_id" string="Chilling Center" readonly="1"/>
-                                        <field name="farmer_count" string="Farmers" readonly="1"/>
-                                        <field name="bonus_count" string="Bonuses" readonly="1"/>
+                                        <field name="farmer_count" string="Farmers" readonly="1" column_invisible="parent.payment_type != 'bonus'"/>
+                                        <field name="bonus_count" string="Bonuses" readonly="1" column_invisible="parent.payment_type != 'bonus'"/>
                                         <field name="total_gross_bonus" string="Gross Amount" 
-                                               sum="Total Gross" widget="monetary" readonly="1"/>
+                                               sum="Total Gross" widget="monetary" readonly="1" column_invisible="parent.payment_type != 'bonus'"/>
                                         <field name="total_deductions" string="Deductions" 
-                                               sum="Total Deductions" widget="monetary" readonly="1"/>
+                                               sum="Total Deductions" widget="monetary" readonly="1" column_invisible="parent.payment_type != 'bonus'"/>
                                         <field name="total_net_bonus" string="Net Amount" 
-                                               sum="Total Net" widget="monetary" readonly="1"/>
+                                               sum="Total Net" widget="monetary" readonly="1" column_invisible="parent.payment_type != 'bonus'"/>
                                         <field name="total_amount" string="Payment Amount" 
                                                sum="Total Payment" widget="monetary" 
                                                decoration-bf="1"/>
-                                        <field name="bonus_periods" string="Periods" readonly="1"/>
+                                        <field name="bonus_periods" string="Periods" readonly="1" column_invisible="parent.payment_type != 'bonus'"/>
                                         <field name="currency_id" column_invisible="1"/>
                                         <field name="payment_date" optional="show" readonly="1"/>
                                     </list>
@@ -391,21 +398,47 @@
             <list string="Payment Lines" create="0" delete="0"
                   decoration-info="state == 'confirmed'"
                   decoration-success="state == 'paid'">
-                <field name="payment_id"/>
+<!--                <field name="payment_id"/>-->
                 <field name="partner_id"/>
-                <field name="amount" sum="Total Amount" 
+                <field name="active_payment_method"/>
+                <field name="amount" sum="Total Amount"
                        options="{'currency_field': 'currency_id'}"/>
-                <field name="bonus_count" string="Bonuses"/>
-                <field name="bonus_periods" string="Periods"/>
-                <field name="total_gross_bonus" string="Gross" optional="show"
+                <field name="account_holder_name" string="Account Holder"
+                       optional="hide"/>
+                <field name="account_number" string="Account Number" optional="hide"/>
+                <field name="bank_id" string="Bank" optional="hide"
+                       options="{'no_create': True, 'no_create_edit': True}"/>
+                <field name="branch_id" string="Bank Branch" optional="hide"
+                       options="{'no_create': True, 'no_create_edit': True}"/>
+                <field name="bkash_account_holder_name" string="bKash Account Holder"
+                       optional="hide"/>
+                <field name="bkash_account_number" string="bKash Number" optional="hide"/>
+                <field name="bonus_count" string="Bonuses" optional="hide"/>
+                <field name="bonus_periods" string="Periods"  optional="hide"/>
+                <field name="total_gross_bonus" string="Gross" optional="hide"
                        options="{'currency_field': 'currency_id'}"/>
-                <field name="total_deductions" string="Deductions" optional="show"
+                <field name="total_deductions" string="Deductions" optional="hide"
                        options="{'currency_field': 'currency_id'}"/>
-                <field name="has_journal_entries" widget="boolean_toggle" string="Has JE"/>
+                <field name="has_journal_entries" widget="boolean_toggle" string="Has JE" optional="hide"/>
                 <field name="payment_date"/>
                 <field name="state" widget="badge"/>
                 <field name="currency_id" column_invisible="1"/>
             </list>
+        </field>
+    </record>
+
+    <record id="bonus_payment_line_view_search" model="ir.ui.view">
+        <field name="name">bonus.payment.line.view.search</field>
+        <field name="model">bonus.payment.line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="payment_id" string="Payment Reference"/>
+                <field name="partner_id" string="Farmer"/>
+                <field name="active_payment_method" string="Payment Method"/>
+                <field name="payment_date"/>
+                <separator/>
+                <filter string="Payment Method" name="group_payment_method" context="{'group_by': 'active_payment_method'}"/>
+            </search>
         </field>
     </record>
 

@@ -31,7 +31,7 @@
                             invisible="state != 'confirmed'"/>
 
                     <button name="button_send" string="Send" type="object" class="btn-success" icon="fa-money"
-                            confirm="Are you sure want to send?" invisible="state != 'merged'"/>
+                            confirm="Are you sure want to send?" invisible="state in ('draft', 'received', 'cancelled')"/>
 
                     <button name="action_reset_to_draft" string="Reset to Draft" type="object"
                             invisible="state in ('draft', 'merged', 'approved', 'received')"/>

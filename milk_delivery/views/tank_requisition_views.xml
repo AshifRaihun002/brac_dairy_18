@@ -73,6 +73,7 @@
                         <!-- Middle row: Product / Quantity / UoM -->
                         <group>
                             <field name="product_id" force_save="1" readonly="1"/>
+                            <field name="current_stock"/>
                             <label for="quantity"/>
                             <div name="quantity_uom">
                                 <field name="quantity" class="oe_inline" readonly="state != 'draft'"/>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="material_adjustment_sequence" model="ir.sequence">
+        <field name="name">Material Sequence</field>
+        <field name="code">raw.material.adjustment</field>
+        <field name="prefix">MA-</field>
+        <field name="padding">6</field>
+        <field name="company_id" eval="False"/>
+    </record>
+</odoo>
+

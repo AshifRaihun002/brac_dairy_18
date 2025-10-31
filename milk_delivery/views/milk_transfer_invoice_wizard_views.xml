@@ -26,6 +26,7 @@
                                 <field name="transfer_date"/>
                                 <field name="factory_qty_ltr" string="Qty (Ltr)" sum="Total Qty"/>
                                 <field name="fat_factory_percent" string="Fat %" widget="percentpie"/>
+                                <field name="fat_clr"/>
                                 <field name="base_price" string="Base Price" widget="monetary" optional="show"/>
                                 <field name="bonus" string="Bonus" widget="monetary" optional="show"/>
                                 <field name="commission" string="Commission" widget="monetary" optional="show"/>

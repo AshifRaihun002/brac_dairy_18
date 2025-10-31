@@ -1,0 +1,50 @@
+from odoo import models, api
+from datetime import datetime
+import pytz
+from num2words import num2words
+
+class AccountMoveCustomReport(models.AbstractModel):
+    _name = 'report.brac_dairy.report_account_move'
+    _description = 'Account Move (Bill) Report'
+
+    @api.model
+    def _get_report_values(self, docids, data=None):
+        docs = self.env['account.move'].browse(docids)
+        subtotal = sum(line.price_subtotal for line in docs.invoice_line_ids)
+        account_word = self.amount_to_word(subtotal, str(docs.currency_id.name))
+
+        return {
+            'doc_ids': docids,
+            'doc_model': 'account.move',
+            'data': data,
+            'docs': docs,
+            'order_line_total': account_word.upper(),
+            'company': self.env.user.company_id,
+            'current_time': self.get_user_local_time(),
+        }
+
+    def get_user_local_time(self):
+        # Get the user's timezone
+        user_tz = self.env.user.tz or 'UTC'
+
+        # Get the current UTC time
+        utc_time = datetime.now(pytz.utc)
+
+        # Convert the current time to the user's timezone
+        user_time = utc_time.astimezone(pytz.timezone(user_tz))
+
+        return user_time
+
+    @staticmethod
+    def amount_to_word(number, currency='BDT'):
+        # Convert the number to words using num2words
+        amount_in_words = num2words(number, lang='en')
+
+        # Customize the output based on your requirements
+        if currency == 'BDT':
+            amount_in_words += ' TAKA ONLY.'
+        elif currency == 'USD':
+            amount_in_words += ' DOLLARS ONLY.'
+        else:
+            amount_in_words += f' {currency} ONLY'
+        return amount_in_words

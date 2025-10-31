@@ -1,0 +1,16 @@
+<odoo>
+    <data noupdate="1">
+        <!-- Cron job definition to adjust loans -->
+        <record id="cron_adjust_loan_lines" model="ir.cron">
+            <field name="name">Loan Line Adjustment</field>
+            <field name="model_id" ref="model_employee_loan_management"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_adjust_loan_lines()</field>
+            <field name="active" eval="True"/>
+            <field name="interval_number">1</field> <!-- Runs daily -->
+            <field name="interval_type">days</field> <!-- Interval type is daily -->
+            <field name="numbercall">-1</field> <!-- Infinite run -->
+        </record>
+    </data>
+
+</odoo>

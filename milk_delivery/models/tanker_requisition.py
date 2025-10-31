@@ -52,11 +52,39 @@ class MilkTankerRequisition(models.Model):
         required=True
     )
 
+    current_stock = fields.Float(
+        string="Current Stock",
+        compute="_compute_current_stock",
+        default=0.0,
+    )
+
+    @api.depends('product_id', 'company_id')
+    def _compute_current_stock(self):
+        for rec in self:
+            locations = self.env['stock.location'].sudo().search([('usage', '=', 'internal'), ('company_id', '=', rec.company_id.id)])
+            quants = self.env['stock.quant'].sudo().search([('product_id', '=', rec.product_id.id), ('location_id', 'in', locations.ids)])
+            if quants:
+                rec.current_stock = sum(quants.mapped('quantity'))
+            else:
+                rec.current_stock = 0.0
+
+    @api.onchange('product_id', 'company_id')
+    def _onchange_product_id(self):
+        for rec in self:
+            locations = self.env['stock.location'].sudo().search(
+                [('usage', '=', 'internal'), ('company_id', '=', rec.company_id.id)])
+            quants = self.env['stock.quant'].sudo().search(
+                [('product_id', '=', rec.product_id.id), ('location_id', 'in', locations.ids)])
+            if quants:
+                rec.current_stock = sum(quants.mapped('quantity'))
+            else:
+                rec.current_stock = 0.0
+
     @api.constrains('quantity')
     def _check_quantity_positive(self):
         for rec in self:
-            if rec.quantity <= 0:
-                raise UserError(_("Please enter milk quantity."))
+            if rec.quantity <= 0 or rec.quantity > rec.current_stock:
+                raise UserError(_("Milk quantity should be greater than zero and less than current stock!"))
 
     
     uom_id = fields.Many2one(
