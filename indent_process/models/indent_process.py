@@ -37,7 +37,7 @@ class IndentProcess(models.Model):
         'approval.history', 'res_id', string="Approval History",
         domain=lambda self: [('res_model', '=', self._name), ('company_id', '=', self.company_id.id)],
     )
-    picking_ids = fields.One2many('stock.picking', 'indent_id', string='Picking', tracking=True)
+    picking_ids = fields.Many2many('stock.picking', compute='_compute_picking_ids', string='Picking', tracking=True)
     picking_count = fields.Integer('Picking Count', compute='_compute_picking_count')
     purchase_requisition_ids = fields.Many2many(
         'brac.purchase.requisition', string='Purchase Requisition ID', compute='_compute_purchase_requisition'
@@ -51,9 +51,10 @@ class IndentProcess(models.Model):
         ('spare_store_workshop', 'Spare Sore / Automobile Workshop'),
     ], string='Store', tracking=True, default='store')
 
+    def _compute_picking_ids(self):
+        for rec in self:
+            rec.picking_ids = rec.indent_line_ids.move_ids.picking_id
 
-
-    @api.depends('picking_ids')
     def _compute_picking_count(self):
         for rec in self:
             rec.picking_count = len(rec.picking_ids)
@@ -150,53 +151,43 @@ class IndentProcess(models.Model):
         }
 
     def create_transfer(self):
-        self.ensure_one()
-
-        if not self.indent_line_ids:
-            raise UserError(_("No lines to transfer."))
-
+        indent_ref = ",".join(self.mapped('name'))
+        indent = self[0]
         move_lines = []
-        for line in self.indent_line_ids:
-            # if line.on_hand_qty <= 0:
-            #     continue  # Skip items with no stock
-            qty_to_transfer = min(line.quantity, line.on_hand_qty, line.remaining_qty)
-            move_vals = {
-                'name': line.product_id.display_name,
-                # 'indent_id': self.id,
-                # 'indent_line_id': line.id,
-                'product_id': line.product_id.id,
-                'product_uom_qty': qty_to_transfer,
-                'product_uom': line.product_id.uom_id.id,
-                # 'unit_rate': line.unit_price,
-                'location_id': self.warehouse_id.lot_stock_id.id if self.warehouse_id else False,
-                'location_dest_id': self.location_id.id,
-            }
+        for indent in self:
+            if not indent.indent_line_ids:
+                raise UserError(_("No lines to transfer."))
 
-            # Only include custom fields if your stock.move has them
-            if 'indent_id' in self.env['stock.move']._fields:
-                move_vals['indent_id'] = self.id
-            if 'indent_line_id' in self.env['stock.move']._fields:
-                move_vals['indent_line_id'] = line.id
-            if 'unit_rate' in self.env['stock.move']._fields:
-                move_vals['unit_rate'] = line.unit_price
+            for line in indent.indent_line_ids:
+                # create transfer with
+                qty_to_transfer = min(line.quantity, line.on_hand_qty, line.remaining_qty)
+                move_vals = {
+                    'name': line.product_id.display_name,
+                    'product_id': line.product_id.id,
+                    'product_uom_qty': qty_to_transfer,
+                    'product_uom': line.product_id.uom_id.id,
+                    'location_id': indent.warehouse_id.lot_stock_id.id if indent.warehouse_id else False,
+                    'location_dest_id': indent.location_id.id,
+                }
+                # Only include custom fields if your stock.move has them
+                if 'indent_line_id' in self.env['stock.move']._fields:
+                    move_vals['indent_line_id'] = line.id
+                if 'unit_rate' in self.env['stock.move']._fields:
+                    move_vals['unit_rate'] = line.product_id.standard_price
 
-            move_lines.append((0, 0, move_vals))
+                move_lines.append((0, 0, move_vals))
 
-        if not move_lines:
-            raise UserError(_("No products available in stock to transfer."))
+            if not move_lines:
+                raise UserError(_("No products available in stock to transfer."))
 
         picking_vals = {
-            'origin': self.name,
-            'partner_id': self.requesting_user_id.user_partner_id.id,
-            'indent_id': self.id,
-            'location_id': self.concern_dept_id.location_id.id if self.concern_dept_id else False,
-            'location_dest_id': self.location_id.id if self.location_id else False,
-            'picking_type_id': self.warehouse_id.int_type_id.id if self.warehouse_id and self.warehouse_id.int_type_id else False,
-            'company_id': self.company_id.id,
+            'origin': indent_ref,
+            'location_id': indent.concern_dept_id.location_id.id if indent.concern_dept_id else False,
+            'location_dest_id': indent.location_id.id if indent.location_id else False,
+            'picking_type_id': indent.warehouse_id.int_type_id.id if indent.warehouse_id and indent.warehouse_id.int_type_id else False,
+            'company_id': indent.company_id.id,
             'move_ids_without_package': move_lines,
         }
-
-        # picking_vals['default_move_ids_without_package'] = move_lines
 
         picking = self.env['stock.picking'].sudo().create(picking_vals)
 
@@ -217,7 +208,7 @@ class IndentProcess(models.Model):
             'name': _('Internal Transfer'),
             'res_model': 'stock.picking',
             'view_mode': 'list,form',
-            'domain': [('indent_id', '=', self.id)],
+            'domain': [('id', 'in', self.picking_ids.ids)],
             'target': 'current',
         }
 
@@ -325,11 +316,15 @@ class IndentLine(models.Model):
 
     serial_no = fields.Char(string='Ref', default=_('New'))
     indent_id = fields.Many2one('indent.process', string='Indent', tracking=True)
-    indent_state = fields.Selection(related='indent_id.state', string='Indent State', tracking=True)
+    company_id = fields.Many2one('res.company', related='indent_id.company_id', string='Company', store=True)
+    indent_state = fields.Selection(related='indent_id.state', string='Indent State', tracking=True, store=True)
+    indent_date = fields.Date(related='indent_id.indent_date', string='Indent Date', store=True)
     product_id = fields.Many2one('product.product', string='Product', tracking=True)
     product_cat_id = fields.Many2one(
-        'product.category', string='Product Category', compute='_product_cat_get', tracking=True,
-        store=True)
+        'product.category', string='Product Category', compute='_product_cat_get', tracking=True, store=True
+    )
+    department_id = fields.Many2one('hr.department', related='indent_id.requesting_department_id', string='Department', store=True)
+    store_type = fields.Selection(related='indent_id.store_type', string='Store', store=True)
     product_specification = fields.Html(string='Product Specification')
     quantity = fields.Float(string='Quantity', default=1.0, tracking=True)
     product_uom = fields.Many2one('uom.uom', string='Unit', tracking=True)
@@ -339,6 +334,11 @@ class IndentLine(models.Model):
     on_hand_qty = fields.Float(string='Available Qty', compute="_get_on_hand_qty", store=False)
     remarks = fields.Text(string='Remarks', tracking=True)
     product_domain_ids = fields.Binary(compute='_compute_product_domain_ids')
+    move_ids = fields.One2many('stock.move', 'indent_line_id')
+
+    def _compute_display_name(self):
+        for rec in self:
+            rec.display_name = f"{rec.serial_no}"
 
     @api.depends('product_cat_id', 'indent_id.store_type')
     def _compute_product_domain_ids(self):
@@ -405,7 +405,50 @@ class IndentLine(models.Model):
         }
 
     def create_transfer(self):
-        pass
+        move_lines = []
+        indent_ref = ",".join(self.mapped('serial_no'))
+        indent = self.indent_id[0]
+        for line in self:
+            qty_to_transfer = min(line.quantity, line.on_hand_qty, line.remaining_qty)
+            move_vals = {
+                'name': line.product_id.display_name,
+                'product_id': line.product_id.id,
+                'product_uom_qty': qty_to_transfer,
+                'product_uom': line.product_id.uom_id.id,
+                'location_id': line.indent_id.warehouse_id.lot_stock_id.id if line.indent_id.warehouse_id else False,
+                'location_dest_id': line.indent_id.location_id.id,
+            }
+
+            # Only include custom fields if your stock.move has them
+            if 'indent_line_id' in self.env['stock.move']._fields:
+                move_vals['indent_line_id'] = line.id
+            if 'unit_rate' in self.env['stock.move']._fields:
+                move_vals['unit_rate'] = line.product_id.standard_price
+
+            move_lines.append((0, 0, move_vals))
+
+        if not move_lines:
+            raise UserError(_("No products available in stock to transfer."))
+
+        picking_vals = {
+            'origin': indent_ref,
+            'location_id': indent.concern_dept_id.location_id.id if indent.concern_dept_id else False,
+            'location_dest_id': indent.location_id.id if indent.location_id else False,
+            'picking_type_id': indent.warehouse_id.int_type_id.id if indent.warehouse_id and indent.warehouse_id.int_type_id else False,
+            'company_id': indent.company_id.id,
+            'move_ids_without_package': move_lines,
+        }
+        picking = self.env['stock.picking'].sudo().create(picking_vals)
+
+        # Open the created picking form view
+        return {
+            'name': _('Internal Transfer'),
+            'type': 'ir.actions.act_window',
+            'res_model': 'stock.picking',
+            'view_mode': 'form',
+            'res_id': picking.id,
+            'target': 'current',
+        }
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -460,14 +503,7 @@ class IndentLine(models.Model):
                 line.transferred_qty = 0.0
                 continue
 
-            # Find all stock moves related to this indent line
-            moves = StockMove.search([
-                ('indent_id', '=', line.indent_id.id),
-                ('product_id', '=', line.product_id.id),
-                ('state', '=', 'done'),
-            ])
-
-            for move in moves:
+            for move in line.move_ids.filtered(lambda mv: mv.state=='done'):
                 if move.origin_returned_move_id and move.picking_id.picking_type_id.code == 'internal':
                     # Return move → subtract from transferred
                     total_done -= move.quantity

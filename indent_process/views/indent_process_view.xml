@@ -7,6 +7,7 @@
         <field name="arch" type="xml">
             <list string="Indents">
                 <header>
+                    <button class="btn-success" name="create_transfer" string="Issue" type="object"/>
                     <button name="action_generate_purchase_requisition" string="Generate Purchase Requisition"
                             type="object" class="btn-primary"/>
                 </header>
@@ -57,7 +58,7 @@
                             string="Generate Purchase Requisition"
                             class="btn-primary" invisible="state not in ('approved')"/>
                     <button class="btn-danger" name="action_cancel" string="Cancel" type="object"
-                            invisible="state in ('cancel') or picking_ids or purchase_requisition_ids"
+                            invisible="state in ('approved', 'cancel')"
                             confirm="Are you sure you want to cancel this indent?"/>
                     <field name="state" statusbar_visible="draft,approval_pending,approved" widget="statusbar"/>
                     <field name="stage_id" widget="statusbar"/>
@@ -186,7 +187,12 @@
                 </header>
                 <field name="serial_no"/>
                 <field name="indent_id" widget="many2one_clickable"/>
+                <field name="indent_date" optional="hide"/>
+                <field name="company_id" optional="hide"/>
                 <field name="product_id"/>
+                <field name="store_type"/>
+                <field name="product_cat_id"/>
+                <field name="department_id"/>
                 <field name="product_specification"/>
                 <field name="quantity"/>
                 <field name="product_uom"/>
@@ -206,8 +212,12 @@
         <field name="arch" type="xml">
             <search string="Indent Item Search">
                 <field name="serial_no"/>
+                <field name="company_id"/>
                 <field name="indent_id"/>
+                <field name="store_type"/>
                 <field name="product_id"/>
+                <field name="product_cat_id"/>
+                <field name="department_id"/>
                 <field name="product_specification"/>
                 <field name="quantity"/>
                 <field name="product_uom"/>
@@ -216,12 +226,23 @@
                 <field name="remaining_qty"/>
                 <field name="on_hand_qty"/>
                 <field name="indent_state"/>
-                <field name="remarks"/>
-                <filter name="approved_indent_state" string="Approved Indent"
-                        domain="[('indent_state', '=', 'approved')]"/>
-<!--                <group expand="1" string="Group By">-->
+
+                <filter name="approved_indent_state" string="Approved Indent" domain="[('indent_state', '=', 'approved')]"/>
+                <filter name="store_type_store" string="Store" domain="[('store_type', '=', 'store')]"/>
+                <filter name="store_type_spare_parts" string="Spare Store" domain="[('store_type', '=', 'spare_parts')]"/>
+                <filter name="store_type_ho" string="Admin Store HO" domain="[('store_type', '=', 'spare_parts')]"/>
+                <filter name="store_type_finish_goods" string="Finished Goods" domain="[('store_type', '=', 'finish_goods')]"/>
+                <filter name="spare_store_workshop" string="Spare Sore / Automobile Workshop" domain="[('store_type', '=', 'spare_store_workshop')]"/>
+                <filter string="Date" name="indent_date" date="indent_date"/>
+
+                <group expand="0" string="Group By">
+                    <filter name="group_by_indent_state" string="State" context="{'group_by':'indent_state'}"/>
+                    <filter name="group_by_store_type" string="Store" context="{'group_by':'store_type'}"/>
 <!--                    <filter name="group_by_indent" string="Indent Process" context="{'group_by':'indent_id'}"/>-->
-<!--                </group>-->
+                    <filter name="group_by_department_id" string="Department" context="{'group_by':'department_id'}"/>
+                    <filter name="group_by_indent_date" string="Indent Date" context="{'group_by':'indent_date'}"/>
+                    <filter name="group_by_product_cat_id" string="Product Category" context="{'group_by':'product_cat_id'}"/>
+                </group>
             </search>
         </field>
     </record>
@@ -232,7 +253,6 @@
         <field name="type">ir.actions.act_window</field>
         <field name="res_model">indent.line</field>
         <field name="view_mode">list,search</field>
-<!--        <field name="context">{'search_default_group_by_indent':1}</field>-->
     </record>
 
     <menuitem id="menu_indent_root" name="Indent" sequence="95" web_icon="indent_process,static/description/icon.png"/>
