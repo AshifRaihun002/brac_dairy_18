@@ -118,10 +118,15 @@
               sequence="15"/>
 
     <menuitem id="menu_weight_management_sub"
-              name="Weight Management"
+              name="Gross Weight Management"
               parent="milk_receipt.menu_weight_management"
               action="milk_receipt.action_weight_management"
               sequence="30"/>
+    <menuitem id="menu_tare_management_sub"
+              name="Tare Weight Management"
+              parent="milk_receipt.menu_weight_management"
+              action="milk_receipt.action_tare_weight_management"
+              sequence="35"/>
 
 
     <record id="action_milk_qc_check" model="ir.actions.act_window">

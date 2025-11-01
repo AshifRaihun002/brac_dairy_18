@@ -244,6 +244,18 @@ class MilkUnloading(models.Model):
         self.write({'state': 'done'})
 
         return True
+class InheritTareWeightManagement(models.Model):
+    _inherit = 'tare.weight.management'
+    milk_unloading_line_id=fields.Many2one('milk.unloading.line', string='Milk Unloading Line')
+
+    def action_confirm_tare_weight(self):
+        for rec in self:
+            if rec.is_partial_unloading:
+                rec.weight_management_id.trip_id.state='awaiting_unloading'
+            else:
+                rec.weight_management_id.trip_id.state='awaiting_cip'
+            res = super(InheritTareWeightManagement, rec).action_confirm_tare_weight()
+            return res
 
 
 class MilkUnloadingLine(models.Model):
@@ -320,22 +332,36 @@ class MilkUnloadingLine(models.Model):
                 rec.unloading_id.sate = 'done'
                 rec.weight_management_id.is_fully_unloaded = True
             if rec.unloading_id.is_partial_unload:
-                rec.unloading_id.state = 'partial'
-            rec.trip_id.state = 'awaiting_tare_weight'
+                rec.unloading_id.state = 'in_progress'
+            rec.unloading_id.trip_id.state = 'awaiting_tare_weight'
 
             ##create a tare weight record
-            rec.action_confirm_tare_weight()
+            rec.weight_log_id=rec.action_create_tare_weighit()
 
-    def action_confirm_tare_weight(self):
-        for rec in self:
-            if rec.final_tare_weight > 0:
-                rec.weight_log_id = rec.env['tare.weight.management'].create({
-                    'weight_management_id': rec.weight_management_id.id,
-                    'weight_kgs': rec.final_tare_weight,
-                    'weight_time': fields.Datetime.now(),
-                })
-            else:
-                rec.unloaded_qty_kgs = 0.0
+    def action_create_tare_weighit(self):
+        self.ensure_one()
+        draft_tare_weight=self.env['tare.weight.management'].create({
+            'weight_management_id': self.weight_management_id.id,
+            'weight_kgs': self.final_tare_weight,
+            'weight_time': fields.Datetime.now(),
+            'milk_unloading_line_id':self.id,
+            'is_partial_unloading':self.unloading_id.is_partial_unload,
+            'compartment_fc':self.compartment_fc,
+            'compartment_mc':self.compartment_mc,
+            'compartment_rc':self.compartment_rc,
+        })
+        return draft_tare_weight
+
+    # def action_confirm_tare_weight(self):
+    #     for rec in self:
+    #         if rec.final_tare_weight > 0:
+    #             rec.weight_log_id = rec.env['tare.weight.management'].create({
+    #                 'weight_management_id': rec.weight_management_id.id,
+    #                 'weight_kgs': rec.final_tare_weight,
+    #                 'weight_time': fields.Datetime.now(),
+    #             })
+    #         else:
+    #             rec.unloaded_qty_kgs = 0.0
 
     @api.depends('initial_tare_weight', 'final_tare_weight')
     def _compute_unloaded_qty(self):

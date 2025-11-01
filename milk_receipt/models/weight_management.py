@@ -33,6 +33,61 @@ class LineOfWeightLog(models.Model):
     is_partial_unloading = fields.Boolean(string="Partial Unloading", default=False)
     # --- REMOVED weight_type field and its compute/constrains methods ---
     # All lines are now implicitly 'tare' weights.
+    state = fields.Selection([
+        ('draft', 'Draft'),
+        ('confirm', 'Confirm'),
+    ], string='Status', default='draft', readonly=True, tracking=True)
+
+    compartment_fc = fields.Boolean(string="FC", default=False)
+    compartment_mc = fields.Boolean(string="MC", default=False)
+    compartment_rc = fields.Boolean(string="RC", default=False)
+
+    def _get_challans(self, compartments):
+        self.ensure_one()
+        challans = []
+        challan_qty = 0
+        for cmpt in compartments:
+            if cmpt == 'fc':
+                fc_challans = self.weight_management_id.challan_ids.filtered(lambda x: x.chamber_fc_quantity_ltr > 0)
+                for fc_ch in fc_challans:
+                    challans.append({'challan': fc_ch, 'cc_qty': fc_ch.chamber_fc_quantity_ltr})
+                    challan_qty += fc_ch.chamber_fc_quantity_ltr
+            elif cmpt == 'mc':
+                mc_challans = self.weight_management_id.challan_ids.filtered(lambda x: x.chamber_mc_quantity_ltr > 0)
+                for mc_ch in mc_challans:
+                    challans.append({'challan': mc_ch, 'cc_qty': mc_ch.chamber_mc_quantity_ltr})
+                    challan_qty += mc_ch.chamber_mc_quantity_ltr
+            elif cmpt == 'rc':
+                rc_challans = self.weight_management_id.challan_ids.filtered(lambda x: x.chamber_rc_quantity_ltr > 0)
+                for rc_ch in rc_challans:
+                    challans.append({'challan': rc_ch, 'cc_qty': rc_ch.chamber_rc_quantity_ltr})
+                    challan_qty += rc_ch.chamber_rc_quantity_ltr
+        return challans, challan_qty
+
+    def calculate_challans_adjusted_weight(self):
+        for rec in self:
+            unloading_compartments = ('fc' if rec.compartment_fc else '') + ('mc' if rec.compartment_mc else '') + (
+                'rc' if rec.compartment_rc else '')
+            compartment_challans, challans_weight = rec._get_challans(unloading_compartments)
+
+            # challans_weight = sum(challans_weight for challans_weight in compartment_challans.values())
+            capture_weight = rec.weight_management_id.gross_weight - rec.weight_kgs
+            ##capture_weight to liter
+            capture_weight_ltr = capture_weight / 1.027
+
+            weight_difference = challans_weight - capture_weight_ltr
+            weight_difference_factor = weight_difference / challans_weight
+            # for challan in compartment_challans:
+            #     challan['challan'].chamber_fc_quantity_ltr = challan['cc_qty'] * (1 + weight_difference_factor)
+            #     challan['challan'].chamber_mc_quantity_ltr = challan['cc_qty'] * (1 + weight_difference_factor)
+            #     challan['challan'].chamber_rc_quantity_ltr = challan['cc_qty'] * (1 + weight_difference_factor)
+            #
+            for challan in compartment_challans:
+                challan['factory_qty'] = challan['cc_qty'] * (1 + weight_difference_factor)
+
+    def action_confirm_tare_weight(self):
+        for rec in self:
+            rec.state = 'confirm'
 
     # Fields from the process descriptions
     weight_kgs = fields.Float(string="Tare Weight (Kgs)")
@@ -64,6 +119,10 @@ class InheritMilkTransfer(models.Model):
     _inherit = 'milk.transfer'
 
     weight_management_id = fields.Many2one('weight.management', string='Weight Management')
+
+    factory_fc_qty_kg = fields.Float(string="Factory FC Qty (Kg)")
+    factory_mc_qty_kg = fields.Float(string="Factory MC Qty (Kg)")
+    factory_rc_qty_kg = fields.Float(string="Factory RC Qty (Kg)")
 
 
 class WeightManagement(models.Model):
@@ -146,11 +205,11 @@ class WeightManagement(models.Model):
         readonly=True,
         store=True
     )
-    dispatch_weight = fields.Float(string="Dispatch Quantity (Lts)", readonly=True,compute='_compute_challan_details',
+    dispatch_weight = fields.Float(string="Dispatch Quantity (Lts)", readonly=True, compute='_compute_challan_details',
                                    help="Weight from the dispatching location/challan.")
-    is_fc_filled = fields.Boolean(string="FC Filled", default=False,compute='_compute_challan_details')
-    is_mc_filled = fields.Boolean(string="MC Filled", default=False,compute='_compute_challan_details')
-    is_rc_filled = fields.Boolean(string="RC Filled", default=False,compute='_compute_challan_details')
+    is_fc_filled = fields.Boolean(string="FC Filled", default=False, compute='_compute_challan_details')
+    is_mc_filled = fields.Boolean(string="MC Filled", default=False, compute='_compute_challan_details')
+    is_rc_filled = fields.Boolean(string="RC Filled", default=False, compute='_compute_challan_details')
 
     def _compute_challan_details(self):
         for rec in self:

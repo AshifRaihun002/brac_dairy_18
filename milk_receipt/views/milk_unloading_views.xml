@@ -40,7 +40,7 @@
                     <button name="action_unload_cancel" string="Cancel" type="object" class="oe_highlight"
                             invisible="state in ['done', 'cancel']"
                             confirm="Are you sure you want to cancel this unloading process?"/>
-                    <button name="action_create_unload" string="Initiate Unloading" type="object" class="oe_highlight"/>
+                    <button name="action_create_unload" string="Initiate Unloading" type="object" class="oe_highlight" invisible="is_fully_unload"/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,in_progress,done,cancel"/>
                 </header>
                 <sheet>

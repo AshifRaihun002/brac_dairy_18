@@ -38,9 +38,9 @@
                         <button name="action_confirm_gross_weight" string="Confirm Gross Weight" type="object"
                                 class="btn-success"
                                 invisible="state != 'in_gross_weight'"/>
-<!--                        <button name="action_confirm_tare_weight" string="Confirm Tare Weight" type="object"-->
-<!--                                class="btn-info"-->
-<!--                                invisible="state != 'in_tare_weight'"/>-->
+                        <!--                        <button name="action_confirm_tare_weight" string="Confirm Tare Weight" type="object"-->
+                        <!--                                class="btn-info"-->
+                        <!--                                invisible="state != 'in_tare_weight'"/>-->
                     </header>
                     <sheet>
                         <div class="oe_title">
@@ -111,6 +111,66 @@
                         <chatter/>
                     </sheet>
                 </form>
+            </field>
+        </record>
+
+        <record id="view_tare_weight_management_form" model="ir.ui.view">
+            <field name="name">tare.weight.management.form</field>
+            <field name="model">tare.weight.management</field>
+            <field name="arch" type="xml">
+                <form string="Tare Weight Log Entry" create="true" edit="true">
+                    <header>
+                        <field name="state" widget="statusbar"/>
+                        <button name="action_confirm_tare_weight" string="Confirm Tare Weight" type="object"
+                                class="btn-info"/>
+                    </header>
+                    <sheet>
+                        <group>
+                            <group>
+                                <field name="name" readonly="1"/>
+                                <field name="weight_management_id"/>
+                                <field name="weight_time"/>
+                                <field name="is_partial_unloading" readonly="1"/>
+                            </group>
+                            <group>
+                                <field name="capture_method"/>
+                                <field name="compartment_fc"/>
+                                <field name="compartment_mc"/>
+                                <field name="compartment_rc"/>
+                            </group>
+                        </group>
+                        <group>
+                            <group string="Weights">
+                                <field name="weight_kgs" required="1"/>
+                                <field name="net_weight_kgs" readonly="1"/>
+                            </group>
+                        </group>
+                    </sheet>
+                    <chatter/>
+                </form>
+            </field>
+        </record>
+        <record id="view_tare_weight_management_list" model="ir.ui.view">
+            <field name="name">tare.weight.management.list</field>
+            <field name="model">tare.weight.management</field>
+            <field name="arch" type="xml">
+                <list string="Tare Weight Log Entries">
+                    <field name="name"/>
+                    <field name="weight_management_id"/>
+                    <field name="weight_time"/>
+                    <field name="weight_kgs"/>
+                    <field name="net_weight_kgs"/>
+                    <field name="is_partial_unloading"/>
+                    <field name="capture_method"/>
+                </list>
+            </field>
+        </record>
+        <record id="action_tare_weight_management" model="ir.actions.act_window">
+            <field name="name">Tare Weight</field>
+            <field name="res_model">tare.weight.management</field>
+            <field name="view_mode">list,form</field>
+            <field name="help" type="html">
+                <p>Create and manage tare weight log entries here.</p>
             </field>
         </record>
 
