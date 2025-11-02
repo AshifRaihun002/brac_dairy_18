@@ -65,7 +65,7 @@ class StockBackorderConfirmation(models.TransientModel):
                         'po_qty': purchase_line.product_qty,
                         'uom_id': purchase_line.product_uom.id,
                         'received_qty': 0.0,
-                        'dc_qty': 0.0,
+                        # 'dc_qty': 0.0,
                         'approved_qty': 0.0,
                         'fail_qty': fail_qty,
                     })
