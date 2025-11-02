@@ -11,23 +11,23 @@
         <div t-attf-class="footer o_standard_footer o_company_#{company.id}_layout">
             <div class="row border">
                 <div class="col-12">
-                    <table class="table table-bordered">
-                        <tbody>
-                            <tr>
-                                <td>User:
-                                    <t t-esc="env.user.name"/>
-                                </td>
-                                <td>Printing Date &amp; Time:
-                                    <t t-esc="current_time.strftime('%d/%m/%Y %I:%M %p')"/>
-                                </td>
-                                <td>Page:
-                                    <span class="page"/>
-                                    of
-                                    <span class="topage"/>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
+
+                    <div>
+
+<!--                            <td>User:-->
+<!--                                <t t-esc="env.user.name"/>-->
+<!--                            </td>-->
+<!--                            <td>Printing Date &amp; Time:-->
+<!--                                <t t-esc="current_time.strftime('%d/%m/%Y %I:%M %p')"/>-->
+<!--                            </td>-->
+                        <p class="text-center">Page:
+                            <span class="page"/>
+                            of
+                            <span class="topage"/>
+                        </p>
+
+                    </div>
+
                 </div>
             </div>
         </div>
@@ -71,7 +71,7 @@
                                          alt="Logo"/>
                                 </div>
                                 <div class="col-5 text-center" style="display:flex; align-items:center;">
-                                    <h4>BRAC AI ENTERPRISE</h4>
+                                    <h4>BRAC DAIRY AND FOOD PROJECT</h4>
                                     <P>Notification of Award Letter</P>
                                 </div>
                                 <div class="col-4 text-right" style="font-size: 12px;">

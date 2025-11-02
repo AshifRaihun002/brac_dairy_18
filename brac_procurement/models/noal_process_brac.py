@@ -65,6 +65,22 @@ class NotificationAwardLetter(models.Model):
     grand_total_percentage = fields.Float(string="Grand Total Percentage", compute='_get_grand_tatal_amount')
     assign_employee_id = fields.Many2one('hr.employee', string="Assign Person")
 
+    # @api.onchange('vendor_id')
+    # def onchage_email_to(self):
+    #     for rec in self:
+    #         if rec.vendor_id:
+    #             rec.to = rec.vendor_id.email or ''
+    #         else:
+    #             rec.to = ''
+
+    @api.onchange('vendor_id')
+    def _onchange_vendor_id(self):
+        """Auto-fill the 'Mail To' field when vendor changes."""
+        for rec in self:
+            if rec.vendor_id:
+                rec.to = rec.vendor_id.email or ''
+            else:
+                rec.to = ''
     @api.onchange('default_percentage')
     def onchange_default_percentage(self):
         self.ensure_one()
@@ -101,6 +117,10 @@ class NotificationAwardLetter(models.Model):
         if not template:
             raise UserError("Email template not found!")
 
+        responsible_emails = []
+        if self.initiator and self.initiator.login:
+            responsible_emails.append(self.initiator.login)
+
         # Make sure vendor_id and email exist
         if not self.vendor_id or not self.vendor_id.email:
             raise UserError("Vendor email address not found. Please check the vendor details.")
@@ -112,6 +132,7 @@ class NotificationAwardLetter(models.Model):
             'default_res_ids': self.ids,
             'default_template_id': template.id,
             'default_composition_mode': 'comment',
+            'default_email_cc': ','.join(responsible_emails),
             'default_email_layout_xmlid': "mail.mail_notification_layout_with_responsible_signature",
             'mark_rfq_as_sent': True,
             'default_partner_ids': [self.vendor_id.id],  # Link vendor partner to the email
