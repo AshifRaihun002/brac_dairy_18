@@ -7,8 +7,10 @@
             <form create="true" edit="true" string="Vendor Criteria Rating">
                 <sheet>
                     <group>
+                        <field name="point"/>
                         <field name="name"/>
                         <field name="type"/>
+                        <field name="weight"/>
                         <field name="company_id"/>
                     </group>
                 </sheet>
@@ -22,7 +24,9 @@
         <field name="model">vendor.criteria.rating</field>
         <field name="arch" type="xml">
             <list string="BRAC Terms And Condition">
+                <field name="point"/>
                 <field name="name"/>
+                <field name="weight"/>
                 <field name="company_id"/>
                 <field name="type"/>
             </list>

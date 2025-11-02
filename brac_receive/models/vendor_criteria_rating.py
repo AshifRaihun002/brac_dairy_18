@@ -6,7 +6,9 @@ class VendorCriteriaRating(models.Model):
     _description = 'Vendor Criteria Rating'
     _inherit = ['mail.thread', 'mail.activity.mixin']
 
-    name = fields.Char(string='Name')
+    point = fields.Char(string='Point')
+    name = fields.Char(string='Criteria')
+    weight = fields.Float(string='Weight(%)')
     company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company)
     type = fields.Selection([
         ('store', 'Store'),

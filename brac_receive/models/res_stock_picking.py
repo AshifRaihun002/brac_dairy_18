@@ -152,7 +152,7 @@ class StockPickingQCRating(models.Model):
     _description = 'Stock Picking QC Rating'
 
     picking_id = fields.Many2one('stock.picking', string='Picking')
-    point = fields.Float(string='Point')
+    point = fields.Char(string='Point')
     weight = fields.Float(string='Weight(%)')
     score = fields.Float(string='Score')
     weight_score = fields.Float(sting='Width_Score', compute='_compute_weight_score', store=True)
@@ -175,7 +175,7 @@ class StockPickingStoreRating(models.Model):
     _description = 'Stock Picking Store Rating'
 
     picking_id = fields.Many2one('stock.picking', string='Picking')
-    point = fields.Float(string='Point')
+    point = fields.Char(string='Point')
     weight = fields.Float(string='Weight(%)', default=0.0)
     score = fields.Float(string='Score', default=0.0)
     weight_score = fields.Float(sting='Width_Score', compute='_compute_weight_score', store=True)
