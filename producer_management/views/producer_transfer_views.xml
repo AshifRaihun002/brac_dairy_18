@@ -61,7 +61,7 @@
                         <page string="Transfer Details">
                             <group>
                                 <group string="Additional Information">
-                                    <field name="remarks" readonly="state not in ['draft', 'confirmed']" placeholder="Add any additional notes or remarks about this transfer..."/>
+                                    <field name="remarks" readonly="state not in ['draft', 'confirmed']" placeholder="Add any additional notes or remarks about this transfer..." required="1"/>
                                 </group>
                             </group>
                         </page>

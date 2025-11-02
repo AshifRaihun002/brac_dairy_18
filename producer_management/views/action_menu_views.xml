@@ -25,11 +25,7 @@
         <field name="name">Society Managers</field>
         <field name="res_model">res.partner</field>
         <field name="view_mode">list,form</field>
-<!--        <field name="view_ids"-->
-<!--               eval="[(5, 0, 0),-->
-<!--                          (0, 0, {'view_mode': 'list', 'view_id': ref('producer_management.view_res_partner_producer_list')}),-->
-<!--                          (0, 0, {'view_mode': 'form', 'view_id': ref('base.view_partner_form')}),-->
-<!--                          ]"/>-->
+        <field name="view_id" ref="producer_management.view_res_partner_producer_list"/>
         <field name="context">{'create': False}</field>
         <field name="domain">[('is_society_manager', '=', True)]</field>
     </record>
@@ -38,13 +34,18 @@
         <field name="name">Farmers</field>
         <field name="res_model">res.partner</field>
         <field name="view_mode">list,form</field>
-<!--        <field name="view_ids"-->
-<!--               eval="[(5, 0, 0),-->
-<!--                          (0, 0, {'view_mode': 'list', 'view_id': ref('producer_management.view_res_partner_producer_list')}),-->
-<!--                          (0, 0, {'view_mode': 'form', 'view_id': ref('base.view_partner_form')}),-->
-<!--                          ]"/>-->
+        <field name="view_id" ref="producer_management.view_res_partner_producer_list"/>
         <field name="context">{'create': False}</field>
         <field name="domain">[('is_farmer', '=', True)]</field>
+    </record>
+
+    <record id="action_registered_farmer_society_manager" model="ir.actions.act_window">
+        <field name="name">All Producers</field>
+        <field name="res_model">res.partner</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_id" ref="producer_management.view_res_partner_producer_list"/>
+        <field name="context">{'create': False}</field>
+        <field name="domain">['|', ('is_farmer', '=', True), ('is_society_manager', '=', True)]</field>
     </record>
 
 
@@ -61,21 +62,28 @@
               parent="menu_registered_producers"
               name="Farmers"
               action="action_registered_farmer"
-              sequence="1"
+              sequence="2"
     />
 
     <menuitem id="menu_sm"
               parent="menu_registered_producers"
               name="Society Managers"
               action="action_registered_sm"
-              sequence="2"
+              sequence="3"
     />
 
     <menuitem id="menu_model_farmer"
               parent="menu_registered_producers"
               name="Model Farmers"
               action="producer_management.action_approved_model_farmers"
-              sequence="3"
+              sequence="4"
+    />
+
+    <menuitem id="menu_farmer_society_manager"
+              parent="menu_registered_producers"
+              name="All Producers"
+              action="action_registered_farmer_society_manager"
+              sequence="1"
     />
 
     <menuitem id="menu_producer_type"
