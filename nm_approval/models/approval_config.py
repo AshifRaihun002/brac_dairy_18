@@ -39,6 +39,7 @@ class ApprovalLine(models.Model):
         related="config_id.company_id",
         required=False,
     )
+    approve_in_bulk = fields.Boolean(string="Approve In Bulk", default=False)
 
     def first_stage(self, config_id):
         """Return the first (lowest sequence) stage for a given approval config."""
