@@ -41,7 +41,9 @@ class StockPicking(models.Model):
     #             ], limit=1)
     #             if existing:
     #                 raise ValidationError('Invoice Number "%s" already exists!' % record.invoice_number)
-    @api.constrains('invoice_number', 'picking_type_code')
+
+
+    @api.constrains('invoice_number')
     def _check_unique_number(self):
         for record in self:
             if record.picking_type_code == 'incoming':

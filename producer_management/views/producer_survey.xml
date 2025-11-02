@@ -48,40 +48,59 @@
                     </div>
 
                     <group>
-                        <group>
+                        <group string="Survey Information">
                             <field name="date"/>
                             <field name="society_manager_name"/>
                             <field name="village" required="1"/>
-                            <field name="chilling_center_id" options="{'no_create': True, 'no_create_edit': True}"/>
+                            <field name="chilling_center_id" options="{'no_create': True, 'no_create_edit': True}"
+                                   readonly="1" force_save="1"/>
                             <field name="chilling_center_code" readonly="1"/>
                             <field name="area_id" readonly="1"/>
                             <field name="region_id" readonly="1"/>
+                            <field name="update_survey" invisible="1"/>
+                            <field name="last_update_date" readonly="1" force_save="1"/>
+                        </group>
+
+                        <group string="Survey Summary">
+                            <field name="total_farmer"/>
+                            <field name="total_cross_cow"/>
+                            <field name="total_bull"/>
+                            <field name="total_buffalo"/>
+                            <field name="total_local_cows"/>
+                            <field name="total_heifer"/>
+                            <field name="total_calf"/>
+                            <field name="total_total_cattle"/>
+                            <field name="total_milking_cow"/>
                         </group>
                     </group>
 
                     <notebook>
                         <page string="Survey Lines">
-                            <field name="producer_survey_line_ids" readonly="has_active_registration">
+                            <field name="producer_survey_line_ids" readonly="update_survey == False">
                                 <list editable="bottom">
+                                    <field name="sequence" readonly="1" force_save="1"/>
+                                    <field name="date"/>
                                     <field name="farmer_name"/>
                                     <field name="village"/>
                                     <field name="mobile_number"/>
-                                    <field name="cross_cow"/>
-                                    <field name="local_cows"/>
-                                    <field name="heifer"/>
-                                    <field name="calf"/>
-                                    <field name="total_cows" readonly="1"/>
-                                    <field name="present_milking_cow"/>
-                                    <field name="present_daily_milk_production"/>
-                                    <field name="brac_sale"/>
-                                    <field name="milk_vita_sale"/>
-                                    <field name="pran_sale"/>
-                                    <field name="akij_sale"/>
-                                    <field name="local_sale"/>
-                                    <field name="other_sale"/>
-                                    <field name="daily_consume"/>
-                                    <field name="avg_getting_price_per_ltr"/>
-                                    <field name="distance_of_chilling_center"/>
+                                    <field name="cross_cow" sum="Total Cross Cow"/>
+                                    <field name="local_cows" sum="Total Local Cows"/>
+                                    <field name="heifer" sum="Total Heifer"/>
+                                    <field name="calf" sum="Total Calf"/>
+                                    <field name="total_bull" sum="Total Bull"/>
+                                    <field name="total_buffalo" sum="Total Buffalo"/>
+                                    <field name="total_cows" readonly="1" force_save="1" sum="Total Cows"/>
+                                    <field name="present_milking_cow" sum="Total Milking Cow"/>
+                                    <field name="present_daily_milk_production" sum="Total Daily Milk Production"/>
+                                    <field name="brac_sale" sum="Total BRAC Sale"/>
+                                    <field name="milk_vita_sale" sum="Total Milk Vita Sale"/>
+                                    <field name="pran_sale" sum="Total Pran Sale"/>
+                                    <field name="akij_sale" sum="Total Akij Sale"/>
+                                    <field name="local_sale" sum="Total Local Sale"/>
+                                    <field name="other_sale" sum="Total Other Sale"/>
+                                    <field name="daily_consume" sum="Total Daily Consume"/>
+                                    <field name="avg_getting_price_per_ltr" sum="Total Average Getting Price"/>
+                                    <field name="distance_of_chilling_center" sum="Total Distance"/>
                                     <field name="remarks"/>
                                 </list>
                             </field>

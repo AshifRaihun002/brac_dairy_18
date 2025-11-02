@@ -7,10 +7,10 @@
     'author': "MISL",
 
     'category': 'Uncategorized',
-    'version': '18.0.0.1.10',
+    'version': '18.0.0.1.11',
     'license': 'LGPL-3',
 
-    'depends': ['base', 'contacts', 'nm_approval', 'organizational_structure'],
+    'depends': ['base', 'contacts', 'nm_approval', 'organizational_structure', 'stock'],
 
     'data': [
         'security/ir.model.access.csv',

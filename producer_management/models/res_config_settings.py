@@ -13,3 +13,16 @@ class ResConfigSettings(models.TransientModel):
         string="Notification Days Before Deactivation", default=3,
         help="Number of days before deactivation to send notification email to the farmer.",
         config_parameter='res.company.farmer_notification_days')
+
+    notification_reminder_days = fields.Float(
+        string="Notification Reminder Days",
+        config_parameter='producer_management.notification_reminder_days',
+        default=2.0,
+        help="Number of days before the update deadline to send reminder."
+    )
+    update_info_days = fields.Float(
+        string="Update Info Days",
+        config_parameter='producer_management.update_info_days',
+        default=30.0,
+        help="Allowed number of days for society manager to update survey info."
+    )

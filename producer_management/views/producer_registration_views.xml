@@ -50,7 +50,7 @@
                         <div class="o_row mb-3">
                             <label for="company_id">Chilling Center Name</label>
                             <field name="company_id" widget="res_partner_many2one" placeholder="Chilling Center Name..."
-                                   domain="[('is_chilling_center', '=', True)]" readonly="state in ('approved', 'cancel')"
+                                   domain="[('is_chilling_center', '=', True)]" readonly="1" force_save="1"
                                    options="{'no_create': True, 'no_create_edit': True}"/>
                         </div>
                         <div class="o_row mb-3">
@@ -67,6 +67,8 @@
                     <group string="General Information">
                         <group>
                             <field name="registration_date" required="1" readonly="state in ('approved', 'cancel')"/>
+                            <field name="collection_point_id" options="{'no_create_edit': True, 'no_create': True}"
+                                   domain="[('company_id', '=', company_id)]"/>
                             <field name="father_husband_name" readonly="state in ('approved', 'cancel')"/>
                             <field name="village" readonly="state in ('approved', 'cancel') or survey_id != False" required="1"/>
                             <field name="post_office" readonly="state in ('approved', 'cancel')" required="1"/>
@@ -74,7 +76,10 @@
                                    readonly="state in ('approved', 'cancel')" required="1"/>
                             <field name="district_id" options="{'no_create': True, 'no_create_edit': True}"/>
                             <field name="division_id" options="{'no_create': True, 'no_create_edit': True}"/>
-                            <field name="nationality" readonly="state in ('approved', 'cancel')" required="1"/>
+                            <field name="nationality" readonly="1" force_save="1" required="1"/>
+                            <field name="nominee_attachment" readonly="state in ('approved', 'cancel')"/>
+                            <field name="nominee_name" readonly="state in ('approved', 'cancel')" />
+                            <field name="spouse_name" readonly="state in ('approved', 'cancel')" />
                         </group>
 
                         <group>
@@ -109,7 +114,7 @@
                         </group>
                     </group>
 
-                    <group string="Cattle Information">
+                    <group string="Own Cattle Information">
                         <group>
                             <field name="cross" readonly="state in ('approved', 'cancel')" required="1"/>
                             <field name="local_cows" readonly="state in ('approved', 'cancel')" required="1"/>
@@ -146,6 +151,9 @@
             <list string="Producer Registration" decoration-success="state == 'approved'"
                   decoration-danger="state == 'cancel'"
                   decoration-info="state == 'in_progress'" duplicate="false">
+                <header>
+                    <button name="action_approve" string="Approve" type="object" class="btn-success"/>
+                </header>
                 <field name="name"/>
                 <field name="producer_name"/>
                 <field name="father_husband_name"/>
@@ -155,6 +163,7 @@
                 <field name="gender"/>
                 <field name="nid_number"/>
                 <field name="mobile_number"/>
+                <field name="approval_stage_id" widget="badge"/>
                 <field name="state" widget="badge" decoration-success="state == 'approved'"
                        decoration-danger="state == 'cancel'"
                        decoration-info="state == 'in_progress'"/>
