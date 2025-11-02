@@ -17,7 +17,7 @@
         # 'views/sale_order_view.xml',
         # 'views/advance_management_view.xml',
         'views/account_payment_view.xml',
-        'views/account_move_view.xml',
+        # 'views/account_move_view.xml',
         'views/res_config_settings.xml',
         'views/inherit_purchase_order_view.xml',
         # 'wizard/advance_adjustment_wizard.xml',

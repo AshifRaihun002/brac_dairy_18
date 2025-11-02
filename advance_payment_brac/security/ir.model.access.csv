@@ -1,11 +1,2 @@
 id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
-pasha_sale_advance.access_pasha_advance_management,access_pasha_advance_management,advance_payment_brac.model_pasha_advance_management,base.group_user,1,1,1,1
-
-pasha_sale_advance.access_advance_adjustment_wizard,access_advance_adjustment_wizard,advance_payment_brac.model_advance_adjustment_wizard,base.group_user,1,1,1,1
-
-pasha_sale_advance.access_advance_adjustment_history,access_advance_adjustment_history,advance_payment_brac.model_advance_adjustment_history,base.group_user,1,1,1,1
-
-pasha_sale_advance.access_advance_return_wizard,access_advance_return_wizard,advance_payment_brac.model_advance_return_wizard,base.group_user,1,1,1,1
-
-pasha_sale_advance.access_advance_po_return_wizard,access_advance_po_return_wizard,advance_payment_brac.model_advance_po_return_wizard,base.group_user,1,1,1,1
 

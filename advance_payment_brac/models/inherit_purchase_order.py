@@ -1,4 +1,5 @@
 from odoo import models, fields, api, _
+from odoo.exceptions import ValidationError
 
 
 class InheritPurchaseOrder(models.Model):
@@ -29,6 +30,10 @@ class InheritPurchaseOrder(models.Model):
 
     def button_create_advance_payment(self):
         self.ensure_one()
+        existing_advance_ids = self.env['account.payment'].search([('is_advance', '=', True), ('purchase_order_id', '=', self.id)])
+        existing_advance_amounts = sum(p.amount for p in existing_advance_ids)
+        if existing_advance_amounts >= self.advance_amount:
+            raise ValidationError(_('There is already existing advance for this purchase order'))
         return {
             'name': _('Advance Payment'),
             'type': 'ir.actions.act_window',
@@ -40,6 +45,7 @@ class InheritPurchaseOrder(models.Model):
                 'default_payment_type': 'outbound',
                 'default_amount': self.advance_amount,
                 'default_partner_type': 'supplier',
+                'default_is_advance': True,
                 # 'default_purchase_process': self.purchase_process,
                 # 'default_local_currency': self.local_currency if self.purchase_process == 'foreign_purchase' else 0.0,
                 # 'default_po_amount_foreign_total': self.amount_total_cc / self.local_currency
