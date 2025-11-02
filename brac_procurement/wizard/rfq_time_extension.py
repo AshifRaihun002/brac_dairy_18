@@ -20,19 +20,13 @@ class RFQTimeExtensionWizard(models.TransientModel):
     proposal_submission_date = fields.Datetime(string='Proposed Submission Date')
     proposal_opening_date = fields.Datetime(string='Proposed Opening Date')
 
-    # def action_time_extension(self):
-    #     self.ensure_one()
-    #     # Get the context and other required data
-    #     context = self.env.context
-    #     # Find the relevant RFQ record(s) to update, e.g., by using some domain or context
-    #     rfq_record = self.env['request.for.quotation'].search([('id', '=', self.rfq_id.id)], limit=1)
-    #
-    #     if rfq_record:
-    #         # Update the delivery schedule fields
-    #         rfq_record.write({
-    #             'tender_submission_date': self.submission_date,
-    #             'tender_opening_date': self.opening_date,
-    #         })
+    @api.onchange('proposal_submission_date')
+    def _proposed_open_date(self):
+       for rec in self:
+           if rec.proposal_submission_date:
+               rec.proposal_opening_date = rec.proposal_submission_date
+
+
 
     def action_time_extension(self):
         self.ensure_one()

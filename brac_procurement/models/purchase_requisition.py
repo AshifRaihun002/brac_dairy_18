@@ -219,6 +219,19 @@ class PurchaseRequisitionLine(models.Model):
     )
     last_line_serial = fields.Integer(string="Last Line Serial", default=0)
 
+    product_domain_ids = fields.Binary(compute='_compute_product_domain_ids')
+
+    @api.depends('product_cat_id', 'requisition_id.store_type')
+    def _compute_product_domain_ids(self):
+        for rec in self:
+            if rec.requisition_id.store_type and rec.product_cat_id:
+                rec.product_domain_ids = self.env['product.product'].search(
+                    [('store_type', '=', rec.requisition_id.store_type),
+                     ('categ_id', '=', rec.product_cat_id.id)]).ids
+            else:
+                rec.product_domain_ids = self.env['product.product'].search(
+                    [('store_type', '=', rec.requisition_id.store_type)]).ids
+
     @api.depends('product_id')
     def _product_cat_get(self):
         for line in self:
