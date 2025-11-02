@@ -53,6 +53,25 @@ class MilkCleaning(models.Model):
     state = fields.Selection([('draft', 'Draft'), ('submit', 'Submitted')], string="State", default='draft',
                              tracking=True)
 
+    current_stock = fields.Float(
+        string="Current Stock",
+        compute="_compute_current_stock",
+        default=0.0,
+    )
+
+    @api.depends('warehouse_id')
+    def _compute_current_stock(self):
+        for rec in self:
+            product = self.env['product.product'].sudo().sudo().search([('is_milk', '=', True)], limit=1)
+            locations = self.env['stock.location'].sudo().search(
+                [('usage', '=', 'internal'), ('warehouse_id', '=', rec.warehouse_id.id)])
+            quants = self.env['stock.quant'].sudo().search(
+                [('product_id', '=', product.id), ('location_id', 'in', locations.ids)])
+            if quants:
+                rec.current_stock = sum(quants.mapped('quantity')) - sum(quants.mapped('reserved_quantity'))
+            else:
+                rec.current_stock = 0.0
+
     def button_submit(self):
         for rec in self:
             if rec.state == 'draft':

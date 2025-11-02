@@ -59,8 +59,9 @@
 
                     <group string="Cleaning Information">
                         <group>
-                            <field name="cip_start_time" readonly="state == 'submit'"/>
-                            <field name="cip_end_time" readonly="state == 'submit'"/>
+                            <field name="current_stock"/>
+                            <field name="cip_start_time" readonly="state == 'submit'" required="current_stock &lt;= 0"/>
+                            <field name="cip_end_time" readonly="state == 'submit'" required="current_stock &lt;= 0"/>
                             <field name="total_time" readonly="state == 'submit'"/>
                             <field name="seventy_five_hot_water" readonly="state == 'submit'"/>
                             <field name="three_su_one_twenty" readonly="state == 'submit'"/>

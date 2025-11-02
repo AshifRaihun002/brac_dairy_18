@@ -28,13 +28,16 @@
         <field name="arch" type="xml">
             <form string="Milk Collection" duplicate="false">
                 <header>
-                    <button name="button_confirm" string="Confirm" type="object"
-                            class="btn-outline-success" icon="fa-check" confirm="Are you sure want to confirm?"
+                    <button name="button_confirm" type="object" string="Confirm" class="btn-outline-info" icon="fa-check"
                             invisible="state != 'draft'"/>
+
+                    <button name="button_create_consumption" string="Consumption Chemicals" type="object"
+                            class="btn-outline-success" icon="fa-check" confirm="Are you sure want to consumption chemicals?"
+                            invisible="state != 'confirm'"/>
 
                     <button name="button_validate" string="Validate" type="object"
                             class="btn-success" icon="fa-check" confirm="Are you sure want to validate?"
-                            invisible="state != 'confirm'"/>
+                            invisible="state != 'consumption'"/>
 
                     <button name="button_cancel" string="Cancel" type="object" class="btn-outline-danger" icon="fa-close"
                             invisible="state not in ('draft', 'confirm')" confirm="Are you sure want to cancel?"/>
@@ -91,6 +94,14 @@
                                 invisible="bonus_move_count == 0">
                             <field name="bonus_move_count" widget="statinfo" string="Farmer Bonuses"/>
                         </button>
+
+                        <button name="action_view_account_move_incentive"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-file-text-o"
+                                invisible="incentive_move_count == 0">
+                            <field name="incentive_move_count" widget="statinfo" string="Farmer Incentives"/>
+                        </button>
                     </div>
 
                     <div class="oe_title">
@@ -103,7 +114,7 @@
                     <group>
                         <group string="Chilling Center Details">
                             <field name="chilling_center_id" options="{'no_create': True, 'no_edit': True}" force_save="1"
-                                   readonly="state in ('complete', 'cancel')"/>
+                                   readonly="1"/>
                             <field name="date" readonly="state in ('complete', 'cancel')"/>
                             <field name="shift" readonly="state in ('complete', 'cancel')"/>
                             <field name="area_id" readonly="1" force_save="1"/>
@@ -127,11 +138,11 @@
 
                     <notebook>
                         <page string="Collection Lines">
-                            <field name="milk_collection_line_ids" readonly="state != 'draft'">
+                            <field name="milk_collection_line_ids" readonly="state not in ('draft', 'confirm') or not warehouse_id">
                                 <list editable="bottom">
                                     <field name="chilling_center_id" column_invisible="1" force_save="1" readonly="1"/>
                                     <field name="warehouse_id" optional="hide" readonly="1" force_save="1"/>
-                                    <field name="location_id" optional="show" options="{'no_create': True, 'no_edit': True}" required="1"/>
+                                    <field name="location_id" optional="hide" options="{'no_create': True, 'no_edit': True}" required="1"/>
                                     <field name="partner_id" options="{'no_create': True, 'no_edit': True}"
                                            domain="['|', ('is_farmer', '=', True), ('is_society_manager', '=', True), ('active_status', '=', 'active'), ('company_id', '=', chilling_center_id)]"/>
                                     <field name="producer_code"/>
@@ -161,8 +172,15 @@
                                     <field name="ph" optional="hide"/>
                                     <field name="bonus_per_ltr" optional="hide" readonly="1" force_save="1"/>
                                     <field name="bonus_amount" optional="hide" sum="Total Bonus Amount"/>
+                                    <field name="carrying_cost_per_ltr" optional="hide" readonly="1" force_save="1"/>
+                                    <field name="carrying_amount" optional="hide" sum="Total Carrying Amount"/>
+                                    <field name="commission_per_ltr" optional="hide" readonly="1" force_save="1"/>
+                                    <field name="commission_amount" optional="hide" sum="Total Commission Amount"/>
+                                    <field name="milk_purchase_incentive_per_ltr" optional="hide" readonly="1" force_save="1"/>
+                                    <field name="milk_purchase_incentive_amount" optional="hide" sum="Total Milk Purchase Incentive Amount"/>
                                     <field name="bill_move_id" optional="hide" readonly="1" force_save="1"/>
                                     <field name="bonus_move_id" optional="hide" readonly="1" force_save="1"/>
+                                    <field name="incentive_move_id" optional="hide" readonly="1" force_save="1"/>
                                 </list>
                             </field>
                         </page>
@@ -208,9 +226,10 @@
         <field name="arch" type="xml">
             <list decoration-success="state == 'complete'" decoration-info="state == 'confirm'"
                   decoration-danger="state == 'cancel'">
-                <field name="name"/>
-                <field name="milk_collection_id"/>
+                <field name="name" optional="hide"/>
+                <field name="milk_collection_id" optional="hide"/>
                 <field name="chilling_center_id"/>
+                <field name="partner_id"/>
                 <field name="producer_code"/>
                 <field name="collection_date"/>
                 <field name="total_can" sum="Total Can"/>
@@ -222,10 +241,38 @@
                 <field name="rate_per_ltr"/>
                 <field name="amount" sum="Total Amount"/>
                 <field name="bonus_amount" sum="Total Bonus Amount"/>
+                <field name="carrying_amount" sum="Total Carrying Amount"/>
+                <field name="commission_amount" sum="Total Commission Amount"/>
+                <field name="milk_purchase_incentive_amount" sum="Total Milk Purchase Incentive Amount"/>
                 <field name="state" widget="badge" decoration-success="state == 'complete'"
                        decoration-info="state == 'confirm'"
                        decoration-danger="state == 'cancel'"/>
             </list>
+        </field>
+    </record>
+
+    <record id="view_milk_collection_line_list_search" model="ir.ui.view">
+        <field name="name">milk.collection.line.list.search</field>
+        <field name="model">milk.collection.line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="chilling_center_id"/>
+                <field name="partner_id"/>
+                <field name="name"/>
+                <separator/>
+                <group expand="0" name="group_by" string="Group By">
+                    <filter name="chilling_center" string="Chilling Center" domain="[]"
+                            context="{'group_by' : 'chilling_center_id'}"/>
+                    <filter name="partner_id" string="Producer" context="{'group_by': 'partner_id'}"/>
+                    <filter name="warehouse_id" string="Collection Point" context="{'group_by': 'warehouse_id'}"/>
+                    <filter name="collection_date" string="Colelction Date" context="{'group_by': 'collection_date'}"/>
+                    <filter name="state" string="Status" context="{'group_by': 'state'}"/>
+                </group>
+                <separator/>
+                <filter name="confirm" string="Confirmed" domain="[('state', '=', 'confirm')]"/>
+                <filter name="complete" string="Completed" domain="[('state', '=', 'complete')]"/>
+                <filter name="cancel" string="Cancelled" domain="[('state', '=', 'cancel')]"/>
+            </search>
         </field>
     </record>
 
@@ -257,14 +304,34 @@
         </field>
     </record>
 
+    <record id="action_total_milk_collection" model="ir.actions.act_window">
+        <field name="name">Total Milk Collection</field>
+        <field name="res_model">milk.collection.line</field>
+        <field name="view_mode">list,graph,pivot</field>
+        <field name="context">{'create': False, 'edit': False, 'delete': False}</field>
+    </record>
+
     <menuitem id="menu_milk_collection"
               name="Milk Collection"
               parent="menu_milk_collection_root"
+              sequence="20"/>
+
+    <menuitem id="menu_cc_milk_collection"
+              name="Milk Collection"
+              parent="milk_collection.menu_milk_collection"
               action="action_milk_collection"
               sequence="20"/>
+
+    <menuitem id="menu_total_milk_collection"
+              name="Total Milk Collection"
+              parent="milk_collection.menu_milk_collection"
+              action="action_total_milk_collection"
+              sequence="30"/>
+
 
     <menuitem id="menu_milk_collection_config"
               name="Configuration"
               parent="menu_milk_collection_root"
+              groups="milk_collection.group_milk_collection_configuration"
               sequence="100"/>
 </odoo>
