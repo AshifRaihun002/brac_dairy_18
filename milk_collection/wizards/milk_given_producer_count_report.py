@@ -44,6 +44,7 @@ class MilkGivenProducerCountExcelReportWizard(models.TransientModel):
                 ('date', '>=', self.from_date),
                 ('date', '<=', self.to_date),
                 ('chilling_center_id', '=', cc.id),
+                ('state', '=', 'complete'),
             ])
             for rec in records:
                 for line in rec.milk_collection_line_ids:
@@ -54,17 +55,19 @@ class MilkGivenProducerCountExcelReportWizard(models.TransientModel):
         output = io.BytesIO()
         workbook = xlsxwriter.Workbook(output, {'in_memory': True})
         sheet = workbook.add_worksheet("Milk Producer Count")
-
+        title_format = workbook.add_format({
+            'bold': True, 'font_size': 14, 'align': 'center', 'valign': 'vcenter'
+        })
         header_format = workbook.add_format({'bold': True, 'align': 'center', 'valign': 'vcenter', 'border': 1})
         area_format = workbook.add_format({'bold': True, 'bg_color': '#D9E1F2', 'border': 1})
         region_format = workbook.add_format({'bold': True, 'bg_color': '#FFF2CC', 'border': 1})
         total_format = workbook.add_format({'bold': True, 'bg_color': '#C6E0B4', 'border': 1})
-
+        sheet.merge_range('A1:P1', 'Milk Given Producer Count Report', title_format)
         headers = ["SL", "CC Name", "CC Code", "Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec","Total"]
         for col, header in enumerate(headers):
-            sheet.write(0, col, header, header_format)
+            sheet.write(1, col, header, header_format)
 
-        row = 1
+        row = 2
         sl = 1
         grand_totals = [0]*12
 

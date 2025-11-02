@@ -15,9 +15,9 @@ class ResCompany(models.Model):
     clr_spike_threshold = fields.Float(string="Max CLR Spike Threshold (%)", default=100)
     clr_drop_threshold = fields.Float(string="Max CLR Drop Threshold (%)", default=50)
 
-    carrying_cost = fields.Float(string="Carrying Cost", default=0)
-    commission = fields.Float(string="Commission", default=0)
-    milk_purchase_incentive = fields.Float(string="Milk Purchase Incentive", default=0)
+    # carrying_cost = fields.Float(string="Carrying Cost", default=0)
+    # commission = fields.Float(string="Commission", default=0)
+    # milk_purchase_incentive = fields.Float(string="Milk Purchase Incentive", default=0)
 
     deduction_account_id = fields.Many2one('account.account', string="Deduction Account", check_company=True)
     addition_account_id = fields.Many2one('account.account', string="Addition Account", check_company=True)
@@ -49,10 +49,10 @@ class ResConfigSettings(models.TransientModel):
     clr_drop_threshold = fields.Float(related="company_id.clr_drop_threshold", readonly=False,
                                       string="Max CLR Drop Threshold (%)")
 
-    carrying_cost = fields.Float(related="company_id.carrying_cost", readonly=False, string="Carrying Cost")
-    commission = fields.Float(related="company_id.commission", readonly=False, string="Commission")
-    milk_purchase_incentive = fields.Float(related="company_id.milk_purchase_incentive", readonly=False,
-                                           string="Milk Purchase Incentive")
+    # carrying_cost = fields.Float(related="company_id.carrying_cost", readonly=False, string="Carrying Cost")
+    # commission = fields.Float(related="company_id.commission", readonly=False, string="Commission")
+    # milk_purchase_incentive = fields.Float(related="company_id.milk_purchase_incentive", readonly=False,
+    #                                        string="Milk Purchase Incentive")
 
     deduction_account_id = fields.Many2one(related="company_id.deduction_account_id", readonly=False,
                                            string="Deduction Account", check_company=True)

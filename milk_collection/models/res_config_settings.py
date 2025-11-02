@@ -38,5 +38,8 @@ class ResConfigSettings(models.TransientModel):
                                                           check_company=True)
     bonus_amount = fields.Float(string="Collection Bonus Amount (Per Ltr)", related='company_id.bonus_amount',
                                 readonly=False)
+    carrying_cost = fields.Float(string="Carrying Cost", default=1.5, config_parameter='milk_collection.carrying_cost')
+    commission = fields.Float(string="Commission", default=1, config_parameter='milk_collection.commission')
+    milk_purchase_incentive = fields.Float(string="Milk Purchase Incentive", default=0, config_parameter='milk_collection.milk_purchase_incentive')
 
 
