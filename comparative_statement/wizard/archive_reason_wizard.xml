@@ -1,0 +1,22 @@
+<odoo>
+    <record id="view_cs_archive_wizard_form" model="ir.ui.view">
+        <field name="name">cs.archive.wizard.form</field>
+        <field name="model">cs.archive.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Archive Record">
+                <group>
+                    <field name="note" placeholder="Enter reason for archiving..."/>
+                </group>
+                <footer>
+                    <button name="fa_review_wizard"
+                            string="Archive"
+                            type="object"
+                            class="btn-primary"/>
+                    <button string="Cancel"
+                            special="cancel"
+                            class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

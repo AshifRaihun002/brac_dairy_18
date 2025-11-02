@@ -28,7 +28,7 @@ class RFQOrders(models.Model):
     def compute_cs_line_ids(self):
         for record in self:
             record.cs_line_count = self.env['comparative.statement'].search_count(
-                [('rfq_id', '=', self.id)]
+                [('rfq_id', '=', self.id), '|', ('active','=',False),('active','=',True)]
             )
 
     def prepare_cs_product_lines(self, rfq, quotations_ids):
@@ -114,7 +114,7 @@ class RFQOrders(models.Model):
             'name': 'Comparative Statement',
             'view_mode': 'list,form',
             'res_model': 'comparative.statement',
-            'domain': [('rfq_id', '=', self.id)],
+            'domain': [('rfq_id', '=', self.id),'|', ('active','=',False),('active','=',True)],
             'context': "{'create': False}"
         }
 

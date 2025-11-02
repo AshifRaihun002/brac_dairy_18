@@ -1,7 +1,7 @@
 {
     'name': 'LC Management',
 
-    'version': '18.0.5.7',
+    'version': '18.0.5.8',
 
     'category': 'Purchase',
     'sequence': 1,

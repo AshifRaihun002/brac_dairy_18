@@ -108,6 +108,11 @@ class QuotationOrder(models.Model):
     advance_percentage = fields.Float(string='Advance Percentage', default=0.0)
     advance_amount = fields.Float(string='Advance Amount', default=1.0)
 
+    def set_to_draft(self):
+        if self.state == 'done':
+            self.write({'state': 'confirm'})
+
+
     @api.onchange('purchase_process')
     def onchange_purchase_process(self):
         for rec in self:
@@ -815,6 +820,15 @@ class QOLine(models.Model):
     def qo_vendor_deselect(self):
         for rec in self:
             rec.write({'is_award': False})
+            cs_obj = self.env['comparative.statement'].sudo().search([
+                ('rfq_id', '=', rec.rfq_id.id)
+            ], limit=1)
+
+            if cs_obj:
+                awarded_lines = cs_obj.awarded_history_ids.filtered(lambda l: l.qo_line_id.id == rec.id)
+
+                if awarded_lines:
+                    awarded_lines.unlink()
             # self.cs_vendor_awarded()
 
     # @api.onchange('approve_qty', 'is_award')
