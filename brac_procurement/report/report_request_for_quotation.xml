@@ -178,11 +178,12 @@
                                 <t t-esc="o.name"/><br/>
 
                                 <span>Date:
-                                    <t t-foreach="o.req_ids" t-as="r">
-                                        <span>
-                                            <t t-esc="r.requisition_date.strftime('%d/%m/%Y')"/>
-                                        </span>
-                                    </t>
+<!--                                    <t t-foreach="o.req_ids" t-as="r">-->
+<!--                                        <span>-->
+<!--                                            <t t-esc="r.requisition_date.strftime('%d/%m/%Y')"/>-->
+<!--                                        </span>-->
+<!--                                    </t>-->
+                                    <t t-esc="o.requisition_date.strftime('%d/%m/%Y')"/>
                                 </span>
                                 <br/>
                                 <strong>Party Name:</strong>

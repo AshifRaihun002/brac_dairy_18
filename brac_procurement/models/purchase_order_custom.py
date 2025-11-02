@@ -679,7 +679,7 @@ class PurchaseOrderLine(models.Model):
         for line in self:
             if line.vat_and_ait == "excluding_vat_tax" and not line.taxes_id:
                 raise ValidationError(_(
-                    "VAT & AIT is set to 'Excluded' for product '%s', "
+                    "VAT & TAX is set to 'Excluded' for product '%s', "
                     "but no taxes are set. Please add taxes."
                 ) % (line.product_id.display_name or "Unnamed Product"))
 
