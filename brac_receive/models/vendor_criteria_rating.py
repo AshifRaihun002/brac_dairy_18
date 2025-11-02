@@ -14,5 +14,5 @@ class VendorCriteriaRating(models.Model):
         ('store', 'Store'),
         ('procurement', 'Procurement'),
         ('quality', 'Quality'),
-    ], string='Type', copy=False)
+    ], string='Type', copy=True)
 

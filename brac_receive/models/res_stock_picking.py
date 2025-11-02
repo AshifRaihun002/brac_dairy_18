@@ -57,7 +57,9 @@ class StockPicking(models.Model):
         ])
         res['vendor_store_rating_ids'] = [
             (0, 0, {
+                'point': crit.point,
                 'criteria_id': crit.id,
+                'weight': crit.weight,
                 'score': 0.0,
                 'comment': '',
                 'company_id': company_id,
