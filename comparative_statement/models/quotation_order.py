@@ -108,6 +108,11 @@ class QuotationOrder(models.Model):
     advance_percentage = fields.Float(string='Advance Percentage', default=0.0)
     advance_amount = fields.Float(string='Advance Amount', default=1.0)
 
+    def set_to_draft(self):
+        if self.state == 'done':
+            self.write({'state': 'confirm'})
+
+
     @api.onchange('purchase_process')
     def onchange_purchase_process(self):
         for rec in self:
@@ -116,12 +121,16 @@ class QuotationOrder(models.Model):
             for line in rec.qo_vender_ids:
                 line.vat_and_ait = 'excluding_vat_tax'
 
-    @api.onchange('is_advance_payment', 'advance_percentage')
+    @api.onchange('is_advance_payment', 'advance_percentage', 'advance_type')
     def onchange_is_advance_payment(self):
         for rec in self:
             if not rec.is_advance_payment:
+                rec.advance_amount = 0.0
                 continue
+            if rec.is_advance_payment and not rec.advance_type:
+                raise ValidationError(_("Please select Advance Type."))
             if rec.advance_type != 'percentage':
+                rec.advance_percentage = 0.0
                 continue
             try:
                 advance_amount = (rec.advance_percentage * rec.price_total) / 100
@@ -685,12 +694,12 @@ class QuotationOrder(models.Model):
         """
         for record in self:
             rfq = record.rfq_id
-            cs = rfq.cs_ids.search([], limit=1)
+            cs = rfq.cs_ids
             # if no CS yet, create it
             if not cs:
                 cs = self.env['comparative.statement'].sudo().create({
                     'rfq_id': rfq.id, 'request_by_id': self.env.user.id,
-                    'concern_dept': rfq.concern_dept,
+                    'concern_dept': rfq.concern_dept.id,
                     'purchase_type': rfq.purchase_type,
                 })
             cs_lines = []
@@ -717,7 +726,7 @@ class QuotationOrder(models.Model):
 
             if cs:
                 # update cs lines
-                cs.sudo().write({'quotation_ids': cs_lines})
+                cs[0].sudo().write({'quotation_ids': cs_lines})
             else:
                 # create cs lines
                 cs = self.env['comparative.statement'].sudo().create({
@@ -811,6 +820,15 @@ class QOLine(models.Model):
     def qo_vendor_deselect(self):
         for rec in self:
             rec.write({'is_award': False})
+            cs_obj = self.env['comparative.statement'].sudo().search([
+                ('rfq_id', '=', rec.rfq_id.id)
+            ], limit=1)
+
+            if cs_obj:
+                awarded_lines = cs_obj.awarded_history_ids.filtered(lambda l: l.qo_line_id.id == rec.id)
+
+                if awarded_lines:
+                    awarded_lines.unlink()
             # self.cs_vendor_awarded()
 
     # @api.onchange('approve_qty', 'is_award')

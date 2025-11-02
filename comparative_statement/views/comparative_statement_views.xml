@@ -15,7 +15,7 @@
                     <button class="oe_highlight" invisible="state in ('approval_pending','done', 'cancel')"
                             name="confirm" string="Confirm" type="object"/>
                     <button class="oe_highlight btn-warning"
-                            invisible="state not in ('draft', 'approval_pending') or not is_user_approver"
+                            invisible="state not in ('draft', 'approval_pending') or not is_user_approver or active != True"
                             name="action_approval_cancel" string="Cancel" type="object"/>
                     <button
                             name="action_review_cs"
@@ -23,9 +23,16 @@
                             type="object"
                             class="btn btn-warning"
                             groups="comparative_statement.group_cs_manager"
-                            invisible="state not in ('done') or not is_user_approver"/>
+                            invisible="state not in ('done') or not is_user_approver or active != True"/>
+                    <button
+                            name="action_archive"
+                            string="Archive"
+                            type="object"
+                            class="btn btn-warning"
+                            groups="comparative_statement.group_cs_manager"
+                            invisible="state not in ('done') or not is_user_approver or active != True"/>
                     <button class="btn-info" name="action_compare_quotation_lines" string="Compare &amp; Choose Vendor"
-                            type="object"/>
+                            type="object" invisible="state in ('done') or not is_user_approver or active != True"/>
                     <field name="state" readonly="1" statusbar_visible="draft,approval_pending,done"
                            widget="statusbar"/>
                     <field name="stage_id" widget="statusbar"/>
@@ -38,6 +45,7 @@
                             <field name="request_by_id" readonly="1" widget="many2one_avatar_user" force_save="1"/>
                             <field force_save="1" name="purchase_type" readonly="state != 'draft'" widget="radio"/>
                             <field name="concern_dept" readonly="state == 'done'"/>
+
                             <field name="approval_config_id" readonly="state != 'draft'" required="1" force_save="1"/>
                             <field name="date" readonly="1" force_save="1"/>
                             <field invisible="0" name="company_id" readonly="1" force_save="1"/>
@@ -47,6 +55,10 @@
                                 <label for="recommendation_box"/>
                                 <field name="recommendation_box" readonly="state in ('done')" force_save="1"/>
                             </div>
+                        </group>
+                        <group>
+                            <field name="archive_reason" readonly="1" force_save="1"/>
+                            <field name="active" readonly="1" force_save="1"/>
                         </group>
                     </group>
                     <notebook>
@@ -139,12 +151,13 @@
         <field name="name">comparative.statement.tree</field>
         <field name="model">comparative.statement</field>
         <field name="arch" type="xml">
-            <list>
+            <list decoration-muted="active == False">
                 <field name="name"/>
                 <field name="request_by_id"/>
                 <field name="date"/>
                 <field name="quotation_ids"/>
                 <field name="state"/>
+                <field name="active"/>
             </list>
         </field>
     </record>

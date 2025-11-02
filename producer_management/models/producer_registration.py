@@ -27,7 +27,7 @@ class ProducerRegistration(models.Model):
                                   store=True)
     nationality = fields.Selection([
         ('bangladeshi', 'Bangladeshi'),
-        ('others', 'Others')], string="Nationality", tracking=True)
+        ('others', 'Others')], string="Nationality", tracking=True, default='bangladeshi')
     gender = fields.Selection([
         ('male', 'Male'),
         ('female', 'Female'),
@@ -62,7 +62,11 @@ class ProducerRegistration(models.Model):
     bkash_account_number = fields.Char(string="Bkash Account Number", tracking=True)
     bkash_account_holder_name = fields.Char(string="Bkash Account Holder Name", tracking=True)
     bkash_attachment = fields.Binary(string="Bkash Attachment")
+    nominee_attachment = fields.Binary(string="Nominee Attachment")
+    nominee_name = fields.Char(string="Nominee Name", tracking=True)
+    spouse_name = fields.Char(string="Spouse Name", tracking=True)
     producer_image = fields.Binary(string="Image")
+    collection_point_id = fields.Many2one('stock.warehouse', string="Collection Point")
 
     state = fields.Selection([
         ('draft', 'Draft'),
@@ -320,6 +324,9 @@ class ProducerRegistration(models.Model):
                 'branch_id': rec.branch_id.id or False if rec.bank_information else '',
                 'routing_number': rec.routing_number or '' if rec.bank_information else '',
                 'bank_attachment': rec.bank_attachment or False,
+                'nominee_attachment': rec.nominee_attachment or False,
+                'nominee_name': rec.nominee_name or '',
+                'spouse_name': rec.spouse_name or '',
                 'bkash_account_number': rec.bkash_account_number or '' if rec.mobile_banking else '',
                 'bkash_account_holder_name': rec.bkash_account_holder_name or '' if rec.mobile_banking else '',
                 'bkash_attachment': rec.bkash_attachment or False,
@@ -329,7 +336,8 @@ class ProducerRegistration(models.Model):
                 'local_cows': rec.local_cows or 0,
                 'heifer': rec.heifer or 0,
                 'calf': rec.calf or 0,
-                'country_id': rec.country_id.id or False
+                'country_id': rec.country_id.id or False,
+                'collection_point_id': rec.collection_point_id.id or False,
             }
 
             partner = self.env['res.partner'].sudo().create(partner_vals)
@@ -338,6 +346,39 @@ class ProducerRegistration(models.Model):
         return True
 
     def action_approve(self):
+        if len(self) > 1:
+            stages = self.mapped('approval_stage_id')
+            if len(stages) != 1:
+                raise UserError(_("You can only bulk approve records that are in the same approval stage!"))
+
+            current_stage = stages[0]
+            if not current_stage.approve_in_bulk:
+                raise UserError(_("Bulk approval is not allowed for this stage. Please approve one by one."))
+
+            if self.env.user not in current_stage.user_ids:
+                raise UserError(_("You are not allowed to approve this stage."))
+
+            for rec in self:
+                next_stage = self.env['approval.line'].sudo().search([
+                    ('approval_type', '=', rec.producer_type),
+                    ('company_id', '=', rec.company_id.id),
+                    ('sequence', '>', current_stage.sequence)
+                ], order='sequence', limit=1)
+
+                if next_stage:
+                    rec._log_approval_history(current_stage, next_stage)
+                    rec.approval_stage_id = next_stage.id
+                    rec.state = 'in_progress'
+                else:
+                    rec._log_approval_history(current_stage, None)
+                    rec.sudo().write({
+                        'is_approved': True,
+                        'state': 'approved',
+                    })
+                    rec.sudo()._create_partner_from_registration()
+
+            return True
+
         for rec in self:
             current_stage = rec.approval_stage_id
             next_stage = rec.env['approval.line'].sudo().search([

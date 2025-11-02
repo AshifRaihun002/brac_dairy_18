@@ -5,16 +5,24 @@
             <main>
                 <t t-foreach="docs" t-as="o">
                     <div class="page">
-                        <h2 style="text-align:center; text-decoration:underline;">MATERIAL INDENT CUM ISSUE NOTE</h2>
+                        <h2 class="text-center text-decoration-underline">MATERIAL INDENT CUM ISSUE NOTE</h2>
 
                         <div class="row">
                             <div class="col-6" style="text-align:left;">DEPARTMENT:
                                 <t t-esc="o.requesting_department_id.name"/>
                             </div>
                             <div class="col-6" style="text-align:right;">
-                                <p>INDENT DATE: <t t-esc="o.indent_date.strftime('%d-%m-%Y')"/></p>
-                                <p>INDENT NO: <t t-esc="o.name"/></p>
-                                <p>ISSUE DATE:</p>
+                                <p>INDENT DATE:
+                                    <t t-esc="o.indent_date.strftime('%d-%m-%Y')"/>
+                                </p>
+                                <p>INDENT NO:
+                                    <t t-esc="o.name"/>
+                                </p>
+                                <t t-set="picking_len" t-value="len(o.picking_ids)"/>
+                                <p>ISSUE DATE:
+                                    <t t-out="o.picking_ids[picking_len-1].date_done.strftime('%d-%m-%Y') if o.picking_ids and o.picking_ids[picking_len-1] else false"/>
+                                </p>
+
                             </div>
                         </div>
 
@@ -38,7 +46,7 @@
                                         <t t-set="sl" t-value="0"/>
                                         <t t-foreach="o.indent_line_ids" t-as="line">
                                             <tr>
-                                                <td>
+                                                <td class="text-center">
                                                     <t t-set="sl" t-value="sl + 1"/>
                                                     <t t-esc="sl"/>
                                                 </td>
@@ -48,16 +56,16 @@
                                                 <td>
                                                     <t t-esc="line.product_id.name"/>
                                                 </td>
-                                                <td>
+                                                <td class="text-end">
                                                     <t t-esc="line.quantity"/>
                                                 </td>
-                                                <td>
+                                                <td class="text-end">
                                                     <t t-esc="line.transferred_qty"/>
                                                 </td>
-                                                <td class="text-right">
+                                                <td class="text-center">
                                                     <t t-esc="line.product_uom.name"/>
                                                 </td>
-                                                <td class="text-right">
+                                                <td class="text-center">
                                                     <t t-esc="line.remarks"/>
                                                 </td>
                                             </tr>
@@ -67,19 +75,27 @@
                             </div>
                         </div>
 
-                        <div class="row"
+                        <div class="row d-inline-flex mt-5"
                              style="width:100%; display:flex; justify-content:space-between; margin-top:30px;">
-                            <div class="col">
-                                <b>Indented By</b>
+                            <div class="col text-center">
+                                <div style="border-top: 2px solid black; width:200px;">
+                                    <b>Indented By</b>
+                                </div>
                             </div>
-                            <div class="col">
-                                <b>Authorised By</b>
+                            <div class="col text-center">
+                                <div style="border-top: 2px solid black; width:200px;">
+                                    <b>Authorised By</b>
+                                </div>
                             </div>
-                            <div class="col">
-                                <b>Issued By</b>
+                            <div class="col text-center">
+                                <div style="border-top: 2px solid black; width:200px;">
+                                    <b>Issued By</b>
+                                </div>
                             </div>
-                            <div class="col">
-                                <b>Received By</b>
+                            <div class="col text-center">
+                                <div style="border-top: 2px solid black; width:200px;">
+                                    <b>Received By</b>
+                                </div>
                             </div>
                         </div>
                     </div>
