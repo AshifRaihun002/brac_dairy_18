@@ -99,11 +99,19 @@ class IndentProcess(models.Model):
         pr_lines_vals = []
         indent_ids = self.ids  # all selected indent process IDs
 
+        is_same = all(
+            indent.store_type == self[0].store_type and indent.company_id.id == self[
+                0].company_id.id and indent.state == 'approved' and indent.requesting_department_id.id ==
+            self[0].requesting_department_id.id for indent in self
+        )
+        if not is_same:
+            raise ValidationError(_("Please select same department, store and Approved Indent items."))
+
         for indent in self:
             for line in indent.indent_line_ids:
                 if line.remaining_qty > 0:
                     pr_lines_vals.append((0, 0, {
-                        'indent_id': indent.id,
+                        'indent_ids': self.ids,
                         'indent_line_id': line.id,
                         'product_id': line.product_id.id,
                         'specification': tools.html2plaintext(line.product_specification or ''),
@@ -368,7 +376,7 @@ class IndentLine(models.Model):
             if line.remaining_qty <= 0:
                 continue
             pr_lines_vals.append((0, 0, {
-                'indent_id': line.indent_id.id,
+                'indent_ids': [(6, 0, self.ids)],
                 'indent_line_id': line.id,
                 'product_id': line.product_id.id,
                 'specification': tools.html2plaintext(line.product_specification or ''),

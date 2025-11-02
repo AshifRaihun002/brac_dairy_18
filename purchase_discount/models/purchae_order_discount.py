@@ -204,3 +204,7 @@ class PurchaseOrderLine(models.Model):
     _inherit = 'purchase.order.line'
 
     is_global_discount_line = fields.Boolean(string="Is Global Discount Line", default=False)
+    discount = fields.Float(
+        digits=(12, 4),
+        readonly=False
+    )
