@@ -12,6 +12,7 @@
                             type="object" class="btn-primary"/>
                 </header>
                 <field name="name"/>
+                <field name="store_type"/>
                 <field name="company_id"/>
                 <field name="indent_date"/>
                 <field name="requesting_user_id"/>
@@ -27,13 +28,26 @@
         <field name="arch" type="xml">
             <search string="Indent Search">
                 <field name="name"/>
+                <field name="company_id"/>
+                <field name="store_type"/>
                 <field name="requesting_user_id"/>
                 <field name="requesting_department_id"/>
                 <field name="state"/>
+
+                <filter name="approved_indent_state" string="Approved Indent" domain="[('state', '=', 'approved')]"/>
+                <filter name="store_type_store" string="Store" domain="[('store_type', '=', 'store')]"/>
+                <filter name="store_type_spare_parts" string="Spare Store" domain="[('store_type', '=', 'spare_parts')]"/>
+                <filter name="store_type_ho" string="Admin Store HO" domain="[('store_type', '=', 'spare_parts')]"/>
+                <filter name="store_type_finish_goods" string="Finished Goods" domain="[('store_type', '=', 'finish_goods')]"/>
+                <filter name="spare_store_workshop" string="Spare Sore / Automobile Workshop" domain="[('store_type', '=', 'spare_store_workshop')]"/>
+                <filter string="Date" name="indent_date" date="indent_date"/>
+
                 <group expand="1" string="Group By">
-                    <filter context="{'group_by':'requesting_department_id'}" name="group_department"
-                            string="Department"/>
+                    <filter name="group_by_indent_state" string="State" context="{'group_by':'state'}"/>
+                    <filter name="group_by_store_type" string="Store" context="{'group_by':'store_type'}"/>
+                    <filter name="group_department" string="Department"  context="{'group_by':'requesting_department_id'}"/>
                     <filter context="{'group_by':'state'}" name="group_state" string="State"/>
+                    <filter name="group_by_indent_date" string="Indent Date" context="{'group_by':'indent_date'}"/>
                 </group>
             </search>
         </field>
@@ -218,13 +232,6 @@
                 <field name="product_id"/>
                 <field name="product_cat_id"/>
                 <field name="department_id"/>
-                <field name="product_specification"/>
-                <field name="quantity"/>
-                <field name="product_uom"/>
-                <field name="unit_price"/>
-                <field name="transferred_qty"/>
-                <field name="remaining_qty"/>
-                <field name="on_hand_qty"/>
                 <field name="indent_state"/>
 
                 <filter name="approved_indent_state" string="Approved Indent" domain="[('indent_state', '=', 'approved')]"/>
@@ -238,7 +245,7 @@
                 <group expand="0" string="Group By">
                     <filter name="group_by_indent_state" string="State" context="{'group_by':'indent_state'}"/>
                     <filter name="group_by_store_type" string="Store" context="{'group_by':'store_type'}"/>
-<!--                    <filter name="group_by_indent" string="Indent Process" context="{'group_by':'indent_id'}"/>-->
+                    <filter name="group_by_indent_item" string="Indent Process" context="{'group_by':'indent_id'}"/>
                     <filter name="group_by_department_id" string="Department" context="{'group_by':'department_id'}"/>
                     <filter name="group_by_indent_date" string="Indent Date" context="{'group_by':'indent_date'}"/>
                     <filter name="group_by_product_cat_id" string="Product Category" context="{'group_by':'product_cat_id'}"/>
