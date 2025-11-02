@@ -6,7 +6,7 @@ class FactoryMilkPriceChart(models.Model):
     _inherit = ['mail.thread', 'mail.activity.mixin']
     _description = 'Milk Price Chart'
 
-    chart_name = fields.Char(string='Price Chart Name', required=True)
+    name = fields.Char(string='Price Chart Name', required=True)
     company_id = fields.Many2one('res.company', string="Company Name", required=True, tracking=True,
                                          domain="[('is_chilling_center', '=', True)]",
                                          default=lambda self: self.env.company.id)
