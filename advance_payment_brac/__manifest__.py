@@ -6,7 +6,7 @@
     "description": """PASHA Sales Advance Management""",
     "author": "MISL",
     "website": "https://www.mirinfosys.com",
-    "version": "18.0.0.0.5",
+    "version": "18.0.0.0.6",
     # any module necessary for this one to work correctly
     "depends": ["base", "mail", "portal", "brac_procurement", "sale", "account",'nm_approval','bdfp_account', 'comparative_statement'],
     # always loaded

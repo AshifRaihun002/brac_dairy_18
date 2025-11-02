@@ -96,6 +96,7 @@ class InheritPurchaseOrder(models.Model):
                 'default_purchase_order_id': self.id,
                 'default_payment_type': 'outbound',
                 'default_amount': self.advance_amount,
+                'default_partner_type': 'supplier',
                 # 'default_purchase_process': self.purchase_process,
                 # 'default_local_currency': self.local_currency if self.purchase_process == 'foreign_purchase' else 0.0,
                 # 'default_po_amount_foreign_total': self.amount_total_cc / self.local_currency
@@ -104,6 +105,7 @@ class InheritPurchaseOrder(models.Model):
                 # 'default_currency_id': self.currency_id.id,
                 'default_partner_id': self.partner_id.id,
                 'default_date': fields.Date.context_today(self),
+                'default_company_id': self.company_id.id
             }
         }
 
