@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <data noupdate="0">
+        <record id="category_fleet_management" model="ir.module.category">
+            <field name="name">BDFP FLeet Management</field>
+        </record>
+        <record id="group_fleet_master_data_access" model="res.groups">
+            <field name="name">BDFP Master Data Access</field>
+            <field name="category_id" ref="category_fleet_management"/>
+        </record>
+
+        <record id="group_fleet_trip_menu" model="res.groups">
+            <field name="name">Fleet Trip Menu</field>
+            <field name="category_id" ref="category_fleet_management"/>
+        </record>
+        <record id="group_fleet_expense_menu" model="res.groups">
+            <field name="name">Fleet Expense Menu</field>
+            <field name="category_id" ref="category_fleet_management"/>
+        </record>
+        <record id="group_fleet_wreq_menu" model="res.groups">
+            <field name="name">Fleet Workshop Menu</field>
+            <field name="category_id" ref="category_fleet_management"/>
+        </record>
+        <record id="group_fleet_incident_menu" model="res.groups">
+            <field name="name">Fleet Incident Menu</field>
+            <field name="category_id" ref="category_fleet_management"/>
+        </record>
+        <record id="group_fleet_allowance_menu" model="res.groups">
+            <field name="name">Fleet Allowance Menu</field>
+            <field name="category_id" ref="category_fleet_management"/>
+        </record>
+        <record id="group_fleet_fuel_menu" model="res.groups">
+            <field name="name">Fleet Fuel Consumption Menu</field>
+            <field name="category_id" ref="category_fleet_management"/>
+        </record>
+        <record id="group_fleet_report_menu" model="res.groups">
+            <field name="name">Fleet Report Menu</field>
+            <field name="category_id" ref="category_fleet_management"/>
+        </record>
+
+        <record id="group_all_menu" model="res.groups">
+            <field name="name">All Menu</field>
+            <field name="implied_ids"
+                   eval="[(4, ref('fleet_management.group_fleet_master_data_access')),(4, ref('fleet_management.group_fleet_trip_menu')),(4, ref('fleet_management.group_fleet_expense_menu')),(4, ref('fleet_management.group_fleet_wreq_menu')),(4, ref('fleet_management.group_fleet_incident_menu')),(4, ref('fleet_management.group_fleet_allowance_menu')),(4, ref('fleet_management.group_fleet_fuel_menu')),(4, ref('fleet_management.group_fleet_report_menu'))]"/>
+            <field name="category_id" ref="category_fleet_management"/>
+        </record>
+
+        <record model="ir.module.category" id="module_category_fleet_trip">
+            <field name="name">BDFP Fleet Management</field>
+            <field name="description">User groups for the Fleet Trip Management module.</field>
+            <field name="sequence">25</field>
+        </record>
+
+        <!-- Fleet Officer Group -->
+        <record id="group_fleet_officer" model="res.groups">
+            <field name="name">Fleet Officer</field>
+            <field name="category_id" ref="module_category_fleet_trip"/>
+            <field name="implied_ids" eval="[(4, ref('fleet.fleet_group_manager'))]"/>
+            <field name="comment">Users in this group can create and manage fleet trips, transfers, and related
+                operational
+                records.
+            </field>
+        </record>
+
+        <!-- Fleet Admin Group -->
+        <!-- This group inherits all rights from the Fleet Officer group -->
+        <record id="group_fleet_admin" model="res.groups">
+            <field name="name">Fleet Admin</field>
+            <field name="category_id" ref="module_category_fleet_trip"/>
+            <field name="implied_ids" eval="[(4, ref('group_fleet_officer'))]"/>
+            <field name="comment">Users in this group have full access to all fleet configurations, including allowance
+                policies and settings.
+            </field>
+        </record>
+
+    </data>
+</odoo>

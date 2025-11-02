@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Form View for Single Source Requisition -->
+    <record id="view_single_source_req_form" model="ir.ui.view">
+        <field name="name">single.source.req.form</field>
+        <field name="model">single.source.req</field>
+        <field name="arch" type="xml">
+            <form string="Single Source Requisition">
+                <header>
+                    <field name="state" readonly="1" statusbar_visible="draft,approval_pending,done"
+                           widget="statusbar"/>
+                    <field domain="[('config_id.approval_type','=','ss-dp')]" name="stage_id" widget="statusbar"/>
+                    <button class="oe_highlight btn btn-success"
+                            invisible="state in ('confirm','approval_pending','done','cancel')" name="confirm"
+                            string="Confirm" type="object"/>
+                    <button class="oe_highlight" groups="brac_procurement.group_single_source_manager"
+                            invisible="state in ('done','cancel','draft') or not is_user_approver" name="approve_ss"
+                            string="Approve" type="object"/>
+                    <button class="oe_highlight" groups="brac_procurement.group_single_source_manager"
+                            invisible="state in ('draft','done','cancel') or not is_user_approver" name="send_back_note"
+                            string="Send Back" type="object"/>
+                    <button class="oe_highlight btn-warning" groups="brac_procurement.group_single_source_manager"
+                            invisible="state in ('done','cancel') or not is_user_approver" name="action_approval_cancel"
+                            status="confirm" string="Cancel" type="object"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name" readonly="1" force_save="1" required="1"/>
+                            <field name="initiator" readonly="state =='done'"/>
+                            <field name="job_position" readonly="state =='done'"/>
+                            <field force_save="1" name="department_name" readonly="1"/>
+                        </group>
+
+                        <group>
+                            <field domain="[('is_vendor', '=', True)]" name="supplier_id" readonly="state =='done'"/>
+                            <field invisible="1" name="is_user_approver"/>
+                            <field name="brand_name" readonly="state =='done'"/>
+                            <field name="estimated_commencement_date" readonly="state =='done'" widget="date"/>
+                            <field name="estimated_delivery_date" readonly="state =='done'" widget="date"/>
+                            <field force_save="1" name="req_id" readonly="1" widget="many2many_tags"/>
+                            <field force_save="1" name="procurement_id" readonly="1"/>
+                            <field name="company_id" readonly="1" force_save="1"/>
+                        </group>
+
+                    </group>
+                    <notebook>
+                        <!-- Line Items -->
+                        <page string="Line Items">
+                            <field force_save="1" name="line_ids"
+                                   readonly="state in ('done') or (state == 'approval_pending' and not is_user_approver)">
+                                <list delete="false" editable="bottom">
+                                    <field force_save="1" name="product_id" options="{'no_open': True}" readonly="1"/>
+                                    <field column_invisible="1" name="requisition_line_id"/>
+                                    <field force_save="1" name="requisition_id" options="{'no_open': True}"
+                                           readonly="1"/>
+                                    <field name="specification"/>
+                                    <field name="uom_id" options="{'no_open': True}" readonly="1"/>
+                                    <field name="product_uom_qty"/>
+                                    <field force_save="1" name="price_unit"/>
+                                    <field force_save="1" name="subtotal" readonly="1"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Approval History">
+                            <field force_save="1" name="ss_approval_history_ids" readonly="1">
+                                <list create="false" delete="false" edit="true">
+                                    <field name="date"/>
+                                    <field name="stage_id"/>
+                                    <field name="user_id"/>
+                                    <field name="action_type"/>
+                                    <field name="note"/>
+                                </list>
+                            </field>
+                        </page>
+                        <!-- Remarks Page -->
+                        <page string="Supplier Selection Basis Template">
+                            <group>
+                                <field name="single_source_template_id"/>
+                                <field force_save="1" name="basis_for_supplier_selection"
+                                       string="Basis for Supplier Selection" widget="html"/>
+                                <field force_save="1" name="justification_document"
+                                       string="Please Prove below further explanation/details/commentary to justify the request"
+                                       widget="html"/>
+                            </group>
+                        </page>
+                        <page string="Single Source Justification">
+                            <group>
+                                <field name="ss_justification_ids" string="Default Single Source Justifications"
+                                       widget="many2many_checkboxes"/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <!-- Tree/List View for Single Source Requisition -->
+    <record id="view_single_source_req_tree" model="ir.ui.view">
+        <field name="name">single.source.req.tree</field>
+        <field name="model">single.source.req</field>
+        <field name="arch" type="xml">
+            <list string="Single Source Requisition">
+                <field name="name"/>
+                <field name="initiator" readonly="state =='done'"/>
+                <field name="supplier_id" readonly="state =='done'"/>
+                <field name="estimated_commencement_date" readonly="state =='done'"/>
+                <field name="estimated_delivery_date" readonly="state =='done'"/>
+                <field decoration-info="state == 'draft'"
+                       decoration-success="state == 'approval_pending' or state == 'done'"
+                       decoration-warning="state == 'cancel'" name="state" widget="badge"/>
+            </list>
+        </field>
+    </record>
+    <!-- Search View for Single Source Requisition -->
+    <record id="view_single_source_req_search" model="ir.ui.view">
+        <field name="name">single.source.req.search</field>
+        <field name="model">single.source.req</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="initiator"/>
+                <field name="supplier_id"/>
+                <field name="state"/>
+            </search>
+        </field>
+    </record>
+    <!-- Action for Single Source Requisition -->
+    <record id="action_single_source_req" model="ir.actions.act_window">
+        <field name="name">Single Source Requisition</field>
+        <field name="res_model">single.source.req</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <record id="action_ss_approval" model="ir.actions.act_window">
+        <field name="name">SS-DP Approval</field>
+        <field name="res_model">approval.config</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'default_approval_type': 'ss-dp','default_has_employee_id': 1}</field>
+        <field name="domain">[('approval_type', '=', 'ss-dp')]</field>
+    </record>
+    <!-- Menuitem for Single Source Requisition -->
+    <menuitem action="action_single_source_req" id="menu_single_source_req" name="Single Source Selection"
+              parent="purchase.menu_purchase_root"/>
+</odoo>

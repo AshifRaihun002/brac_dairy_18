@@ -1,0 +1,235 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <record id="view_hr_expense_sheet_form_inherit_fleet_iou" model="ir.ui.view">
+            <field name="name">hr.expense.sheet.form.inherit.fleet.iou</field>
+            <field name="model">hr.expense.sheet</field>
+            <field name="inherit_id" ref="hr_expense.view_hr_expense_sheet_form"/>
+            <field name="arch" type="xml">
+                <xpath expr="//button[@name='action_open_expense_view']" position="after">
+                    <button name="action_view_iou_account_move"
+                            type="object"
+                            class="oe_stat_button"
+                            icon="fa-money">
+                        <div class="o_stat_info o_field_widget">
+                            <span class="text-success">Iou Settlement</span>
+                        </div>
+                    </button>
+                </xpath>
+                <xpath expr="//field[@name='employee_id']" position="after">
+                    <field name="expense_category_type" invisible="payment_mode != 'company_account'"/>
+                    <field name="will_settle_with_iou" invisible="payment_mode != 'company_account'"/>
+                    <field name="related_iou_ids" widget="many2many_tags" invisible="not will_settle_with_iou"/>
+                    <field name="iou_available_amount" invisible="not will_settle_with_iou"/>
+                    <field name="iou_adjustment_amount" force_save="1" invisible="not will_settle_with_iou"/>
+                    <field name="adjustment_date" invisible="not will_settle_with_iou"/>
+
+                    <field name="trip_id"/>
+                </xpath>
+                <xpath expr="//page[@name='expenses']/field[@name='expense_line_ids']" position="replace">
+                    <field name="expense_line_ids" nolabel="1" mode="list,kanban"
+                           domain="[                                         ('sheet_id', '=', False),                                         ('employee_id', '=', employee_id),                                         ('company_id', '=', company_id),                                         ('payment_mode', '=?', payment_mode),                                     ]"
+                           options="{'reload_on_button': True}"
+                           context="{                                         'form_view_ref' : 'hr_expense.hr_expense_view_form_without_header',                                         'kanban_view_ref' : 'hr_expense.hr_expense_kanban_view_minimal',                                         'default_company_id': company_id,                                         'default_employee_id': employee_id,                                         'default_payment_mode': payment_mode or 'own_account',                                         'check_total_amount_not_zero': True,                                     }"
+                           readonly="not is_editable" force_save="1">
+                        <list editable="top">
+                            <field name="employee_id" column_invisible="True"/>
+                            <field name="state" column_invisible="True"/>
+                            <field name="nb_attachment" column_invisible="True"/>
+                            <field name="message_main_attachment_checksum" column_invisible="True"/>
+                            <field name="message_main_attachment_id" column_invisible="True"/>
+                            <field name="company_id" column_invisible="True"/>
+                            <field name="company_currency_id" column_invisible="True"/>
+                            <field name="is_multiple_currency" column_invisible="True"/>
+                            <field name="product_has_cost" column_invisible="True"/>
+                            <field name="date" optional="show"/>
+                            <field name="product_id" required="1"/>
+                            <field name="name"/>
+                            <field name="description" optional="hide"/>
+                            <field name="vendor_id" optional="hide"
+                                   column_invisible="parent.payment_mode != 'company_account'"/>
+                            <button name="action_get_attachment_view" type="object" icon="fa-paperclip"
+                                    aria-label="View Attachments" title="View Attachments" class="float-end pe-0"
+                                    readonly="True" invisible="nb_attachment == 0"/>
+                            <field name="analytic_distribution" widget="analytic_distribution"
+                                   groups="analytic.group_analytic_accounting" optional="show"
+                                   options="{'product_field': 'product_id', 'account_field': 'account_id', 'business_domain': 'expense'}"/>
+                            <field name="account_id" optional="hide" groups="account.group_account_readonly"/>
+                            <field name="price_unit" optional="hide" widget="monetary"
+                                   options="{'currency_field': 'company_currency_id', 'field_digits': True}"
+                                   readonly="True"/>
+                            <field name="currency_id" optional="hide" readonly="True"
+                                   groups="base.group_multi_currency"/>
+                            <field name="quantity" optional="hide" readonly="True"/>
+                            <field name="tax_ids" string="Taxes" optional="show" widget="many2many_tags"
+                                   context="{'default_company_id': company_id}" readonly="True"/>
+                            <field name="tax_amount_currency" optional="hide"
+                                   options="{'currency_field': 'currency_id'}"
+                                   context="{'default_company_id': company_id}" readonly="True"
+                                   groups="base.group_multi_currency"/>
+                            <field name="tax_amount" optional="hide" readonly="True"/>
+                            <field name="total_amount_currency" options="{'currency_field': 'currency_id'}"
+                                   string="Subtotal In Currency" optional="show"
+                                   groups="base.group_multi_currency"/>
+                            <field name="total_amount" string="Subtotal" readonly="1"/>
+                        </list>
+                    </field>
+                </xpath>
+
+                <xpath expr="//field[@name='state']" position="attributes">
+                    <attribute name="statusbar_visible">draft,submit,approve,post,done,settled</attribute>
+                </xpath>
+
+                <xpath expr="//notebook" position="inside">
+                    <page string="IOU Adjustments" name="iou_adjustments" invisible="not will_settle_with_iou">
+                        <field name="iou_adjustment_ids" readonly="1">
+                            <list>
+                                <field name="adjustment_date"/>
+                                <field name="iou_request_id"/>
+                                <field name="amount" sum="Total Adjusted"/>
+                                <field name="reason"/>
+                            </list>
+                        </field>
+                        <group class="oe_subtotal_footer oe_right" name="iou_total">
+                            <field name="iou_adjustment_amount"/>
+                            <field name="adjustment_date"/>
+                            <field name="settlement_date"/>
+                            <field name="related_iou_ids" widget="many2many_tags" readonly="1"/>
+                        </group>
+                    </page>
+                </xpath>
+            </field>
+        </record>
+
+
+        <record id="action_hr_expense_sheet_form_inherit_fleet" model="ir.actions.act_window">
+            <field name="name">Fleet Expense Requests</field>
+            <field name="res_model">hr.expense.sheet</field>
+            <field name="view_mode">list,form</field>
+            <!--        <field name="domain">[('department_id.name', '=', 'Fleet')]</field>-->
+            <!--        <field name="context">{'default_department_id': ref('hr.dep_fleet')}</field>-->
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    Create a new Expense Sheet for the Fleet department.
+                </p>
+            </field>
+        </record>
+        <record id="view_fleet_trip_form_inherit_expense_sheet" model="ir.ui.view">
+            <field name="name">fleet.trip.form.inherit.expense.sheet</field>
+            <field name="model">fleet.trip</field>
+            <!-- IMPORTANT: Replace 'your_original_module' with the name of the module where 'view_fleet_trip_form' is defined. -->
+            <field name="inherit_id" ref="fleet_trip.view_fleet_trip_form"/>
+            <field name="arch" type="xml">
+
+                <!-- Add the 'Create Expense Sheet' button to the header -->
+                <xpath expr="//header" position="inside">
+                    <button name="action_create_expense_sheet"
+                            string="Create Expense Sheet"
+                            type="object"
+                            class="oe_highlight"
+                            invisible="state not in ('awaiting_gross_weight','awaiting_qc','finished')"/>
+                </xpath>
+
+                <!-- Add a smart button to view the created expense sheet -->
+                <xpath expr="//div[@name='button_box']" position="inside">
+                        <button name="action_view_expense_sheets"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-money"
+                        >
+                            <field name="expense_sheet_count" widget="statinfo" string="Expense Sheet"/>
+                        </button>
+                </xpath>
+            </field>
+        </record>
+
+        <record id="view_trip_expense_head_list" model="ir.ui.view">
+            <field name="name">trip.expense.head.list</field>
+            <field name="model">trip.expense.head</field>
+            <field name="arch" type="xml">
+                <list string="Trip Expense Heads">
+                    <field name="name"/>
+                    <field name="description"/>
+                    <field name="is_default"/>
+                    <field name="company_id" groups="base.group_multi_company"/>
+                </list>
+            </field>
+        </record>
+
+        <!-- Form View for trip.expense.head -->
+        <record id="view_trip_expense_head_form" model="ir.ui.view">
+            <field name="name">trip.expense.head.form</field>
+            <field name="model">trip.expense.head</field>
+            <field name="arch" type="xml">
+                <form string="Trip Expense Head">
+                    <sheet>
+                        <div class="oe_title">
+                            <h1>
+                                <field name="name" placeholder="e.g. Sales Conference 2025"/>
+                            </h1>
+                        </div>
+                        <group>
+                            <group>
+                                <field name="description" placeholder="A short description of this expense group..."/>
+                                <field name="is_default"/>
+                            </group>
+                            <group>
+                                <field name="company_id" groups="base.group_multi_company"/>
+                            </group>
+                        </group>
+                        <notebook>
+                            <page string="Expense Lines" name="expense_lines">
+                                <field name="line_ids" nolabel="1">
+                                    <!-- Editable list View for the lines -->
+                                    <list string="Expense Lines" editable="bottom">
+                                        <field name="sequence" widget="handle"/>
+                                        <field name="name" string="Label"/>
+                                        <field name="product_id" string="Expense Category" required="1"/>
+                                        <field name="product_description" string="Expense Description"/>
+                                        <!-- This field 'account_id' exists in the corrected model -->
+                                        <field name="account_head_id" string="Expense Account" required="1"/>
+                                        <field name="description"/>
+                                    </list>
+                                </field>
+                            </page>
+                        </notebook>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+        <!-- Action to open the views -->
+        <record id="action_trip_expense_head" model="ir.actions.act_window">
+            <field name="name">Trip Expense Heads</field>
+            <field name="res_model">trip.expense.head</field>
+            <field name="view_mode">list,form</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    Create a new trip expense head template.
+                </p>
+                <p>
+                    Group common expenses (like 'Airfare', 'Lodging', 'Meals')
+                    under one template to reuse them easily.
+                </p>
+            </field>
+        </record>
+
+        <menuitem id="menu_fleet_Expense_root" name="Expense Sheets" parent="fleet.menu_root" sequence="11"/>
+
+        <menuitem
+                id="menu_fleet_expense_request"
+                name="Expense Sheets"
+                parent="menu_fleet_Expense_root"
+                action="action_hr_expense_sheet_form_inherit_fleet"
+                groups="fleet_management.group_fleet_expense_menu"
+                sequence="50"/>
+        <menuitem
+                id="menu_fleet_expense_head"
+                name="Trip Expense Head"
+                parent="menu_fleet_Expense_root"
+                action="action_trip_expense_head"
+                groups="fleet_management.group_fleet_expense_menu"
+                sequence="55"/>
+    </data>
+</odoo>

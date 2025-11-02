@@ -1,0 +1,8 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+bdfp_account.access_adjustment_line,access_adjustment_line,bdfp_account.model_adjustment_line,base.group_user,1,1,1,1
+bdfp_account.access_advance_third_party,access_advance_third_party,bdfp_account.model_advance_third_party,base.group_user,1,1,1,1
+bdfp_account.access_attp_approval_history,access_attp_approval_history,bdfp_account.model_attp_approval_history,base.group_user,1,1,1,1
+bdfp_account.access_approval_sent_back_wizard_lease_land,access_approval_sent_back_wizard_lease_land,bdfp_account.model_approval_sent_back_wizard_lease_land,base.group_user,1,1,1,1
+bdfp_account.access_payment_wizard,access_payment_wizard,bdfp_account.model_payment_wizard,base.group_user,1,1,1,1
+bdfp_account.access_advance_third_party_return_wizard,access_advance_third_party_return_wizard,bdfp_account.model_advance_third_party_return_wizard,base.group_user,1,1,1,1
+

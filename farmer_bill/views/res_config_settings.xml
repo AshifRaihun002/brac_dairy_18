@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="res_config_settings_view" model="ir.ui.view">
+        <field name="name">Res Config Settings</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" postition="inside">
+                <app data-string="Farmer Bill" string="Farmer Bill"
+                     name="farmer_bill">
+                    <block title="PI Check" name="pi_check">
+                        <group>
+                            <field name="minimum_absent_days"/>
+                        </group>
+                    </block>
+                    <block title="Quantity Check" name="quantity_check">
+                        <group>
+                            <field name="qty_spike_threshold"/>
+                            <field name="qty_drop_threshold"/>
+                        </group>
+                    </block>
+
+                     <block title="Quality Check" name="quality_check">
+                        <group>
+                            <field name="fat_spike_threshold"/>
+                            <field name="fat_drop_threshold"/>
+                        </group>
+
+                         <group>
+                            <field name="clr_spike_threshold"/>
+                            <field name="clr_drop_threshold"/>
+                        </group>
+                    </block>
+
+                    <block title="Additions" name="additions">
+                        <group>
+                            <field name="carrying_cost"/>
+                            <field name="commission"/>
+                            <field name="milk_purchase_incentive"/>
+                        </group>
+                    </block>
+
+                    <block title="Addition/Deduction Account and Journal" name="addition_deduction_account">
+                        <group>
+                            <field name="addition_deduction_journal_id" options="{'no_create': True}"/>
+                            <field name="deduction_account_id" options="{'no_create': True, 'no_create_edit': True}"/>
+                            <field name="addition_account_id" options="{'no_create': True, 'no_create_edit': True}"/>
+                        </group>
+                    </block>
+
+                    <block title="Producer Service Journal" name=" producer_service_journal">
+                        <group>
+                            <field name="producer_service_installment_journal_id" options="{'no_create': True}"/>
+                            <field name="producer_service_journal_id" options="{'no_create': True, 'no_create_edit': True}"/>
+                        </group>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+</odoo>
+

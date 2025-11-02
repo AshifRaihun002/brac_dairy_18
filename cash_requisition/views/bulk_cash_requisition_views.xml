@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- List View -->
+    <record id="view_bulk_cash_requisition_list" model="ir.ui.view">
+        <field name="name">bulk.cash.requisition.list</field>
+        <field name="model">bulk.cash.requisition</field>
+        <field name="arch" type="xml">
+            <list string="Master Cash Requisitions" decoration-primary="state=='confirmed'" decoration-success="state in ('done', 'received')" decoration-danger="state=='cancelled'" decoration-info="state == 'approved'">
+                <field name="name"/>
+                <field name="requisition_date"/>
+                <field name="chilling_center_id"/>
+                <field name="requisition_count"/>
+                <field name="requisition_amount" sum="Total Requisition"/>
+                <field name="adjustment_amount" sum="Total Adjustment"/>
+                <field name="final_amount" sum="Total Final"/>
+                <field name="received_amount" sum="Total Received"/>
+                <field name="remaining_amount" sum="Total Remaining"/>
+                <field name="state" widget="badge" decoration-primary="state=='confirmed'" decoration-success="state in ('done', 'received')" decoration-danger="state=='cancelled'" decoration-info="state == 'approved'"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Form View -->
+    <record id="view_bulk_cash_requisition_form" model="ir.ui.view">
+        <field name="name">bulk.cash.requisition.form</field>
+        <field name="model">bulk.cash.requisition</field>
+        <field name="arch" type="xml">
+            <form string="Master Cash Requisition">
+                <header>
+                    <button name="action_confirm" string="Confirm" type="object" class="oe_highlight"
+                            invisible="state != 'draft'"/>
+
+                    <button name="action_approve" string="Approve" type="object" class="oe_highlight"
+                            invisible="state != 'confirmed'"/>
+
+                    <button name="action_done" string="Disburse" type="object" class="btn-success"
+                            invisible="state != 'approved'" icon="fa-money"/>
+
+                    <button name="button_receive" string="Receive" type="object" class="btn-success"
+                            invisible="state != 'done'" icon="fa-money" confirm="Are you sure want to receive?"/>
+
+<!--                    <button name="button_send_to_other_cc" string="Send to Other Chilling Center" type="object"-->
+<!--                            class="btn-outline-success"-->
+<!--                            invisible="state != 'received'" icon="fa-money" confirm="Are you sure want to send?"/>-->
+
+                    <button name="action_reset_to_draft" string="Reset to Draft" type="object"
+                            invisible="state in ('draft', 'done', 'received')"/>
+
+                    <button name="action_cancel" string="Cancel" type="object"
+                            invisible="state in ('cancelled', 'done', 'received')"/>
+
+                    <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,approved,received,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_requisitions" type="object" class="oe_stat_button" icon="fa-list-ul">
+                            <field name="requisition_count" widget="statinfo" string="Requisitions"/>
+                        </button>
+
+                        <button name="action_view_journal_entries" type="object" class="oe_stat_button" icon="fa-money"
+                                invisible="journal_entry_count == 0">
+                            <field name="journal_entry_count" widget="statinfo" string="Journal Entries"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" readonly="1"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="chilling_center_id" options="{'no_create': True}" readonly="state != 'draft'"/>
+                            <field name="requisition_date" readonly="state != 'draft'"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                        <group>
+                            <field name="requisition_amount" readonly="1"/>
+                            <field name="adjustment_amount" readonly="1"/>
+                            <field name="final_amount" readonly="state != 'draft'"/>
+                            <field name="received_amount" readonly="1"/>
+                            <field name="remaining_amount"/>
+                            <field name="journal_id"
+                                   options="{'no_create': True}" invisible="state != 'done'"/>
+                            <field name="receiving_date" invisible="state not in ('done', 'received')"
+                                   required="state == 'done'" readonly="state in ('received')"/>
+                            <button name="action_adjust_amount" string="Adjust Amount" type="object" class="oe_link"
+                                    invisible="state != 'draft'"/>
+                        </group>
+                    </group>
+                    <group>
+                        <field name="purpose" placeholder="Purpose will be auto-populated from selected requisitions..." readonly="state != 'draft'"/>
+                        <field name="adjustment_note" placeholder="Enter adjustment note..." readonly="state != 'draft'" invisible="not adjustment_amount"/>
+                    </group>
+                    <notebook>
+                        <page string="Requisitions" name="requisitions">
+                            <field name="requisition_ids" readonly="state != 'draft'" domain="[('state', '=', 'approved')]">
+                                <list editable="bottom">
+                                    <field name="name"/>
+                                    <field name="chilling_center_id"/>
+                                    <field name="requisition_date"/>
+                                    <field name="amount"/>
+                                    <field name="purpose"/>
+                                    <field name="currency_id" invisible="1"/>
+                                    <field name="state" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+
+            </form>
+        </field>
+    </record>
+
+    <!-- Search View -->
+    <record id="view_bulk_cash_requisition_search" model="ir.ui.view">
+        <field name="name">bulk.cash.requisition.search</field>
+        <field name="model">bulk.cash.requisition</field>
+        <field name="arch" type="xml">
+            <search string="Master Cash Requisitions">
+                <field name="name"/>
+                <field name="chilling_center_id"/>
+                <filter string="Draft" name="filter_draft" domain="[('state', '=', 'draft')]"/>
+                <filter string="Confirmed" name="filter_confirmed" domain="[('state', '=', 'confirmed')]"/>
+                <filter string="Approved" name="filter_approved" domain="[('state', '=', 'approved')]"/>
+                <filter string="Done" name="filter_done" domain="[('state', '=', 'done')]"/>
+                <separator/>
+                <filter string="My Requisitions" name="filter_my" domain="[('create_uid', '=', uid)]"/>
+                <group expand="0" string="Group By">
+                    <filter string="Chilling Center" name="group_chilling_center" context="{'group_by': 'chilling_center_id'}"/>
+                    <filter string="Status" name="group_state" context="{'group_by': 'state'}"/>
+                    <filter string="Requisition Date" name="group_date" context="{'group_by': 'requisition_date'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Action -->
+    <record id="action_bulk_cash_requisition" model="ir.actions.act_window">
+        <field name="name">Master Cash Requisitions</field>
+        <field name="res_model">bulk.cash.requisition</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create a new Bulk Cash Requisition
+            </p>
+            <p>
+                Bulk cash requisitions consolidate multiple approved requisitions
+                from the same chilling center. You can adjust the final amount
+                before approval.
+            </p>
+        </field>
+    </record>
+
+    <!-- Adjustment Wizard Form View -->
+    <record id="view_bulk_cash_requisition_adjustment_wizard_form" model="ir.ui.view">
+        <field name="name">bulk.cash.requisition.adjustment.wizard.form</field>
+        <field name="model">bulk.cash.requisition.adjustment.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Adjust Amount">
+                <group>
+                    <group>
+                        <field name="bulk_requisition_id" invisible="1"/>
+                        <field name="currency_id" invisible="1"/>
+                        <field name="requisition_amount" readonly="1"/>
+                        <field name="current_adjustment" readonly="1"/>
+                        <field name="current_final_amount" readonly="1"/>
+                    </group>
+                    <group>
+                        <field name="adjustment_type" widget="radio"/>
+                        <field name="amount" invisible="adjustment_type == 'set'" required="adjustment_type in ['add', 'deduct']"/>
+                        <field name="final_amount" invisible="adjustment_type != 'set'" required="adjustment_type == 'set'"/>
+                    </group>
+                </group>
+                <group>
+                    <group>
+                        <label for="new_adjustment" string="Preview:"/>
+                        <div>
+                            <field name="new_adjustment" readonly="1" class="oe_inline"/>
+                            <span class="oe_inline"> → </span>
+                            <field name="new_final_amount" readonly="1" class="oe_inline"/>
+                        </div>
+                    </group>
+                </group>
+                <group>
+                    <field name="adjustment_note" placeholder="Enter reason for adjustment..." required="1"/>
+                </group>
+                <footer>
+                    <button string="Apply" name="action_apply_adjustment" type="object" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

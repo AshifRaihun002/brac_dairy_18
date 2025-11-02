@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="price_negotiation_form_view" model="ir.ui.view">
+            <field name="name">Price Histor</field>
+            <field name="model">price.history</field>
+            <field name="arch" type="xml">
+                <form string="Price Negotiation">
+                    <sheet>
+                        <group>
+                            <group>
+                                <field name="qo_id" readonly="1"/>
+                                <field name="qo_line_id"/>
+                                <field name="user"/>
+                                <field name="old_price"/>
+                                <field name="new_price"/>
+                            </group>
+                        </group>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+    </data>
+</odoo>

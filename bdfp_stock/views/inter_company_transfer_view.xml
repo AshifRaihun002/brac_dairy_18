@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="view_inter_company_transfer_list" model="ir.ui.view">
+        <field name="name">inter.company.transfer.list</field>
+        <field name="model">inter.company.transfer</field>
+        <field name="arch" type="xml">
+            <list decoration-info="state == 'confirm'"
+                  decoration-success="state == 'done'"
+                  decoration-danger="state == 'cancel'" duplicate="false">
+                <field name="name"/>
+                <field name="date"/>
+                <field name="source_company_id"/>
+                <field name="destination_company_id"/>
+                <field name="source_warehouse_id"/>
+                <field name="destination_warehouse_id"/>
+                <field name="transfer_status" widget="badge" decoration-success="transfer_status == 'full'"
+                       decoration-info="transfer_status == 'partial'"/>
+                <field name="state" widget="badge" decoration-info="state == 'confirm'"
+                       decoration-success="state == 'done'"
+                       decoration-danger="state == 'cancel'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_inter_company_transfer_form" model="ir.ui.view">
+        <field name="name">inter.company.transfer.form</field>
+        <field name="model">inter.company.transfer</field>
+        <field name="arch" type="xml">
+            <form string="Inter Company Transfer" duplicate="false">
+                <header>
+                    <button name="action_confirm" type="object" string="Confirm"
+                            class="btn-outline-info"
+                            invisible="state != 'draft'"/>
+
+                    <button name="button_validate_transfer" type="object" string="Validate"
+                            class="btn-success" confirm="Are you sure you want to validate this transfer?"
+                            invisible="state != 'confirm'"/>
+
+                    <button name="button_cancel" type="object" string="Cancel"
+                            class="btn-danger" confirm="Are you sure you want to cancel this transfer?"
+                            invisible="state in ('done','cancel')"/>
+
+                    <field name="state" widget="statusbar" statusbar_visible="draft,confirm,done,cancel"/>
+                </header>
+
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_transfers" type="object"
+                                class="oe_stat_button" icon="fa-list"
+                                invisible="picking_count == 0">
+                            <div class="o_field_widget o_stat_info">
+                                <field name="picking_count" widget="statinfo" string="Transfers"/>
+                            </div>
+                        </button>
+
+                        <button name="action_view_account_moves" type="object"
+                                class="oe_stat_button" icon="fa-list"
+                                invisible="account_move_count == 0">
+                            <div class="o_field_widget o_stat_info">
+                                <field name="account_move_count" widget="statinfo" string="Journal Entries"/>
+                            </div>
+                        </button>
+                    </div>
+
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1>
+                            <field name="name" readonly="1"/>
+                        </h1>
+                    </div>
+
+                    <group>
+                        <group string="Transfer Info">
+                            <field name="is_fixed_asset_transfer" readonly="1" force_save="1" invisible="not is_fixed_asset_transfer"/>
+                            <field name="date" required="1" readonly="state in ('done','cancel')"/>
+                            <field name="notes" placeholder="Enter transfer notes here..."/>
+                            <field name="transfer_status" widget="badge" readonly="1" force_save="1"
+                                   decoration-success="transfer_status == 'full'"
+                                   decoration-info="transfer_status == 'partial'"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+
+                        <group string="Companies &amp; Warehouses">
+                            <field name="source_company_id" options="{'no_create': True}" required="1" readonly="state in ('done','cancel')"/>
+                            <field name="source_warehouse_id" options="{'no_create': True}" required="1" readonly="state in ('done','cancel')"/>
+                            <field name="source_location_id" options="{'no_create': True}" required="1" readonly="state in ('done','cancel')"/>
+                            <field name="destination_company_id" options="{'no_create': True}" required="1" readonly="state in ('done','cancel')"/>
+                            <field name="destination_warehouse_id" options="{'no_create': True}" required="1" readonly="state in ('done','cancel')"/>
+                            <field name="destination_location_id" options="{'no_create': True}" required="1" readonly="state in ('done','cancel')"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page string="Transfer Lines">
+                            <field name="transfer_line_ids" readonly="state == 'done'">
+                                <list editable="bottom" decoration-success="transfer_status == 'full'"
+                                      decoration-info="transfer_status == 'partial'">
+                                    <field name="product_id" options="{'no_create': True}"/>
+                                    <field name="product_uom_id"/>
+                                    <field name="asset_id" options="{'no_create': True}" column_invisible="not parent.is_fixed_asset_transfer"/>
+                                    <field name="asset_value" column_invisible="not parent.is_fixed_asset_transfer"/>
+                                    <field name="book_value" column_invisible="not parent.is_fixed_asset_transfer"/>
+                                    <field name="quantity"/>
+                                    <field name="received_quantity"/>
+                                    <field name="transfer_status" widget="badge" readonly="1" force_save="1"
+                                           decoration-success="transfer_status == 'full'"
+                                           decoration-info="transfer_status == 'partial'"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_inter_company_transfer" model="ir.actions.act_window">
+        <field name="name">Inter Company Transfers</field>
+        <field name="res_model">inter.company.transfer</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create a new Inter Company Transfer
+            </p>
+        </field>
+    </record>
+
+    <record id="action_bdfp_asset_transfer" model="ir.actions.act_window">
+        <field name="name">Asset Transfers</field>
+        <field name="res_model">inter.company.transfer</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('is_fixed_asset_transfer', '=', True)]</field>
+        <field name="context">{'default_is_fixed_asset_transfer': True}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create a new Asset Transfer
+            </p>
+        </field>
+    </record>
+
+    <menuitem id="menu_inter_company_transfer_root"
+              name="Inter Company Transfers"
+              parent="stock.menu_stock_root"
+              action="action_inter_company_transfer"
+              sequence="50"/>
+
+    <menuitem id="menu_inter_company_asset_transfer_root"
+              name="Asset Transfers"
+              parent="stock.menu_stock_root"
+              action="action_bdfp_asset_transfer"
+              sequence="51"/>
+</odoo>

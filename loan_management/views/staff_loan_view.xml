@@ -1,0 +1,239 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="view_staff_loan_list" model="ir.ui.view">
+        <field name="name">staff.loan.list</field>
+        <field name="model">staff.loan</field>
+        <field name="arch" type="xml">
+            <list string="Staff Loans"
+                  decoration-success="is_closed and state == 'disburse'"
+                  decoration-info="state == 'disburse' and not is_closed"
+                  decoration-danger="state == 'cancel'">
+                <field name="name"/>
+                <field name="date"/>
+                <field name="employee_id"/>
+                <field name="principle_amount" sum="Total Principle"/>
+                <field name="opening_amount"/>
+                <field name="interest_rate"/>
+                <field name="total_amount" sum="Total Amount"/>
+                <field name="loan_period"/>
+                <field name="installment_amount"/>
+                <field name="chilling_center_id"/>
+                <field name="is_closed"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'disburse'"
+                       decoration-info="state == 'confirm'"
+                       decoration-danger="state == 'cancel'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_installment_list" model="ir.ui.view">
+        <field name="name">installment.list</field>
+        <field name="model">staff.loan.installment.line</field>
+        <field name="arch" type="xml">
+            <list string="Installments">
+                <field name="name"/>
+                <field name="staff_loan_id"/>
+                <field name="due_date"/>
+                <field name="opening_principal"/>
+                <field name="installment"/>
+                <field name="interest"/>
+                <field name="closing_principal"/>
+                <field name="is_hold"/>
+                <field name="repayment_date"/>
+                <field name="status" widget="badge"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_staff_loan_search" model="ir.ui.view">
+        <field name="name">staff.loan.search</field>
+        <field name="model">staff.loan</field>
+        <field name="arch" type="xml">
+            <search string="Search Staff Loans">
+                <field name="name"/>
+                <field name="date"/>
+                <field name="employee_id"/>
+                <field name="chilling_center_id"/>
+                <field name="state"/>
+                <filter name="filter_confirm" string="Confirmed" domain="[('state','=','confirm')]"/>
+                <filter name="filter_disburse" string="Disbursed" domain="[('state','=','disburse')]"/>
+                <filter name="filter_closed" string="Closed" domain="[('is_closed','=',True)]"/>
+                <separator/>
+                <filter string="Group by Staff" name="group_employee" context="{'group_by':'employee_id'}"/>
+                <filter string="Group by State" name="group_state" context="{'group_by':'state'}"/>
+                <filter string="Group by Chilling Center" name="group_cc" context="{'group_by':'chilling_center_id'}"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_staff_loan_form" model="ir.ui.view">
+        <field name="name">staff.loan.form</field>
+        <field name="model">staff.loan</field>
+        <field name="arch" type="xml">
+            <form string="Staff Loan">
+                <header>
+                    <button name="action_confirm" string="Confirm" type="object"
+                            class="btn-outline-info" icon="fa-check-circle"
+                            invisible="state != 'draft'"/>
+
+                    <button name="action_disburse" string="Disburse" type="object"
+                            class="btn-success" icon="fa-check-circle"
+                            invisible="state != 'confirm'" confirm="Are you sure you want to disburse this loan?"/>
+
+                    <button name="button_generate_installment_schedule" string="Generate Installment" type="object"
+                            class="btn-outline-success" icon="fa-pencil-square-o"
+                            invisible="state != 'disburse' or is_installment_generated"
+                            confirm="Are you sure you want to generate installment for this loan?"/>
+
+                    <button name="action_cancel" string="Cancel" type="object"
+                            class="btn-outline-danger" icon="fa-ban"
+                            confirm="Are you sure you want to cancel this loan?"
+                            invisible="state in ('cancel','disburse')"/>
+
+                    <field name="state" widget="statusbar" statusbar_visible="draft,confirm,disburse,cancel"/>
+                </header>
+
+                <sheet>
+                    <widget name="web_ribbon" title="Closed" bg_color="bg-success"
+                            invisible="not is_closed"/>
+                    <field name="is_closed" invisible="1"/>
+                    <field name="is_installment_generated" invisible="1"/>
+
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_staff_loan_move"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-file-text-o"
+                                invisible="staff_loan_move_count == 0">
+                            <field name="staff_loan_move_count" widget="statinfo"
+                                   string="Journal Entries"/>
+                        </button>
+                    </div>
+
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1>
+                            <field name="name"/>
+                        </h1>
+                    </div>
+
+                    <group>
+                        <group string="Loan Information">
+                            <field name="date" required="1" readonly="state in ('disburse', 'cancel')"/>
+                            <field name="employee_id" required="1" domain="[('company_id', '=', chilling_center_id)]"
+                                   options="{'no_create': True, 'no_edit': True}" readonly="state in ('disburse', 'cancel')"/>
+                            <field name="principle_amount" required="1" readonly="state in ('disburse', 'cancel')"/>
+                            <field name="opening_amount" readonly="state in ('disburse', 'cancel')"/>
+                            <field name="total_amount" readonly="1"/>
+                            <field name="interest_rate" readonly="state in ('disburse', 'cancel')"/>
+                            <field name="loan_period" readonly="state in ('disburse', 'cancel')"/>
+                            <field name="installment_amount" readonly="1" style="color: #0088C4; font-weight: bold"/>
+                            <field name="total_interest" readonly="1"  style="color: #BF00FF; font-weight: bold"/>
+                            <field name="already_adjusted_amount" readonly="1"  style="color: #FF8C00; font-weight: bold"/>
+                            <field name="remaining_amount" readonly="1"  style="color: #00AB4D; font-weight: bold"/>
+                        </group>
+
+                        <group string="Chilling Center">
+                            <field name="chilling_center_id" required="1" readonly="1" force_save="1"
+                                   options="{'no_create': True, 'no_edit': True}"/>
+                            <field name="cc_code" readonly="1"/>
+                            <field name="ho_company_id" readonly="1" force_save="1"/>
+                        </group>
+
+                        <group string="Accounting Information">
+                            <field name="disbursement_date" readonly="state in ('disburse', 'cancel')"/>
+                            <field name="installment_start_date" readonly="state in ('disburse', 'cancel')"/>
+                            <field name="journal_id" options="{'no_create': True, 'no_edit': True}" readonly="state in ('disburse', 'cancel')"/>
+                            <field name="interest_account_id" options="{'no_create': True, 'no_edit': True}" readonly="state in ('disburse', 'cancel')"/>
+                            <field name="advance_account_id" options="{'no_create': True, 'no_edit': True}" readonly="state in ('disburse', 'cancel')"/>
+                            <field name="disbursement_move_id" options="{'no_create': True, 'no_edit': True}"
+                                   readonly="1" force_save="1" invisible="disbursement_move_id == False"/>
+                        </group>
+
+                        <group string="Notes">
+                            <field name="notes" placeholder="Write a description..." readonly="state in ('disburse', 'cancel')"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page string="Installment Schedule" name="installment_schedule">
+                            <field name="staff_installment_line_ids">
+                                <list editable="bottom" string="Installment Lines"
+                                      decoration-info="status == 'not_adjusted'"
+                                      decoration-success="status == 'adjusted'" delete="false" create="false">
+                                    <field name="name" width="100%"/>
+                                    <field name="opening_principal" width="150%" readonly="1"/>
+                                    <field name="installment" width="150%" readonly="1"/>
+                                    <field name="interest" width="150%" readonly="1"/>
+                                    <field name="due_date" width="150%" readonly="1"/>
+                                    <field name="closing_principal" width="150%" readonly="1"/>
+                                    <field name="status" readonly="1" force_save="1" widget="badge"
+                                           decoration-info="status == 'not_adjusted'"
+                                           decoration-success="status == 'adjusted'"/>
+                                    <field name="is_hold" readonly="status == 'adjusted'"/>
+                                    <field name="repayment_date" readonly="status == 'adjusted'"
+                                           invisible="not is_hold" required="is_hold"/>
+                                    <field name="staff_loan_installment_ho_move_id" readonly="1" force_save="1"
+                                           optional="hide"/>
+                                    <field name="staff_loan_installment_cc_move_id" readonly="1" force_save="1"
+                                           optional="hide"/>
+                                    <field name="chilling_center_id" readonly="1" force_save="1"
+                                           optional="hide"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="hr_employee_staff_loan" model="ir.ui.view">
+        <field name="name">hr.employee.staff.loan</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="hr.view_employee_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_staff_loan" class="oe_stat_button" icon="fa-money" type="object"
+                        invisible="staff_loan_count == 0">
+                    <div class="o_field_widget o_stat_info">
+                        <span class="o_stat_value">
+                            <field name="staff_loan_count"/>
+                        </span>
+                        <span class="o_stat_text">Loans</span>
+                    </div>
+                </button>
+
+                <button name="action_view_staff_loan_installment" class="oe_stat_button" icon="fa-lit-ol" type="object"
+                        invisible="installment_count == 0">
+                    <div class="o_field_widget o_stat_info">
+                        <span class="o_stat_value">
+                            <field name="installment_count"/>
+                        </span>
+                        <span class="o_stat_text">Loans</span>
+                    </div>
+                </button>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_staff_loan" model="ir.actions.act_window">
+        <field name="name">Staff Loans</field>
+        <field name="res_model">staff.loan</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first Staff Loan
+            </p>
+        </field>
+    </record>
+
+    <menuitem id="menu_staff_loan"
+              name="Staff Loans"
+              parent="menu_loan_root"
+              action="action_staff_loan"
+              sequence="30"/>
+</odoo>

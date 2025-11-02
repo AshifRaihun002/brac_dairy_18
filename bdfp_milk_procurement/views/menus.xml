@@ -1,0 +1,38 @@
+<odoo>
+    <!-- Client Action for User Role Dashboard -->
+    <record id="user_role_dashboard_action" model="ir.actions.client">
+        <field name="name">User Role Dashboard</field>
+        <field name="tag">user_role_dashboard_tag</field>
+    </record>
+
+    <!-- Client Action for Hierarchy View -->
+    <record id="user_role_hierarchy_action" model="ir.actions.client">
+        <field name="name">User Role Hierarchy</field>
+        <field name="tag">user_role_hierarchy_tag</field>
+    </record>
+
+    <!-- Top-level Menu: Milk Procurement -->
+    <menuitem
+            id="menu_milk_procurement_root"
+            name="Milk Procurement"
+            web_icon="milk_collection,static/description/icon.png"
+            sequence="10"
+    />
+
+
+    <menuitem
+            id="user_role_dashboard_main_menu"
+            name="Dashboard"
+            parent="menu_milk_procurement_root"
+            action="user_role_dashboard_action"
+            sequence="1"
+    />
+
+    <menuitem
+            id="user_role_hierarchy_main_menu"
+            name="Hierarchy"
+            parent="menu_milk_procurement_root"
+            action="user_role_hierarchy_action"
+            sequence="2"
+    />
+</odoo>

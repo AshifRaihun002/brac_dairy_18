@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="generate_bill_stock_picking_view_list" model="ir.ui.view">
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.vpicktree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[@name='do_unreserve']" position="before">
+                <button name="action_create_invoice_from_picking" string="Create Bill" type="object" class="oe_highlight"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="res_stock_picking_form_view" model="ir.ui.view">
+        <field name="name">res.stock.picking.form.view</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form"/>
+        <field name="arch" type="xml">
+
+            <xpath expr="//form/sheet/group/group[1]/field[@name='partner_id']" position="attributes">
+                <attribute name="readonly">picking_type_code == 'incoming'</attribute>
+                <attribute name="force_save">1</attribute>
+            </xpath>
+
+            <xpath expr="//form/sheet/group/group[1]/field[@name='location_dest_id']" position="attributes">
+                <attribute name="readonly">picking_type_code == 'incoming'</attribute>
+                <attribute name="force_save">1</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <menuitem name="Inventory" id="stock.menu_stock_root"/>
+    <menuitem id="stock.in_picking" name="Receipts" parent="stock.menu_stock_transfers"/>
+</odoo>

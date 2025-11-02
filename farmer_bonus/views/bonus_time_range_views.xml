@@ -1,0 +1,209 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Bonus Time Range Views -->
+    
+    <!-- Bonus Time Range Form View -->
+    <record id="view_bonus_time_range_form" model="ir.ui.view">
+        <field name="name">bonus.time.range.form</field>
+        <field name="model">bonus.time.range</field>
+        <field name="arch" type="xml">
+            <form string="Bonus Time Range">
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" placeholder="Period Name (e.g., Q1 2025)"/>
+                        </h1>
+                        <h2>
+                            <field name="display_name" readonly="1" class="text-muted"/>
+                        </h2>
+                    </div>
+                    
+                    <group>
+                        <group string="Period Information">
+                            <field name="purpose"/>
+                            <field name="date_start"/>
+                            <field name="date_end"/>
+                            <field name="duration_days" readonly="1"/>
+                            <field name="duration_months" readonly="1"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                             <field name="active" invisible="1"/>
+                        </group>
+
+                    </group>
+
+                    <notebook>
+                        <page string="Description &amp; Notes">
+                            <group>
+                                <field name="description" placeholder="Describe this bonus period..."/>
+                                <field name="internal_notes" placeholder="Internal notes for this period..." 
+                                       groups="base.group_user"/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+
+            </form>
+        </field>
+    </record>
+
+    <!-- Bonus Time Range List View -->
+    <record id="view_bonus_time_range_tree" model="ir.ui.view">
+        <field name="name">bonus.time.range.tree</field>
+        <field name="model">bonus.time.range</field>
+        <field name="arch" type="xml">
+            <list string="Bonus Time Ranges">
+                
+                <field name="name"/>
+                <field name="purpose"/>
+                <field name="date_start"/>
+                <field name="date_end"/>
+                <field name="duration_days"/>
+                <field name="duration_months"/>
+
+                <field name="company_id"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Bonus Time Range Calendar View -->
+    <record id="view_bonus_time_range_calendar" model="ir.ui.view">
+        <field name="name">bonus.time.range.calendar</field>
+        <field name="model">bonus.time.range</field>
+        <field name="arch" type="xml">
+            <calendar string="Bonus Periods" 
+                      date_start="date_start" 
+                      date_stop="date_end"
+                      event_open_popup="True">
+                <field name="name"/>
+            </calendar>
+        </field>
+    </record>
+
+    <!-- Bonus Time Range Gantt View -->
+    <record id="view_bonus_time_range_gantt" model="ir.ui.view">
+        <field name="name">bonus.time.range.gantt</field>
+        <field name="model">bonus.time.range</field>
+        <field name="arch" type="xml">
+            <gantt string="Bonus Periods Timeline"
+                   date_start="date_start"
+                   date_stop="date_end"
+                   default_scale="month"
+                   >
+                <field name="name"/>
+                <field name="company_id"/>
+            </gantt>
+        </field>
+    </record>
+
+    <!-- Bonus Time Range Search View -->
+    <record id="view_bonus_time_range_search" model="ir.ui.view">
+        <field name="name">bonus.time.range.search</field>
+        <field name="model">bonus.time.range</field>
+        <field name="arch" type="xml">
+            <search string="Search Bonus Time Ranges">
+                <field name="name"/>
+                <field name="date_start"/>
+                <field name="date_end"/>
+                <field name="company_id"/>
+                <separator/>
+<!--                todo: fix later-->
+<!--                <filter string="Current Year" name="current_year"-->
+<!--                        domain="[('date_start', '&gt;=', (context_today().replace(month=1, day=1)).strftime('%Y-%m-%d')),-->
+<!--                                ('date_start', '&lt;=', (context_today().replace(month=12, day=31)).strftime('%Y-%m-%d'))]"/>-->
+<!--                <filter string="Last Year" name="last_year"-->
+<!--                        domain="[('date_start', '&gt;=', (context_today().replace(year=context_today().year-1, month=1, day=1)).strftime('%Y-%m-%d')),-->
+<!--                                ('date_start', '&lt;=', (context_today().replace(year=context_today().year-1, month=12, day=31)).strftime('%Y-%m-%d'))]"/>-->
+<!--                <filter string="Auto Calculate" name="auto_calculate" domain="[('auto_calculate', '=', True)]"/>-->
+                
+                <group expand="0" string="Group By">
+                    <filter string="Company" name="group_company" context="{'group_by': 'company_id'}" groups="base.group_multi_company"/>
+                    <filter string="Start Date" name="group_start_date" context="{'group_by': 'date_start'}"/>
+                    <filter string="End Date" name="group_end_date" context="{'group_by': 'date_end'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Bonus Time Range Kanban View -->
+    <record id="view_bonus_time_range_kanban" model="ir.ui.view">
+        <field name="name">bonus.time.range.kanban</field>
+        <field name="model">bonus.time.range</field>
+        <field name="arch" type="xml">
+            <kanban class="o_kanban_small_column">
+                <field name="name"/>
+                <field name="purpose"/>
+                <field name="date_start"/>
+                <field name="date_end"/>
+                <field name="duration_days"/>
+                <field name="duration_months"/>
+                <field name="display_name"/>
+                <field name="company_id"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="oe_kanban_global_click">
+                            <div class="oe_kanban_content">
+                                <div class="o_kanban_record_top mb8">
+                                    <div class="o_kanban_record_headings">
+                                        <strong class="o_kanban_record_title">
+                                            <i class="fa fa-calendar-check-o text-success mr4" title="Bonus Period"/>
+                                            <field name="name"/>
+                                        </strong>
+                                    </div>
+                                    <div class="o_kanban_record_subtitle text-muted">
+                                        <i class="fa fa-tag text-warning mr4" title="Purpose"/>
+                                        <field name="purpose"/>
+                                    </div>
+                                </div>
+                                <div class="o_kanban_record_body">
+                                    <div class="mb4">
+                                        <i class="fa fa-clock-o text-primary mr4" title="Period"/>
+                                        <strong><field name="date_start"/> - <field name="date_end"/></strong>
+                                    </div>
+                                    <div class="row mb4">
+                                        <div class="col-6">
+                                            <i class="fa fa-calendar text-info mr4" title="Duration in Days"/>
+                                            <span class="badge badge-primary"><field name="duration_days"/> days</span>
+                                        </div>
+                                        <div class="col-6">
+                                            <i class="fa fa-calendar-plus-o text-success mr4" title="Duration in Months"/>
+                                            <span class="badge badge-success"><field name="duration_months"/> months</span>
+                                        </div>
+                                    </div>
+                                    <div t-if="record.company_id.raw_value" class="text-muted small">
+                                        <i class="fa fa-building-o mr4" title="Company"/>
+                                        <field name="company_id"/>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+
+
+
+    <!-- Actions -->
+    
+    <!-- Bonus Time Range Action -->
+    <record id="action_bonus_time_range" model="ir.actions.act_window">
+        <field name="name">Bonus Time Ranges</field>
+        <field name="res_model">bonus.time.range</field>
+        <field name="view_mode">list,kanban,calendar,gantt,form</field>
+        <field name="context">{'search_default_current_year': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first Bonus Time Range
+            </p>
+            <p>
+                Define time periods for bonus calculation, typically 3-month ranges.
+                Each period defines the start and end dates for bonus generation.
+            </p>
+        </field>
+    </record>
+
+
+</odoo>

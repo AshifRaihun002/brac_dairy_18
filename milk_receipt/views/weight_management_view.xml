@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <!-- ==================== Line of Weight Log Views ==================== -->
+
+        <!-- list View for LineOfWeightLog (embedded in parent form) -->
+
+
+        <!-- ==================== Weight Management Views ==================== -->
+
+        <!-- list View for WeightManagement -->
+        <record id="view_weight_management_list" model="ir.ui.view">
+            <field name="name">weight.management.list</field>
+            <field name="model">weight.management</field>
+            <field name="arch" type="xml">
+                <list string="Weight Management">
+                    <field name="display_name"/>
+                    <field name="vehicle_id"/>
+                    <field name="trip_id"/>
+                    <field name="gross_weight" sum="Total Gross"/>
+                    <field name="total_tare_weight" sum="Total Tare"/>
+                    <field name="net_weight" sum="Total Net"/>
+                    <field name="state" widget="badge" decoration-success="state=='done'"
+                           decoration-info="state=='draft'"/>
+                </list>
+            </field>
+        </record>
+
+        <!-- Form View for WeightManagement -->
+        <record id="view_weight_management_form" model="ir.ui.view">
+            <field name="name">weight.management.form</field>
+            <field name="model">weight.management</field>
+            <field name="arch" type="xml">
+                <form string="Weight Management">
+                    <header>
+                        <field name="state" widget="statusbar" statusbar_visible="in_gross_weight,in_tare_weight,done"/>
+                        <button name="action_confirm_gross_weight" string="Confirm Gross Weight" type="object" class="btn-success"
+                                invisible="state != 'in_gross_weight'"/>
+                        <button name="action_confirm_tare_weight" string="Confirm Tare Weight" type="object" class="btn-info"
+                                invisible="state != 'in_tare_weight'"/>
+                    </header>
+                    <sheet>
+                        <div class="oe_title">
+                            <h1>
+                                <field name="display_name" readonly="1"/>
+                            </h1>
+                        </div>
+                        <group>
+                            <group string="Trip Information">
+                                <field name="trip_id"/>
+                                <field name="movement_type" readonly="1"/>
+                                <field name="vehicle_id" readonly="1"/>
+                                <field name="driver_id" readonly="1"/>
+                                <field name="helper_id" readonly="1"/>
+                                <field name="dispatch_weight"/>
+                            </group>
+                            <group string="Weight Summary">
+                                <field name="gross_weight" readonly="state != 'in_gross_weight'"/>
+                                <field name="total_tare_weight" readonly="1"/>
+                                <field name="dc_weight" readonly="1"/>
+                                <field name="net_weight" readonly="1"/>
+                            </group>
+                        </group>
+                        <notebook>
+                            <page string="Weight Log Lines">
+                                <field name="weight_log_line_ids">
+                                    <list>
+                                        <!-- This uses the list view defined above -->
+                                        <!--                                        <field name="weight_type" readonly="1"/>-->
+
+                                        <field name="weight_management_id"/>
+                                        <field name="weight_kgs"/>
+                                        <field name="weight_time"/>
+                                        <field name="capture_method"/>
+                                    </list>
+<!--                                    <form>-->
+<!--                                        &lt;!&ndash; This uses the form view defined above &ndash;&gt;-->
+<!--                                        <group>-->
+<!--                                            &lt;!&ndash;                                            <field name="weight_type" readonly="1"/>&ndash;&gt;-->
+<!--                                            <field name="weight_kgs"/>-->
+<!--                                            <field name="weight_time"/>-->
+<!--                                            <field name="capture_method"/>-->
+<!--                                            <field name="iot_device_id"/>-->
+<!--                                        </group>-->
+<!--                                    </form>-->
+                                </field>
+                            </page>
+                            <page string="Challan Details">
+                            <field name="challan_ids" readonly="1">
+                                <list>
+                                    <field name="transfer_date"/>
+                                    <field name="chilling_center_id"/>
+                                    <field name="tanker_in_time"/>
+                                    <field name="tanker_out_time"/>
+                                    <field name="chilling_center_qty_ltr"/>
+                                </list>
+                            </field>
+                        </page>
+                        </notebook>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+        <!-- Action to open Weight Management -->
+<!--        <record id="action_weight_management" model="ir.actions.act_window">-->
+<!--            <field name="name">Weight Management</field>-->
+<!--            <field name="res_model">weight.management</field>-->
+<!--            <field name="view_mode">list,form</field>-->
+<!--            <field name="help" type="html">-->
+<!--                <p class="o_view_nocontent_smiling_face">-->
+<!--                    Create a new weight management record-->
+<!--                </p>-->
+<!--                <p>-->
+<!--                    Use this to manage the weighing process for tankers, including gross and tare weights.-->
+<!--                </p>-->
+<!--            </field>-->
+<!--        </record>-->
+<!--        <record id="view_line_of_weight_log_list" model="ir.ui.view">-->
+<!--            <field name="name">weight.log.line.list</field>-->
+<!--            <field name="model">weight.log.line</field>-->
+<!--            <field name="arch" type="xml">-->
+<!--                <list string="Weight Log Lines" editable="bottom">-->
+<!--                    &lt;!&ndash;                    <field name="weight_type" readonly="1"/>&ndash;&gt;-->
+<!--                    <field name="weight_kgs"/>-->
+<!--                    <field name="weight_time"/>-->
+<!--                    <field name="capture_method"/>-->
+<!--                    <field name="iot_device_id" optional="hide"/>-->
+<!--                </list>-->
+<!--            </field>-->
+<!--        </record>-->
+
+<!--        &lt;!&ndash; Form View for LineOfWeightLog (for when a line is clicked) &ndash;&gt;-->
+<!--        <record id="view_line_of_weight_log_form" model="ir.ui.view">-->
+<!--            <field name="name">weight.log.line.form</field>-->
+<!--            <field name="model">weight.log.line</field>-->
+<!--            <field name="arch" type="xml">-->
+<!--                <form string="Weight Log Entry">-->
+<!--                    <group>-->
+<!--                        &lt;!&ndash;                        <field name="weight_type" readonly="1"/>&ndash;&gt;-->
+<!--                        <field name="weight_kgs"/>-->
+<!--                        <field name="weight_time"/>-->
+<!--                        <field name="capture_method"/>-->
+<!--                        <field name="iot_device_id"/>-->
+<!--                    </group>-->
+<!--                </form>-->
+<!--            </field>-->
+<!--        </record>-->
+
+        <!-- Menu Item -->
+<!--        <menuitem id="menu_weight_management"-->
+<!--                  name="Weight Management"-->
+<!--                  parent="milk_receipt.menu_dairy_milk_receipt_root"-->
+<!--                  sequence="30"/>-->
+
+<!--        <menuitem id="menu_weight_management_sub"-->
+<!--                  name="Weight Management"-->
+<!--                  parent="milk_receipt.menu_weight_management"-->
+<!--                  action="milk_receipt.action_weight_management"-->
+<!--                  sequence="30"/>-->
+
+    </data>
+</odoo>

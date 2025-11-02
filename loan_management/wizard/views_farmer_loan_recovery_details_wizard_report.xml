@@ -1,0 +1,38 @@
+<odoo>
+    <record id="view_loan_recovery_report_wizard" model="ir.ui.view">
+        <field name="name">loan.recovery.report.wizard.excel.form</field>
+        <field name="model">loan.recovery.report.wizard.excel</field>
+        <field name="arch" type="xml">
+            <form string="Farmer Loan Recovery Report">
+                <sheet>
+                    <group>
+                        <field name="loan_id"/>
+                    </group>
+                    <footer>
+                        <button string="Export Excel" type="object"
+                                name="action_export_excel" class="btn-primary"/>
+                        <button string="Cancel" special="cancel" class="btn-secondary"/>
+                    </footer>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_loan_recovery_report_wizard" model="ir.actions.act_window">
+        <field name="name">Loan Recovery Report</field>
+        <field name="res_model">loan.recovery.report.wizard.excel</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <menuitem id="menu_reporting"
+              name="Reporting"
+              parent="menu_loan_root"
+              sequence="60"/>
+
+    <menuitem id="menu_loan_recovery_report"
+              name="Loan Recovery Report"
+              parent="menu_reporting"
+              action="action_loan_recovery_report_wizard"
+              sequence="20"/>
+</odoo>

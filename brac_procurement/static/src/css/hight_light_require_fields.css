@@ -1,0 +1,7 @@
+.highlight-field{
+  border-bottom: 1px solid red !important;
+}
+
+.required-field-marker {
+    color: red;
+}

@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="res_config_settings_view_form" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.inherit.milk.delivery</field>
+        <field name="model">res.config.settings</field>
+        <field name="priority" eval="20"/>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="inside">
+                <app data-string="Milk Delivery" string="Milk Delivery" name="milk_delivery" groups="base.group_system">
+                    <block title="Milk Delivery Configuration" id="milk_delivery_config">
+                        <setting string="Milk Transit Location">
+                            <div class="text-muted content-group mt16">
+                                <span>Set the default transit location for milk transfers</span>
+                            </div>
+                            <div class="content-group mt16">
+                                <field name="milk_transit_location_id" options="{'no_create': True}"/>
+                            </div>
+                        </setting>
+                        <setting string="Litre to Kilogram Conversion Factor">
+                            <div class="text-muted content-group mt16">
+                                <span>Conversion factor to convert litres to kilograms</span>
+                                <br/>
+                                <span>Formula: kg = litres × factor</span>
+                            </div>
+                            <div class="content-group mt16">
+                                <field name="litre_to_kg_factor" widget="float" readonly="False"/>
+                            </div>
+                        </setting>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="milk_delivery_config_settings_action" model="ir.actions.act_window">
+        <field name="name">Settings</field>
+        <field name="res_model">res.config.settings</field>
+        <field name="view_mode">form</field>
+        <field name="target">inline</field>
+        <field name="context">{'module': 'milk_delivery', 'bin_size': False}</field>
+    </record>
+
+    <menuitem id="milk_delivery_configuration"
+                name="Configuration"
+                parent="menu_milk_delivery_root"
+                sequence="100"/>
+
+    <menuitem id="menu_milk_delivery_config"
+              name="Settings"
+              parent="milk_delivery_configuration"
+              action="milk_delivery_config_settings_action"
+              groups="base.group_system"
+              sequence="100"/>
+</odoo>

@@ -1,0 +1,17 @@
+# -*- coding: utf-8 -*-
+{
+    "name": "Generate Bill from GRN",
+    "summary": "Generate Bill from GRN with Selected Receipt items.",
+    "description": """Generate Bill from GRN with Selected Receipt items.""",
+    "author": "Mehedi Khan",
+    "website": "https://www.misl.com",
+    "category": "invoice",
+    "version": "18.0.1.0.2",
+    "depends": ['base', 'purchase', 'stock', 'purchase_stock', 'accountant'],
+    "data": [
+        "data/stock_picking_create_invoice_action.xml",
+
+        "views/res_stock_picking.xml",
+    ],
+    "license": "LGPL-3",
+}

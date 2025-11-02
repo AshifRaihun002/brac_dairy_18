@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="vendor_criteria_rating_view" model="ir.ui.view">
+        <field name="name">Vendor Criteria Rating View</field>
+        <field name="model">vendor.criteria.rating</field>
+        <field name="arch" type="xml">
+            <form create="true" edit="true" string="Vendor Criteria Rating">
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="type"/>
+                        <field name="company_id"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="vendor_criteria_rating_list_view" model="ir.ui.view">
+        <field name="name">Vendor Criteria Rating View</field>
+        <field name="model">vendor.criteria.rating</field>
+        <field name="arch" type="xml">
+            <list string="BRAC Terms And Condition">
+                <field name="name"/>
+                <field name="company_id"/>
+                <field name="type"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_vendor_criteria_rating" model="ir.actions.act_window">
+        <field name="name">Vendor Criteria Rating Action</field>
+        <field name="res_model">vendor.criteria.rating</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_id" ref="vendor_criteria_rating_list_view"/>
+    </record>
+
+    <!-- Menu Item to access vendor criteria rating -->
+    <menuitem action="action_vendor_criteria_rating" id="vendor_criteria_rating" name="Vendor Criteria Rating"
+              parent="purchase.menu_purchase_config" sequence="17"/>
+</odoo>

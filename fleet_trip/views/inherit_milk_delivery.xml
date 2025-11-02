@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="view_milk_transfer_form_inherit_fleet" model="ir.ui.view">
+            <field name="name">milk.transfer.form.inherit.fleet</field>
+            <field name="model">milk.transfer</field>
+            <field name="inherit_id" ref="milk_delivery.view_milk_transfer_form"/>
+            <field name="arch" type="xml">
+                <xpath expr="//group[@name='vehicle_info']/field[@name='tanker_in_time']" position="before">
+                    <field name="trip_id"  domain="[('id', 'in', allowed_trip_ids)]" readonly="overall_transfer_state != 'draft'"/>
+                    <field name="tanker_id"/>
+                    <field name="driver_id"/>
+                </xpath>
+                <xpath expr="//sheet/group[4]/group[1]" position="after">
+                    <group string="Tanker Chamber Lock Details">
+                        <table class="milk-transfer-table">
+                            <tr>
+                                <th>Name of the Chamber</th>
+                                <th>
+                                    FC
+                                </th>
+                                <th>
+                                    MC
+                                </th>
+                                <th>
+                                    RC
+                                </th>
+                            </tr>
+                            <tr>
+                                <th>Received Lock Number</th>
+                                <td>
+                                    <field name="chamber_fc_received_lock_no" readonly="1"/>
+                                </td>
+                                <td>
+                                    <field name="chamber_mc_received_lock_no" readonly="1"/>
+                                </td>
+                                <td>
+                                    <field name="chamber_rc_received_lock_no" readonly="1"/>
+                                </td>
+                            </tr>
+                            <tr>
+                                <th>Send Lock Number</th>
+                                <td>
+                                    <field name="chamber_fc_sended_lock_no" readonly="overall_transfer_state != 'draft'"/>
+                                </td>
+                                <td>
+                                    <field name="chamber_mc_sended_lock_no" readonly="overall_transfer_state != 'draft'"/>
+                                </td>
+                                <td>
+                                    <field name="chamber_rc_sended_lock_no" readonly="overall_transfer_state != 'draft'"/>
+                                </td>
+                            </tr>
+                        </table>
+
+                    </group>
+
+                </xpath>
+
+
+                <!--                <xpath expr="//field[@name='chamber_fc_received_lock_no']" position="attributes">-->
+                <!--                    <attribute name="readonly">1</attribute>-->
+                <!--                </xpath>-->
+                <!--                <xpath expr="//field[@name='chamber_mc_received_lock_no']" position="attributes">-->
+                <!--                    <attribute name="readonly">1</attribute>-->
+                <!--                </xpath>-->
+                <!--                <xpath expr="//field[@name='chamber_rc_received_lock_no']" position="attributes">-->
+                <!--                    <attribute name="readonly">1</attribute>-->
+                <!--                </xpath>-->
+
+                <xpath expr="//sheet/group[4]/group[1]/table[1]/tr[1]/td[2]" position="after">
+                    <td>Remaining Capacity (ltr)</td>
+                    <td>Full</td>
+                    <td>Partial</td>
+                </xpath>
+                <xpath expr="//sheet/group[4]/group[1]/table[1]/tr[2]/td[2]" position="after">
+                    <td>
+                        <field name="chamber_fc_remaining_quantity_ltr" readonly="1" force_save="1"/>
+                    </td>
+
+                    <td>
+                        <field name="chamber_fc_is_fully_loaded" readonly="1" force_save="1"/>
+                    </td>
+                    <td>
+                        <field name="chamber_fc_is_partially_loaded" readonly="1" force_save="1"/>
+                    </td>
+                </xpath>
+                <xpath expr="//sheet/group[4]/group[1]/table[1]/tr[2]/td[2]" position="attributes">
+                    <attribute name="readonly">chamber_fc_is_fully_loaded</attribute>
+                </xpath>
+                <xpath expr="//sheet/group[4]/group[1]/table[1]/tr[3]/td[2]" position="after">
+                    <td>
+                        <field name="chamber_mc_remaining_quantity_ltr" readonly="1" force_save="1"/>
+                    </td>
+                    <td>
+                        <field name="chamber_mc_is_fully_loaded" readonly="1" force_save="1"/>
+                    </td>
+                    <td>
+                        <field name="chamber_mc_is_partially_loaded" readonly="1" force_save="1"/>
+                    </td>
+                </xpath>
+                <xpath expr="//sheet/group[4]/group[1]/table[1]/tr[3]/td[2]" position="attributes">
+                    <attribute name="readonly">chamber_mc_is_fully_loaded</attribute>
+                </xpath>
+                <xpath expr="//sheet/group[4]/group[1]/table[1]/tr[4]/td[2]" position="after">
+                    <td>
+                        <field name="chamber_rc_remaining_quantity_ltr" readonly="1" force_save="1"/>
+                    </td>
+
+                    <td>
+                        <field name="chamber_rc_is_fully_loaded" readonly="1" force_save="1"/>
+                    </td>
+                    <td>
+                        <field name="chamber_rc_is_partially_loaded" readonly="1" force_save="1"/>
+                    </td>
+                </xpath>
+                <xpath expr="//sheet/group[4]/group[1]/table[1]/tr[4]/td[2]" position="attributes">
+                    <attribute name="readonly">chamber_rc_is_fully_loaded</attribute>
+                </xpath>
+
+                <xpath expr="//sheet/group[5]" position="after">
+                    <notebook>
+                        <page name="Trip">
+                            <field name="allowed_trip_ids" widget="many2many_tags" force_save="1" invisble="1"/>
+<!--                            <field name="trip_id"  domain="[('id', 'in', allowed_trip_ids)]" readonly="state != 'draft'"/>-->
+                        </page>
+                        <page name="Trip Log">
+                            <field mode="list" name="vehicle_log_ids" readonly="1">
+                                <list>
+                                    <field name="trip_id"/>
+                                    <field name="location_id"/>
+                                    <field name="event_type"/>
+                                    <field name="timestamp"/>
+                                    <field name="remarks"/>
+                                </list>
+                            </field>
+
+                        </page>
+                    </notebook>
+                </xpath>
+            </field>
+        </record>
+    </data>
+</odoo>

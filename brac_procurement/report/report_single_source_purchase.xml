@@ -1,0 +1,347 @@
+<odoo>
+    <record id="single_source_purchase_report_template" model="report.paperformat">
+        <field name="name">Single Source Purchase Report</field>
+<!--        <field name="default" eval="True"/>-->
+        <!--(A0 to A9, B0 to B10, Legal, Letter, Tabloid or custom), in default A4 format. -->
+        <field name="format">A4</field>
+        <field name="orientation">Portrait</field>
+        <field name="margin_top">10</field>
+        <field name="margin_bottom">20</field>
+        <field name="margin_left">7</field>
+        <field name="margin_right">7</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">45</field>
+        <field name="dpi">90</field>
+        <field name="disable_shrinking" eval="False"/>
+    </record>
+
+    <record id="action_report_single_source_purchase" model="ir.actions.report">
+        <field name="name">Single Source Purchase</field>
+        <field name="model">single.source.req</field>
+        <field name="report_type">qweb-html</field>
+        <field name="report_name">brac_procurement.report_single_source_purchase</field>
+        <field name="report_file">brac_procurement.report_single_source_purchase</field>
+        <field name="print_report_name">'Single Source Purchase- %s' % (object.name)</field>
+        <field name="binding_model_id" ref="model_single_source_req"/>
+        <field name="paperformat_id" ref="brac_procurement.single_source_purchase_report_template"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="single_source_purchase_external_layout_standard">
+
+        <div t-attf-class="article o_report_layout_standard o_company_#{company.id}_layout {{  'o_report_layout_background' if company.layout_background in ['Geometric', 'Custom']  else  '' }}"
+             t-attf-style="background-image: url({{ 'data:image/png;base64,%s' % company.layout_background_image.decode('utf-8') if company.layout_background_image and company.layout_background == 'Custom' else '/base/static/img/bg_background_template.jpg' if company.layout_background == 'Geometric' else ''}});"
+             t-att-data-oe-model="o and o._name" t-att-data-oe-id="o and o.id"
+             t-att-data-oe-lang="o and o.env.context.get('lang')">
+            <t t-out="0"/>
+        </div>
+
+        <div t-attf-class="footer o_standard_footer o_company_#{company.id}_layout">
+            <div class="row border">
+                <div class="col-12">
+                    <table class="table table-bordered">
+                        <tbody>
+                            <tr>
+                                <td>User:
+                                    <t t-esc="env.user.name"/>
+                                </td>
+                                <td>Printing Date &amp; Time:
+                                    <t t-esc="current_time.strftime('%d/%m/%Y %I:%M %p')"/>
+                                </td>
+                                <td>Page:
+                                    <span class="page"/>
+                                    of
+                                    <span class="topage"/>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <template id="single_source_purchase_external_layout">
+        <t t-if="not o" t-set="o" t-value="doc"/>
+
+        <t t-if="not company">
+            <!-- Multicompany -->
+            <t t-if="company_id">
+                <t t-set="company" t-value="company_id"/>
+            </t>
+            <t t-elif="o and 'company_id' in o and o.company_id.sudo()">
+                <t t-set="company" t-value="o.company_id.sudo()"/>
+            </t>
+            <t t-else="else">
+                <t t-set="company" t-value="res_company"/>
+            </t>
+        </t>
+
+        <!--        <t t-if="company.external_report_layout_id" t-call="{{company.external_report_layout_id.sudo().key}}">-->
+        <!--            <t t-out="0"/>-->
+        <!--        </t>-->
+        <t t-else="else" t-call="brac_procurement.single_source_purchase_external_layout_standard">
+            <t t-out="0"/>
+        </t>
+
+    </template>
+
+    <template id="report_single_source_purchase">
+        <t t-call="brac_procurement.single_source_purchase_external_layout">
+            <main>
+                <t t-foreach="docs" t-as="doc">
+                    <div class="page o_content_pdf">
+                        <div class="oe_structure">
+                            <div class="row">
+                                <div class="col-3">
+                                    <img width="120px" height="60px"
+                                         t-attf-src="/brac_procurement/static/src/logo.png"
+                                         alt="Logo"/>
+                                </div>
+                                <div class="col-6 text-center" style="display:flex; align-items:center;">
+                                    <h4>BRAC AI ENTERPRISE</h4>
+                                    <br/>
+                                    <P>Single Source Selection Request Form</P>
+                                </div>
+                                <div class="col-3" style="font-size: 12px;text-align: center;">
+                                    <img t-if="doc.name" class="float-right"
+                                         style="width:300px;height:40px;"
+                                         t-att-src="'report/barcode/?barcode_type=%s&amp;value=%s&amp;width=%s&amp;height=%s'%('EAN13',doc.name,265,80)"/>
+                                    <br/>
+                                    <span t-field="doc.name"/>
+                                    <br/>
+                                    <span t-field="doc.state"/>
+                                </div>
+                            </div>
+                            <p>
+                                <strong>Reference:</strong>
+                                <t t-esc="doc.name"/>
+                            </p>
+                            <div class="row">
+                                <div class="col-12">
+                                    <h5 class="bg-secondary text-light p-1">1. Requester Detailes</h5>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-6">
+                                    <p>Name</p>
+                                    <p>Department Name</p>
+                                    <p>Designation</p>
+                                </div>
+                                <div class="col-6">
+                                    <p>:
+                                        <t t-esc="doc.initiator.name"/>
+                                    </p>
+                                    <p>:
+                                        <t t-esc="doc.department_name.name"/>
+                                    </p>
+                                    <p>:
+                                        <t t-esc="doc.job_position"/>
+                                    </p>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-12">
+                                    <h5 class="bg-secondary text-light p-1">2. Procurement Details</h5>
+                                    <table style="width: 100%; border-collapse: collapse;" class="table table-sm">
+                                        <thead>
+                                            <tr>
+                                                <th style="border: 1px solid #000; padding: 8px; text-align: left;">SL
+                                                </th>
+                                                <th style="border: 1px solid #000; padding: 8px; text-align: left;">
+                                                    Iteam Name
+                                                </th>
+
+                                                <th style="border: 1px solid #000; padding: 8px; text-align: left;">
+                                                    Specification
+                                                </th>
+                                                <th style="border: 1px solid #000; padding: 8px; text-align: left;">
+                                                    UOM
+                                                </th>
+                                                <th style="border: 1px solid #000; padding: 8px; text-align: left;">
+                                                    Quantity
+                                                </th>
+
+                                                <th style="border: 1px solid #000; padding: 8px; text-align: left;">Unit
+                                                    Price
+                                                </th>
+                                                <th style="border: 1px solid #000; padding: 8px; text-align: left;">
+                                                    Total Price
+                                                </th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <t t-set="serial_no" t-value="0"/>
+                                            <t t-foreach="doc.line_ids" t-as="line">
+                                                <tr>
+                                                    <td style="border: 1px solid #000; padding: 8px;">
+                                                        <t t-esc="serial_no + 1"/>
+                                                    </td>
+                                                    <td style="border: 1px solid #000; padding: 8px;">
+                                                        <t t-esc="line.product_id.name"/>
+                                                    </td>
+                                                    <td style="border: 1px solid #000; padding: 8px;">
+                                                        <t t-esc="line.specification"/>
+                                                    </td>
+                                                    <td style="border: 1px solid #000; padding: 8px;">
+                                                        <t t-esc="line.uom_id.name"/>
+                                                    </td>
+                                                    <td style="border: 1px solid #000; padding: 8px;">
+                                                        <t t-esc="line.product_uom_qty"/>
+                                                    </td>
+
+                                                    <td style="border: 1px solid #000; padding: 8px;">
+                                                        <t t-esc="line.price_unit"/>
+                                                    </td>
+                                                    <td style="border: 1px solid #000; padding: 8px;">
+                                                        <t t-esc="line.subtotal"/>
+                                                    </td>
+                                                </tr>
+
+                                                <t t-set="serial_no" t-value="serial_no + 1"/>
+
+                                            </t>
+                                            <tr style="border: 1px solid #000;">
+                                                <td style="text-align:right;" colspan="6">
+                                                    <strong>Grand Total:</strong>
+                                                </td>
+                                                <td style="text-align:left;" colspan="1">
+                                                    <strong>
+                                                        <span t-esc="sum(line.subtotal for line in doc.line_ids)"/>
+                                                    </strong>
+                                                </td>
+                                            </tr>
+                                            <tr style="border: 1px solid #000;">
+                                                <td style="text-align:left;" colspan="7">In Word:
+                                                    <strong style="padding-left: 20px">
+                                                        <t t-esc="order_line_total"/>
+                                                    </strong>
+                                                </td>
+                                            </tr>
+
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-6">
+
+                                    <p>Estimated Commencement Date</p>
+                                    <p>Estimated Delivery Date</p>
+                                    <p>Proposed Supplier Name</p>
+                                    <p>Brand</p>
+                                    <p>Requisition Number</p>
+                                </div>
+                                <div class="col-6">
+                                    <p>:
+                                        <t t-esc="doc.estimated_commencement_date"/>
+                                    </p>
+                                    <p>:
+                                        <t t-esc="doc.estimated_delivery_date"/>
+                                    </p>
+                                    <p>:
+                                        <t t-esc="doc.supplier_id.name"/>
+                                    </p>
+                                    <p>:
+                                        <t t-esc="doc.brand_name"/>
+                                    </p>
+                                    <p>:
+                                        <t t-esc="doc.req_id.name"/>
+                                    </p>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-12">
+                                    <h5 class="bg-secondary text-light p-1">Single Source Justification</h5>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-4">
+                                    <b>Reason for single Source Selection</b>
+                                    (mark the relevant items(s) and add explanation below)
+                                </div>
+                                <div class="col-8">
+                                    <t t-foreach="doc.ss_justification_ids" t-as="ss_justification">
+                                        <input type="checkbox" id="true" checked="checked" disabled="disabled"/>
+                                        <span t-esc="ss_justification.name"/>
+                                        <br/>
+                                    </t>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-12">
+                                    <h5 class="bg-secondary text-light p-1">Please Prove below further
+                                        explanation/details/commentary to justify the request:
+                                    </h5>
+                                    <p>
+                                        <t t-esc="doc.justification_document"/>
+                                    </p>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-12">
+                                    <h5 class="bg-secondary text-light p-1">Basis For Supplier Selection</h5>
+                                    <p>
+                                        <t t-esc="doc.basis_for_supplier_selection"/>
+                                    </p>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-12">
+                                    <h4>Approval History</h4>
+                                    <table style="width: 100%; border-collapse: collapse;" class="table table-sm">
+                                        <thead>
+                                            <tr>
+                                                <th style="border: 1px solid #000; padding: 6px; text-align: left;">SI
+                                                </th>
+                                                <th style="border: 1px solid #000; padding: 6px; text-align: left;">
+                                                    Type
+                                                </th>
+                                                <th style="border: 1px solid #000; padding: 6px; text-align: left;">
+                                                    Status
+                                                </th>
+                                                <th style="border: 1px solid #000; padding: 6px; text-align: left;">
+                                                    Action Taken By
+                                                </th>
+                                                <th style="border: 1px solid #000; padding: 6px; text-align: left;">
+                                                    Date
+                                                </th>
+                                                <th style="border: 1px solid #000; padding: 6px; text-align: left;">
+                                                    Comments
+                                                </th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <t t-set="si" t-value="1"/>
+                                            <tr t-foreach="doc.ss_approval_history_ids" t-as="approval">
+                                                <td style="border: 1px solid #000; padding: 6px;">
+                                                    <t t-esc="si"/>
+                                                    <t t-set="si" t-value="si+1"/>
+                                                </td>
+                                                <td style="border: 1px solid #000; padding: 6px;">
+                                                    <span t-field="approval.stage_id.name"/>
+                                                </td>
+                                                <td style="border: 1px solid #000; padding: 6px;">
+                                                    <span t-if="approval.action_type" t-field="approval.action_type"/>
+                                                </td>
+                                                <td style="border: 1px solid #000; padding: 6px;">
+                                                    <span t-field="approval.user_id.name"/>
+                                                </td>
+                                                <td style="border: 1px solid #000; padding: 6px;">
+                                                    <span t-esc="approval.date.strftime('%d-%m-%Y %I:%M %p')"/>
+                                                </td>
+                                                <td style="border: 1px solid #000; padding: 6px;">
+                                                    <span t-field="approval.note"/>
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </t>
+            </main>
+        </t>
+    </template>
+</odoo>

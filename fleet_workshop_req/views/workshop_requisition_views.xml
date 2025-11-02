@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+        <record id="view_workshop_requisition_list" model="ir.ui.view">
+        <field name="name">workshop.requisition.list</field>
+        <field name="model">workshop.requisition</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="vehicle_id"/>
+                <field name="requisition_date"/>
+                <field name="workshop_type"/>
+                <field name="requested_by_id"/>
+                <field name="state" widget="badge" decoration-success="state == 'done'" decoration-info="state in ('approved', 'in_progress')" decoration-warning="state == 'pending'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_workshop_requisition_form" model="ir.ui.view">
+        <field name="name">workshop.requisition.form</field>
+        <field name="model">workshop.requisition</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_submit_for_approval" string="Submit for Approval" type="object" class="oe_highlight" invisible="state != 'draft'"/>
+                    <button name="action_approve" string="Approve" type="object" class="oe_highlight" invisible="state != 'pending'"/>
+                    <button name="action_create_order" string="Create Order" type="object" class="oe_highlight" invisible="state != 'approved'" />
+                    <button name="action_mark_as_done" string="Mark as Done" type="object" class="oe_highlight" invisible="state != 'in_progress'" />
+                    <button name="action_cancel" string="Cancel" type="object" invisible="state in ['done', 'cancelled']" />
+                    <button name="action_reset_to_draft" string="Reset to Draft" type="object" invisible="state not in ['cancelled']"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,pending,approved,in_progress,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" readonly="1"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="vehicle_id"/>
+                            <field name="odometer"/>
+                            <field name="requisition_date"/>
+                        </group>
+                        <group>
+                            <field name="workshop_type"/>
+                            <field name="workshop_id"/>
+                            <field name="requested_by_id"/>
+                            <field name="approved_by_id"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Job List" name="job_list">
+                            <field name="job_list_ids"
+                                   readonly="state in  ['done', 'cancelled']">
+                                <list editable="bottom">
+                                    <field name="name"/>
+                                    <field name="product_id"/>
+                                    <field name="quantity"/>
+                                    <field name="estimated_cost"/>
+                                    <field name="estimated_time"/>
+                                    <field name="actual_cost"/>
+                                    <field name="notes"/>
+                                    <field name="state" widget="badge" decoration-success="state == 'done'" decoration-info="state in ('approved', 'in_progress')" decoration-warning="state == 'pending'"/>
+                                </list>
+                            </field>
+                            <group class="oe_subtotal_footer oe_right">
+                                <field name="total_estimated_cost"/>
+                                <field name="total_estimated_time"/>
+                            </group>
+                            <div class="oe_clear"/>
+                        </page>
+                        <page string="Other Information" name="other_info">
+                           <group>
+                                <field name="reason"/>
+                           </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="action_workshop_requisition" model="ir.actions.act_window">
+        <field name="name">Workshop Requisitions</field>
+        <field name="res_model">workshop.requisition</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create a new vehicle maintenance requisition.
+            </p>
+        </field>
+    </record>
+    <menuitem id="menu_fleet_workshop_req_root" name="Workshop Requisition" parent="fleet.menu_root" groups="fleet_management.group_fleet_wreq_menu" sequence="12"/>
+
+    <menuitem
+        id="menu_workshop_requisition"
+        name="Workshop Requisitions"
+        parent="menu_fleet_workshop_req_root"
+        action="action_workshop_requisition"
+        sequence="10"/>
+
+
+    </odoo>

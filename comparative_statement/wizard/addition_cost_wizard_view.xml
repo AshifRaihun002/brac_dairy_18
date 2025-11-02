@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="addition_cost_form_view" model="ir.ui.view">
+            <field name="name">Addition Cost</field>
+            <field name="model">addition.cost</field>
+            <field name="arch" type="xml">
+                <form string="Addition Cost">
+                    <sheet>
+                        <group>
+                            <group>
+                                <field name="qo_id" readonly="1" force_save="1"/>
+                                <field name="product_id"/>
+                                <field name="product_qty" readonly="1" force_save="1"/>
+                                <field name="unit_price" required="1"/>
+                            </group>
+                        </group>
+                    </sheet>
+                    <footer>
+                        <button class="btn-primary" name="action_save_quotation_line" string="Save Data"
+                                type="object"/>
+                        <button class="btn-secondary" special="cancel" string="Cancel"/>
+                    </footer>
+                </form>
+            </field>
+        </record>
+    </data>
+</odoo>

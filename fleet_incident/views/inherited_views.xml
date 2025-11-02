@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_fleet_trip_form_inherit_incident" model="ir.ui.view">
+        <field name="name">fleet.trip.form.inherit.incident</field>
+        <field name="model">fleet.trip</field>
+        <field name="inherit_id" ref="fleet_trip.view_fleet_trip_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[hasclass('oe_button_box')]" position="inside">
+                <button name="action_view_incidents"
+                        type="object"
+                        class="oe_stat_button"
+                        icon="fa-exclamation-triangle">
+                    <field name="incident_count" widget="statinfo" string="Incidents"/>
+                </button>
+            </xpath>
+            <xpath expr="//field[@name='driver_id']" position="after">
+                 <field name="created_from_incident_id" readonly="1"
+                       invisible="not created_from_incident_id"/>
+            </xpath>
+        </field>
+    </record>
+    <record id="view_fleet_vehicle_form_inherit_incident" model="ir.ui.view">
+        <field name="name">fleet.vehicle.form.inherit.incident</field>
+        <field name="model">fleet.vehicle</field>
+        <field name="inherit_id" ref="fleet.fleet_vehicle_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[hasclass('oe_button_box')]" position="inside">
+                <button name="action_view_incidents"
+                        type="object"
+                        class="oe_stat_button"
+                        icon="fa-exclamation-triangle">
+                    <field name="incident_count" widget="statinfo" string="Incidents"/>
+                </button>
+            </xpath>
+        </field>
+    </record>
+    <record id="view_hr_employee_form_inherit_incident" model="ir.ui.view">
+        <field name="name">hr.employee.form.inherit.incident</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="hr.view_employee_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[hasclass('oe_button_box')]" position="inside">
+                <button name="action_view_incidents"
+                        type="object"
+                        class="oe_stat_button"
+                        icon="fa-exclamation-triangle"
+                        invisible="not is_driver_helper or total_incident_count == 0"
+                >
+                    <field name="total_incident_count" widget="statinfo" string="Incidents"/>
+                </button>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Main Menu -->
+    <menuitem id="menu_cash_requisition_root"
+              name="Cash Requisition"
+              sequence="50"
+              web_icon="cash_requisition,static/description/icon.png"/>
+
+    <!-- Cash Requisition Menu -->
+    <menuitem id="menu_cash_requisition"
+              name="Cash Requisitions"
+              parent="menu_cash_requisition_root"
+              action="action_cash_requisition"
+              sequence="10"/>
+
+    <!-- Bulk Cash Requisition Menu -->
+    <menuitem id="menu_bulk_cash_requisition"
+              name="Master Cash Requisitions"
+              parent="menu_cash_requisition_root"
+              action="action_bulk_cash_requisition"
+              sequence="20"/>
+</odoo>

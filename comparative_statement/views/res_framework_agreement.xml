@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="framework_agreement_form_inherit" model="ir.ui.view">
+        <field name="name">Framework Agreement</field>
+        <field name="model">framework.agreement</field>
+        <field name="inherit_id" ref="brac_procurement.view_framework_agreement_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='vendor_contract_person_phone']" position="after">
+                <field name="quotation_order_id" readonly="1" force_save="1" widget="many2one"/>
+            </xpath>
+
+            <xpath expr="//field[@name='vendor_name']" position="attributes">
+                <attribute name="readonly">quotation_order_id != False or is_review==True</attribute>
+            </xpath>
+
+            <xpath expr="//field[@name='line_ids']/list/field[@name='price_unit']" position="after">
+                <field name="qo_id" column_invisible="1"/>
+                <field name="qo_line_id" column_invisible="1"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

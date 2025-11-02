@@ -1,0 +1,190 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="hr_employee_driver_view_form" model="ir.ui.view">
+        <field name="name">hr.employee.driver.form.inherit</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="hr.view_employee_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='job_title']" position="after">
+                <field name="pin_no" placeholder="Pin No."/>
+                <field name="nickname" placeholder="Nickname"/>
+            </xpath>
+            <xpath expr="//field[@name='job_title']" position="attributes">
+            <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//field[@name='department_id']" position="after">
+                <field name="is_driver_helper"/>
+            </xpath>
+            <xpath expr="//field[@name='parent_id']" position="attributes">
+                <attribute name="string">Supervisor</attribute>
+<!--                <field name="is_driver_helper"/>-->
+            </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page string="Driver/Helper Info" name="driver_helper_info_page"
+                      invisible="not is_driver_helper">
+                    <group>
+                        <group>
+                            <field name="driver_designation"/>
+                            <field name="driver_id" readonly="1" string="Driver/Helper ID"/>
+                        </group>
+                        <group>
+                            <field name="driver_status"/>
+                        </group>
+                    </group>
+
+                    <group string="Personal &amp; Contact Details">
+                        <group>
+                            <field name="party_father_name"/>
+                            <field name="blood_group"/>
+                            <field name="birthday"/>
+                            <field name="age" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="alternate_contact_no"/>
+                            <field name="home_phone_no"/>
+                        </group>
+                    </group>
+                    <group string="Address">
+                        <field name="address_village"/>
+                        <field name="address_post_office"/>
+                        <field name="address_upzilla"/>
+                        <field name="address_district"/>
+                    </group>
+                    <group string="Employment &amp; Salary">
+                        <group>
+                            <field name="join_date"/>
+                            <field name="service_length" readonly="1"/>
+                            <field name="joining_place"/>
+                            <field name="working_field"/>
+                        </group>
+                        <group>
+                            <field name="basic_salary"/>
+                        </group>
+                    </group>
+                    <group string="Identification &amp; License">
+                        <group>
+                            <field name="identification_type"/>
+                            <field name="identification_no"/>
+                            <field name="license_category"
+                                   invisible="['|', ('driver_designation', '!=', 'driver'), ('identification_type', '!=', 'driving_license')]"/>
+                        </group>
+                        <group>
+                            <field name="issue_date"/>
+                            <field name="expiry_date"/>
+                        </group>
+                    </group>
+                    <group string="Education &amp; Training">
+                        <group>
+                            <field name="edu_class"/>
+                            <field name="edu_board"/>
+                            <field name="edu_year"/>
+                            <field name="edu_result"/>
+                        </group>
+                        <group>
+                            <field name="training_start_date"/>
+                            <field name="training_end_date"/>
+                        </group>
+                    </group>
+                    <group string="Bank Details &amp; Other Info">
+                        <group>
+                            <field name="bank_name"/>
+                            <field name="branch_id" domain="[('bank_id','=',bank_name)]"/>
+                            <field name="routing_number"/>
+                            <field name="bank_account_no"/>
+                        </group>
+                        <group>
+                            <field name="capability"/>
+                            <field name="interview_status"/>
+                        </group>
+                    </group>
+                    <group string="Remarks &amp; History">
+                        <field name="remarks"/>
+                        <field name="training_history"/>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_hr_employee_driver_list" model="ir.ui.view">
+        <field name="name">hr.employee.driver.list.inherit</field>
+        <field name="model">hr.employee</field>
+        <field name="arch" type="xml">
+            <list string="Drivers &amp; Helpers"
+                  decoration-info="driver_status=='on_leave'"
+                  decoration-success="driver_status=='available'"
+                  decoration-warning="driver_status=='in_trip'"
+                  decoration-danger="driver_status=='inactive'">
+                <field name="name"/>
+                <field name="party_code" string="ID"/>
+                <field name="driver_designation"/>
+                <field name="mobile_phone"/>
+                <field name="join_date"/>
+                <field name="driver_status"/>
+                <field name="company_id"/>
+            </list>
+        </field>
+    </record>
+    <record id="hr_contact_driver_view_form" model="ir.ui.view">
+        <field name="name">hr.contact.driver.form.inherit</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="hr_fleet.view_employee_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//button[@name='action_open_employee_cars']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+
+        </field>
+    </record>
+
+
+<!--    <record id="view_hr_employee_driver_search" model="ir.ui.view">-->
+<!--        <field name="name">hr.employee.driver.search.inherit</field>-->
+<!--        <field name="model">hr.employee</field>-->
+<!--        <field name="inherit_id" ref="hr.view_employee_filter"/>-->
+<!--        <field name="arch" type="xml">-->
+<!--            <search string="Drivers &amp; Helpers">-->
+<!--                <field name="name"/>-->
+<!--                <field name="party_code"/>-->
+<!--                <field name="identification_no"/>-->
+<!--                <separator/>-->
+<!--                <filter name="drivers" string="Drivers" domain="[('driver_designation', '=', 'driver')]"/>-->
+<!--                <filter name="helpers" string="Helpers" domain="[('driver_designation', '=', 'helper')]"/>-->
+<!--                <separator/>-->
+<!--                <filter name="available" string="Available" domain="[('driver_status', '=', 'available')]"/>-->
+<!--                <filter name="in_trip" string="In Trip" domain="[('driver_status', '=', 'in_trip')]"/>-->
+<!--                <separator/>-->
+<!--                <group expand="0" string="Group By">-->
+<!--                    <filter name="group_designation" string="Designation" context="{'group_by': 'driver_designation'}"/>-->
+<!--                    <filter name="group_driver_status" string="Status" context="{'group_by': 'driver_status'}"/>-->
+<!--                </group>-->
+<!--            </search>-->
+<!--        </field>-->
+<!--    </record>-->
+
+    <record id="action_hr_employee_driver" model="ir.actions.act_window">
+        <field name="name">Drivers &amp; Helpers</field>
+        <field name="res_model">hr.employee</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('is_driver_helper', '=', True)]</field>
+        <field name="context">{'search_default_drivers': 1, 'search_default_available': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No driver or helper found
+            </p>
+            <p>
+                Create records for the drivers and helpers in your fleet.
+            </p>
+        </field>
+    </record>
+
+    <menuitem
+            id="menu_hr_employee_driver"
+            name="Drivers &amp; Helpers"
+            parent="fleet.fleet_vehicles"
+            groups="fleet_management.group_fleet_master_data_access"
+            action="action_hr_employee_driver"
+            sequence="20"/>
+
+</odoo>

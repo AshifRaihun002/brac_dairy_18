@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Tree View for Tanker Entry -->
+    <record id="view_tanker_entry_in_tree" model="ir.ui.view">
+        <field name="name">tanker.entry.in.list</field>
+        <field name="model">tanker.entry.in</field>
+        <field name="arch" type="xml">
+            <list string="Tanker Entries" decoration-danger="state == 'rejected'"
+                  decoration-success="state == 'completed'" decoration-warning="state == 'awaiting_gross_weight'">
+                <field name="seq" string="Trip ID"/>
+                <field name="entry_datetime" string="Entry Time"/>
+                <field name="vehicle_id" string="Vehicle No"/>
+                <field name="driver_name" string="Driver"/>
+                <field name="state" string="Status"/>
+                <!--                    <field name="all_seals_ok" string="Seals OK" invisible="1"/>-->
+                <field name="receiving_dairy" string="Dairy"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Search View for Tanker Entry -->
+    <!--        <record id="view_tanker_entry_in_search" model="ir.ui.view">-->
+    <!--            <field name="name">tanker.entry.in.search</field>-->
+    <!--            <field name="model">tanker.entry.in</field>-->
+    <!--            <field name="arch" type="xml">-->
+    <!--                <search string="Search Tanker Entries">-->
+    <!--                    <field name="seq" string="Trip ID"/>-->
+    <!--                    <field name="vehicle_id" string="Vehicle No"/>-->
+    <!--                    <field name="driver_name" string="Driver Name"/>-->
+    <!--                    <field name="state" string="Status"/>-->
+    <!--                    <field name="entry_datetime" string="Entry Date"/>-->
+    <!--                    <filter string="Today's Entries" name="today_entries" domain="[('entry_datetime', '>=', context_today().strftime('%Y-%m-%d 00:00:00'))]"/>-->
+    <!--                    <filter string="Awaiting Gross Weight" name="awaiting_gross" domain="[('state', '=', 'awaiting_gross_weight')]"/>-->
+    <!--                    <filter string="Seal Verification Failed" name="seal_failed" domain="[('all_seals_ok', '=', False)]"/>-->
+    <!--                    <group expand="0" string="Group By">-->
+    <!--                        <filter string="Status" name="group_by_state" context="{'group_by': 'state'}"/>-->
+    <!--                        <filter string="Vehicle" name="group_by_vehicle" context="{'group_by': 'vehicle_id'}"/>-->
+    <!--                        <filter string="Date" name="group_by_date" context="{'group_by': 'entry_datetime:day'}"/>-->
+    <!--                    </group>-->
+    <!--                </search>-->
+    <!--            </field>-->
+    <!--        </record>-->
+
+    <record id="view_tanker_entry_in_form" model="ir.ui.view">
+        <field name="name">tanker.entry.in.form</field>
+        <field name="model">tanker.entry.in</field>
+        <field name="arch" type="xml">
+            <form string="Tanker Entry">
+
+
+                <header>
+                    <button name="action_submit" string="Submit" type="object" class="btn-primary"/>
+                    <button name="%(milk_receipt.action_tanker_entry_in)d" string="Back to List" type="action"
+                            class="btn-secondary"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="draft,awaiting_gross_weight,gross_weight_recorded,awaiting_qc,qc_completed,net_weight_recorded,completed,rejected"
+                           clickable="true"/>
+
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="seq" string="Trip ID" readonly="1" class="oe_inline"/>
+                            <field name="entry_datetime" string="Entry Date-Time" readonly="1"/>
+                            <field name="dispatch_datetime" string="Dispatch Date-Time" required="1"/>
+                        </group>
+                        <group>
+                            <field name="time_difference" string="Time Difference (HH:MM)" readonly="1"/>
+                            <field name="time_taken" string="Time Taken (Gate-out to Gate-in)" readonly="1"/>
+                            <field name="receiving_dairy" string="Receiving Dairy" readonly="1"/>
+                        </group>
+                    </group>
+                    <group string="Tanker Information">
+                        <group>
+                            <field name="vehicle_id" string="Vehicle No" required="1"
+                                   options="{'no_create': True, 'no_create_edit': True}"
+                                   context="{'default_vehicle_type': 'tanker'}"/>
+                            <field name="driver_name" string="Driver Name" readonly="1"/>
+                            <!--                                <field name="dc_no" string="DC No." readonly="1"/>-->
+                        </group>
+                        <group>
+                            <field name="chilling_centers" string="Chilling Center(s)" widget="many2many_tags"
+                                   readonly="1"/>
+                            <!--                                <field name="outlet_seal_no" string="Outlet Seal Number" readonly="1"/>-->
+                            <field name="trip_id" string="Current Trip" readonly="1"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page string="Compartments &amp; Seal Verification">
+                            <field name="compartment_line_ids" nolabel="1">
+                                <list string="Compartments" editable="bottom">
+                                    <field name="compartment_name" string="Compartment" readonly="1"/>
+                                    <field name="seal_check" string="Seal Check" required="1" widget="radio"/>
+                                    <field name="physical_seal_no" string="Physical Seal No." required="1"/>
+                                    <field name="expected_seal_no" string="Expected Seal No." readonly="1"/>
+                                    <field name="route" string="Route" readonly="1"/>
+                                    <field name="chilling_center" string="Chilling Center" readonly="1"/>
+                                    <field name="delivery_challan" string="Delivery Challan" readonly="1"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <!-- Action for Tanker Entry -->
+    <!--    <record id="action_tanker_entry_in" model="ir.actions.act_window">-->
+    <!--        <field name="name">Tanker Entries</field>-->
+    <!--        <field name="res_model">tanker.entry.in</field>-->
+    <!--        <field name="view_mode">list,form</field>-->
+    <!--        <field name="view_id" ref="view_tanker_entry_in_tree"/>-->
+    <!--        &lt;!&ndash;            <field name="search_view_id" ref="view_tanker_entry_in_search"/>&ndash;&gt;-->
+    <!--        <field name="context">{"default_state": "draft"}</field>-->
+    <!--        <field name="help" type="html">-->
+    <!--            <p class="o_view_nocontent_smiling_face">-->
+    <!--                Create a new tanker entry by clicking the "Create" button.-->
+    <!--            </p>-->
+    <!--        </field>-->
+    <!--    </record>-->
+</odoo>

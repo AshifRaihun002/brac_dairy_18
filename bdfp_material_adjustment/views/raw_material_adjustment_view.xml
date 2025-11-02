@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="view_raw_material_adjustment_form" model="ir.ui.view">
+        <field name="name">raw.material.adjustment.form</field>
+        <field name="model">raw.material.adjustment</field>
+        <field name="arch" type="xml">
+            <form duplicate="0">
+                <header>
+                    <field name="is_adjusted" invisible="1"/>
+
+                    <button name="button_confirm" invisible="state != 'draft'" type="object"
+                            string="Confirm" class="btn-outline-success"/>
+
+                    <button name="button_adjustment_raw_material" string="Adjust" type="object" class="btn-success"
+                            invisible="state != 'confirm' or is_adjusted == True"/>
+
+                    <button name="button_cancel" string="Cancel" type="object" class="btn-danger"
+                            invisible="state == 'done'"/>
+
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_pickings" type="object"
+                                class="oe_stat_button" icon="fa-list"
+                                invisible="picking_count == 0">
+                            <div class="o_field_widget o_stat_info">
+                                <field name="picking_count" widget="statinfo" string="Adjustments"/>
+                            </div>
+                        </button>
+                    </div>
+
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="from_date" readonly="is_adjusted == True"/>
+                            <field name="to_date" readonly="is_adjusted == True"/>
+                            <field name="company_id" readonly="1" force_save="1"/>
+                        </group>
+                        <group>
+                            <field name="accounting_date" readonly="is_adjusted == True" />
+                        </group>
+                    </group>
+                    <notebook>
+                        <page name="raw_material_adjustment_line_tab" string="Material Adjustment Lines">
+                            <field name="raw_material_adjustment_line_ids" readonly="is_adjusted == True">
+                                <list editable="bottom">
+                                    <field name="location_id" options="{'no_create': 'True'}"/>
+                                    <field name="adjustment_location_id" options="{'no_create': 'True'}" required="1"
+                                           readonly="1" force_save="1"/>
+                                    <field name="product_id" options="{'no_create': 'True'}"/>
+                                    <field name="on_hand_qty"/>
+                                    <field name="quantity"/>
+                                    <field name="uom_id"/>
+                                    <field name="user_id" options="{'no_create': 'True'}"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_raw_material_adjustment_tree" model="ir.ui.view">
+        <field name="name">raw.material.adjustment.tree</field>
+        <field name="model">raw.material.adjustment</field>
+        <field name="arch" type="xml">
+            <list decoration-success="state == 'approved'" decoration-info="state == 'approval_pending'"
+                  duplicate="false">
+                <field name="name"/>
+                <field name="from_date"/>
+                <field name="to_date"/>
+                <field name="company_id"/>
+                <field name="state" widget="badge" decoration-success="state == 'approved'" decoration-info="state == 'approval_pending'"/>
+                <field name="is_adjusted" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_raw_material_adjustment" model="ir.actions.act_window">
+        <field name="name">Material Consumption</field>
+        <field name="type">ir.actions.act_window</field>
+        <field name="res_model">raw.material.adjustment</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem id="raw_material_adjustment_menu"
+              name="Material Consumption"
+              action="action_raw_material_adjustment"
+              parent="stock.menu_stock_root"
+              sequence="51"/>
+</odoo>

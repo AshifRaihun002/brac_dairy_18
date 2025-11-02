@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Quality Check Custom Line Form View -->
+    <record id="view_quality_check_custom_line_form" model="ir.ui.view">
+        <field name="name">quality.check.custom.line.form</field>
+        <field name="model">quality.check.custom.line</field>
+        <field name="arch" type="xml">
+            <form string="Quality Check">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="compartment_type" readonly="1"/>
+                            <field name="seal" readonly="1"/>
+                            <field name="sample_date_time"/>
+                        </group>
+                        <group>
+                            <field name="factory_temp" required="state != 'draft'"/>
+                            <field name="factory_quantity" required="state != 'draft'"/>
+                            <field name="state" widget="statusbar" statusbar_visible="draft,done,rejected" options="{'clickable': '1'}"/>
+                        </group>
+                    </group>
+                    
+                    <notebook>
+                        <page string="Property Test">
+                            <group>
+                                <group>
+                                    <field name="mbrt" required="state != 'draft'"/>
+                                    <field name="sp_gr" required="state != 'draft'"/>
+                                    <field name="factory_fat" required="state != 'draft'"/>
+                                </group>
+                                <group>
+                                    <field name="factory_clr" required="state != 'draft'"/>
+                                    <field name="factory_snf" readonly="1"/>
+                                    <field name="factory_acidity" required="state != 'draft'"/>
+                                </group>
+                            </group>
+                        </page>
+                        
+                        <page string="Adulteration Test">
+                            <group>
+                                <field name="factory_alcohol" widget="radio" required="state != 'draft'"/>
+                            </group>
+                        </page>
+                    </notebook>
+                    
+                    <footer>
+                        <button name="action_confirm" string="Confirm" type="object" class="btn-primary" invisible="state != 'draft'"/>
+                        <button name="action_reject" string="Reject" type="object" class="btn-danger" invisible="state != 'draft'"/>
+                        <button string="Close" class="btn-secondary" special="cancel"/>
+                    </footer>
+                </sheet>
+            </form>
+        </field>
+    </record>
+</odoo>

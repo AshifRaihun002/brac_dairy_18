@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+
+        <!-- Security Groups -->
+        <record id="group_security_officer" model="res.groups">
+            <field name="name">Dairy Security Officer</field>
+            <field name="category_id" ref="base.module_category_operations"/>
+            <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+        </record>
+
+        <record id="group_shift_manager" model="res.groups">
+            <field name="name">Dairy Shift Manager</field>
+            <field name="category_id" ref="base.module_category_operations"/>
+            <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+        </record>
+
+        <record id="group_dairy_manager" model="res.groups">
+            <field name="name">Dairy Manager</field>
+            <field name="category_id" ref="base.module_category_operations"/>
+            <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+        </record>
+        
+        <record id="group_quality_control" model="res.groups">
+            <field name="name">Quality Control</field>
+            <field name="category_id" ref="base.module_category_operations"/>
+            <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+        </record>
+
+        <!-- Access Rights -->
+<!--        <record id="access_tanker_entry_in" model="ir.model.access">-->
+<!--            <field name="name">tanker.entry.in access</field>-->
+<!--            <field name="model_id" ref="model_tanker_entry_in"/>-->
+<!--            <field name="group_id" ref="base.group_user"/>-->
+<!--            <field name="perm_read">1</field>-->
+<!--            <field name="perm_write">1</field>-->
+<!--            <field name="perm_create">1</field>-->
+<!--            <field name="perm_unlink">1</field>-->
+<!--        </record>-->
+
+<!--        <record id="access_tanker_entry_compartment_line" model="ir.model.access">-->
+<!--            <field name="name">tanker.entry.compartment.line access</field>-->
+<!--            <field name="model_id" ref="model_tanker_entry_compartment_line"/>-->
+<!--            <field name="group_id" ref="base.group_user"/>-->
+<!--            <field name="perm_read">1</field>-->
+<!--            <field name="perm_write">1</field>-->
+<!--            <field name="perm_create">1</field>-->
+<!--            <field name="perm_unlink">1</field>-->
+<!--        </record>-->
+
+<!--        &lt;!&ndash; Record Rules &ndash;&gt;-->
+<!--        &lt;!&ndash; Security Officer can only access their own records &ndash;&gt;-->
+<!--        <record id="tanker_entry_in_rule_security_officer" model="ir.rule">-->
+<!--            <field name="name">Security Officer: Only own tanker entries</field>-->
+<!--            <field name="model_id" ref="model_tanker_entry_in"/>-->
+<!--            <field name="domain_force">[('create_uid', '=', user.id)]</field>-->
+<!--            <field name="groups" eval="[(4, ref('group_security_officer'))]"/>-->
+<!--            <field name="perm_read">1</field>-->
+<!--            <field name="perm_write">1</field>-->
+<!--            <field name="perm_create">1</field>-->
+<!--            <field name="perm_unlink">0</field>-->
+<!--        </record>-->
+
+<!--        &lt;!&ndash; Shift Manager can access all entries &ndash;&gt;-->
+<!--        <record id="tanker_entry_in_rule_shift_manager" model="ir.rule">-->
+<!--            <field name="name">Shift Manager: All tanker entries</field>-->
+<!--            <field name="model_id" ref="model_tanker_entry_in"/>-->
+<!--            <field name="groups" eval="[(4, ref('group_shift_manager'))]"/>-->
+<!--            <field name="perm_read">1</field>-->
+<!--            <field name="perm_write">1</field>-->
+<!--            <field name="perm_create">0</field>-->
+<!--            <field name="perm_unlink">0</field>-->
+<!--        </record>-->
+
+<!--        &lt;!&ndash; Dairy Manager has full access &ndash;&gt;-->
+<!--        <record id="tanker_entry_in_rule_dairy_manager" model="ir.rule">-->
+<!--            <field name="name">Dairy Manager: Full access to tanker entries</field>-->
+<!--            <field name="model_id" ref="model_tanker_entry_in"/>-->
+<!--            <field name="groups" eval="[(4, ref('group_dairy_manager'))]"/>-->
+<!--            <field name="perm_read">1</field>-->
+<!--            <field name="perm_write">1</field>-->
+<!--            <field name="perm_create">1</field>-->
+<!--            <field name="perm_unlink">1</field>-->
+<!--        </record>-->
+
+<!--        &lt;!&ndash; Compartment Line Rules &ndash;&gt;-->
+<!--        <record id="tanker_compartment_line_rule_security" model="ir.rule">-->
+<!--            <field name="name">Security Officer: Only own compartment lines</field>-->
+<!--            <field name="model_id" ref="model_tanker_entry_compartment_line"/>-->
+<!--            <field name="domain_force">[('tanker_entry_id.create_uid', '=', user.id)]</field>-->
+<!--            <field name="groups" eval="[(4, ref('group_security_officer'))]"/>-->
+<!--            <field name="perm_read">1</field>-->
+<!--            <field name="perm_write">1</field>-->
+<!--            <field name="perm_create">1</field>-->
+<!--            <field name="perm_unlink">0</field>-->
+<!--        </record>-->
+
+    </data>
+</odoo>

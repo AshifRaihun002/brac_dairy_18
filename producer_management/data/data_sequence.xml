@@ -1,0 +1,69 @@
+<odoo>
+    <record id="seq_producer_sm" model="ir.sequence">
+        <field name="name">Society Manager Sequence</field>
+        <field name="code">producer.registration.sm</field>
+        <field name="prefix">SM-</field>
+        <field name="padding">5</field>
+        <field name="company_id" eval="False"/>
+    </record>
+
+    <record id="seq_producer_farmer" model="ir.sequence">
+        <field name="name">Farmer Sequence</field>
+        <field name="code">producer.registration.farmer</field>
+        <field name="prefix">F-</field>
+        <field name="padding">5</field>
+        <field name="company_id" eval="False"/>
+    </record>
+
+    <record id="seq_producer_sm_survey" model="ir.sequence">
+        <field name="name">Society Manager Survey Sequence</field>
+        <field name="code">producer.survey</field>
+        <field name="prefix">SM-S-</field>
+        <field name="padding">5</field>
+        <field name="company_id" eval="False"/>
+    </record>
+
+    <record id="seq_model_farmer" model="ir.sequence">
+        <field name="name">Model Farmer Sequence</field>
+        <field name="code">model.farmer.seq</field>
+        <field name="prefix">MF-</field>
+        <field name="padding">5</field>
+        <field name="company_id" eval="False"/>
+    </record>
+
+    <record id="seq_producer_code" model="ir.sequence">
+        <field name="name">Producer Code</field>
+        <field name="code">producer.code</field>
+        <field name="prefix"></field>
+        <field name="padding">6</field>
+        <field name="company_id" eval="False"/>
+    </record>
+
+    <record id="seq_producer_activation" model="ir.sequence">
+        <field name="name">Producer Activation Sequence</field>
+        <field name="code">producer.activation.seq</field>
+        <field name="prefix">PA/%(range_year)s/%(month)s/</field>
+        <field name="padding">4</field>
+        <field name="use_date_range">True</field>
+        <field name="company_id" eval="False"/>
+    </record>
+
+    <record id="seq_producer_deactivation" model="ir.sequence">
+        <field name="name">Producer Deactivation Sequence</field>
+        <field name="code">producer.deactivation.seq</field>
+        <field name="prefix">PD/%(range_year)s/%(month)s/</field>
+        <field name="padding">4</field>
+        <field name="use_date_range">True</field>
+        <field name="company_id" eval="False"/>
+    </record>
+
+    <record id="seq_producer_transfer" model="ir.sequence">
+        <field name="name">Producer Transfer Sequence</field>
+        <field name="code">producer.transfer.seq</field>
+        <field name="prefix">PT/%(range_year)s/%(month)s/</field>
+        <field name="padding">4</field>
+        <field name="use_date_range">True</field>
+        <field name="company_id" eval="False"/>
+    </record>
+
+</odoo>

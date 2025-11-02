@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_create_trips_wizard_form" model="ir.ui.view">
+        <field name="name">create.trips.wizard.form</field>
+        <field name="model">create.trips.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <div class="alert alert-info" role="alert" colspan="2">
+                    Add one or more lines below. A separate trip will be created for each line.
+                    <strong>All requisitions listed will be added to every trip.</strong>
+                </div>
+                <group>
+                    <field name="requisition_ids" widget="many2many_tags" force_save="1"/>
+                </group>
+                
+                <field name="trip_lines_ids">
+                    <list editable="bottom">
+                        <field name="vehicle_id" domain="[('state', '=', 'available')]" required="1" options="{'no_create': True, 'no_open': True}"/>
+                        <field name="driver_id" domain="[('driver_status', '=', 'available')]" options="{'no_create': True, 'no_open': True}"/>
+                        <field name="helper_id" domain="[('driver_status', '=', 'available')]" options="{'no_create': True, 'no_open': True}"/>
+
+                    </list>
+                </field>
+                
+                <footer>
+                    <button name="action_create_trips" 
+                            string="Create Trips" 
+                            type="object" 
+                            class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_create_trips_wizard" model="ir.actions.act_window">
+        <field name="name">Create Trips</field>
+        <field name="res_model">create.trips.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+</odoo>

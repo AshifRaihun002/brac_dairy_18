@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!-- Tree View -->
+        <record id="view_procurement_plan_tree" model="ir.ui.view">
+            <field name="name">procurement.plan.tree</field>
+            <field name="model">procurement.plan</field>
+            <field name="arch" type="xml">
+                <list string="Procurement Plans">
+                    <field name="name"/>
+                    <field name="initiator"/>
+                    <field name="fiscal_year"/>
+                    <field name="date_from"/>
+                    <field name="date_to"/>
+                    <field name="state"/>
+                </list>
+            </field>
+        </record>
+        <!-- Form View -->
+        <record id="view_procurement_plan_form" model="ir.ui.view">
+            <field name="name">procurement.plan.form</field>
+            <field name="model">procurement.plan</field>
+            <field name="arch" type="xml">
+                <form string="Procurement Plan">
+                    <header>
+                        <button class="oe_hightlight btn btn-success"
+                                invisible="state in ('done','approval_pending', 'cancel')" name="confirm" state="draft"
+                                string="Confirm" type="object"/>
+                        <field domain="[('config_id.approval_type','=','pplan')]" name="stage_id" widget="statusbar"/>
+                        <button class="oe_hightlight btn btn-info" groups="brac_procurement.group_procurement_manager"
+                                invisible="state in ('done','cancel','draft') or not is_user_approver"
+                                name="approve_plan" string="Approve" type="object"/>
+                        <button class="oe_highlight" groups="brac_procurement.group_procurement_manager"
+                                invisible="state in ('cancel','done','draft') or not is_user_approver"
+                                name="send_back_note" string="Send Back" type="object"/>
+                        <button class="oe_hightlight btn btn-warning" invisible="state in ('cancel','done')"
+                                name="action_approval_cancel" string="Cancel" type="object"/>
+                        <field name="state" statusbar_visible="draft,approval_pending,done" widget="statusbar"/>
+                    </header>
+                    <sheet>
+                        <group readonly="state == 'done'">
+                            <field name="name"/>
+                            <field force_save="1" name="initiator" readonly="1"/>
+                            <field invisible="1" name="is_user_approver"/>
+                            <field name="fiscal_year" readonly="state in ('done','cancel')"/>
+                        </group>
+                        <group readonly="state == 'done'">
+                            <field force_save="1" name="date_from" readonly="1"/>
+                            <field force_save="1" name="date_to" readonly="1"/>
+                        </group>
+                        <notebook>
+                            <page string="Product Lines">
+                                <field name="line_ids" readonly="state == 'done'">
+                                    <list editable="bottom">
+                                        <field name="product_id"/>
+                                        <field name="product_uom_qty"/>
+                                        <field column_invisible="1" name="uom_category_id"/>
+                                        <field domain="[('category_id', '=', uom_category_id)]" name="uom_id"/>
+                                        <field name="price_unit"/>
+                                        <field name="subtotal"/>
+                                    </list>
+                                    <form>
+                                        <group>
+                                            <field name="product_id"/>
+                                            <field name="product_uom_qty"/>
+                                            <field name="price_unit"/>
+                                            <field name="subtotal" readonly="1"/>
+                                        </group>
+                                    </form>
+                                </field>
+                            </page>
+                            <page string="Approval History">
+                                <field name="plan_approval_history_ids" readonly="state in ('done')">
+                                    <list create="false" delete="false" edit="true">
+                                        <field name="date"/>
+                                        <!--                                        <field name="from_stage"/>-->
+                                        <field name="stage_id"/>
+                                        <field name="user_id"/>
+                                        <field name="action_type"/>
+                                        <field name="note"/>
+                                    </list>
+                                </field>
+                            </page>
+                        </notebook>
+                    </sheet>
+                    <chatter/>
+                </form>
+            </field>
+        </record>
+        <record id="view_procurement_plan_search" model="ir.ui.view">
+            <field name="name">procurement.plan.search</field>
+            <field name="model">procurement.plan</field>
+            <field name="arch" type="xml">
+                <search string="Search Procurement Plans">
+                    <field name="name"/>
+                    <field name="initiator"/>
+                    <field name="fiscal_year"/>
+                    <field name="state"/>
+                </search>
+            </field>
+        </record>
+        <!-- Action -->
+        <record id="action_procurement_plan" model="ir.actions.act_window">
+            <field name="name">Procurement Plans</field>
+            <field name="res_model">procurement.plan</field>
+            <field name="view_mode">list,form</field>
+        </record>
+        <record id="action_procurementplan_approval" model="ir.actions.act_window">
+            <field name="name">Procurement Plan Approval</field>
+            <field name="res_model">approval.config</field>
+            <field name="view_mode">list,form</field>
+            <field name="context">{'default_approval_type': 'pplan','default_has_employee_id': 1}</field>
+            <field name="domain">[('approval_type', '=', 'pplan')]</field>
+        </record>
+        <!-- Menu Item -->
+        <menuitem action="action_procurement_plan" id="menu_procurement_plan" name="Procurement Plans"
+                  parent="brac_procurement.menu_procurement" sequence="10"/>
+    </data>
+</odoo>

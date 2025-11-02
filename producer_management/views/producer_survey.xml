@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_producer_survey_list" model="ir.ui.view">
+        <field name="name">producer.survey.list</field>
+        <field name="model">producer.survey</field>
+        <field name="arch" type="xml">
+            <list string="Producer Surveys" duplicate="false">
+                <field name="name"/>
+                <field name="date"/>
+                <field name="society_manager_name"/>
+                <field name="chilling_center_id"/>
+                <field name="chilling_center_code"/>
+                <field name="area_id"/>
+                <field name="region_id"/>
+                <field name="has_active_registration" widget="boolean_toggle" string="Registration Active"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_producer_survey_form" model="ir.ui.view">
+        <field name="name">producer.survey.form</field>
+        <field name="model">producer.survey</field>
+        <field name="arch" type="xml">
+            <form string="Producer Survey" duplicate="false">
+                <header>
+                    <button name="action_create_registration" type="object" string="Create Registration"
+                            class="btn-info" icon="fa-user" confirm="Are you sure want to create Producer Registration?"
+                            invisible="has_active_registration"/>
+
+                    <field name="has_active_registration" invisible="1"/>
+                </header>
+
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_producer_registration"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-user"
+                                invisible="producer_registration_count == 0">
+                            <field name="producer_registration_count" widget="statinfo" string="Registration"/>
+                        </button>
+                    </div>
+
+                    <div class="oe_title">
+                        <h1 class="d-flex">
+                            <field name="name" readonly="1"/>
+                        </h1>
+                    </div>
+
+                    <group>
+                        <group string="Survey Information">
+                            <field name="date"/>
+                            <field name="society_manager_name"/>
+                            <field name="village" required="1"/>
+                            <field name="chilling_center_id" options="{'no_create': True, 'no_create_edit': True}"
+                                   readonly="1" force_save="1"/>
+                            <field name="chilling_center_code" readonly="1"/>
+                            <field name="area_id" readonly="1"/>
+                            <field name="region_id" readonly="1"/>
+                            <field name="update_survey" invisible="1"/>
+                            <field name="last_update_date" readonly="1" force_save="1"/>
+                        </group>
+
+                        <group string="Survey Summary">
+                            <field name="total_farmer"/>
+                            <field name="total_cross_cow"/>
+                            <field name="total_bull"/>
+                            <field name="total_buffalo"/>
+                            <field name="total_local_cows"/>
+                            <field name="total_heifer"/>
+                            <field name="total_calf"/>
+                            <field name="total_total_cattle"/>
+                            <field name="total_milking_cow"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page string="Survey Lines">
+                            <field name="producer_survey_line_ids" readonly="update_survey == False">
+                                <list editable="bottom">
+                                    <field name="sequence" readonly="1" force_save="1"/>
+                                    <field name="date"/>
+                                    <field name="farmer_name"/>
+                                    <field name="village"/>
+                                    <field name="mobile_number"/>
+                                    <field name="cross_cow" sum="Total Cross Cow"/>
+                                    <field name="local_cows" sum="Total Local Cows"/>
+                                    <field name="heifer" sum="Total Heifer"/>
+                                    <field name="calf" sum="Total Calf"/>
+                                    <field name="total_bull" sum="Total Bull"/>
+                                    <field name="total_buffalo" sum="Total Buffalo"/>
+                                    <field name="total_cows" readonly="1" force_save="1" sum="Total Cows"/>
+                                    <field name="present_milking_cow" sum="Total Milking Cow"/>
+                                    <field name="present_daily_milk_production" sum="Total Daily Milk Production"/>
+                                    <field name="brac_sale" sum="Total BRAC Sale"/>
+                                    <field name="milk_vita_sale" sum="Total Milk Vita Sale"/>
+                                    <field name="pran_sale" sum="Total Pran Sale"/>
+                                    <field name="akij_sale" sum="Total Akij Sale"/>
+                                    <field name="local_sale" sum="Total Local Sale"/>
+                                    <field name="other_sale" sum="Total Other Sale"/>
+                                    <field name="daily_consume" sum="Total Daily Consume"/>
+                                    <field name="avg_getting_price_per_ltr" sum="Total Average Getting Price"/>
+                                    <field name="distance_of_chilling_center" sum="Total Distance"/>
+                                    <field name="remarks"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_sm_survey" model="ir.actions.act_window">
+        <field name="name">Society Manager Surveys</field>
+        <field name="res_model">producer.survey</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first Producer Survey
+            </p>
+        </field>
+    </record>
+</odoo>

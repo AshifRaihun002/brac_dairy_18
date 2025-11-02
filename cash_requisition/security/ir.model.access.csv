@@ -1,0 +1,6 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_cash_requisition_user,access.cash.requisition.user,model_cash_requisition,base.group_user,1,1,1,1
+access_bulk_cash_requisition_user,access.bulk.cash.requisition.user,model_bulk_cash_requisition,base.group_user,1,1,1,1
+access_bulk_cash_requisition_adjustment_wizard_user,access.bulk.cash.requisition.adjustment.wizard.user,model_bulk_cash_requisition_adjustment_wizard,base.group_user,1,1,1,1
+cash_requisition.access_disbursement_wizard,access_disbursement_wizard,cash_requisition.model_disbursement_wizard,base.group_user,1,1,1,1
+cash_requisition.access_sending_wizard,access_sending_wizard,cash_requisition.model_sending_wizard,base.group_user,1,1,1,1

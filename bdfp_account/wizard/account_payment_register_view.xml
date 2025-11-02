@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="view_account_payment_register_form_account_move_bdfp" model="ir.ui.view">
+        <field name="name">account.payment.register.form.account.move.bdfp</field>
+        <field name="model">account.payment.register</field>
+        <field name="inherit_id" ref="account.view_account_payment_register_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form/group[1]/group[1]/field[@name='journal_id']" position="after">
+                <field name="account_move_id" options="{'no_create': True, 'no_edit':True, 'no_create_edit': True}"
+                       readonly="1" force_save="1"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,230 @@
+<odoo>
+    <record id="purchase_register_paperformat" model="report.paperformat">
+        <field name="name">Purchase Register PagerFormat</field>
+        <field name="default" eval="True"/>
+        <field name="format">A4</field>
+        <field name="orientation">Landscape</field>
+        <field name="margin_top">15</field>
+        <field name="margin_bottom">20</field>
+        <field name="margin_left">7</field>
+        <field name="margin_right">7</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">30</field>
+        <field name="dpi">90</field>
+    </record>
+
+    <record id="action_purchase_order_report" model="ir.actions.report">
+        <field name="name">Purchase Register Report</field>
+        <field name="model">purchase.order.report.wizard</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">brac_procurement.report_purchase_order_template</field>
+        <field name="report_file">brac_procurement.report_purchase_order_template</field>
+        <field name="paperformat_id" ref="brac_procurement.purchase_register_paperformat"/>
+    </record>
+
+    <template id="purchase_order_external_layout_standard">
+
+        <div t-attf-class="article o_report_layout_standard o_company_#{company.id}_layout {{  'o_report_layout_background' if company.layout_background in ['Geometric', 'Custom']  else  '' }}"
+             t-attf-style="background-image: url({{ 'data:image/png;base64,%s' % company.layout_background_image.decode('utf-8') if company.layout_background_image and company.layout_background == 'Custom' else '/base/static/img/bg_background_template.jpg' if company.layout_background == 'Geometric' else ''}});"
+             t-att-data-oe-model="o and o._name" t-att-data-oe-id="o and o.id"
+             t-att-data-oe-lang="o and o.env.context.get('lang')">
+            <t t-out="0"/>
+        </div>
+
+        <div t-attf-class="footer o_standard_footer o_company_#{company.id}_layout">
+            <div class="row border">
+                <div class="col-12">
+                    <table class="table table-bordered">
+                        <tbody>
+                            <tr>
+                                <td>User:
+                                    <t t-esc="env.user.name"/>
+                                </td>
+                                <td>Printing Date &amp; Time:
+                                    <t t-esc="current_time.strftime('%d/%m/%Y %I:%M %p')"/>
+                                </td>
+                                <td>Page:
+                                    <span class="page"/>
+                                    of
+                                    <span class="topage"/>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <template id="purchase_order_external_layout">
+        <t t-if="not o" t-set="o" t-value="doc"/>
+
+        <t t-if="not company">
+            <!-- Multicompany -->
+            <t t-if="company_id">
+                <t t-set="company" t-value="company_id"/>
+            </t>
+            <t t-elif="o and 'company_id' in o and o.company_id.sudo()">
+                <t t-set="company" t-value="o.company_id.sudo()"/>
+            </t>
+            <t t-else="else">
+                <t t-set="company" t-value="res_company"/>
+            </t>
+        </t>
+
+        <!--            <t t-if="company.external_report_layout_id" t-call="{{company.external_report_layout_id.sudo().key}}">-->
+        <!--                <t t-out="0"/>-->
+        <!--            </t>-->
+        <t t-call="brac_procurement.purchase_order_external_layout_standard">
+            <t t-out="0"/>
+        </t>
+
+    </template>
+
+    <template id="report_purchase_order_template">
+        <t t-call="brac_dairy_report_header.brac_dairy_common_external_layout">
+            <main>
+                <div class="page o_content_pdf">
+                    <div class="row d-flex justify-content-between align-items-center">
+                        <div class="col-3">
+                            <img width="120px" height="60px" t-attf-src="/brac_procurement/static/src/logo.png"
+                                 alt="Logo"/>
+                        </div>
+                        <div class="col-5 text-center" style="display:flex; align-items:center;">
+                            <h4>BRAC AI ENTERPRISE</h4>
+                            <P>Purchase Register Report</P>
+                        </div>
+                        <div class="col-4 text-right">
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-12">
+
+                            <!-- Filter Display -->
+                            <p t-if="filter_data.get('vendor_name', 'All') != 'All'">
+                                <strong>Vendor:</strong>
+                                <t t-esc="filter_data.get('vendor_name')"/>
+                            </p>
+                            <p t-if="filter_data.get('product_name', 'All') != 'All'">
+                                <strong>Product:</strong>
+                                <t t-esc="filter_data.get('product_name')"/>
+                            </p>
+                            <p t-if="filter_data.get('procurement_method')">
+                                <strong>Procurement Method:</strong>
+                                <t t-esc="filter_data.get('procurement_method')"/>
+                            </p>
+                            <p t-if="filter_data.get('req_name', 'All') != 'All'">
+                                <strong>Requisition Wise:</strong>
+                                <t t-esc="filter_data.get('req_name')"/>
+                            </p>
+                            <p t-if="filter_data.get('category_name', 'All') != 'All'">
+                                <strong>Category Wise:</strong>
+                                <t t-esc="filter_data.get('category_name')"/>
+                            </p>
+                            <p t-if="filter_data.get('purchase_type', 'All') != 'All'">
+                                <strong>Purchase Type Wise:</strong>
+                                <t t-esc="filter_data.get('purchase_type')"/>
+                            </p>
+                            <p>
+                                <strong>Date Range:</strong>
+                                <t t-esc="filter_data.get('start_date')"/>
+                                to
+                                <t t-esc="filter_data.get('end_date')"/>
+                            </p>
+
+                            <!-- Data Table -->
+                            <t t-if="vendor_data">
+                                <t t-foreach="vendor_data.items()" t-as="datas">
+                                    <table class="table table-sm">
+                                        <thead>
+                                            <tr>
+                                                <th>Project</th>
+                                                <th>Req No.</th>
+                                                <th>Req Date</th>
+                                                <th>PO Name</th>
+                                                <th>Procurement Method</th>
+                                                <th>Purchase Type</th>
+                                                <th>LOT Number</th>
+                                                <th>Order Date</th>
+                                                <th>Vendor</th>
+                                                <th>Product</th>
+                                                <th>Unit</th>
+                                                <th>Quantity</th>
+                                                <th>Unit Price</th>
+                                                <th>Total</th>
+                                                <th>Last Date of Delivery</th>
+                                                <th>Assign Person</th>
+                                                <th>Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <t t-foreach="datas[1]" t-as="line">
+                                                <tr>
+                                                    <td>
+                                                        <t t-esc="line.get('project_name', '')"/>
+                                                    </td>
+                                                    <td>
+                                                        <t t-esc="line.get('req_name', '')"/>
+                                                    </td>
+                                                    <td>
+                                                        <t t-esc="line.get('req_date', '')"/>
+                                                    </td>
+                                                    <td>
+                                                        <t t-esc="line.get('po_name', '')"/>
+                                                    </td>
+                                                    <td>
+                                                        <t t-esc="line.get('name_of_method', '')"/>
+                                                    </td>
+                                                    <td>
+                                                        <t t-esc="line.get('purchase_type', '')"/>
+                                                    </td>
+                                                    <td>
+                                                        <t t-esc="line.get('lot_number', '')"/>
+                                                    </td>
+                                                    <td>
+                                                        <t t-esc="line.get('po_issue_date', '')"/>
+                                                    </td>
+                                                    <td>
+                                                        <t t-esc="line.get('vendor_name', '')"/>
+                                                    </td>
+                                                    <td>
+                                                        <t t-esc="line.get('product_name', '')"/>
+                                                    </td>
+                                                    <td>
+                                                        <t t-esc="line.get('product_uom', '')"/>
+                                                    </td>
+                                                    <td>
+                                                        <t t-esc="line.get('product_qty', '')"/>
+                                                    </td>
+                                                    <td>
+                                                        <t t-esc="line.get('unit_price', '')"/>
+                                                    </td>
+                                                    <td>
+                                                        <t t-esc="line.get('subtotal', '')"/>
+                                                    </td>
+                                                    <td>
+                                                        <t t-esc="line.get('delivery_date', '')"/>
+                                                    </td>
+                                                    <td>
+                                                        <t t-esc="line.get('company_person_name', '')"/>
+                                                    </td>
+                                                    <td>
+                                                        <t t-esc="line.get('state', '')"/>
+                                                    </td>
+                                                </tr>
+                                            </t>
+                                        </tbody>
+                                    </table>
+                                </t>
+                            </t>
+                            <t t-else="">
+                                <div style="text-align:center;">No data found for the selected filters.</div>
+                            </t>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </t>
+    </template>
+
+</odoo>

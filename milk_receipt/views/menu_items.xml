@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Main Menu -->
+    <menuitem id="menu_dairy_milk_receipt_root" name="Milk Receipt" sequence="10"
+              web_icon="milk_receipt,static/description/icon.png"/>
+
+    <!-- Tanker Entry Menu -->
+    <menuitem id="menu_tanker_entry" name="Entry/Exit" parent="milk_receipt.menu_dairy_milk_receipt_root"
+              sequence="10"/>
+    <menuitem id="menu_tanker_exit" name="Tanker Exit" parent="milk_receipt.menu_dairy_milk_receipt_root"
+              sequence="15"/>
+
+    <!-- Tanker Entry Action -->
+    <record id="action_tanker_entry_in" model="ir.actions.act_window">
+        <field name="name">Tanker Entries</field>
+        <field name="res_model">tanker.entry.in</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'default_state': 'draft'}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create a new tanker entry
+            </p>
+        </field>
+    </record>
+
+    <!-- Tanker Entry Menu Item -->
+    <menuitem id="menu_tanker_entry_in" name="Tanker Entries" parent="menu_tanker_entry" action="action_tanker_entry_in"
+              sequence="10"/>
+
+    <record id="action_tanker_entry_out" model="ir.actions.act_window">
+        <field name="name">Tanker Gate Out</field>
+        <field name="res_model">tanker.entry.out</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_draft': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create a new Tanker Gate Out record.
+            </p>
+        </field>
+    </record>
+    <menuitem id="menu_tanker_exit_out" name="Tanker Exit" parent="menu_tanker_entry" action="action_tanker_entry_out"
+              sequence="10"/>
+
+    <!-- Quality Check Menu -->
+    <menuitem id="menu_quality_check" name="Quality Check" parent="milk_receipt.menu_dairy_milk_receipt_root"
+              sequence="20"/>
+
+    <!-- Quality Check Action -->
+    <record id="action_quality_check_custom" model="ir.actions.act_window">
+        <field name="name">Quality Checks</field>
+        <field name="res_model">quality.check.custom</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'default_state': 'draft'}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create a new quality check for milk testing
+            </p>
+        </field>
+    </record>
+
+    <!-- Quality Check Menu Item -->
+    <menuitem id="menu_quality_check_list" name="Quality Checks" parent="menu_quality_check"
+              action="action_quality_check_custom" groups="milk_receipt.group_quality_control" sequence="10"/>
+
+    <!-- Security Officer Dashboard -->
+    <!--        <menuitem id="menu_security_dashboard" name="Security Dashboard" parent="menu_tanker_entry" sequence="20" groups="group_security_officer"/>-->
+
+    <!-- CIP Management Menu -->
+    <menuitem id="menu_cip_management" name="CIP Management" parent="milk_receipt.menu_dairy_milk_receipt_root"
+              sequence="30"/>
+
+    <!-- CIP Records Menu Item -->
+    <menuitem id="menu_fleet_cip_records"
+              name="CIP Records"
+              parent="menu_cip_management"
+              action="action_fleet_cip"
+              sequence="10"/>
+
+    <!-- Awaiting CIP Menu Item -->
+    <menuitem id="menu_fleet_cip_awaiting"
+              name="Awaiting CIP List"
+              parent="milk_receipt.menu_cip_management"
+              action="action_fleet_cip_awaiting"
+              sequence="20"/>
+
+    <!-- Add Menu Item to menu_items.xml -->
+    <menuitem id="menu_milk_unloading"
+              name="Milk Unloading"
+              parent="milk_receipt.menu_dairy_milk_receipt_root"
+              action="action_milk_unloading"
+              sequence="15"/>
+
+    <record id="action_weight_management" model="ir.actions.act_window">
+        <field name="name">Weight Management</field>
+        <field name="res_model">weight.management</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create a new weight management record
+            </p>
+            <p>
+                Use this to manage the weighing process for tankers, including gross and tare weights.
+            </p>
+        </field>
+    </record>
+    <menuitem id="menu_weight_management"
+              name="Weight Management"
+              parent="milk_receipt.menu_dairy_milk_receipt_root"
+              sequence="30"/>
+
+    <menuitem id="menu_weight_management_sub"
+              name="Weight Management"
+              parent="milk_receipt.menu_weight_management"
+              action="milk_receipt.action_weight_management"
+              sequence="30"/>
+
+
+    <record id="action_milk_qc_check" model="ir.actions.act_window">
+        <field name="name">Milk QC Checks</field>
+        <field name="res_model">milk.qc.check</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create a new Milk QC Check
+            </p>
+        </field>
+    </record>
+    <menuitem id="menu_milk_qc_check_root"
+              name="Quality Control"
+              parent="milk_receipt.menu_dairy_milk_receipt_root"
+              sequence="20"/>
+
+    <menuitem id="menu_milk_qc_check"
+              name="Quality Control"
+              parent="milk_receipt.menu_milk_qc_check_root"
+              action="milk_receipt.action_milk_qc_check"
+              sequence="20"/>
+
+</odoo>

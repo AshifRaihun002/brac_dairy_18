@@ -1,0 +1,52 @@
+<odoo>
+    <data noupdate="0">
+        <!-- Inherit and modify the RFQ email template -->
+        <record id="inherit_email_template_edi_purchase" model="mail.template">
+            <field name="model_id" ref="purchase.model_purchase_order"/>
+            <field name="report_template_ids"
+                   eval="[(6, 0, [ref('brac_procurement.action_report_brac_purchase_order')])]"/>
+        </record>
+
+        <!-- Inherit and modify the PO email template -->
+        <record id="inherit_email_template_purchase_done" model="mail.template">
+            <field name="name">Purchase Order Custom Template</field>
+            <field name="model_id" ref="purchase.model_purchase_order"/>
+            <field name="subject">Purchase Order - ${object.name}</field>
+
+            <!-- Attach custom report -->
+            <field name="report_template_ids"
+                   eval="[(6, 0, [ref('brac_procurement.action_report_brac_purchase_order')])]"/>
+
+            <!-- Custom body -->
+            <field name="body_html" type="html">
+
+                <div style="font-family: 'Arial', sans-serif; font-size: 14px;">
+                    <p>Dear Concern,</p>
+
+                    <p>
+                        Please find attached the Purchase Order for your reference.
+                    </p>
+
+                    <p>
+                        <strong>PO Number:</strong><span style="font-weight:bold;" t-out="object.name or ''">P00015</span>
+                        <br/>
+                        <strong>Date:</strong>
+                        <span style="font-weight:bold;" t-out="object.date_approve or ''">12-09-2025</span>
+                    </p>
+
+                    <p>
+                        Kindly review the order and get back to us if you have any questions.
+                    </p>
+
+                    <p>
+                        Best regards,
+                        <br/>
+                        <span style="font-weight:bold;" t-out="object.company_person_id.name or ''">Ashif Raihun</span>
+                        <br/>
+                        <span style="font-weight:bold;" t-out="object.company_id.name or ''">BRAC Dairy Food</span>
+                    </p>
+                </div>
+            </field>
+        </record>
+    </data>
+</odoo>

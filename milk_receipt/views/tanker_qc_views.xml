@@ -1,0 +1,215 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <record id="view_milk_qc_check_form" model="ir.ui.view">
+            <field name="name">milk.qc.check.form</field>
+            <field name="model">milk.qc.check</field>
+            <field name="arch" type="xml">
+                <form string="Milk Quality Control Check">
+                    <header>
+                        <button name="action_submit_qc" string="Submit QC" type="object" class="oe_highlight"
+                                invisible="state != 'draft'"/>
+                        <field name="state" widget="statusbar" statusbar_visible="draft,passed,failed"/>
+                    </header>
+                    <sheet>
+                        <div class="oe_title">
+                            <h1>
+                                <field name="name"/>
+                            </h1>
+                        </div>
+                        <group>
+                            <group>
+                                <field name="trip_id"/>
+                                <field name="vehicle_id"/>
+                                <field name="chemist_id"/>
+                            </group>
+                            <group>
+                                <field name="qc_datetime"/>
+                                <field name="dispatch_datetime"/>
+                                <field name="ownership_type"/>
+                            </group>
+                        </group>
+                        <notebook>
+                            <page string="Property Tests">
+                                <group>
+                                    <group string="First Chamber (FC)">
+                                        <field name="fc_is_tested" string="IS (FC) Tested"/>
+                                        <group invisible="fc_is_tested == False">
+                                            <field name="fc_seal_no"/>
+                                            <field name="fc_mbrt" widget="float"/>
+                                            <field name="fc_sp_gr"/>
+                                            <field name="fc_fat"/>
+                                            <field name="fc_clr"/>
+                                            <field name="fc_snf"/>
+                                            <field name="fc_acidity"/>
+                                            <field name="fc_temp"/>
+                                            <field name="fc_quantity"/>
+                                            <field name="fc_adjusted" invisible="1"/>
+                                            <field name="fc_result"
+                                                   decoration-success="fc_result == 'pass'"
+                                                   decoration-danger="fc_result == 'fail'"/>
+                                            <button name="confirm_fc_qc" string="Confirm FC QC" type="object"
+                                                    invisible="fc_adjusted or not trip_id or state not in ('draft','in_progress') "/>
+                                        </group>
+                                    </group>
+                                    <group string="Middle Chamber (MC)">
+                                        <field name="mc_is_tested" string="IS (FC) Tested"/>
+                                        <group invisible="mc_is_tested == False">
+                                            <field name="mc_seal_no"/>
+                                            <field name="mc_mbrt"/>
+                                            <field name="mc_sp_gr"/>
+                                            <field name="mc_fat"/>
+                                            <field name="mc_clr"/>
+                                            <field name="mc_snf"/>
+                                            <field name="mc_acidity"/>
+                                            <field name="mc_temp"/>
+                                            <field name="mc_quantity"/>
+                                            <field name="mc_adjusted" invisible="1"/>
+                                            <field name="mc_result"
+                                                   decoration-success="mc_result == 'pass'"
+                                                   decoration-danger="mc_result == 'fail'"/>
+                                            <button name="confirm_mc_qc" string="Confirm MC QC" type="object"
+                                                    invisible="mc_adjusted or not trip_id or state not in ('draft','in_progress') "/>
+                                        </group>
+                                    </group>
+                                        <group string="Rear Chamber (RC)">
+                                            <field name="rc_is_tested" string="IS (FC) Tested"/>
+                                            <group invisible="rc_is_tested == False">
+                                                <field name="rc_seal_no"/>
+                                                <field name="rc_mbrt"/>
+                                                <field name="rc_sp_gr"/>
+                                                <field name="rc_fat"/>
+                                                <field name="rc_clr"/>
+                                                <field name="rc_snf"/>
+                                                <field name="rc_acidity"/>
+                                                <field name="rc_temp"/>
+                                                <field name="rc_quantity"/>
+                                                <field name="rc_adjusted" invisible="1"/>
+                                                <field name="rc_result"
+                                                       decoration-success="rc_result == 'pass'"
+                                                       decoration-danger="rc_result == 'fail'"/>
+                                                <button name="confirm_rc_qc" string="Confirm RC QC" type="object"
+                                                        invisible="not rc_adjusted or not trip_id or state not in ('draft','in_progress') "/>
+                                            </group>
+                                        </group>
+                                </group>
+                            </page>
+
+                            <page string="Adulteration Tests">
+                                <group>
+
+                                    <group string="First Chamber (FC)">
+                                        <field name="fc_is_tested" string="IS (FC) Tested"/>
+                                        <group invisible="fc_is_tested == False">
+                                            <field name="fc_alcohol"/>
+                                            <field name="fc_sugar_test"/>
+                                            <field name="fc_salt_test"/>
+                                        </group>
+                                    </group>
+                                    <group string="Middle Chamber (MC)">
+                                        <field name="mc_is_tested" string="IS (FC) Tested"/>
+                                        <group invisible="mc_is_tested == False">
+                                            <field name="mc_alcohol"/>
+                                            <field name="mc_sugar_test"/>
+                                            <field name="mc_salt_test"/>
+                                        </group>
+                                    </group>
+                                </group>
+                                <group>
+                                    <group string="Rear Chamber (RC)">
+                                        <field name="rc_is_tested" string="IS (FC) Tested"/>
+                                        <group invisible="rc_is_tested == False">
+                                            <field name="rc_alcohol"/>
+                                            <field name="rc_sugar_test"/>
+                                            <field name="rc_salt_test"/>
+                                        </group>
+                                    </group>
+                                </group>
+                            </page>
+                            <page string="Milk Delivery Challans">
+                                <field name="challan_ids" readonly="1">
+                                    <list editable="bottom" create="false">
+                                        <field name="name"/>
+                                        <field name="milk_receiving_date"/>
+                                        <field name="chilling_center_id"/>
+                                        <field name="clr_chilling"/>
+                                        <field name="acidity_chilling"/>
+                                        <field name="fat_chilling_percent"/>
+                                        <field name="snf_chilling_percent"/>
+                                        <field name="chilling_center_qty_ltr"/>
+                                    </list>
+                                </field>
+                            </page>
+                            <page name="Factory Qc Values">
+                                <field mode="list" name="factory_qc_line_ids" readonly="1">
+                                    <list>
+                                        <field name="milk_vol"/>
+                                        <field name="fat_cc_percent"/>
+                                        <field name="clr_cc"/>
+                                        <field name="total_fat_cc"/>
+                                        <field name="total_clr_cc"/>
+                                        <field name="fat_diff"/>
+                                        <field name="clr_diff"/>
+                                        <field name="adjusted_total_fat"/>
+                                        <field name="adjusted_total_clr"/>
+                                        <field name="adjusted_fat_percentage"/>
+                                        <field name="adjusted_clr_percentage"/>
+                                        <field name="notes"/>
+                                    </list>
+                                </field>
+                            </page>
+                        </notebook>
+                    </sheet>
+                    <chatter/>
+                </form>
+            </field>
+        </record>
+
+        <record id="view_milk_qc_check_list" model="ir.ui.view">
+            <field name="name">milk.qc.check.list</field>
+            <field name="model">milk.qc.check</field>
+            <field name="arch" type="xml">
+                <list>
+                    <field name="name"/>
+                    <field name="trip_id"/>
+                    <field name="vehicle_id"/>
+                    <field name="chemist_id"/>
+                    <field name="qc_datetime"/>
+                    <field name="state" widget="badge"
+                           decoration-success="state == 'passed'"
+                           decoration-danger="state == 'failed'"
+                           decoration-info="state == 'draft'"/>
+                </list>
+            </field>
+        </record>
+
+<!--        <record id="action_milk_qc_check" model="ir.actions.act_window">-->
+<!--            <field name="name">Milk QC Checks</field>-->
+<!--            <field name="res_model">milk.qc.check</field>-->
+<!--            <field name="view_mode">list,form</field>-->
+<!--            <field name="help" type="html">-->
+<!--                <p class="o_view_nocontent_smiling_face">-->
+<!--                    Create a new Milk QC Check-->
+<!--                </p>-->
+<!--            </field>-->
+<!--        </record>-->
+
+        <!--        <menuitem id="menu_milk_qc_check_root" name="Quality Control" sequence="10"/>-->
+        <!--        <menuitem id="menu_milk_qc_check" name="Milk QC Checks"-->
+        <!--                  parent="menu_milk_qc_check_root"-->
+        <!--                  action="action_milk_qc_check"-->
+        <!--                  sequence="10"/>-->
+<!--        <menuitem id="menu_milk_qc_check_root"-->
+<!--                  name="Quality Control"-->
+<!--                  parent="milk_receipt.menu_dairy_milk_receipt_root"-->
+<!--                  sequence="20"/>-->
+
+<!--        <menuitem id="menu_milk_qc_check"-->
+<!--                  name="Quality Control"-->
+<!--                  parent="milk_receipt.menu_milk_qc_check_root"-->
+<!--                  action="milk_receipt.action_milk_qc_check"-->
+<!--                  sequence="20"/>-->
+
+    </data>
+</odoo>

@@ -1,0 +1,250 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_quotation_order_form" model="ir.ui.view">
+        <field name="name">view.quotation.order.form</field>
+        <field name="model">quotation.order</field>
+        <field name="arch" type="xml">
+            <form delete="false">
+                <header>
+                    <field invisible="1" name="procurement_method"/>
+                    <field invisible="1" name="need_update"/>
+                    <button class="oe_hightlight btn btn-primary" invisible="state not in ('draft')" name="confirm"
+                            string="Confirm" type="object"/>
+                    <button class="oe_hightlight btn btn-primary" groups="comparative_statement.group_technical_evaluation"
+                            invisible="state not in ('confirm')" name="action_technical_evaluation" string="Technical Evaluation" type="object"/>
+                    <button class="oe_hightlight btn btn-primary" groups="comparative_statement.group_qo_manager"
+                            invisible="state not in ('technical_evaluation')" name="action_approved" string="Approve" type="object"/>
+                    <button class="oe_hightlight btn btn-warning" groups="comparative_statement.group_qo_manager"
+                            invisible="state in ('done', 'cancel') or not need_update" name="cancel" string="Reject"
+                            type="object"/>
+                    <button class="oe_hightlight btn btn-info" groups="comparative_statement.group_qo_request"
+                            invisible="state in ('draft','cancel') or all_line_done==1" name="price_negotiation"
+                            string="Price Negotiation" type="object"/>
+                    <button class="oe_hightlight btn btn-primary" groups="comparative_statement.group_qo_manager"
+                            invisible="state not in ('done') or procurement_method=='framework_purchase'"
+                            name="po_generate" string="PO Generate" type="object"/>
+                    <button class="oe_hightlight btn btn-primary"
+                            invisible="state != 'done' or procurement_method != 'framework_purchase'" name="create_fa"
+                            string="Create FA" type="object"/>
+                    <button class="oe_hightlight btn btn-primary" groups="comparative_statement.group_qo_manager"
+                            invisible="noal_count!=0 or state != 'done' or procurement_method not in ('ltm', 'otm','dp-ss','framework_purchase')"
+                            name="create_noal" string="Create NOAL" type="object"/>
+                    <button class="oe_highlight btn-info" groups="comparative_statement.group_cs_request"
+                            invisible="state not in ('done') or all_line_done ==1" name="update_cs" string="Update CS"
+                            type="object"/>
+                    <button class="oe_highlight btn-success" groups="comparative_statement.group_cs_request"
+                            invisible="state in ('done', 'cancel') or all_line_done ==1" name="action_additional_cost" string="Additional Cost"
+                            type="object"/>
+                    <button class="oe_highlight btn-success" type="object" name="set_to_draft" string="Set To Draft"
+                            invisible="state in ('draft','cancel','confirm','technical_evaluation')"/>
+                    <field name="state" readonly="1" statusbar_visible="draft,confirm,technical_evaluation,done" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button class="oe_stat_button" icon="fa-file-text" invisible="po_count==0" name="action_get_po"
+                                string="Purchase Order" type="object">
+                            <field name="po_count" string="Purchase Order" widget="statinfo"/>
+                        </button>
+                        <button class="oe_stat_button" icon="fa-list"
+                                invisible="state != 'done' or procurement_method != 'framework_purchase'"
+                                name="fa_get_action" string="Framework Agreement" type="object">
+                        </button>
+                        <button class="oe_stat_button" icon="fa-file-text" invisible="noal_count==0"
+                                name="action_get_noal" string="NOAL" type="object">
+                            <field name="noal_count" string="NOAL" widget="statinfo"/>
+                        </button>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="name" readonly="1" force_save="1" required="1"/>
+                            <field name="rfq_id" readonly="1" force_save="1"/>
+                            <field name="technical_partner_id" readonly="1" force_save="1"/>
+                            <field name="vendor_id" domain="[('id', 'in', available_vendor_ids)]"
+                                   readonly="state in ('done', 'cancel')" widget="many2one_avatar_user"/>
+                            <field invisible="1" name="all_line_done" readonly="0" force_save="1"/>
+                            <field name="partner_ref" readonly="state in ('done', 'cancel')"/>
+                            <field name="expected_delivery_days" readonly="state in ('done', 'cancel')"/>
+                            <field name="payment_terms" readonly="state in ('done', 'cancel')"/>
+                            <field name="company_id" readonly="1" force_save="1"/>
+                            <field name="available_vendor_ids" readonly="1" force_save="1" widget="many2many_tags" invisible="1"/>
+                            <field invisible="1" name="position"/>
+                            <field invisible="1" name="po_count"/>
+                            <field invisible="1" name="is_create_po"/>
+                            <field name="cs_id" readonly="1" force_save="1"/>
+                        </group>
+                        <group>
+                            <field name="purchase_process" readonly="state in ('done', 'cancel')" force_save="1"/>
+                            <field name="quotation_date" required="1" readonly="state in ('done', 'cancel')" force_save="1"/>
+                            <field force_save="1" invisible="purchase_process == 'local_purchase'" name="local_currency"
+                                   readonly="state in ('done', 'cancel') or purchase_process == 'local_purchase'"
+                                   string="Conversion Rate"/>
+                            <field invisible="purchase_process == 'local_purchase'" name="local_currency_id" readonly="1" force_save="1"/>
+                            <field invisible="purchase_process == 'local_purchase'" name="foreign_currency_id" force_save="1"
+                                   readonly="state in ('done', 'cancel') or purchase_process == 'local_purchase'"/>
+                            <field invisible="1" name="noal_count"/>
+                            <field name="price_total_without_additional_cost"/>
+                            <field name="additional_cost"/>
+                            <field name="price_total"/>
+                        </group>
+                        <group string="Advance Payment">
+                            <field name="is_advance_payment" readonly="state in ('done', 'cancel')" force_save="1"/>
+                            <field name="advance_type" invisible="not is_advance_payment" readonly="state in ('done', 'cancel')" force_save="1"/>
+                            <field name="advance_percentage" invisible="not is_advance_payment or advance_type == 'fix_amount'" readonly="state in ('done', 'cancel')" force_save="1"/>
+                            <field name="advance_amount" invisible="not is_advance_payment" readonly="advance_type != 'fix_amount' or state in ('done', 'cancel')" force_save="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Quotation">
+                            <field name="qo_vender_ids" readonly="state in ('done', 'cancel')" force_save="1">
+                                <list editable="bottom">
+                                    <field name="is_addition_cost" readonly="1" force_save="1" width="50px" optional="hide"/>
+                                    <field column_invisible="1" name="rfq_id"/>
+                                    <field name="qo_partner_id" optional="hide"/>
+                                    <field name="rfq_line_ids" optional="hide"/>
+                                    <field name="requisition_line_id" optional="hide"/>
+                                    <field name="cs_quotation_order_ids" optional="hide"/>
+                                    <field name="lot_id" optional="hide"/>
+                                    <field name="product_id" readonly="1" required="1" force_save="1"/>
+                                    <field name="specification" readonly="1" force_save="1"/>
+                                    <field name="vendor_specification" optional="hide"/>
+                                    <field name="product_qty" readonly="1" force_save="1"/>
+                                    <field name="approve_qty" readonly="1" force_save="1"/>
+                                    <field name="unit_of_measure" readonly="1" force_save="1"/>
+                                    <field name="price_unit" force_save="1"
+                                           readonly="parent.state in ('done', 'cancel','confirm','technical_evaluation') or parent.purchase_process != 'local_purchase'"/>
+                                    <field column_invisible="parent.purchase_process == 'local_purchase'" force_save="1"
+                                           name="local_price_unit_currency_id" optional="hide"
+                                           readonly="parent.state in ('done', 'confirm', 'cancel')"/>
+                                    <field column_invisible="parent.purchase_process == 'local_purchase'" force_save="1"
+                                           name="foreign_price_unit" optional="show"
+                                           readonly="parent.state in ('done', 'confirm', 'cancel')"/>
+                                    <field column_invisible="parent.purchase_process == 'local_purchase'" force_save="1"
+                                           name="foreign_price_unit_currency_id" optional="hide"
+                                           readonly="parent.state in ('done', 'confirm', 'cancel')"/>
+                                    <field name="vat_and_ait"/>
+                                    <field name="price_subtotal" readonly="1" force_save="1"/>
+                                    <field column_invisible="parent.purchase_process == 'local_purchase'" force_save="1"
+                                           name="foreign_price_subtotal" readonly="1"/>
+                                    <field name="status" force_save="1" optional="hide"/>
+                                    <field name="remark"/>
+                                    <field name="cs_status"/>
+                                    <field name="approve_note" column_invisible="1"/>
+                                    <field name="is_award" readonly="1" force_save="1"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Price History">
+                            <field name="price_history_ids">
+                                <list create="false" delete="false" edit="false" editable="bottom">
+                                    <field name="qo_id"/>
+                                    <field name="qo_line_id"/>
+                                    <field name="user"/>
+                                    <field name="old_price"/>
+                                    <field name="new_price"/>
+                                    <field name="comment"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Evaluation Criteria">
+                            <group>
+                                <field name="evaluation_criteria_ids">
+                                    <list create="False" editable="bottom">
+                                        <field name="name"/>
+                                        <field name="evaluation_type"/>
+                                        <field name="received"/>
+                                        <field name="attachment_id"/>
+                                    </list>
+                                </field>
+                            </group>
+                        </page>
+                        <page string="Tender Submission Criteria">
+                            <group>
+                                <field name="tender_submission_criteria_ids">
+                                    <list create="False" editable="bottom">
+                                        <field name="name"/>
+                                        <field name="tender_submission_type"/>
+                                        <field name="received"/>
+                                        <field name="attachment_id"/>
+                                    </list>
+                                </field>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="view_quotation_order_tree" model="ir.ui.view">
+        <field name="name">view.quotation.order.tree</field>
+        <field name="model">quotation.order</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="vendor_id"/>
+                <field name="partner_ref"/>
+                <field name="expected_delivery_days"/>
+                <field name="payment_terms"/>
+                <field name="state" readonly="1" statusbar_visible="draft,confirm,done"/>
+            </list>
+        </field>
+    </record>
+    <record id="quotation_order_line_list_view" model="ir.ui.view">
+        <field name="name">quotation.order.line.list</field>
+        <field name="model">quotation.line</field>
+        <field name="arch" type="xml">
+            <list create="false" delete="false" editable="bottom">
+                <field name="product_id" readonly="1" force_save="1"/>
+                <field name="lot_id" column_invisible="1"/>
+                <field name="rfq_id" readonly="1" force_save="1"/>
+                <field name="requisition_line_id" column_invisible="1"/>
+                <field name="qo_partner_id" readonly="1" force_save="1"/>
+                <field name="cs_quotation_order_ids" readonly="1" force_save="1"/>
+                <field name="product_qty" readonly="1" force_save="1"/>
+                <field name="approve_qty" readonly="is_award == True" force_save="1"/>
+                <field name="price_unit" readonly="1" force_save="1"/>
+                <field name="unit_of_measure" readonly="1" force_save="1"/>
+                <field name="approve_note" readonly="is_award" force_save="1"/>
+                <field name="is_award" readonly="1" force_save="1"/>
+                <button name="qo_vendor_choose" string="Choose" invisible="is_award" type="object" class="text-primary"/>
+                <button name="qo_vendor_deselect" string="Unchoose" invisible="is_award==False" type="object" class="text-warning"/>
+            </list>
+        </field>
+    </record>
+    <record id="quotation_order_line_search" model="ir.ui.view">
+        <field name="name">quotation.line.search</field>
+        <field name="model">quotation.line</field>
+        <field name="arch" type="xml">
+            <search string="Search Quotation Order">
+                <field name="product_id"/>
+                <group expand="0" string="Group By">
+                    <filter context="{'group_by': 'product_id'}" domain="[]" name="groupby_product" string="Product"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <!-- Action -->
+    <record id="quotation_order_action" model="ir.actions.act_window">
+        <field name="name">Quotation Order</field>
+        <field name="res_model">quotation.order</field>
+        <field name="view_mode">list,form</field>
+        <field name="view_id" ref="view_quotation_order_tree"/>
+    </record>
+
+    <record id="cs_quotation_order_vendor_server_action" model="ir.actions.server">
+        <field name="name">Vendor Awarded</field>
+        <field name="model_id" ref="comparative_statement.model_quotation_line"/>
+        <field name="binding_model_id" ref="comparative_statement.model_quotation_line"/>
+        <field name="state">code</field>
+        <field name="code">action = records.cs_vendor_awarded()</field>
+    </record>
+
+    <record id="quotation_order_technical_evaluation" model="ir.actions.server">
+        <field name="name">Technical Evaluation</field>
+        <field name="model_id" ref="comparative_statement.model_quotation_order"/>
+        <field name="binding_model_id" ref="comparative_statement.model_quotation_order"/>
+        <field name="state">code</field>
+        <field name="code">action = records.action_technical_evaluation()</field>
+    </record>
+
+</odoo>

@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="view_account_payment_form_vds_inherit" model="ir.ui.view">
+        <field name="name">account.payment.form.vds.inherit</field>
+        <field name="model">account.payment</field>
+        <field name="inherit_id" ref="account.view_account_payment_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//group[@name='group1']/field[@name='memo']" position="after">
+                <field name="calculate_vds_tds" readonly="state in ('paid', 'canceled')"/>
+            </xpath>
+
+            <xpath expr="//group[@name='group2']" position="after">
+                    <group string="Amount &amp; Category" invisible="not calculate_vds_tds">
+                        <field name="vds_tds_calculation" invisible="payment_type != 'outbound'"
+                               readonly="state in ('paid', 'canceled')"/>
+
+                        <field name="vds_tds_calculation_amount" invisible="payment_type != 'outbound'"
+                               readonly="state in ('paid', 'canceled')"/>
+
+                        <field name="vds_category_id" options="{'no_create': True, 'no_create_edit': True}"
+                               invisible="payment_type != 'outbound' or vds_tds_calculation == 'vat_exempted_tax_include'"
+                               readonly="state in ('paid', 'canceled')" domain="[('type', '=', 'vds')]"/>
+
+                        <field name="tds_category_id" options="{'no_create': True, 'no_create_edit': True}"
+                               invisible="payment_type != 'outbound' or vds_tds_calculation == 'vat_include_tax_exempted'"
+                               readonly="state in ('paid', 'canceled')" domain="[('type', '=', 'tds')]"/>
+
+                        <button name="button_add_vds_tds_line" invisible="payment_type != 'outbound' or state in ('paid', 'canceled')"
+                                string="Add VDS/TDS Line" type="object" class="btn-info" icon="fa-check"
+                                confirm="Are you sure you want to add VDS/TDS Line?"/>
+                    </group>
+
+                    <group string="Calculation" invisible="not calculate_vds_tds">
+                        <field name="total_bill_amount" invisible="payment_type != 'outbound'"/>
+                        <field name="tax_base_amount" invisible="payment_type != 'outbound'"/>
+                        <field name="accumulated_tax_base_amount" invisible="payment_type != 'outbound'"/>
+                        <field name="vds_amount" invisible="payment_type != 'outbound'"/>
+                        <field name="tds_amount" invisible="payment_type != 'outbound'"/>
+                        <field name="net_payment" invisible="payment_type != 'outbound'"/>
+                        <field name="total_vds_amount" invisible="payment_type != 'outbound'"/>
+                        <field name="total_tds_amount" invisible="payment_type != 'outbound'"/>
+                        <field name="total_net_payment" invisible="payment_type != 'outbound'"/>
+                    </group>
+            </xpath>
+
+            <xpath expr="//group[2]/notebook" position="inside">
+                <page string="VDS/TDS List" name="vds_tds_list"
+                      invisible="payment_type != 'outbound' or not calculate_vds_tds">
+                    <field name="vds_tds_line_ids" editable="bottom" widget="one2many_list">
+                        <list create="false" edit="false">
+                            <field name="vds_tds_calculation_amount"/>
+                            <field name="total_bill_amount"/>
+                            <field name="vds_category_id"/>
+                            <field name="tds_category_id"/>
+                            <field name="tax_base_amount"/>
+                            <field name="accumulated_tax_base_amount"/>
+                            <field name="vds_amount"/>
+                            <field name="tds_amount"/>
+                            <field name="net_payment"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

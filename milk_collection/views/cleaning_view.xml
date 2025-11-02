@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="view_milk_cleaning_tree" model="ir.ui.view">
+        <field name="name">milk.cleaning.tree</field>
+        <field name="model">milk.cleaning</field>
+        <field name="arch" type="xml">
+            <list decoration-success="state == 'submit'" decoration-info="state == 'draft'" duplicate="false">
+                <field name="name"/>
+                <field name="date"/>
+                <field name="chilling_center_id"/>
+                <field name="warehouse_id"/>
+                <field name="cip_start_time"/>
+                <field name="cip_end_time"/>
+                <field name="total_time"/>
+                <field name="lab_assiatant"/>
+                <field name="in_charge"/>
+                <field name="state" widget="badge" decoration-success="state == 'submit'"
+                       decoration-info="state == 'draft'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_milk_cleaning_form" model="ir.ui.view">
+        <field name="name">milk.cleaning.form</field>
+        <field name="model">milk.cleaning</field>
+        <field name="arch" type="xml">
+            <form string="Milk Cleaning" duplicate="false">
+                <header>
+                    <button name="button_submit" string="Submit" type="object" class="btn-outline-info" icon="fa-check"
+                            invisible="state != 'draft'"/>
+
+                    <button name="action_export_excel" type="object" string="Export Excel" class="btn-info"
+                            invisible="state != 'submit'" icon="fa-file-excel-o"/>
+
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <label for="name">Milk Cleaning Reference</label>
+                        <h1>
+                            <field name="name"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <field name="chilling_center_id" options="{'no_create': True, 'no_edit': True}" readonly="state == 'submit'"/>
+                        <field name="warehouse_id" options="{'no_create': True, 'no_edit': True}" readonly="state == 'submit'"
+                               domain="[('company_id', '=', chilling_center_id)]"/>
+                        <field name="date" readonly="state == 'submit'"/>
+                    </group>
+
+                    <group string="Cleaning Information">
+                        <group>
+                            <field name="cip_start_time" readonly="state == 'submit'"/>
+                            <field name="cip_end_time" readonly="state == 'submit'"/>
+                            <field name="total_time" readonly="state == 'submit'"/>
+                            <field name="seventy_five_hot_water" readonly="state == 'submit'"/>
+                            <field name="three_su_one_twenty" readonly="state == 'submit'"/>
+                            <field name="seventy_eighty_hot_water" readonly="state == 'submit'"/>
+                            <field name="normal_water" readonly="state == 'submit'"/>
+                        </group>
+
+                        <group>
+                            <field name="worker_health" readonly="state == 'submit'"/>
+                            <field name="dress" readonly="state == 'submit'"/>
+                            <field name="nail" readonly="state == 'submit'"/>
+                            <field name="hair" readonly="state == 'submit'"/>
+                            <field name="appron" readonly="state == 'submit'"/>
+                            <field name="hair_cap" readonly="state == 'submit'"/>
+                            <field name="mask" readonly="state == 'submit'"/>
+                            <field name="gamboot" readonly="state == 'submit'"/>
+                        </group>
+
+                        <group>
+                            <field name="lacto_meter" readonly="state == 'submit'"/>
+                            <field name="cylinder" readonly="state == 'submit'"/>
+                            <field name="pipette" readonly="state == 'submit'"/>
+                            <field name="test_tube" readonly="state == 'submit'"/>
+                            <field name="test_tube_rack" readonly="state == 'submit'"/>
+                            <field name="beutaro_meter" readonly="state == 'submit'"/>
+                            <field name="beutaro_meter_rack" readonly="state == 'submit'"/>
+                            <field name="lab_table" readonly="state == 'submit'"/>
+                        </group>
+
+                        <group>
+                            <field name="milk_can" readonly="state == 'submit'"/>
+                            <field name="chakni_kapor" readonly="state == 'submit'"/>
+                            <field name="milk_receive_tank" readonly="state == 'submit'"/>
+                            <field name="delivery_pipe" readonly="state == 'submit'"/>
+                            <field name="delivery_pipe_mukh" readonly="state == 'submit'"/>
+                            <field name="generator" readonly="state == 'submit'"/>
+                            <field name="cetrifuse_machine" readonly="state == 'submit'"/>
+                            <field name="other_equipment" readonly="state == 'submit'"/>
+                        </group>
+                    </group>
+
+                    <group string="Lab Information">
+                        <field name="lab_assiatant" readonly="state == 'submit'"/>
+                        <field name="in_charge" readonly="state == 'submit'"/>
+                        <field name="remark" readonly="state == 'submit'"/>
+                    </group>
+                </sheet>
+
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_milk_cleaning" model="ir.actions.act_window">
+        <field name="name">Milk Cleaning</field>
+        <field name="res_model">milk.cleaning</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first Milk Cleaning record
+            </p>
+        </field>
+    </record>
+
+    <menuitem id="menu_milk_collection_root"
+              name="Milk Collection"
+              web_icon="milk_collection,static/description/icon.png"/>
+
+    <menuitem id="menu_milk_cleaning"
+              name="Milk Cleaning"
+              parent="menu_milk_collection_root"
+              action="action_milk_cleaning"
+              sequence="10"/>
+</odoo>

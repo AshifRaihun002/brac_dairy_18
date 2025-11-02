@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="res_config_settings_view" model="ir.ui.view">
+        <field name="name">Res Config Settings</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" postition="inside">
+                <app data-string="Loan Management" string="Loan Management"
+                     name="loan_management_settings" logo="/loan_management/static/description/icon.png">
+                    <block title="Eligibility Criteria" name="eligibility_criteria">
+                        <group>
+                            <field name="minimum_cattle"/>
+                            <field name="minimum_number_of_milk_collections"/>
+                            <field name="installment_multiplier"/>
+                        </group>
+                    </block>
+                    <block title="Loan Account" name="loan_account">
+                        <group>
+                            <field name="loan_account_id" options="{'no_create': True, 'no_edit': True}"/>
+                            <field name="loan_journal_id" options="{'no_create': True, 'no_edit': True}"/>
+                            <field name="interest_journal_id" options="{'no_create': True, 'no_edit': True}"/>
+                        </group>
+                    </block>
+                </app>
+            </xpath>
+        </field>
+    </record>
+</odoo>
+

@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="common_external_layout_standard">
+        <div t-attf-class="header o_company_#{company.id}_layout">
+            <link rel="stylesheet" href="/brac_dairy_report_header/static/src/css/report_purchase_requisition.css"/>
+            <div class="row">
+                <div class="col-2">
+                    <img width="120px" height="60px" t-attf-src="/brac_dairy_report_header/static/src/logo.png"
+                         alt="Logo"/>
+                </div>
+                <div class="col-7 text-center">
+                    <h2>
+                        <span t-field="docs.company_id.name"/>
+                    </h2>
+                    <strong>Head Office:</strong>
+                    <span t-field="docs.company_id.street"/>,<span t-field="docs.company_id.street2"/>,
+                    <span t-field="docs.company_id.country_id.name"/>,
+                    <span t-field="docs.company_id.zip"/>
+                    <span t-field="docs.company_id.phone"/>
+                    <br/>
+                    <strong>Factory:</strong>
+                    <span t-field="docs.company_id.factory_address.street"/>,
+                    <span t-field="docs.company_id.factory_address.phone"/>
+                </div>
+                <div class="col-3 text-center">
+                    <img t-if="docs.name" class="float-right"
+                         style="width:300px;height:40px;"
+                         t-att-src="'report/barcode/?barcode_type=%s&amp;value=%s&amp;
+                                                                width=%s&amp;height=%s'%('EAN13',docs.name,265,80)"/>
+                    <br/>
+                    <span t-field="docs.name"/><br/>
+                    <span t-field="docs.state"/>
+                </div>
+            </div>
+        </div>
+        <t t-set="layout_background_url"
+           t-value="'data:image/png;base64,%s' % company.layout_background_image.decode('utf-8') if company.layout_background_image and company.layout_background == 'Custom' else
+                '/base/static/img/demo_logo_report.png' if company.layout_background == 'Demo logo' else ''"/>
+        <div t-attf-class="article o_report_layout_standard o_table_standard o_company_#{company.id}_layout o_snail_mail {{'o_report_layout_background' if company.layout_background != 'Blank' else ''}}"
+             t-attf-style="{{ 'background-image: url(%s);' % layout_background_url if layout_background_url else '' }}"
+             t-att-data-oe-model="o and o._name"
+             t-att-data-oe-id="o and o.id"
+             t-att-data-oe-lang="o and o.env.context.get('lang')">
+            <t t-call="web.address_layout"/>
+            <h2 t-out="layout_document_title"/>
+            <t t-out="0"/>
+        </div>
+
+        <div t-attf-class="footer o_company_#{company.id}_layout {{report_type != 'pdf' and 'mt-auto'}}">
+            <div class="row border">
+                <div class="col-12">
+                    <table class="table table-bordered">
+                        <tbody>
+                            <tr>
+                                <td>User:
+                                    <t t-esc="env.user.name"/>
+                                </td>
+                                <td>Printing Date &amp; Time:
+                                    <t t-esc="current_time.strftime('%d/%m/%Y %I:%M %p')"/>
+                                </td>
+                                <td>Page:
+                                    <span class="page"/>
+                                    of
+                                    <span class="topage"/>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <template id="brac_dairy_common_external_layout">
+        <t t-if="not o" t-set="o" t-value="docs and docs[0] or False"/>
+
+        <t t-if="not company">
+            <!-- Multicompany -->
+            <t t-if="company_id">
+                <t t-set="company" t-value="company_id"/>
+            </t>
+            <t t-elif="o and 'company_id' in o and o.company_id.sudo()">
+                <t t-set="company" t-value="o.company_id.sudo()"/>
+            </t>
+            <t t-else="else">
+                <t t-set="company" t-value="res_company"/>
+            </t>
+        </t>
+        <t t-else="else" t-call="brac_dairy_report_header.common_external_layout_standard">
+            <t t-out="0"/>
+        </t>
+
+    </template>
+
+</odoo>

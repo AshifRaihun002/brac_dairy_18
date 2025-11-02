@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_hr_employee_form_inherit_is_driver" model="ir.ui.view">
+        <field name="name">hr.employee.form.inherit.is_driver</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="hr.view_employee_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_all_trips"
+                        type="object"
+                        class="oe_stat_button"
+                        icon="fa-road"
+                        invisible="total_trip_count == 0 or not is_driver_helper"
+                >
+                    <field name="total_trip_count" widget="statinfo" string="Total Trips"/>
+                </button>
+                <button name="action_view_fuel_consumption"
+                        type="object"
+                        class="oe_stat_button"
+                        icon="fa-tint"
+                        invisible="consumption_count == 0 or not is_driver_helper"
+                >
+                    <field name="consumption_count" widget="statinfo" string="Total Consumptions"/>
+                </button>
+            </xpath>
+
+            <xpath expr="//notebook" position="inside">
+                <page string="Fleet Compensation" name="fleet_compensation" invisible="not is_driver_helper">
+                    <group>
+                        <group string="Distance Details">
+                            <field name="total_paid_allowance_earned"/>
+                        </group>
+                        <group string="Compensation Details">
+                            <field name="total_compensation_earned"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

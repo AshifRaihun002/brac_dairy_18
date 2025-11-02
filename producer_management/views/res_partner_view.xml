@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+
+    <record id="view_res_partner_form_inherit_producer" model="ir.ui.view">
+        <field name="name">res.partner.form.producer</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='warning_tax']" position="before">
+                <header>
+                    <field name="active_status" widget="statusbar" invisible="not is_farmer and not is_society_manager"/>
+                    <button name="action_export_producer_excel" type="object"
+                            string="Export Excel" class="btn-primary"/>
+                </header>
+            </xpath>
+            <!--            <xpath expr="//widget[@name='web_ribbon']" position="after">-->
+            <!--                <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active_status == 'active'"/>-->
+            <!--            </xpath>-->
+
+            <xpath expr="//sheet/group[1]/group[2]/field[@name='category_id']" position="after">
+                <field name="is_farmer" widget="boolean_toggle" readonly="1" force_save="1"/>
+                <field name="is_society_manager" widget="boolean_toggle" readonly="1" force_save="1"/>
+                <field name="is_model_farmer" widget="boolean_toggle" readonly="1" force_save="1"/>
+                <button name="action_cancel_model_farmer_status"
+                        string="Cancel Model Farmer Status"
+                        type="object"
+                        class="btn-warning"
+                        invisible="not is_model_farmer"
+                        confirm="Are you sure you want to cancel the model farmer status? This action cannot be undone."/>
+            </xpath>
+
+            <xpath expr="//sheet/group[1]/group[1]/div[1]/field[@name='street2']" position="after">
+                <field name="village" class="o_address_state" placeholder="Village"/>
+                <field name="post_office" class="o_address_state" placeholder="Post Office"/>
+                <field name="upazila_id" class="o_address_state" placeholder="Upazila"
+                       required="is_farmer == True or is_society_manager == True"
+                       options="{'no_quick_create': True}"/>
+                <field name="district_id" class="o_address_state" placeholder="District"
+                       options="{'no_quick_create': True}"/>
+                <field name="division_id" class="o_address_state" placeholder="Division"
+                       options="{'no_quick_create': True}"/>
+            </xpath>
+
+            <xpath expr="//sheet/notebook/page[@name='contact_addresses']" position="before">
+                <page string="Producer Information" name="producer_info_page"
+                      invisible="not is_farmer and not is_society_manager">
+                    <group>
+                        <group>
+                            <field name="registration_id" readonly="1" force_save="1"/>
+                            <field name="chilling_center_producer_code"/>
+                            <field name="producer_code" readonly="1" force_save="1"/>
+                            <field name="collection_point_id" readonly="1" force_save="1"/>
+                            <field name="area_id"/>
+                            <field name="region_id"/>
+                            <field name="father_husband_name"/>
+                            <field name="nationality"/>
+                            <field name="gender"/>
+                            <field name="marital_status"/>
+                            <field name="nid_number"/>
+                            <field name="registration_date"/>
+                            <field name="nominee_attachment"/>
+                            <field name="nominee_name"/>
+                            <field name="spouse_name"/>
+                        </group>
+                    </group>
+                </page>
+
+                <page string="Cattle Information" name="cattle_info_page"
+                      invisible="not is_farmer and not is_society_manager">
+                    <group>
+                        <group string="Cows">
+                            <field name="cross" readonly="update_cattle_info == False"/>
+                            <field name="local_cows" readonly="update_cattle_info == False"/>
+                            <field name="heifer" readonly="update_cattle_info == False"/>
+                            <field name="calf" readonly="update_cattle_info == False"/>
+                            <field name="total_cows"/>
+                            <field name="update_cattle_info" invisible="1"/>
+                        </group>
+
+                        <group string="Production Information">
+                            <field name="dairy_milk_prod"/>
+                            <field name="present_milking_cow"/>
+                        </group>
+                    </group>
+                </page>
+
+                <page string="Payment Information" name="payment_information_page"
+                      invisible="not is_farmer and not is_society_manager">
+                    <group>
+                        <group>
+                            <field name="account_holder_name" readonly="update_payment_info == False"/>
+                            <field name="account_number"  readonly="update_payment_info == False"/>
+                            <field name="bank_id"  readonly="update_payment_info == False"/>
+                            <field name="branch_id"  readonly="update_payment_info == False"/>
+                            <field name="routing_number"  readonly="update_payment_info == False"/>
+                            <field name="bank_attachment"  readonly="update_payment_info == False"/>
+                        </group>
+                        <group>
+                            <field name="active_payment_method"  readonly="update_payment_info == False"/>
+                            <field name="bkash_account_number"  readonly="update_payment_info == False"/>
+                            <field name="bkash_account_holder_name"  readonly="update_payment_info == False"/>
+                            <field name="bkash_attachment"  readonly="update_payment_info == False"/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_res_partner_producer_list" model="ir.ui.view">
+        <field name="name">res.partner.producer.list</field>
+        <field name="model">res.partner</field>
+        <field name="arch" type="xml">
+            <list string="Producer Information" create="false" decoration-success="active_status == 'active'"
+                  decoration-danger="active_status == 'inactive'">
+                <field name="name"/>
+                <field name="producer_code"/>
+                <field name="chilling_center_producer_code" string="Legacy ID"/>
+                <field name="collection_point_id" string="Collection Point"/>
+                <field name="is_farmer"/>
+                <field name="is_society_manager"/>
+                <field name="region_id"/>
+                <field name="area_id"/>
+                <field name="village"/>
+                <field name="post_office"/>
+                <field name="district_id"/>
+                <field name="division_id"/>
+                <field name="upazila_id"/>
+                <field name="mobile_number"/>
+                <field name="registration_date"/>
+                <field name="company_id" string="Chilling Center"/>
+                <field name="active_status" widget="badge" decoration-success="active_status == 'active'"
+                       decoration-danger="active_status == 'inactive'"/>
+            </list>
+        </field>
+    </record>
+
+     <record id="stock_warehouse_producers" model="ir.ui.view">
+        <field name="name">stock.warehouse.producer</field>
+        <field name="model">stock.warehouse</field>
+        <field name="inherit_id" ref="stock.view_warehouse"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet/div[@name='button_box']" position="inside">
+                <button name="action_view_producers"
+                        type="object"
+                        class="oe_stat_button"
+                        icon="fa-users"
+                        invisible="producer_count == 0">
+                    <field name="producer_count" widget="statinfo" string="Producers"/>
+                </button>
+            </xpath>
+        </field>
+     </record>
+
+</odoo>

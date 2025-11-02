@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="loan_sequence" model="ir.sequence">
+        <field name="name">Loan Sequence</field>
+        <field name="code">loan.management</field>
+        <field name="padding">6</field>
+        <field name="company_id" eval="False"/>
+    </record>
+
+    <record id="staff_loan_sequence" model="ir.sequence">
+        <field name="name">Staff Loan Sequence</field>
+        <field name="code">staff.loan</field>
+        <field name="padding">6</field>
+        <field name="company_id" eval="False"/>
+    </record>
+
+    <record id="staff_loan_modification_sequence" model="ir.sequence">
+        <field name="name">Staff Loan Modification Sequence</field>
+        <field name="code">staff.loan.modification</field>
+        <field name="padding">6</field>
+        <field name="company_id" eval="False"/>
+    </record>
+
+    <record id="loan_installment_sequence" model="ir.sequence">
+        <field name="name">Loan Installment Sequence</field>
+        <field name="code">loan.installment</field>
+        <field name="padding">6</field>
+        <field name="company_id" eval="False"/>
+    </record>
+</odoo>

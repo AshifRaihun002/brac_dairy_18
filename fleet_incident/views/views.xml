@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_fleet_trip_incident_list" model="ir.ui.view">
+        <field name="name">fleet.trip.incident.list</field>
+        <field name="model">fleet.trip.incident</field>
+        <field name="arch" type="xml">
+            <list string="Trip Incidents" decoration-danger="severity=='critical'" decoration-warning="severity=='high'" decoration-info="severity=='medium'">
+                <field name="name"/>
+                <field name="trip_id"/>
+                <field name="vehicle_id"/>
+                <field name="driver_id"/>
+                <field name="reported_time"/>
+                <field name="severity"/>
+                <field name="state" widget="badge" decoration-success="state == 'resolved'" decoration-info="state == 'in_progress'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_fleet_trip_incident_form" model="ir.ui.view">
+        <field name="name">fleet.trip.incident.form</field>
+        <field name="model">fleet.trip.incident</field>
+        <field name="arch" type="xml">
+            <form string="Fleet Trip Incident">
+                <header>
+                    <button name="action_resolve_incident_wizard"
+                            string="Resolve Incident"
+                            type="object"
+                            class="oe_highlight" invisible="state not in ('in_progress','awaiting_gate_in') or severity != 'critical'"/>
+                    <button name="action_start_progress" string="Start Progress" type="object" invisible="state != 'reported'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="reported,in_progress,resolved"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group string="Core Information">
+                            <field name="trip_id" domain="[('state','in',('in_progress','awaiting_gate_in'))]"/>
+                            <field name="vehicle_id" readonly="1"/>
+                            <field name="driver_id" readonly="1"/>
+                            <field name="helper_id" readonly="1"/>
+                        </group>
+                        <group string="Incident Details">
+                            <field name="reported_time"/>
+                            <field name="location"/>
+                            <field name="severity" required="1"/>
+                        </group>
+                    </group>
+                    <group string="Description">
+                        <field name="reason" nolabel="1" placeholder="Reason for the incident..."/>
+                        <field name="description" required="1" nolabel="1" placeholder="Detailed description of what happened..."/>
+                    </group>
+                    <group string="Resolution Details" invisible="state != 'resolved'">
+                         <field name="action_taken"/>
+                         <field name="resolution_date"/>
+                         <field name="backup_vehicle_id"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_fleet_trip_incident_search" model="ir.ui.view">
+        <field name="name">fleet.trip.incident.search</field>
+        <field name="model">fleet.trip.incident</field>
+        <field name="arch" type="xml">
+            <search string="Search Incidents">
+                <field name="name" string="Incident ID"/>
+                <field name="trip_id"/>
+                <field name="vehicle_id"/>
+                <field name="driver_id"/>
+                <separator/>
+                <filter string="Reported" name="state_reported" domain="[('state', '=', 'reported')]"/>
+                <filter string="In Progress" name="state_in_progress" domain="[('state', '=', 'in_progress')]"/>
+                <filter string="Resolved" name="state_resolved" domain="[('state', '=', 'resolved')]"/>
+                <group expand="0" string="Group By">
+                    <filter string="Status" name="group_by_state" context="{'group_by': 'state'}"/>
+                    <filter string="Vehicle" name="group_by_vehicle" context="{'group_by': 'vehicle_id'}"/>
+                    <filter string="Driver" name="group_by_driver" context="{'group_by': 'driver_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_fleet_trip_incident" model="ir.actions.act_window">
+        <field name="name">Trip Incidents</field>
+        <field name="res_model">fleet.trip.incident</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No incidents recorded yet.
+            </p>
+        </field>
+    </record>
+    <menuitem id="menu_fleet_trip_root" name="Incidents" parent="fleet.menu_root" sequence="13"/>
+
+    <menuitem id="menu_fleet_trip_incident"
+              name="Incidents"
+              parent="menu_fleet_trip_root"
+              action="action_fleet_trip_incident"
+              groups="fleet_management.group_fleet_incident_menu"
+              sequence="50"/>
+</odoo>

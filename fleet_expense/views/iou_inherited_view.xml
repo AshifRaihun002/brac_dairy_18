@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="view_iou_request_form_inherit_fleet" model="ir.ui.view">
+            <field name="name">iou.request.form.inherit.fleet</field>
+            <field name="model">iou.request</field>
+            <field name="inherit_id" ref="employee_iou.view_iou_request_form"/>
+            <field name="arch" type="xml">
+
+                <xpath expr="//sheet" position="inside">
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_expense_sheets"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-files-o"
+                                invisible="expense_sheet_count == 0">
+                            <field name="expense_sheet_count" widget="statinfo" string="Expense Sheets"/>
+                        </button>
+                    </div>
+                </xpath>
+
+
+                <xpath expr="//field[@name='requested_amount']" position="after">
+                    <field name="iou_adjustment_amount" readonly="1" force_save="1"/>
+                    <field name="iou_remaining_amount" force_save="1" readonly="1"
+                           class="oe_subtotal_footer_separator"/>
+                </xpath>
+                <xpath expr="//header" position="inside">
+                    <button name="action_return_remainig_amount" string="Return Remaining Amount" type="object"
+                            invisible="state in ['draft','pending_approval','cancelled','approved'] or iou_remaining_amount == 0"/>
+                </xpath>
+                <xpath expr="//field[@name='related_journal_entry_id']" position="after">
+                    <field name="related_return_journal_entry_id" readonly="1"/>
+                </xpath>
+
+
+
+                <xpath expr="//notebook" position="inside">
+                    <page string="Adjustments" name="adjustments">
+                        <field name="adjustment_line_ids">
+                            <list editable="bottom" create="false" delete="false">
+                                <field name="adjustment_date" readonly="1"/>
+                                <field name="expense_sheet_id" readonly="1"/>
+                                <field name="amount" sum="Total Adjusted" readonly="1"/>
+                                <field name="reason" readonly="1"/>
+                            </list>
+                        </field>
+                    </page>
+                </xpath>
+            </field>
+        </record>
+        <record id="view_iou_request_list_inherit_fleet" model="ir.ui.view">
+            <field name="name">iou.request.list.inherit.fleet</field>
+            <field name="model">iou.request</field>
+            <field name="inherit_id" ref="employee_iou.view_iou_request_list"/>
+            <field name="arch" type="xml">
+                <xpath expr="//field[@name='requested_amount']" position="after">
+                    <field name="settled_expense_sheet_ids" widget="many2many_tags" string="Expense Sheets"/>
+                    <field name="iou_adjustment_amount" readonly="1"/>
+                    <field name="iou_remaining_amount" force_save="1" readonly="1"
+                           class="oe_subtotal_footer_separator"/>
+
+                </xpath>
+            </field>
+        </record>
+
+
+        <record id="view_iou_adjustment_list" model="ir.ui.view">
+            <field name="name">iou.adjustment.list</field>
+            <field name="model">iou.adjustment</field>
+            <field name="arch" type="xml">
+                <list editable="bottom" create="false" delete="false">
+                    <field name="adjustment_date"/>
+                    <field name="iou_request_id"/>
+                    <field name="expense_sheet_id"/>
+                    <field name="amount"/>
+                    <field name="reason"/>
+                </list>
+            </field>
+        </record>
+
+        <record id="view_iou_adjustment_form" model="ir.ui.view">
+            <field name="name">iou.adjustment.form</field>
+            <field name="model">iou.adjustment</field>
+            <field name="arch" type="xml">
+                <form create="false" delete="false">
+                    <sheet>
+                        <group>
+                            <group>
+                                <field name="iou_request_id"/>
+                                <field name="expense_sheet_id"/>
+                            </group>
+                            <group>
+                                <field name="adjustment_date"/>
+                                <field name="amount"/>
+                            </group>
+                        </group>
+                        <group>
+                            <field name="reason"/>
+                        </group>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+        <record id="action_iou_adjustment" model="ir.actions.act_window">
+            <field name="name">IOU Adjustments</field>
+            <field name="res_model">iou.adjustment</field>
+            <field name="view_mode">list,form</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    Create a new IOU Adjustment record.
+                </p>
+                <p>
+                    These records are typically created automatically when settling an expense report with an IOU.
+                </p>
+            </field>
+        </record>
+
+        <menuitem
+                id="menu_iou_adjustment"
+                name="IOU Adjustments"
+                parent="employee_iou.menu_iou_request_root"
+                action="action_iou_adjustment"
+                sequence="20"/>
+
+        <record id="hr_employee_driver_iou_form" model="ir.ui.view">
+            <field name="name">hr.employee.iou.form.inherit</field>
+            <field name="model">hr.employee</field>
+            <field name="inherit_id" ref="hr.view_employee_form"/>
+            <field name="arch" type="xml">
+                <xpath expr="//notebook" position="inside">
+                    <page string="IOU Information" name="iou-info">
+                        <group>
+                            <field name="iou_account_id"/>
+                        </group>
+                    </page>
+                </xpath>
+
+            </field>
+        </record>
+
+
+    </data>
+
+</odoo>

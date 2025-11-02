@@ -1,0 +1,14 @@
+<odoo>
+    <record id="action_milk_tanker_requisition" model="ir.actions.act_window">
+        <field name="name">Milk Tanker Requisition</field>
+        <field name="res_model">milk.tanker.requisition</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem id="menu_milk_delivery_root"
+              name="Milk Delivery" web_icon="milk_delivery,static/description/icon.png"/>
+    <menuitem id="menu_milk_requisition"
+              name="Tanker Requisitions"
+              parent="menu_milk_delivery_root"
+              action="action_milk_tanker_requisition"/>
+</odoo>

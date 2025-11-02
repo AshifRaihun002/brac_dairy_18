@@ -1,0 +1,293 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="user_role_hierarchy.Dashboard">
+        <style>
+            .tree-container {
+                padding: 20px;
+                background: #f5f5f5;
+                min-height: 100vh;
+                max-height: 100vh;
+                overflow-y: auto;
+                overflow-x: hidden;
+
+                /* Added width control */
+                max-width: 1100px;
+                margin: 0 auto; /* Center align */
+            }
+
+            /* Optional: modern scrollbar styling */
+            .tree-container::-webkit-scrollbar {
+                width: 8px;
+            }
+            .tree-container::-webkit-scrollbar-track {
+                background: #f0f0f0;
+                border-radius: 4px;
+            }
+            .tree-container::-webkit-scrollbar-thumb {
+                background: #bbb;
+                border-radius: 4px;
+            }
+            .tree-container::-webkit-scrollbar-thumb:hover {
+                background: #999;
+            }
+
+            .tree-header {
+                background: white;
+                padding: 20px;
+                border-radius: 8px;
+                margin-bottom: 20px;
+                box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+                position: sticky;
+                top: 0;
+                z-index: 10;
+
+                /* Keep header aligned with container width */
+                max-width: 100%;
+            }
+
+            .tree-content {
+                background: white;
+                padding: 30px;
+                border-radius: 8px;
+                box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+                max-width: 100%;
+            }
+
+            .tree-node {
+                position: relative;
+                margin-left: 0;
+            }
+
+            .tree-node-content {
+                display: flex;
+                align-items: center;
+                padding: 12px 16px;
+                border-radius: 6px;
+                cursor: pointer;
+                transition: all 0.3s;
+                position: relative;
+                width: fit-content;
+                min-width: 280px; /* slightly reduced */
+                max-width: 800px; /* limit node width */
+                word-wrap: break-word;
+            }
+
+            .tree-node-content:hover {
+                transform: translateX(5px);
+                box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+            }
+
+            .tree-children {
+                margin-left: 40px;
+                padding-left: 20px;
+                border-left: 2px solid #e0e0e0;
+                margin-top: 10px;
+                position: relative;
+            }
+
+            .tree-children::before {
+                content: '';
+                position: absolute;
+                left: -2px;
+                top: 0;
+                bottom: 0;
+                width: 2px;
+                background: linear-gradient(to bottom, #e0e0e0 0%, transparent 100%);
+            }
+
+            .tree-child-item {
+                position: relative;
+                margin-bottom: 10px;
+            }
+
+            .tree-child-item::before {
+                content: '';
+                position: absolute;
+                left: -20px;
+                top: 24px;
+                width: 20px;
+                height: 2px;
+                background: #e0e0e0;
+            }
+
+            .tree-child-item:last-child .tree-children::before {
+                background: linear-gradient(to bottom, #e0e0e0 0%, transparent 50%);
+            }
+
+            /* Node Type Styles */
+            .node-head-office {
+                background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+                border-left: 4px solid #1976d2;
+            }
+
+            .node-region {
+                background: linear-gradient(135deg, #fff3e0 0%, #ffe0b2 100%);
+                border-left: 4px solid #f57c00;
+            }
+
+            .node-area {
+                background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%);
+                border-left: 4px solid #388e3c;
+            }
+
+            .node-cc {
+                background: linear-gradient(135deg, #fce4ec 0%, #f8bbd0 100%);
+                border-left: 4px solid #c2185b;
+            }
+
+            .node-icon {
+                margin-right: 12px;
+                font-size: 18px;
+            }
+
+            .node-label {
+                font-weight: 600;
+                flex: 1;
+            }
+
+            .node-badge {
+                padding: 4px 12px;
+                border-radius: 12px;
+                font-size: 11px;
+                font-weight: 600;
+                color: white;
+                margin-left: 10px;
+            }
+
+            .toggle-icon {
+                width: 20px;
+                margin-right: 8px;
+                transition: transform 0.3s;
+            }
+
+            .toggle-icon.expanded {
+                transform: rotate(90deg);
+            }
+
+            .empty-message {
+                padding: 10px 20px;
+                color: #999;
+                font-style: italic;
+                font-size: 13px;
+            }
+        </style>
+
+        <div class="tree-container">
+            <div class="tree-header">
+                <h2 style="margin: 0 0 15px 0; color: #333;">
+                    <i class="fa fa-sitemap" style="margin-right: 10px;"/>
+                    User Role Hierarchy Dashboard
+                </h2>
+                <div style="display: flex; gap: 10px;">
+                    <button class="btn btn-primary" t-on-click="expandAll">
+                        <i class="fa fa-plus-square-o"/>
+                        Expand All
+                    </button>
+                    <button class="btn btn-secondary" t-on-click="collapseAll">
+                        <i class="fa fa-minus-square-o"/>
+                        Collapse All
+                    </button>
+                    <button class="btn btn-success" t-on-click="loadHierarchyData">
+                        <i class="fa fa-refresh"/>
+                        Refresh
+                    </button>
+                </div>
+            </div>
+
+            <!-- Loading State -->
+            <div t-if="state.loading" style="text-align: center; padding: 50px; background: white; border-radius: 8px;">
+                <i class="fa fa-spinner fa-spin fa-3x" style="color: #1976d2;"/>
+                <p style="margin-top: 20px; color: #666;">Loading hierarchy data...</p>
+            </div>
+
+            <div t-elif="!state.hierarchyData" style="text-align: center; padding: 50px; background: white; border-radius: 8px;">
+                <i class="fa fa-exclamation-triangle fa-3x" style="color: #ff9800;"/>
+                <p style="margin-top: 20px; color: #666;">No Head Office found in the system.</p>
+            </div>
+
+            <!-- Tree Hierarchy -->
+            <div t-else="" class="tree-content">
+                <div class="tree-node">
+                    <div class="tree-node-content node-head-office"
+                         t-on-click="() => this.toggleNode('head_office_' + state.hierarchyData.id)">
+                        <i t-attf-class="fa fa-chevron-right toggle-icon {{isExpanded('head_office_' + state.hierarchyData.id) ? 'expanded' : ''}}"
+                           style="color: #1976d2;"/>
+                        <i class="fa fa-building node-icon" style="color: #1976d2;"/>
+                        <span class="node-label" style="color: #1976d2; font-size: 16px;" t-esc="state.hierarchyData.name"/>
+                        <span class="node-badge" style="background: #1976d2;">
+                            <t t-esc="state.hierarchyData.region_count || 0"/> Regions
+                        </span>
+                    </div>
+
+                    <!-- Regions Tree -->
+                    <div t-if="isExpanded('head_office_' + state.hierarchyData.id)" class="tree-children">
+                        <t t-foreach="state.hierarchyData.regions" t-as="region" t-key="region.id">
+                            <div class="tree-child-item">
+                                <div class="tree-node-content node-region"
+                                     t-on-click="() => this.toggleNode('region_' + region.id)">
+                                    <i t-attf-class="fa fa-chevron-right toggle-icon {{isExpanded('region_' + region.id) ? 'expanded' : ''}}"
+                                       style="color: #f57c00;"/>
+                                    <i class="fa fa-map-marker node-icon" style="color: #f57c00;"/>
+                                    <span class="node-label" style="color: #f57c00;" t-esc="region.name"/>
+                                    <span class="node-badge" style="background: #f57c00;">
+                                        <t t-esc="region.area_count || 0"/> Areas
+                                    </span>
+                                </div>
+
+                                <!-- Areas Tree -->
+                                <div t-if="isExpanded('region_' + region.id)" class="tree-children">
+                                    <t t-foreach="region.areas" t-as="area" t-key="area.id">
+                                        <div class="tree-child-item">
+                                            <div class="tree-node-content node-area"
+                                                 t-on-click="() => this.toggleNode('area_' + area.id)">
+                                                <i t-attf-class="fa fa-chevron-right toggle-icon {{isExpanded('area_' + area.id) ? 'expanded' : ''}}"
+                                                   style="color: #388e3c;"/>
+                                                <i class="fa fa-map node-icon" style="color: #388e3c;"/>
+                                                <span class="node-label" style="color: #388e3c;" t-esc="area.name"/>
+                                                <span class="node-badge" style="background: #388e3c;">
+                                                    <t t-esc="area.chillingCenters.length"/> CCs
+                                                </span>
+                                            </div>
+
+                                            <!-- Chilling Centers Tree -->
+                                            <div t-if="isExpanded('area_' + area.id)" class="tree-children">
+                                                <t t-foreach="area.chillingCenters" t-as="cc" t-key="cc.id">
+                                                    <div class="tree-child-item">
+                                                        <div class="tree-node-content node-cc"
+                                                             t-on-click="() => this.openRecord('res.company', cc.id)">
+                                                            <i class="fa fa-snowflake-o node-icon" style="color: #c2185b;"/>
+                                                            <span class="node-label" style="color: #c2185b;" t-esc="cc.name"/>
+                                                            <span t-if="cc.cc_code" style="color: #999; font-size: 12px; margin-left: 10px;">
+                                                                (<t t-esc="cc.cc_code"/>)
+                                                            </span>
+                                                            <i class="fa fa-external-link" style="margin-left: 10px; color: #c2185b; font-size: 12px;"/>
+                                                        </div>
+                                                    </div>
+                                                </t>
+
+                                                <div t-if="area.chillingCenters.length === 0" class="empty-message">
+                                                    <i class="fa fa-info-circle" style="margin-right: 5px;"/>
+                                                    No chilling centers in this area
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </t>
+
+                                    <div t-if="region.areas.length === 0" class="empty-message">
+                                        <i class="fa fa-info-circle" style="margin-right: 5px;"/>
+                                        No areas in this region
+                                    </div>
+                                </div>
+                            </div>
+                        </t>
+
+                        <div t-if="state.hierarchyData.regions.length === 0" class="empty-message">
+                            <i class="fa fa-info-circle" style="margin-right: 5px;"/>
+                            No regions found
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

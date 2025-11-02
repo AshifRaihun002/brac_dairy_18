@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="view_purchase_order_form_vds_inherit" model="ir.ui.view">
+        <field name="name">purchase.order.form.vds.inherit</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page/field[@name='order_line']/list/field[@name='vat_and_ait']" position="after">
+                <field name="vds_category_id" domain="[('type', '=', 'vds')]"/>
+                <field name="tds_category_id" domain="[('type', '=', 'tds')]"/>
+
+            </xpath>
+            <xpath expr="//page/field[@name='order_line']/list/field[@name='taxes_id']" position="attributes">
+                <attribute name="string">VAT(%)</attribute>
+            </xpath>
+            <xpath expr="//page/field[@name='order_line']/list/field[@name='price_subtotal']" position="attributes">
+                <attribute name="string">Subtotal</attribute>
+            </xpath>
+            <xpath expr="//page/field[@name='order_line']/list/field[@name='taxes_id']" position="after">
+                <field name="price_tax" string="VAT Amount"/>
+                <field name="tax_rate"/>
+                <field name="tax_amount"/>
+                <field name="rebate_applicable"/>
+            </xpath>
+            <xpath expr="//page/field[@name='order_line']/list/field[@name='price_subtotal']" position="after">
+                <field name="price_total" string="Total Amount(With Vat and Tax"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

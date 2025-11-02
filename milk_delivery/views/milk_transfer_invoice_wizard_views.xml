@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Milk Transfer Invoice Wizard Form View -->
+    <record id="view_milk_transfer_invoice_wizard_form" model="ir.ui.view">
+        <field name="name">milk.transfer.invoice.wizard.form</field>
+        <field name="model">milk.transfer.invoice.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Create Invoice">
+                <group>
+                    <group>
+                        <field name="customer_id" options="{'no_create': True, 'no_open': True}"/>
+                        <field name="invoice_date"/>
+                    </group>
+                    <group>
+                        <field name="total_quantity_ltr" readonly="1" string="Total Factory Qty (Ltr)"/>
+                        <field name="unit_price" readonly="1" widget="monetary" string="Avg Unit Price"/>
+                        <field name="total_amount" readonly="1" widget="monetary"/>
+                    </group>
+                </group>
+                
+                <notebook>
+                    <page string="Transfer Pricing Details" name="transfer_details">
+                        <field name="wizard_line_ids" nolabel="1" readonly="1">
+                            <list string="Transfer Pricing" create="false" delete="false" edit="false" decoration-info="True">
+                                <field name="transfer_name"/>
+                                <field name="transfer_date"/>
+                                <field name="factory_qty_ltr" string="Qty (Ltr)" sum="Total Qty"/>
+                                <field name="fat_factory_percent" string="Fat %" widget="percentpie"/>
+                                <field name="fat_clr"/>
+                                <field name="base_price" string="Base Price" widget="monetary" optional="show"/>
+                                <field name="bonus" string="Bonus" widget="monetary" optional="show"/>
+                                <field name="commission" string="Commission" widget="monetary" optional="show"/>
+                                <field name="carrying_cost" string="Carrying" widget="monetary" optional="show"/>
+                                <field name="addition_1" string="Addition 1" widget="monetary" optional="show"/>
+                                <field name="unit_price" string="Unit Price" widget="monetary"/>
+                                <field name="subtotal" string="Amount" sum="Total Amount" widget="monetary"/>
+                            </list>
+                        </field>
+                    </page>
+
+                    <page string="All Transfers" name="all_transfers">
+                        <field name="transfer_ids" nolabel="1" mode="list">
+                            <list string="Milk Transfers" create="false" delete="false" edit="false">
+                                <field name="name"/>
+                                <field name="transfer_date"/>
+                                <field name="factory_qty_ltr" string="Factory Qty (Ltr)"/>
+                                <field name="factory_qty_kg" string="Factory Qty (Kg)" optional="hide"/>
+                                <field name="fat_factory_percent" string="Fat %" widget="percentpie"/>
+                                <field name="overall_transfer_state"/>
+                            </list>
+                        </field>
+                    </page>
+                </notebook>
+
+                <footer>
+                    <button string="Create Invoice" name="action_create_invoice" type="object" class="oe_highlight"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="vds_tds_category_list" model="ir.ui.view">
+        <field name="name">vds.tds.category.list</field>
+        <field name="model">vds.tds.category</field>
+        <field name="arch" type="xml">
+            <list string="VDS/TDS Category" duplicate="0">
+                <field name="name"/>
+                <field name="code"/>
+                <field name="type"/>
+                <field name="percentage"/>
+                <field name="account_id"/>
+                <field name="account_tax_id"/>
+                <field name="excluding_account_tax_id"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_vds_tds_category_form" model="ir.ui.view">
+        <field name="name">vds.tds.category.form</field>
+        <field name="model">vds.tds.category</field>
+        <field name="arch" type="xml">
+            <form string="VDS/TDS Category" duplicate="0">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="code"/>
+                            <field name="percentage"/>
+                            <field name="type" readonly="1" force_save="1"/>
+                        </group>
+                        <group>
+                            <field name="account_id" options="{'no_create': True}"/>
+                            <field name="account_tax_id" options="{'no_create': True}" invisible="type != 'vds'"/>
+                            <field name="excluding_account_tax_id" options="{'no_create': True}" invisible="type != 'vds'"/>
+                            <field name="rebate_account_tax_id" options="{'no_create': True}" invisible="type != 'vds'"/>
+                            <field name="rebate_excluding_account_tax_id" options="{'no_create': True}" invisible="type != 'vds'"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_vds_tds_category" model="ir.actions.act_window">
+        <field name="name">VDS/TDS Category</field>
+        <field name="res_model">vds.tds.category</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create a new VDS/TDS Category
+            </p>
+        </field>
+    </record>
+
+     <record id="action_tds_category" model="ir.actions.act_window">
+        <field name="name">TDS Category</field>
+        <field name="res_model">vds.tds.category</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('type', '=', 'tds')]</field>
+        <field name="context">{'default_type': 'tds'}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create a new TDS Category
+            </p>
+        </field>
+    </record>
+
+    <record id="action_vds_category" model="ir.actions.act_window">
+        <field name="name">VDS Category</field>
+        <field name="res_model">vds.tds.category</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('type', '=', 'vds')]</field>
+        <field name="context">{'default_type': 'vds'}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create a new VDS Category
+            </p>
+        </field>
+    </record>
+
+<!--    <menuitem id="vds_tds_category_menu"-->
+<!--              name="VDS/TDS Category"-->
+<!--              parent="account.account_account_menu"-->
+<!--              action="action_vds_tds_category"-->
+<!--    />-->
+
+    <menuitem id="vds_tds_category_menu_root"
+              name="VDS/TDS Category"
+              parent="account.account_account_menu"
+              action="action_vds_tds_category"
+    />
+
+    <menuitem id="vds_category_menu"
+              name="VDS Category"
+              parent="bdfp_vds_tds.vds_tds_category_menu_root"
+              action="action_vds_category"
+    />
+
+    <menuitem id="tds_category_menu"
+              name="TDS Category"
+              parent="bdfp_vds_tds.vds_tds_category_menu_root"
+              action="action_tds_category"
+    />
+</odoo>

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+
+        <record id="category_requisition_group" model="ir.module.category">
+            <field name="name">Requisition</field>
+            <field name="sequence" eval="10"/>
+        </record>
+        
+        <!-- Security Groups -->
+        <record id="group_requisition_user" model="res.groups">
+            <field name="name">Requisition User (Own Records Only)</field>
+            <field name="category_id" ref="milk_delivery.category_requisition_group"/>
+            <field name="comment">Users can only view and manage their own requisitions</field>
+        </record>
+
+        <record id="group_requisition_manager" model="res.groups">
+            <field name="name">Requisition Manager (All Records)</field>
+            <field name="category_id" ref="milk_delivery.category_requisition_group"/>
+            <field name="implied_ids" eval="[(4, ref('group_requisition_user'))]"/>
+            <field name="comment">Users can view and manage all requisitions</field>
+        </record>
+
+
+
+        <!-- Record Rules -->
+        <!-- Rule for users who can only see their own requisitions (with multi-company support) -->
+        <record id="requisition_user_rule" model="ir.rule">
+            <field name="name">Requisition User: Own Records Only (Multi-Company)</field>
+            <field name="model_id" ref="model_milk_tanker_requisition"/>
+            <field name="domain_force">[('initiator_id', '=', user.id), ('company_id', 'in', company_ids)]</field>
+            <field name="groups" eval="[(4, ref('group_requisition_user'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="True"/>
+        </record>
+
+        <!-- Rule for managers who can see all requisitions (with multi-company support) -->
+        <record id="requisition_manager_rule" model="ir.rule">
+            <field name="name">Requisition Manager: All Records (Multi-Company)</field>
+            <field name="model_id" ref="model_milk_tanker_requisition"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+            <field name="groups" eval="[(4, ref('group_requisition_manager'))]"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="True"/>
+            <field name="perm_create" eval="True"/>
+            <field name="perm_unlink" eval="True"/>
+        </record>
+
+    </data>
+</odoo>

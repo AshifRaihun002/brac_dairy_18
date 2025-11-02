@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="req_order_wizard_form_view" model="ir.ui.view">
+            <field name="name">req.order.wizard.form</field>
+            <field name="model">req.order.wizard</field>
+            <field name="arch" type="xml">
+                <form string="Req Order Wizard">
+                    <group>
+                        <field name="sale_order_ids" widget="many2many_tags"/>
+                        <field name="procurement_method"/>
+                        <field name="initiator"/>
+                        <field name="requisition_date"/>
+                    </group>
+                    <group>
+                        <field name="sale_order_line_ids">
+                            <list editable="bottom">
+                                <field name="selected" widget="boolean"/>
+                                <field name="order_id"/>
+                                <field name="product_id"/>
+                                <field name="product_uom_qty"/>
+                                <field name="selected_qty"/>
+                                <field name="remaining_qty"/>
+                                <field name="price_unit"/>
+                            </list>
+                        </field>
+                    </group>
+                    <footer>
+                        <button class="btn-primary" special="cancel" string="Close"/>
+                        <button class="btn-primary" name="action_generate_rfq" string="Generate RFQ and Lot"
+                                type="object"/>
+                    </footer>
+                </form>
+            </field>
+        </record>
+        <record id="action_open_sale_order_wizard" model="ir.actions.act_window">
+            <field name="name">Sales Order Wizard</field>
+            <field name="res_model">req.order.wizard</field>
+            <field name="view_mode">form</field>
+            <field name="view_id" ref="brac_procurement.req_order_wizard_form_view"/>
+            <field name="target">new</field>
+            <field name="context">{'active_ids': active_ids}</field>
+        </record>
+    </data>
+</odoo>
