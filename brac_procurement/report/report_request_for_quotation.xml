@@ -74,15 +74,15 @@
         <div t-attf-class="footer o_standard_footer o_company_#{company.id}_layout">
             <div class="row border">
                 <div class="col-12">
-                    <table class="table table-bordered">
+                    <table class="table">
                         <tbody>
                             <tr>
-                                <td>User:
-                                    <t t-esc="env.user.name"/>
-                                </td>
-                                <td>Printing Date &amp; Time:
-                                    <t t-esc="current_time.strftime('%d/%m/%Y %I:%M %p')"/>
-                                </td>
+<!--                                <td>User:-->
+<!--                                    <t t-esc="env.user.name"/>-->
+<!--                                </td>-->
+<!--                                <td>Printing Date &amp; Time:-->
+<!--                                    <t t-esc="current_time.strftime('%d/%m/%Y %I:%M %p')"/>-->
+<!--                                </td>-->
                                 <td>Page:
                                     <span class="page"/>
                                     of

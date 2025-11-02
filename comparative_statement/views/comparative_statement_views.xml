@@ -23,7 +23,7 @@
                             type="object"
                             class="btn btn-warning"
                             groups="comparative_statement.group_cs_manager"
-                            invisible="state not in ('done') or not is_user_approver or active != True"/>
+                            invisible="1"/>
                     <button
                             name="action_archive"
                             string="Archive"
