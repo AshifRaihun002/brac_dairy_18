@@ -28,3 +28,5 @@ access_receive_summary_view,access_receive_summary_view,brac_receive.model_recei
 access_receive_summary_edit,access_receive_summary_edit,brac_receive.model_receive_summary,brac_receive.group_grn_view_edit,1,1,1,0
 access_receive_summary_admin,access_receive_summary_admin,brac_receive.model_receive_summary,brac_receive.group_grn_admin,1,1,1,1
 ,,,,,,,
+access_vendor_rating_procurement,access_vendor_rating_procurement,brac_receive.model_vendor_rating_procurement,base.group_erp_manager,1,1,1,1
+,,,,,,,

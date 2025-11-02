@@ -31,17 +31,6 @@ class StockPicking(models.Model):
     )
     receive_summary_ids = fields.One2many('receive.summary', 'picking_id', string='Receive Summary')
 
-    # @api.constrains('invoice_number')
-    # def _check_unique_invoice_number(self):
-    #     for record in self:
-    #         if record.invoice_number:
-    #             existing = self.search([
-    #                 ('invoice_number', '=', record.invoice_number),
-    #                 ('id', '!=', record.id)
-    #             ], limit=1)
-    #             if existing:
-    #                 raise ValidationError('Invoice Number "%s" already exists!' % record.invoice_number)
-
 
     @api.constrains('invoice_number')
     def _check_unique_number(self):
@@ -149,7 +138,7 @@ class StockPicking(models.Model):
                     'po_qty': purchase_line.product_qty if purchase_line else 0.0,
                     'uom_id': move.product_uom.id,
                     'received_qty': move.product_uom_qty,
-                    'dc_qty': 0.0,
+                    # 'dc_qty': 0.0,
                     'move_id': move.id,
                 }
 
@@ -163,11 +152,22 @@ class StockPickingQCRating(models.Model):
     _description = 'Stock Picking QC Rating'
 
     picking_id = fields.Many2one('stock.picking', string='Picking')
+    point = fields.Float(string='Point')
+    weight = fields.Float(string='Weight(%)')
     score = fields.Float(string='Score')
+    weight_score = fields.Float(sting='Width_Score', compute='_compute_weight_score', store=True)
     company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company)
     criteria_id = fields.Many2one('vendor.criteria.rating', string='Criteria',
                                   domain="[('type', '=', 'quality'), ('company_id', '=', company_id)]")
     comment = fields.Text(string='Comment')
+
+    @api.depends('weight', 'score')
+    def _compute_weight_score(self):
+        for rec in self:
+            try:
+                rec.weight_score = (rec.weight / 100) * rec.score
+            except ZeroDivisionError:
+                rec.weight_score = 0.0
 
 
 class StockPickingStoreRating(models.Model):
@@ -175,18 +175,28 @@ class StockPickingStoreRating(models.Model):
     _description = 'Stock Picking Store Rating'
 
     picking_id = fields.Many2one('stock.picking', string='Picking')
-    score = fields.Float(string='Score')
+    point = fields.Float(string='Point')
+    weight = fields.Float(string='Weight(%)', default=0.0)
+    score = fields.Float(string='Score', default=0.0)
+    weight_score = fields.Float(sting='Width_Score', compute='_compute_weight_score', store=True)
     company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company)
     criteria_id = fields.Many2one('vendor.criteria.rating', string='Criteria',
                                   domain="[('type', '=', 'store'), ('company_id', '=', company_id)]")
     comment = fields.Text(string='Comment')
 
+    @api.depends('weight', 'score')
+    def _compute_weight_score(self):
+        for rec in self:
+            try:
+                rec.weight_score = (rec.weight / 100) * rec.score
+            except ZeroDivisionError:
+                rec.weight_score = 0.0
 
 class TransportCategory(models.Model):
     _name = 'transport.category'
     _description = 'Transport Category'
 
-    name = fields.Char(string='Name')
+    name = fields.Char(string='Criteria')
     company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company)
 
 
@@ -205,7 +215,7 @@ class ReceiveSummary(models.Model):
         required=False,
     )
     received_qty = fields.Float(string='Receive Qty')
-    dc_qty = fields.Float(string='DC Qty')
+    # dc_qty = fields.Float(string='DC Qty')
     approved_qty = fields.Float(sting='QC Approved Qty', compute="_approve_qty")
 
     move_id = fields.Many2one('stock.move', string='Stock Move', compute='_compute_move_id', store=True)
