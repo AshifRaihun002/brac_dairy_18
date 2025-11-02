@@ -185,7 +185,7 @@ class MilkUnloading(models.Model):
             'view_mode': 'form',
             'target': 'new',
             'context': {'default_unloading_id': self.id, 'default_weight_management_id': self.weight_management_id.id,
-                        'default_initial_tare_weight': self.weight_management_id.total_tare_weight},
+                        'default_initial_tare_weight': self.weight_management_id.total_tare_weight if self.weight_management_id.total_tare_weight else self.weight_management_id.gross_weight},
         }
 
     def action_confirm_unload(self):
@@ -244,16 +244,175 @@ class MilkUnloading(models.Model):
         self.write({'state': 'done'})
 
         return True
+
+
+class UnloadingQCLine(models.Model):
+    _name = 'unloading.qc.line'
+    _description = 'Unloading QC Report'
+    _order = 'name'
+    _inherit = ["mail.thread", "mail.activity.mixin"]
+
+    name = fields.Char(string='Name', tracking=True)
+    factory_fat_percent = fields.Float(string="Factory Fat Percent")
+    cc_fat_percent = fields.Float(string="CC Fat Percent")
+    factory_snf_percent = fields.Float(string="Factory SNF Percent")
+    cc_snf_percent = fields.Float(string="CC SNF Percent")
+    factory_clr_percent = fields.Float(string="Factory Clr Percent")
+    cc_clr_percent = fields.Float(string="CC Clr Percent")
+    factory_temp = fields.Float(string="Factory Temp")
+    cc_temp = fields.Float(string="CC Temp")
+    factory_acidity = fields.Float(string="Factory Acidity")
+    cc_acidity = fields.Float(string="CC Acidity")
+
+
+class InheritSiloManagement(models.Model):
+    _inherit = 'silo.management'
+
+    current_fat_percent = fields.Float(string="Fat Silo (%)")
+    current_clr_percent = fields.Float(string="Clr Silo (%)")
+    current_snf_percent = fields.Float(string="SNF Silo (%)")
+    current_temp = fields.Float(string="Temp Silo (°C)")
+    current_fat_kg = fields.Float(string="Fat Silo (Kg)")
+    current_clr_kg = fields.Float(string="Clr Silo (Kg)")
+    current_snf_kg = fields.Float(string="SNF Silo (Kg)")
+
+
 class InheritTareWeightManagement(models.Model):
     _inherit = 'tare.weight.management'
-    milk_unloading_line_id=fields.Many2one('milk.unloading.line', string='Milk Unloading Line')
+    milk_unloading_line_id = fields.Many2one('milk.unloading.line', string='Milk Unloading Line')
+    silo_id = fields.Many2one('silo.management', string="Destination Silo", related='milk_unloading_line_id.silo_id')
+    compartment_fc = fields.Boolean(string="FC", default=False)
+    compartment_mc = fields.Boolean(string="MC", default=False)
+    compartment_rc = fields.Boolean(string="RC", default=False)
+
+    def _get_factory_quality(self, compartments):
+        self.ensure_one()
+        comp_qc = []
+        for com in compartments:
+            if com == 'fc':
+                comp_qc.append(
+                    {'compartment': 'fc', 'fat': self.weight_management_id.qc_id.fc_fat,
+                     'clr': self.weight_management_id.qc_id.fc_clr,
+                     'snf': self.weight_management_id.qc_id.fc_snf, 'temp': self.weight_management_id.qc_id.fc_temp,
+                     'acidity': self.weight_management_id.qc_id.fc_acidity})
+            elif com == 'mc':
+                comp_qc.append(
+                    {'compartment': 'mc', 'fat': self.weight_management_id.qc_id.mc_fat,
+                     'clr': self.weight_management_id.qc_id.mc_clr,
+                     'snf': self.weight_management_id.qc_id.mc_snf, 'temp': self.weight_management_id.qc_id.mc_temp,
+                     'acidity': self.weight_management_id.qc_id.mc_acidity})
+            elif com == 'rc':
+                comp_qc.append(
+                    {'compartment': 'rc', 'fat': self.weight_management_id.qc_id.rc_fat,
+                     'clr': self.weight_management_id.qc_id.rc_clr,
+                     'snf': self.weight_management_id.qc_id.rc_snf, 'temp': self.weight_management_id.qc_id.rc_temp,
+                     'acidity': self.weight_management_id.qc_id.rc_acidity})
+        return comp_qc
+
+    def _get_challans(self, compartments, is_silo=False):
+        self.ensure_one()
+        challans = []
+        challan_qty = 0
+        comp = []
+        for cmpt in compartments:
+            if cmpt == 'fc':
+                fc_challans = self.weight_management_id.challan_ids.filtered(lambda x: x.chamber_fc_quantity_ltr > 0)
+                fc_qty = 0
+                for fc_ch in fc_challans:
+                    challans.append({'challan': fc_ch, 'cc_qty': fc_ch.chamber_fc_quantity_ltr})
+                    challan_qty += fc_ch.chamber_fc_quantity_ltr
+                    fc_qty += fc_ch.chamber_fc_quantity_ltr
+                comp.append({'compartment': 'fc', 'qty': fc_qty})
+            elif cmpt == 'mc':
+                mc_challans = self.weight_management_id.challan_ids.filtered(lambda x: x.chamber_mc_quantity_ltr > 0)
+                mc_qty = 0
+                for mc_ch in mc_challans:
+                    challans.append({'challan': mc_ch, 'cc_qty': mc_ch.chamber_mc_quantity_ltr})
+                    challan_qty += mc_ch.chamber_mc_quantity_ltr
+                    mc_qty += mc_ch.chamber_mc_quantity_ltr
+                comp.append({'compartment': 'mc', 'qty': mc_qty})
+            elif cmpt == 'rc':
+                rc_challans = self.weight_management_id.challan_ids.filtered(lambda x: x.chamber_rc_quantity_ltr > 0)
+                rc_qty = 0
+                for rc_ch in rc_challans:
+                    challans.append({'challan': rc_ch, 'cc_qty': rc_ch.chamber_rc_quantity_ltr})
+                    challan_qty += rc_ch.chamber_rc_quantity_ltr
+                    rc_qty += rc_ch.chamber_rc_quantity_ltr
+                comp.append({'compartment': 'rc', 'qty': rc_qty})
+        if not is_silo:
+            return challans, challan_qty
+        return challans, challan_qty, comp
+
+    def _process_challans(self):
+        pass
+
+    def _process_silos(self):
+        pass
+
+
+    def _calculate_silo_adjusted_weight(self):
+        for rec in self:
+            unloading_compartments = (('fc' if rec.compartment_fc else ''), ('mc' if rec.compartment_mc else ''), (
+                'rc' if rec.compartment_rc else ''))
+            compartment_challans, challans_weight, comps = rec._get_challans(
+                unloading_compartments, is_silo=True)
+            compartment_qc = rec._get_factory_quality(unloading_compartments)
+            capture_weight = rec.current_tare_weight - rec.weight_kgs
+            ##capture_weight to liter
+            capture_weight_ltr = capture_weight / 1.027
+
+            weight_difference = capture_weight_ltr - challans_weight
+            weight_difference_factor = weight_difference / challans_weight
+            avg_fat_percent, avg_fat, avg_clr, avg_snf, avg_snf_percent, avg_temp, avg_acidity = 0, 0, 0, 0, 0, 0, 0
+            avg_fat_percent_cc, avg_fat_cc, avg_clr_cc, avg_snf_cc, avg_snf_percent_cc, avg_temp_cc, avg_acidity_cc = 0, 0, 0, 0, 0, 0, 0
+            for comp, qc in zip(comps, compartment_qc):
+                comp['adjusted_qty'] = comp['qty'] * (1 + weight_difference_factor)
+                avg_fat_percent += (qc['fat'] * (comp['adjusted_qty'] * 1.027)) / capture_weight
+                avg_fat += (qc['fat'] * (comp['adjusted_qty'] * comp['adjusted_qty'] * 1.027)) / capture_weight
+                avg_clr += (qc['clr'] * (comp['adjusted_qty'] * 1.027)) / capture_weight
+                avg_snf_percent += (qc['snf'] * (comp['adjusted_qty'] * 1.027)) / capture_weight
+                avg_snf += (qc['snf'] * (comp['adjusted_qty']*comp['adjusted_qty'] * 1.027)) / capture_weight
+                avg_acidity += (qc['acidity'] * (comp['adjusted_qty'] * 1.027)) / capture_weight
+                avg_temp += (qc['temp'] * (comp['adjusted_qty'] * 1.027)) / capture_weight
+
+            for cmt in compartment_challans:
+                avg_fat_cc += (cmt['challan'].fat_chilling_percent * cmt['cc_qty']) / challans_weight
+                avg_clr_cc += (cmt['challan'].clr_chilling * cmt['cc_qty']) / challans_weight
+                avg_snf_cc += (cmt['challan'].snf_chilling_percent * cmt['cc_qty']) / challans_weight
+                avg_acidity_cc += (cmt['challan'].acidity_chilling * cmt['cc_qty']) / challans_weight
+                avg_temp_cc += (cmt['challan'].factory_receiving_temp_c * cmt['cc_qty']) / challans_weight
+                # comp['fat'] = comp['challan'] * (1 + weight_difference_factor)
+
+    def calculate_challans_adjusted_weight(self):
+        for rec in self:
+            unloading_compartments = (('fc' if rec.compartment_fc else ''), ('mc' if rec.compartment_mc else ''), (
+                'rc' if rec.compartment_rc else ''))
+            compartment_challans, challans_weight = rec._get_challans(unloading_compartments)
+
+            # challans_weight = sum(challans_weight for challans_weight in compartment_challans.values())
+            capture_weight = rec.current_tare_weight - rec.weight_kgs
+            ##capture_weight to liter
+            capture_weight_ltr = capture_weight / 1.027
+
+            weight_difference = capture_weight_ltr - challans_weight
+            weight_difference_factor = weight_difference / challans_weight
+            # for challan in compartment_challans:
+            #     challan['challan'].chamber_fc_quantity_ltr = challan['cc_qty'] * (1 + weight_difference_factor)
+            #     challan['challan'].chamber_mc_quantity_ltr = challan['cc_qty'] * (1 + weight_difference_factor)
+            #     challan['challan'].chamber_rc_quantity_ltr = challan['cc_qty'] * (1 + weight_difference_factor)
+            #
+            for challan in compartment_challans:
+                challan['factory_qty'] = challan['cc_qty'] * (1 + weight_difference_factor)
 
     def action_confirm_tare_weight(self):
         for rec in self:
+            rec.calculate_challans_adjusted_weight()
+            rec.calculate_silo_adjusted_weight()
             if rec.is_partial_unloading:
-                rec.weight_management_id.trip_id.state='awaiting_unloading'
+                rec.weight_management_id.trip_id.state = 'awaiting_unloading'
             else:
-                rec.weight_management_id.trip_id.state='awaiting_cip'
+                rec.weight_management_id.trip_id.state = 'awaiting_cip'
+            rec.milk_unloading_line_id.final_tare_weight = rec.weight_kgs
             res = super(InheritTareWeightManagement, rec).action_confirm_tare_weight()
             return res
 
@@ -278,6 +437,11 @@ class MilkUnloadingLine(models.Model):
     compartment_fc = fields.Boolean(string="FC", default=False)
     compartment_mc = fields.Boolean(string="MC", default=False)
     compartment_rc = fields.Boolean(string="RC", default=False)
+    state = fields.Selection([
+        ('draft', 'Draft'),
+        ('confirm', 'Confirm'),
+        ('cancel', 'Cancel'),
+    ], string='State', default='draft')
 
     # @api.constrains('compartment_fc', 'compartment_mc', 'compartment_rc')
     def _validate_chambers(self):
@@ -316,7 +480,7 @@ class MilkUnloadingLine(models.Model):
 
     # def _compute_current_tare_weight(self):
     #     for rec in self:
-    #         rec.initial_tare_weight = rec.weight_management_id.total_tare_weight
+    #         rec.initial_tare_weight = rec.weight_management_id.total_tare_weight if rec.weight_management_id.total_tare_weight else rec.weight_management_id.gross_weight
 
     def action_confirm_unloading(self):
         for rec in self:
@@ -329,26 +493,27 @@ class MilkUnloadingLine(models.Model):
                 rec.unloading_id.is_rc_unloaded = True
 
             if rec.unloading_id.is_fully_unload:
-                rec.unloading_id.sate = 'done'
+                rec.unloading_id.state = 'done'
                 rec.weight_management_id.is_fully_unloaded = True
             if rec.unloading_id.is_partial_unload:
                 rec.unloading_id.state = 'in_progress'
             rec.unloading_id.trip_id.state = 'awaiting_tare_weight'
+            rec.state = 'confirm'
 
             ##create a tare weight record
-            rec.weight_log_id=rec.action_create_tare_weighit()
+            rec.weight_log_id = rec.action_create_tare_weighit()
 
     def action_create_tare_weighit(self):
         self.ensure_one()
-        draft_tare_weight=self.env['tare.weight.management'].create({
+        draft_tare_weight = self.env['tare.weight.management'].create({
             'weight_management_id': self.weight_management_id.id,
-            'weight_kgs': self.final_tare_weight,
+            'current_tare_weight': self.initial_tare_weight,
             'weight_time': fields.Datetime.now(),
-            'milk_unloading_line_id':self.id,
-            'is_partial_unloading':self.unloading_id.is_partial_unload,
-            'compartment_fc':self.compartment_fc,
-            'compartment_mc':self.compartment_mc,
-            'compartment_rc':self.compartment_rc,
+            'milk_unloading_line_id': self.id,
+            'is_partial_unloading': self.unloading_id.is_partial_unload,
+            'compartment_fc': self.compartment_fc,
+            'compartment_mc': self.compartment_mc,
+            'compartment_rc': self.compartment_rc,
         })
         return draft_tare_weight
 

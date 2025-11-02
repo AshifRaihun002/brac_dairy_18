@@ -141,6 +141,7 @@
                         </group>
                         <group>
                             <group string="Weights">
+                                <field name="current_tare_weight" required="1"/>
                                 <field name="weight_kgs" required="1"/>
                                 <field name="net_weight_kgs" readonly="1"/>
                             </group>

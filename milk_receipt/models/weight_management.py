@@ -38,65 +38,21 @@ class LineOfWeightLog(models.Model):
         ('confirm', 'Confirm'),
     ], string='Status', default='draft', readonly=True, tracking=True)
 
-    compartment_fc = fields.Boolean(string="FC", default=False)
-    compartment_mc = fields.Boolean(string="MC", default=False)
-    compartment_rc = fields.Boolean(string="RC", default=False)
-
-    def _get_challans(self, compartments):
-        self.ensure_one()
-        challans = []
-        challan_qty = 0
-        for cmpt in compartments:
-            if cmpt == 'fc':
-                fc_challans = self.weight_management_id.challan_ids.filtered(lambda x: x.chamber_fc_quantity_ltr > 0)
-                for fc_ch in fc_challans:
-                    challans.append({'challan': fc_ch, 'cc_qty': fc_ch.chamber_fc_quantity_ltr})
-                    challan_qty += fc_ch.chamber_fc_quantity_ltr
-            elif cmpt == 'mc':
-                mc_challans = self.weight_management_id.challan_ids.filtered(lambda x: x.chamber_mc_quantity_ltr > 0)
-                for mc_ch in mc_challans:
-                    challans.append({'challan': mc_ch, 'cc_qty': mc_ch.chamber_mc_quantity_ltr})
-                    challan_qty += mc_ch.chamber_mc_quantity_ltr
-            elif cmpt == 'rc':
-                rc_challans = self.weight_management_id.challan_ids.filtered(lambda x: x.chamber_rc_quantity_ltr > 0)
-                for rc_ch in rc_challans:
-                    challans.append({'challan': rc_ch, 'cc_qty': rc_ch.chamber_rc_quantity_ltr})
-                    challan_qty += rc_ch.chamber_rc_quantity_ltr
-        return challans, challan_qty
-
-    def calculate_challans_adjusted_weight(self):
-        for rec in self:
-            unloading_compartments = ('fc' if rec.compartment_fc else '') + ('mc' if rec.compartment_mc else '') + (
-                'rc' if rec.compartment_rc else '')
-            compartment_challans, challans_weight = rec._get_challans(unloading_compartments)
-
-            # challans_weight = sum(challans_weight for challans_weight in compartment_challans.values())
-            capture_weight = rec.weight_management_id.gross_weight - rec.weight_kgs
-            ##capture_weight to liter
-            capture_weight_ltr = capture_weight / 1.027
-
-            weight_difference = challans_weight - capture_weight_ltr
-            weight_difference_factor = weight_difference / challans_weight
-            # for challan in compartment_challans:
-            #     challan['challan'].chamber_fc_quantity_ltr = challan['cc_qty'] * (1 + weight_difference_factor)
-            #     challan['challan'].chamber_mc_quantity_ltr = challan['cc_qty'] * (1 + weight_difference_factor)
-            #     challan['challan'].chamber_rc_quantity_ltr = challan['cc_qty'] * (1 + weight_difference_factor)
-            #
-            for challan in compartment_challans:
-                challan['factory_qty'] = challan['cc_qty'] * (1 + weight_difference_factor)
-
     def action_confirm_tare_weight(self):
         for rec in self:
+            rec.weight_management_id.total_tare_weight = rec.weight_kgs
             rec.state = 'confirm'
 
     # Fields from the process descriptions
-    weight_kgs = fields.Float(string="Tare Weight (Kgs)")
-    net_weight_kgs = fields.Float(string="Net Weight (Kgs)", compute='_compute_net_weight_kgs')
+    current_tare_weight = fields.Float(string="Current Tare Weight (Kgs)", readonly=True)
 
-    @api.depends('weight_kgs', 'weight_management_id.gross_weight')
+    weight_kgs = fields.Float(string="Tare Weight (Kgs)")
+    net_weight_kgs = fields.Float(string="Net Weight (Kgs)", compute='_compute_net_weight_kgs', store=True)
+
+    @api.depends('weight_kgs', 'current_tare_weight')
     def _compute_net_weight_kgs(self):
         for rec in self:
-            rec.net_weight_kgs = rec.weight_management_id.gross_weight - rec.weight_kgs
+            rec.net_weight_kgs = rec.current_tare_weight - rec.weight_kgs
 
     weight_time = fields.Datetime(string="Weight Time", default=fields.Datetime.now)
 
@@ -123,6 +79,22 @@ class InheritMilkTransfer(models.Model):
     factory_fc_qty_kg = fields.Float(string="Factory FC Qty (Kg)")
     factory_mc_qty_kg = fields.Float(string="Factory MC Qty (Kg)")
     factory_rc_qty_kg = fields.Float(string="Factory RC Qty (Kg)")
+    factory_qty_ltr = fields.Float(compute='_compute_factory_qty_ltr')
+    factory_qty_kg = fields.Float(compute='_compute_factory_qty_kg', store=True)
+
+    @api.depends('factory_fc_qty_kg', 'factory_mc_qty_kg', 'factory_rc_qty_kg')
+    def _compute_factory_qty_kg(self):
+        for rec in self:
+            rec.factory_qty_kg = rec.factory_fc_qty_kg + rec.factory_mc_qty_kg + rec.factory_rc_qty_kg
+
+    @api.depends('factory_qty_kg','chilling_center_id.litre_to_kg_factor')
+    def _compute_factory_qty_ltr(self):
+        for record in self:
+            if record.factory_qty_ltr and record.chilling_center_id:
+                    factor = record.chilling_center_id.litre_to_kg_factor or 1.027
+                    record.factory_qty_kg = record.factory_qty_ltr / factor
+            else:
+                record.factory_qty_kg = 0.0
 
 
 class WeightManagement(models.Model):
@@ -227,10 +199,10 @@ class WeightManagement(models.Model):
 
     # This is computed from the lines below.
     total_tare_weight = fields.Float(string="Current Tare Weight (Kgs)",
-                                     compute='_compute_total_tare_weight')
+                                     readonly=True)
 
     # This is computed from the two fields above.
-    net_weight = fields.Float(string="Net Weight (Kgs)", compute='_compute_net_weight')
+    net_weight = fields.Float(string="Net Weight (Kgs)", compute='_compute_net_weight', store=True)
 
     dc_weight = fields.Float(string="DC Weight (Kgs)", compute='_compute_dc_weight', store=True)
 
@@ -254,7 +226,7 @@ class WeightManagement(models.Model):
         return super(WeightManagement, self).create(val_lists)
 
     # --- NEW, SIMPLIFIED COMPUTED METHOD for Tare Weight ---
-    @api.depends('weight_log_line_ids.weight_kgs')
+    @api.depends('weight_log_line_ids', 'weight_log_line_ids.weight_kgs')
     def _compute_total_tare_weight(self):
         """
         Calculates the sum of all tare weights from the log lines.
@@ -262,7 +234,8 @@ class WeightManagement(models.Model):
         for record in self:
             if record.weight_log_line_ids:
                 # record.total_tare_weight = sum(line.weight_kgs for line in record.weight_log_line_ids[-1])
-                record.total_tare_weight = record.weight_log_line_ids.sorted(key=lambda x: x.weight_time)[-1].weight_kgs
+                lates_tare_weight = record.weight_log_line_ids.sorted(key=lambda x: x.weight_time)[-1].weight_kgs
+                record.total_tare_weight = lates_tare_weight if lates_tare_weight else record.gross_weight
             else:
                 record.total_tare_weight = record.gross_weight
 

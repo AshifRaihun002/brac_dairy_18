@@ -119,9 +119,11 @@
         <field name="model">milk.unloading.line</field>
         <field name="arch" type="xml">
             <form editable="bottom" create="1" delete="1">
+                <header>
+                    <field name="state" widget="statusbar"/>
+                </header>
                 <sheet>
                     <group>
-
                         <group>
                             <field name="compartment_fc"/>
                             <field name="compartment_mc"/>
