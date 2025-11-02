@@ -50,7 +50,7 @@
                             <field name="po_qty"/>
                             <field name="uom_id"/>
                             <field name="received_qty"/>
-                            <field name="dc_qty"/>
+                            <field name="dc_qty" column_invisible="1"/>
                             <field name="approved_qty"/>
                             <field name="fail_qty"/>
                             <field name="move_id" column_invisible="1"/>

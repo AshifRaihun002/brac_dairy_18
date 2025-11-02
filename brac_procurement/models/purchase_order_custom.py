@@ -66,7 +66,7 @@ class PurchaseOrder(models.Model):
 
     approval_config_id = fields.Many2one(
         'approval.config', string='Approval TOA',
-        domain="[('approval_type', '=', 'po'), ('approval_subtype', '=', purchase_type), ('company_id', '=', company_id), ('approval_dept', '=', concern_dept)]"
+        domain="[('approval_type', '=', 'po'), ('approval_subtype', '=', purchase_type), ('company_id', '=', company_id), ('approval_dept', '=', concern_dept)]", copy=False
     )
     stage_id = fields.Many2one(
         "approval.line", "Approval Stage", copy=False, tracking=True,
