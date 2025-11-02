@@ -3,7 +3,7 @@
     'name': 'Indent Process for Product Transfer',
     'summary': 'Indent Process for Product Transfer',
     'description': 'Indent Process for Product Transfer from store to store other wise do Purchase Order by PR',
-    'version': '18.0.1.2.1',
+    'version': '18.0.1.2.2',
     'category': 'Purchase',
     'author': 'Mehedi Khan',
     'maintainer': 'Mehedi Khan',
