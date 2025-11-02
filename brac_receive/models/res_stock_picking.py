@@ -31,11 +31,10 @@ class StockPicking(models.Model):
     )
     receive_summary_ids = fields.One2many('receive.summary', 'picking_id', string='Receive Summary')
 
-
     @api.constrains('invoice_number')
     def _check_unique_number(self):
         for record in self:
-            if record.move_type == 'in_invoice':
+            if record.picking_type_code == 'incoming':
                 if record.invoice_number:
                     exist = self.search([
                         ('invoice_number', '=', record.invoice_number),
@@ -138,7 +137,7 @@ class StockPicking(models.Model):
                     'po_qty': purchase_line.product_qty if purchase_line else 0.0,
                     'uom_id': move.product_uom.id,
                     'received_qty': move.product_uom_qty,
-                    # 'dc_qty': 0.0,
+                    'dc_qty': 0.0,
                     'move_id': move.id,
                 }
 
@@ -192,11 +191,12 @@ class StockPickingStoreRating(models.Model):
             except ZeroDivisionError:
                 rec.weight_score = 0.0
 
+
 class TransportCategory(models.Model):
     _name = 'transport.category'
     _description = 'Transport Category'
 
-    name = fields.Char(string='Criteria')
+    name = fields.Char(string='Name')
     company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company)
 
 
@@ -215,7 +215,7 @@ class ReceiveSummary(models.Model):
         required=False,
     )
     received_qty = fields.Float(string='Receive Qty')
-    # dc_qty = fields.Float(string='DC Qty')
+    dc_qty = fields.Float(string='DC Qty')
     approved_qty = fields.Float(sting='QC Approved Qty', compute="_approve_qty")
 
     move_id = fields.Many2one('stock.move', string='Stock Move', compute='_compute_move_id', store=True)

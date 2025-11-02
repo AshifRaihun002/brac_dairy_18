@@ -14,7 +14,7 @@
     # for the full list
     'category': 'comparative_statement',
 
-    'version': '18.0.1.3.9',
+    'version': '18.0.1.4.2',
 
     # any module necessary for this one to work correctly
     'depends': ['product', 'brac_procurement', 'brac_dairy_report_header'],
