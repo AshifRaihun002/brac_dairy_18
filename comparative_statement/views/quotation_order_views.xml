@@ -35,6 +35,8 @@
                     <button class="oe_highlight btn-success" groups="comparative_statement.group_cs_request"
                             invisible="state in ('done', 'cancel') or all_line_done ==1" name="action_additional_cost" string="Additional Cost"
                             type="object"/>
+                    <button class="oe_highlight btn-success" type="object" name="set_to_draft" string="Set To Draft"
+                            invisible="state in ('draft','cancel','confirm','technical_evaluation')"/>
                     <field name="state" readonly="1" statusbar_visible="draft,confirm,technical_evaluation,done" widget="statusbar"/>
                 </header>
                 <sheet>
@@ -109,7 +111,7 @@
                                     <field name="approve_qty" readonly="1" force_save="1"/>
                                     <field name="unit_of_measure" readonly="1" force_save="1"/>
                                     <field name="price_unit" force_save="1"
-                                           readonly="parent.state in ('done', 'cancel') or parent.purchase_process != 'local_purchase'"/>
+                                           readonly="parent.state in ('done', 'cancel','confirm','technical_evaluation') or parent.purchase_process != 'local_purchase'"/>
                                     <field column_invisible="parent.purchase_process == 'local_purchase'" force_save="1"
                                            name="local_price_unit_currency_id" optional="hide"
                                            readonly="parent.state in ('done', 'confirm', 'cancel')"/>

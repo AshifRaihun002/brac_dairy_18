@@ -6,12 +6,11 @@
         <field name="model">landed.cost.template</field>
         <field name="arch" type="xml">
             <list string="Landed Cost Template" default_order="id desc">
-                <field name="company_id" invisible="1"/>
+                <field name="company_id" readonly="1" force_save="1" optional="hide"/>
                 <field name="name" string="Reference"/>
                 <field name="product_id"/>
                 <field name="user_id" optional="show" widget='many2one_avatar_user'/>
                 <field name="template_date" optional="show"/>
-                <field name="company_id" groups="base.group_multi_company" readonly="1" optional="hide"/>
                 <field name="currency_id" optional="show" readonly="1" force_save="1"/>
             </list>
         </field>

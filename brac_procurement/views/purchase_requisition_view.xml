@@ -101,13 +101,15 @@
                                     <list create="true" edit="true" editable="bottom" readonly="state == 'done'">
                                         <field force_save="1" name="purchase_order_line_ids"
                                                readonly="parent.is_review == True" optional="hide"/>
+                                        <field name="product_domain_ids" column_invisible="1"/>
+                                        <field name="serial_no" readonly="1" force_save="1"/>
+                                        <field name="product_cat_id" force_save="1" options="{'no_create': True}"
+                                                readonly="parent.state in ('approved', 'cancel')" domain="[('store_type', '=', parent.store_type)]"/>
                                         <field force_save="1" name="product_id" readonly="parent.is_review == True"
                                                options="{'no_create': True}"
-                                               domain="[('store_type', '=', parent.store_type)]"/>
+                                               domain="[('id', 'in', product_domain_ids)]"/>
                                         <field force_save="1" name="specification"
                                                readonly="state == 'done'"/>
-                                        <field name="product_cat_id" readonly="1" force_save="1"
-                                               options="{'no_create': True}"/>
                                         <field column_invisible="1" force_save="1" name="uom_category_id"
                                                readonly="parent.is_review == True"/>
                                         <field domain="[('category_id', '=', uom_category_id)]" force_save="1"
@@ -165,7 +167,7 @@
                                         <field name="uom_id"/>
                                         <field name="assign_person"/>
                                         <field name="delivery_person"/>
-                                        <field name="delivery_person_ph"/>
+                                        <field name="assign_person_phone"/>
                                         <field name="delivery_qty"/>
                                         <field column_invisible="1" name="assigned_date"/>
                                         <field column_invisible="1" name="accepted_date"/>
@@ -241,6 +243,7 @@
             <field name="arch" type="xml">
                 <list string="Purchase Requisition Lines" default_order="id desc">
                     <field name="requisition_id" string="Requisition" widget="many2one_clickable"/>
+                    <field name="serial_no" readonly="1" force_save="1"/>
                     <field name="product_cat_id" readonly="1" force_save="1"/>
                     <field name="product_id" widget="many2one_clickable"/>
                     <field name="specification"/>

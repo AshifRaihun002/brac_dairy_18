@@ -30,13 +30,13 @@
                                 invisible="state in ('draft', 'done','cancel', 'closed') or not is_user_approver"
                                 name="approve_rfq" string="Approve" type="object"/>
                         <button class="oe_highlight" confirm="Are you sure you want to confirm this RFQ?"
-                                groups="brac_procurement.group_rfq_request"
+                                groups="brac_procurement.group_rfq_request,base.group_erp_manager"
                                 invisible="state in ('approval_pending','done', 'cancel', 'closed')" name="confirm"
                                 string="Confirm" type="object"/>
                         <button class="oe_highlight" groups="brac_procurement.group_rfq_manager"
                                 invisible="state in ('draft', 'done', 'cancel', 'closed') or not is_user_approver"
                                 name="send_back_note" string="Send Back" type="object"/>
-                        <button class="oe_highlight" groups="brac_procurement.group_rfq_manager"
+                        <button class="oe_highlight" groups="brac_procurement.group_rfq_request,base.group_erp_manager"
                                 invisible="state in ('draft','approval_pending','cancel')" name="action_send_rfq_email"
                                 string="Send Mail" type="object"/>
                         <button class="oe_highlight btn-warning" confirm="Are you sure you want to cancel this RFQ?"
