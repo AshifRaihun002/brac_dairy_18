@@ -32,13 +32,13 @@
                         </group>
                     </block>
 
-                    <block title="Additions" name="additions">
-                        <group>
-                            <field name="carrying_cost"/>
-                            <field name="commission"/>
-                            <field name="milk_purchase_incentive"/>
-                        </group>
-                    </block>
+<!--                    <block title="Additions" name="additions">-->
+<!--                        <group>-->
+<!--                            <field name="carrying_cost"/>-->
+<!--                            <field name="commission"/>-->
+<!--                            <field name="milk_purchase_incentive"/>-->
+<!--                        </group>-->
+<!--                    </block>-->
 
                     <block title="Addition/Deduction Account and Journal" name="addition_deduction_account">
                         <group>
