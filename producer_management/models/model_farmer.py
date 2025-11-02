@@ -21,7 +21,7 @@ class ModelFarmer(models.Model):
         "res.partner",
         string="Farmer",
         required=True,
-        domain="[('is_farmer', '=', True), ('active_status', '=', 'active'), ('is_model_farmer', '=', False)]",
+        domain="[('is_farmer', '=', True), ('active_status', '=', 'active'), ('is_model_farmer', '=', False), ('company_id', '=', company_id)]",
         tracking=True
     )
     farmer_code = fields.Char(string="Farmer Code", related='farmer_id.producer_code', store=True, readonly=True)
@@ -29,7 +29,7 @@ class ModelFarmer(models.Model):
     company_id = fields.Many2one(
         "res.company",
         string="Chilling Center",
-        related='farmer_id.company_id',
+        default=lambda self: self.env.company.id
     )
     company_id_code = fields.Char(string="Chilling Center Code", related='company_id.cc_code', store=True, readonly=True)
 
@@ -88,12 +88,12 @@ class ModelFarmer(models.Model):
     tree_water_access = fields.Selection([
         ('done', 'Done'),
         ('not_done', 'Not Done')
-    ], string="Tree Water Access", required=True, tracking=True)
+    ], string="Free Water Access", required=True, tracking=True)
 
     un_tie_up = fields.Selection([
         ('done', 'Done'),
         ('not_done', 'Not Done')
-    ], string="Un Tie Up", required=True, tracking=True)
+    ], string="Untie Up", required=True, tracking=True)
 
     fodder_cultivation = fields.Selection([
         ('done', 'Done'),
@@ -113,7 +113,7 @@ class ModelFarmer(models.Model):
     de_worming = fields.Selection([
         ('done', 'Done'),
         ('not_done', 'Not Done')
-    ], string="De Worming", tracking=True)
+    ], string="Deworming", tracking=True)
 
     bio_gas = fields.Selection([
         ('done', 'Done'),
@@ -173,6 +173,17 @@ class ModelFarmer(models.Model):
         'model_farmer_id',
         string="Model Farmer Approval History",
     )
+
+    date = fields.Date(string="Application Date", default=fields.Date.context_today, tracking=True)
+
+    update_model_farmer_info = fields.Boolean(string="Update Model Farmer Info", default=False, compute="_compute_update_model_farmer_info")
+
+    @api.depends_context('uid')
+    def _compute_update_model_farmer_info(self):
+        for record in self:
+            record.update_model_farmer_info = self.env.user.has_group(
+                "producer_management.group_update_model_farmer_application_info"
+            )
 
     @api.model_create_multi
     def create(self, vals_list):
