@@ -20,6 +20,15 @@
         </field>
     </record>
 
+    <record id="action_milk_cleaning_export_excel" model="ir.actions.server">
+        <field name="name">Export Milk Cleaning Report</field>
+        <field name="model_id" ref="model_milk_cleaning"/>
+        <field name="binding_model_id" ref="model_milk_cleaning"/>
+        <field name="binding_view_types">list</field>
+        <field name="state">code</field>
+        <field name="code">action = records.action_export_excel()</field>
+    </record>
+
     <record id="view_milk_cleaning_form" model="ir.ui.view">
         <field name="name">milk.cleaning.form</field>
         <field name="model">milk.cleaning</field>
@@ -29,7 +38,7 @@
                     <button name="button_submit" string="Submit" type="object" class="btn-outline-info" icon="fa-check"
                             invisible="state != 'draft'"/>
 
-                    <button name="action_export_excel" type="object" string="Export Excel" class="btn-info"
+                    <button name="action_export_excel" type="object" string="Milk Cleaning Report" class="btn-info"
                             invisible="state != 'submit'" icon="fa-file-excel-o"/>
 
                     <field name="state" widget="statusbar"/>

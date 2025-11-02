@@ -94,6 +94,9 @@ class MilkCleaning(models.Model):
     def action_export_excel(self):
         import io, base64, xlsxwriter
 
+        if not self:
+            raise UserError("Please select at least one record to export.")
+
         output = io.BytesIO()
         workbook = xlsxwriter.Workbook(output, {'in_memory': True})
         sheet = workbook.add_worksheet('Milk Cleaning Report')
@@ -106,23 +109,20 @@ class MilkCleaning(models.Model):
             'bold': True, 'align': 'center', 'valign': 'vcenter',
             'border': 1, 'text_wrap': True
         })
-        cell_format = workbook.add_format({
-            'align': 'center', 'valign': 'vcenter', 'border': 1
-        })
+        cell_format = workbook.add_format({'align': 'center', 'valign': 'vcenter', 'border': 1})
         bool_yes = workbook.add_format({'align': 'center', 'border': 1, 'bg_color': '#C6EFCE'})
         bool_no = workbook.add_format({'align': 'center', 'border': 1, 'bg_color': '#FFC7CE'})
 
         sheet.merge_range("A1:AI1", "BRAC Dairy & Food Project", group_header_format)
         sheet.merge_range("A2:AI2", "Milk Cleaning Record Sheet", group_header_format)
 
-        rec = self[0] if self else None
-        sheet.merge_range("A3:J3",
-                          f"Chilling Center : {rec.chilling_center_id.name if rec and rec.chilling_center_id else ''}",
+        first_rec = self[0]
+        sheet.merge_range("A3:J3", f"Chilling Center : {first_rec.chilling_center_id.name or ''}", group_header_format)
+        sheet.merge_range("K3:T3", f"Month : {first_rec.date.strftime('%B') if first_rec.date else ''}",
                           group_header_format)
-        sheet.merge_range("K3:T3", f"Month : {rec.date.strftime('%B') if rec and rec.date else ''}",
-                          group_header_format)
-        sheet.merge_range("U3:AI3", f"Year : {rec.date.year if rec and rec.date else ''}", group_header_format)
+        sheet.merge_range("U3:AI3", f"Year : {first_rec.date.year if first_rec.date else ''}", group_header_format)
 
+        # === Group Headers ===
         sheet.merge_range("A5:H5", "Milk Cooling Tank CIP", group_header_format)
         sheet.merge_range("I5:P5", "Personal Hygiene", group_header_format)
         sheet.merge_range("Q5:X5", "Lab Equipment Hygiene", group_header_format)
@@ -132,24 +132,19 @@ class MilkCleaning(models.Model):
 
         # === Sub-Headers ===
         headers = [
-            # CIP
             "Date", "CIP Start Time", "75°C Hot Water (10 min)", "3% SU-120 (10 min)", "70-80°C Hot Water (10-20 min)",
             "Normal Water (10-20 min)", "CIP End Time", "Total Time (Hrs)",
-            # Personal Hygiene
             "Worker Health", "Dress", "Nail", "Hair", "Apron", "Hair Cap", "Mask", "Gumboot",
-            # Lab Equipment Hygiene
             "Lacto Meter", "Cylinder", "Pipette", "Test Tube", "Test Tube Rack",
             "Butyro Meter", "Butyro Meter Rack", "Lab Table",
-            # Milk Handling
             "Milk Can", "Strainer Cloth", "Milk Receiving Tank", "Delivery Pipe", "Delivery Pipe Mouth",
-            # Other Equipment
             "Generator", "Centrifuge Machine", "Other Equipment",
-            # Evaluator
             "Lab Assistant", "In-Charge", "Remarks"
         ]
         for col, text in enumerate(headers):
             sheet.write(5, col, text, sub_header_format)
 
+        # === Data Rows ===
         row = 6
         for rec in self:
             values = [
@@ -161,7 +156,6 @@ class MilkCleaning(models.Model):
                 "Yes" if rec.normal_water else "No",
                 rec.cip_end_time.strftime("%Y-%m-%d %H:%M") if rec.cip_end_time else "",
                 rec.total_time or "",
-
                 "Yes" if rec.worker_health else "No",
                 "Yes" if rec.dress else "No",
                 "Yes" if rec.nail else "No",
@@ -170,7 +164,6 @@ class MilkCleaning(models.Model):
                 "Yes" if rec.hair_cap else "No",
                 "Yes" if rec.mask else "No",
                 "Yes" if rec.gamboot else "No",
-
                 "Yes" if rec.lacto_meter else "No",
                 "Yes" if rec.cylinder else "No",
                 "Yes" if rec.pipette else "No",
@@ -179,33 +172,26 @@ class MilkCleaning(models.Model):
                 "Yes" if rec.beutaro_meter else "No",
                 "Yes" if rec.beutaro_meter_rack else "No",
                 "Yes" if rec.lab_table else "No",
-
                 "Yes" if rec.milk_can else "No",
                 "Yes" if rec.chakni_kapor else "No",
                 "Yes" if rec.milk_receive_tank else "No",
                 "Yes" if rec.delivery_pipe else "No",
                 "Yes" if rec.delivery_pipe_mukh else "No",
-
                 "Yes" if rec.generator else "No",
                 "Yes" if rec.cetrifuse_machine else "No",
                 "Yes" if rec.other_equipment else "No",
-
                 rec.lab_assiatant or "",
                 rec.in_charge or "",
                 rec.remark or "",
             ]
             for col, val in enumerate(values):
-                if val == "Yes":
-                    sheet.write(row, col, val, bool_yes)
-                elif val == "No":
-                    sheet.write(row, col, val, bool_no)
-                else:
-                    sheet.write(row, col, val, cell_format)
+                fmt = bool_yes if val == "Yes" else bool_no if val == "No" else cell_format
+                sheet.write(row, col, val, fmt)
             row += 1
 
         sheet.set_column(0, len(headers), 20)
-
         workbook.close()
+
         output.seek(0)
         file_data = output.read()
         output.close()
@@ -215,7 +201,7 @@ class MilkCleaning(models.Model):
             'type': 'binary',
             'datas': base64.b64encode(file_data),
             'res_model': 'milk.cleaning',
-            'res_id': self.id,
+            'res_id': self[0].id,
             'mimetype': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
         })
         return {
