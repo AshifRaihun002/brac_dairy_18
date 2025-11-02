@@ -42,7 +42,7 @@
                     <button name="button_cancel" string="Cancel" type="object" class="btn-outline-danger" icon="fa-close"
                             invisible="state not in ('draft', 'confirm')" confirm="Are you sure want to cancel?"/>
 
-                    <button name="action_export_excel" type="object" string="Export Excel" class="button-print-excel"
+                    <button name="action_export_excel" type="object" string="Milk Collection Excel Report" class="button-print-excel"
                             icon="fa-file-excel-o" invisible="state == 'draft'"/>
 
                     <field name="state" widget="statusbar"/>
