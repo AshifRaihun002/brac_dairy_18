@@ -113,11 +113,11 @@ class NewAddAndDropoutReportWizard(models.TransientModel):
         row = 3
         headers = [
             "Sl No", "Chilling Center", "CC Code",
-            "New Add (Farmer)", "Society", "Total",
-            "Drop Out (Farmer)", "Society", "Total",
-            "Re-Open (Farmer)", "Society", "Total",
-            "Gender Wise (Male)", "Female", "Total",
-            "Total (Farmer)", "Society", "Total"
+            "New Add (Farmer)", "New Add (Society)", "Total",
+            "Drop Out (Farmer)", "Drop Out (Society)", "Total",
+            "Re-Open (Farmer)", "Re-Open (Society)", "Total",
+            "Gender Wise (Male)", "Gender Wise (Female)", "Total",
+            "Total (Farmer)", "Total (Society)", "Total"
         ]
         for col, h in enumerate(headers):
             sheet.write(row, col, h, header_format)
