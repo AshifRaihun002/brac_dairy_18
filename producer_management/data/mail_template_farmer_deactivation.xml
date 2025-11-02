@@ -107,6 +107,18 @@
             </field>
         </record>
 
+        <record id="email_template_survey_update_reminder" model="mail.template">
+            <field name="name">Survey Update Reminder</field>
+            <field name="model_id" ref="producer_management.model_producer_survey"/>
+            <field name="subject">Reminder: Update Survey Information for ${object.name}</field>
+            <field name="body_html"><![CDATA[
+            <p>Dear Concern,</p>
+            <p>This is a reminder to update y<our producer survey <b>${object.name}/b> <b>${object.society_manager_name}/b> for village <b>${object.village or ''}</b>.</p>
+            <p>Please ensure all survey information is updated within the deadline.</p>
+            <p>Best Regards,<br/>BRAC Dairy & Food Project</p>
+        ]]></field>
+        </record>
+
     </data>
 </odoo>
 

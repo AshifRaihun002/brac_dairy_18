@@ -24,6 +24,20 @@
                                 <span> days before deactivation to send warning email</span>
                             </div>
                         </setting>
+
+                        <setting string="Survey">
+                            <div class="text-muted content-group mt16">
+                                <span>Automatically send mail to user if survey is not updated within a specified period</span>
+                            </div>
+                            <div class="content-group mt16">
+                                <label for="notification_reminder_days" string="Notification Days"/>
+                                <field name="notification_reminder_days" class="oe_inline text-center ps-2"/>
+                            </div>
+                            <div class="content-group mt16">
+                                <label for="update_info_days" string="Update Information Days"/>
+                                <field name="update_info_days" class="oe_inline text-center ps-2 "/>
+                            </div>
+                        </setting>
                     </block>
                 </app>
             </xpath>
