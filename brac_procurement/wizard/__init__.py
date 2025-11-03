@@ -13,4 +13,3 @@ from . import po_delivery_time_extension_wizard
 from . import po_and_supplier_materials_received_info
 from . import replenishment_report_wizard
 from . import purcahse_order_gift_wizard
-from . import day_book_purchase_report_wizard

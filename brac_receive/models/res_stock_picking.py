@@ -13,7 +13,7 @@ class StockPicking(models.Model):
     name_of_transporter = fields.Char(string='Name of the Transporter')
     transport_category = fields.Many2one('transport.category', string='Transport Category')
     vat_challan_no = fields.Char(string='VAT Challan No.', default='')
-    invoice_number = fields.Char(string='Invoice Number', default='')
+    invoice_number = fields.Char(string='Invoice Number', default='', copy=False)
     invoice_date = fields.Date(string='Invoice Date', default=fields.Date.today())
     manufacturer_id = fields.Many2one('res.partner', string='Manufacturer')
     inspection_date = fields.Date(string='Inspection Date', default=fields.Date.today())

@@ -113,53 +113,6 @@
                             </tbody>
                         </table>
 
-<!--                        <table class="table table-sm" style="width:100%;border:1px solid #000;">-->
-<!--                            <thead>-->
-<!--                                <tr>-->
-<!--                                    <th>S.No</th>-->
-<!--                                    <th>Material Code</th>-->
-<!--                                    <th>Material Name</th>-->
-<!--                                    <th>Unit</th>-->
-<!--                                    <th>Specification</th>-->
-<!--                                    <th>Quantity Supplied</th>-->
-<!--                                    <th>Quantity Accepted</th>-->
-<!--                                    <th>Quantity Rejected</th>-->
-<!--                                </tr>-->
-<!--                            </thead>-->
-<!--                            <tbody>-->
-<!--                                <t t-set="l_index" t-value="1"/>-->
-<!--                                <t t-foreach="grouped_lines" t-as="gline">-->
-<!--                                    <tr>-->
-<!--                                        <td>-->
-<!--                                            <span t-esc="l_index"/>-->
-<!--                                            <t t-set="l_index" t-value="l_index + 1"/>-->
-<!--                                        </td>-->
-<!--                                        <td>-->
-<!--                                            <span t-esc="gline['product'].default_code"/>-->
-<!--                                        </td>-->
-<!--                                        <td>-->
-<!--                                            <span t-esc="gline['product'].name"/>-->
-<!--                                        </td>-->
-<!--                                        <td>-->
-<!--                                            <span t-esc="gline['uom'].name"/>-->
-<!--                                        </td>-->
-<!--                                        <td>-->
-<!--                                            <span t-esc="gline['description']"/>-->
-<!--                                        </td>-->
-<!--                                        <td style="text-align:right">-->
-<!--                                            <span t-esc="gline['supplied']"/>-->
-<!--                                        </td>-->
-<!--                                        <td style="text-align:right">-->
-<!--                                            <span t-esc="gline['accepted']"/>-->
-<!--                                        </td>-->
-<!--                                        <td style="text-align:right">-->
-<!--                                            <span t-esc="gline['rejected']"/>-->
-<!--                                        </td>-->
-<!--                                    </tr>-->
-<!--                                </t>-->
-<!--                            </tbody>-->
-<!--                        </table>-->
-
                         <!-- QC Details Table -->
                         <h5 class="mt16">QC DETAILS</h5>
                         <table class="table table-sm" style="width:100%;border-collapse: collapse;" border="1">

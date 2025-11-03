@@ -34,7 +34,6 @@
         'wizard/stock_pending_report_wizard.xml',
         'wizard/purchase_order_gift_item_wizard.xml',
         'wizard/po_and_supplier_materials_received_info.xml',
-        'wizard/day_book_purchase_report_wizard_view.xml',
         'data/purchase_requisition_seq.xml',
         'data/req_approval_process.xml',
         'report/purchase_order_bill_report.xml',
