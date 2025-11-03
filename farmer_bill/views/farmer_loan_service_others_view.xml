@@ -29,16 +29,16 @@
         </field>
     </record>
 
-    <record id="producer_service_installment_account_move" model="ir.ui.view">
-            <field name="name">producer.service.installment.account.move</field>
-            <field name="model">account.move</field>
-            <field name="inherit_id" ref="milk_collection.producer_service_account_move"/>
-            <field name="arch" type="xml">
-                <xpath expr="//field[@name='installment_ids']/list/field[@name='adjustment_move_id']" position="after">
-                    <field name="farmer_bill_line_id" invisible="farmer_bill_line_id == False" readonly="1" force_save="1" optional="hide"/>
-                    <field name="farmer_bill_id" invisible="farmer_bill_id == False" readonly="1" force_save="1" optional="hide"/>
-                </xpath>
-            </field>
-    </record>
+<!--    <record id="producer_service_installment_account_move" model="ir.ui.view">-->
+<!--            <field name="name">producer.service.installment.account.move</field>-->
+<!--            <field name="model">account.move</field>-->
+<!--            <field name="inherit_id" ref="milk_collection.producer_service_account_move"/>-->
+<!--            <field name="arch" type="xml">-->
+<!--                <xpath expr="//field[@name='installment_ids']/list/field[@name='adjustment_move_id']" position="after">-->
+<!--                    <field name="farmer_bill_line_id" invisible="farmer_bill_line_id == False" readonly="1" force_save="1" optional="hide"/>-->
+<!--                    <field name="farmer_bill_id" invisible="farmer_bill_id == False" readonly="1" force_save="1" optional="hide"/>-->
+<!--                </xpath>-->
+<!--            </field>-->
+<!--    </record>-->
 </odoo>
 

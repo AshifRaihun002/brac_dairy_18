@@ -12,9 +12,9 @@
         <field name="arch" type="xml">
             <form string="Annual Quantity Report">
                 <group>
-                    <field name="chilling_center_id"/>
+                    <field name="chilling_center_id"  options="{'no_create': True, 'no_create_edit': True}"/>/>
                     <field name="producer_ids"
-                           widget="many2many_tags"/>
+                           widget="many2many_tags"  options="{'no_create': True, 'no_create_edit': True}"/>/>
                     <field name="year"/>
                 </group>
                 <footer>

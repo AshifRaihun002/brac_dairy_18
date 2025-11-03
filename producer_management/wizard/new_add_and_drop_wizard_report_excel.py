@@ -34,10 +34,8 @@ class NewAddAndDropoutReportWizard(models.TransientModel):
 
         producers = self.env['producer.registration'].search(domain)
 
-        if not producers:
-            raise UserError(_("No producer registration data found for the selected criteria."))
-
         data = {}
+
         for rec in producers:
             region = rec.region_id.name or "Region"
             area = rec.area_id.name or "Area"
@@ -59,28 +57,11 @@ class NewAddAndDropoutReportWizard(models.TransientModel):
             })
 
             info = data[region][area][cc]
-            partner = rec.partner_id
-            if not partner:
-                continue
 
-            if rec.registration_date and self.from_date <= rec.registration_date <= self.to_date:
-                if rec.producer_type == 'farmer':
-                    info['new_farmer'] += 1
-                else:
-                    info['new_society'] += 1
-
-            elif partner.active_status == 'inactive':
-                if rec.producer_type == 'farmer':
-                    info['drop_farmer'] += 1
-                else:
-                    info['drop_society'] += 1
-
-            elif partner.active_status == 'active' and getattr(partner, 'reopen_date', False):
-                if self.from_date <= partner.reopen_date <= self.to_date:
-                    if rec.producer_type == 'farmer':
-                        info['reopen_farmer'] += 1
-                    else:
-                        info['reopen_society'] += 1
+            if rec.producer_type == 'farmer':
+                info['new_farmer'] += 1
+            else:
+                info['new_society'] += 1
 
             if rec.gender == 'male':
                 info['male'] += 1
@@ -91,6 +72,57 @@ class NewAddAndDropoutReportWizard(models.TransientModel):
                 info['total_farmer'] += 1
             else:
                 info['total_society'] += 1
+
+        status_domain = [
+            ('state', '=', 'approved'),
+            ('effective_date', '>=', self.from_date),
+            ('effective_date', '<=', self.to_date),
+        ]
+        if self.chilling_center_ids:
+            status_domain.append(('company_id', 'in', self.chilling_center_ids.ids))
+
+        status_changes = self.env['producer.status.change'].search(status_domain)
+
+        for sc in status_changes:
+            partner = sc.producer_id
+            if not partner:
+                continue
+
+            region = partner.region_id.name or "Region"
+            area = partner.area_id.name or "Area"
+            cc = sc.company_id.name or "CC"
+
+            producer_type = 'farmer'
+            if partner.is_society_manager:
+                producer_type = 'society'
+
+            data.setdefault(region, {})
+            data[region].setdefault(area, {})
+            data[region][area].setdefault(cc, {
+                'new_farmer': 0,
+                'new_society': 0,
+                'drop_farmer': 0,
+                'drop_society': 0,
+                'reopen_farmer': 0,
+                'reopen_society': 0,
+                'male': 0,
+                'female': 0,
+                'total_farmer': 0,
+                'total_society': 0,
+            })
+
+            info = data[region][area][cc]
+
+            if sc.operation_type == 'deactivate':
+                if producer_type == 'farmer':
+                    info['drop_farmer'] += 1
+                else:
+                    info['drop_society'] += 1
+            elif sc.operation_type == 'activate':
+                if producer_type == 'farmer':
+                    info['reopen_farmer'] += 1
+                else:
+                    info['reopen_society'] += 1
 
         output = io.BytesIO()
         workbook = xlsxwriter.Workbook(output, {'in_memory': True})
@@ -108,7 +140,7 @@ class NewAddAndDropoutReportWizard(models.TransientModel):
         sheet.set_column('A:R', 15)
 
         sheet.merge_range('A1:R1', 'BRAC Dairy and Food Project', merge_title)
-        sheet.merge_range('A2:R2', 'New Add and Dropout Producer Report', merge_title)
+        sheet.merge_range('A2:R2', f'New Add and Dropout Producer Report ({self.from_date} to {self.to_date})', merge_title)
 
         row = 3
         headers = [
@@ -170,6 +202,7 @@ class NewAddAndDropoutReportWizard(models.TransientModel):
                     row += 1
                     sl_no += 1
 
+                # Area total
                 sheet.write(row, 0, f"Total for {area}", total_format)
                 sheet.write(row, 3, area_totals['new_farmer'], total_format)
                 sheet.write(row, 4, area_totals['new_society'], total_format)
@@ -188,6 +221,7 @@ class NewAddAndDropoutReportWizard(models.TransientModel):
                 sheet.write(row, 17, area_totals['total_farmer'] + area_totals['total_society'], total_format)
                 row += 2
 
+            # Region total
             sheet.write(row, 0, f"Total for {region}", total_format)
             sheet.write(row, 3, region_totals['new_farmer'], total_format)
             sheet.write(row, 4, region_totals['new_society'], total_format)

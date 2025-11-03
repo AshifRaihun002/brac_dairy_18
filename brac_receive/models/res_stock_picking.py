@@ -13,7 +13,7 @@ class StockPicking(models.Model):
     name_of_transporter = fields.Char(string='Name of the Transporter')
     transport_category = fields.Many2one('transport.category', string='Transport Category')
     vat_challan_no = fields.Char(string='VAT Challan No.', default='')
-    invoice_number = fields.Char(string='Invoice Number', default='')
+    invoice_number = fields.Char(string='Invoice Number', default='', copy=False)
     invoice_date = fields.Date(string='Invoice Date', default=fields.Date.today())
     manufacturer_id = fields.Many2one('res.partner', string='Manufacturer')
     inspection_date = fields.Date(string='Inspection Date', default=fields.Date.today())
@@ -57,7 +57,9 @@ class StockPicking(models.Model):
         ])
         res['vendor_store_rating_ids'] = [
             (0, 0, {
+                'point': crit.point,
                 'criteria_id': crit.id,
+                'weight': crit.weight,
                 'score': 0.0,
                 'comment': '',
                 'company_id': company_id,
@@ -71,7 +73,9 @@ class StockPicking(models.Model):
         ])
         res['vendor_qc_rating_ids'] = [
             (0, 0, {
+                'point': crit.point,
                 'criteria_id': crit.id,
+                'weight': crit.weight,
                 'score': 0.0,
                 'comment': '',
                 'company_id': company_id,
@@ -151,7 +155,7 @@ class StockPickingQCRating(models.Model):
     _description = 'Stock Picking QC Rating'
 
     picking_id = fields.Many2one('stock.picking', string='Picking')
-    point = fields.Float(string='Point')
+    point = fields.Char(string='Point')
     weight = fields.Float(string='Weight(%)')
     score = fields.Float(string='Score')
     weight_score = fields.Float(sting='Width_Score', compute='_compute_weight_score', store=True)
@@ -174,7 +178,7 @@ class StockPickingStoreRating(models.Model):
     _description = 'Stock Picking Store Rating'
 
     picking_id = fields.Many2one('stock.picking', string='Picking')
-    point = fields.Float(string='Point')
+    point = fields.Char(string='Point')
     weight = fields.Float(string='Weight(%)', default=0.0)
     score = fields.Float(string='Score', default=0.0)
     weight_score = fields.Float(sting='Width_Score', compute='_compute_weight_score', store=True)

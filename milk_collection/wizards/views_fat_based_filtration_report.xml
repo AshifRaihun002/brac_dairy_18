@@ -11,6 +11,7 @@
         <field name="model">milk.collection.fat_based.report.wizard</field>
         <field name="arch" type="xml">
             <form string="Fat Based Filtration Report">
+                <group></group>
                 <group>
                     <field name="from_date"/>
                     <field name="to_date"/>
@@ -20,13 +21,19 @@
                     <field name="fat_to"/>
                 </group>
                 <group>
-                    <field name="cc_ids" widget="many2many_tags"/>
+                    <field name="cc_ids" widget="many2many_tags"  options="{'no_create': True, 'no_create_edit': True}"/>
                 </group>
                 <footer>
-                    <button string="Generate Report"
+                    <button string="Generate Excel Report"
                             type="object"
                             name="action_generate_report"
-                            class="btn-primary"/>
+                            class="btn-success"
+                            icon="fa-file-excel-o"/>
+                    <button string="Generate PDF Report"
+                            type="object"
+                            name="action_generate_pdf_report"
+                            class="btn-danger"
+                            icon="fa-file-pdf-o"/>
                     <button string="Cancel"
                             class="btn-secondary"
                             special="cancel"/>
