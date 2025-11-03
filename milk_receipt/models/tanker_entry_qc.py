@@ -99,7 +99,7 @@ class MilkChallanFactoryQc(models.Model):
     # --- Challan Identification ---
     name = fields.Char(string='Factory QC', default='New', copy=False)
     challan_id = fields.Many2one('milk.transfer', string='Challan ID', )
-    qc_id = fields.Many2one('weight.management', string='Quality Check')
+    qc_id = fields.Many2one('milk.qc.check', string='Quality Check')
     chamber = fields.Selection([
         ('fc', 'Front Chamber'),
         ('mc', 'Middle Chamber'),
@@ -307,7 +307,7 @@ class MilkQCCheck(models.Model):
                     'fat_diff')) * 100 / details.get('milk_vol')
 
                 vals = {
-                    'qc_id': rec.id,
+                    'qc_id': int(rec.id),
                     'challan_id': int(details.get('challan_id')),
                     'chamber': 'fc',
                     'date': fields.Date.today(),
@@ -394,7 +394,7 @@ class MilkQCCheck(models.Model):
                     'fat_diff')) * 100 / details.get('milk_vol')
 
                 vals = {
-                    'qc_id': rec.id,
+                    'qc_id': int(rec.id),
                     'challan_id': int(details.get('challan_id')),
                     'chamber': 'mc',
                     'date': fields.Date.today(),
@@ -468,7 +468,7 @@ class MilkQCCheck(models.Model):
                     'fat_diff')) * 100 / details.get('milk_vol')
 
                 vals = {
-                    'qc_id': rec.id,
+                    'qc_id': int(rec.id),
                     'challan_id': int(details.get('challan_id')),
                     'chamber': 'rc',
                     'date': fields.Date.today(),

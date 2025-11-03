@@ -93,11 +93,21 @@
               sequence="20"/>
 
     <!-- Add Menu Item to menu_items.xml -->
-    <menuitem id="menu_milk_unloading"
+    <menuitem id="menu_milk_unloading_root"
               name="Milk Unloading"
               parent="milk_receipt.menu_dairy_milk_receipt_root"
-              action="action_milk_unloading"
               sequence="25"/>
+    <menuitem id="menu_milk_unloading"
+              name="Unloading"
+              parent="menu_milk_unloading_root"
+              action="action_milk_unloading"
+              sequence="10"/>
+    <menuitem id="menu_milk_unloading_qc"
+              name="Unloading QC values"
+              parent="menu_milk_unloading_root"
+              action="action_unloading_qc_line"
+              sequence="15"/>
+
 
     <record id="action_weight_management" model="ir.actions.act_window">
         <field name="name">Weight Management</field>

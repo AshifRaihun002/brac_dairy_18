@@ -32,4 +32,4 @@ milk_receipt.access_factory_milk_price_chart_user,access.factory.milk.price.char
 milk_receipt.access_factory_milk_price_chart_manager,access.factory.milk.price.chart.manager,model_factory_milk_price_chart,group_dairy_manager,1,1,1,1
 milk_receipt.access_factory_milk_price_chart_line_user,access.factory.milk.price.chart.line.user,model_factory_milk_price_chart_line,base.group_user,1,1,1,0
 milk_receipt.access_factory_milk_price_chart_line_manager,access.factory.milk.price.chart.line.manager,model_factory_milk_price_chart_line,group_dairy_manager,1,1,1,1
-
+milk_receipt.access_unloading_qc_line,access_unloading_qc_line,milk_receipt.model_unloading_qc_line,base.group_user,1,1,1,0

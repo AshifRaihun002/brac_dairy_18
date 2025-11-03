@@ -71,30 +71,7 @@ class LineOfWeightLog(models.Model):
     #         record.is_readonly = record.capture_method == 'auto'
 
 
-class InheritMilkTransfer(models.Model):
-    _inherit = 'milk.transfer'
 
-    weight_management_id = fields.Many2one('weight.management', string='Weight Management')
-
-    factory_fc_qty_kg = fields.Float(string="Factory FC Qty (Kg)")
-    factory_mc_qty_kg = fields.Float(string="Factory MC Qty (Kg)")
-    factory_rc_qty_kg = fields.Float(string="Factory RC Qty (Kg)")
-    factory_qty_ltr = fields.Float(compute='_compute_factory_qty_ltr')
-    factory_qty_kg = fields.Float(compute='_compute_factory_qty_kg', store=True)
-
-    @api.depends('factory_fc_qty_kg', 'factory_mc_qty_kg', 'factory_rc_qty_kg')
-    def _compute_factory_qty_kg(self):
-        for rec in self:
-            rec.factory_qty_kg = rec.factory_fc_qty_kg + rec.factory_mc_qty_kg + rec.factory_rc_qty_kg
-
-    @api.depends('factory_qty_kg','chilling_center_id.litre_to_kg_factor')
-    def _compute_factory_qty_ltr(self):
-        for record in self:
-            if record.factory_qty_ltr and record.chilling_center_id:
-                    factor = record.chilling_center_id.litre_to_kg_factor or 1.027
-                    record.factory_qty_kg = record.factory_qty_ltr / factor
-            else:
-                record.factory_qty_kg = 0.0
 
 
 class WeightManagement(models.Model):
@@ -118,7 +95,7 @@ class WeightManagement(models.Model):
     movement_type = fields.Selection(string='Movement Type', related='trip_id.movement_type', store=True)
     challan_ids = fields.One2many('milk.transfer', 'weight_management_id', string="Challans",
                                   compute='_compute_challan_ids')
-    qc_id = fields.Many2one('milk.qc.check', string="Factory QC", related='trip_id.factory_qc_id')
+    qc_id = fields.Many2one('milk.qc.check', string="Factory QC", related='trip_id.factory_qc_id',store=True)
     state = fields.Selection([
         ('in_gross_weight', 'Gross Weight'),
         ('in_tare_weight', 'Tare Weight'),

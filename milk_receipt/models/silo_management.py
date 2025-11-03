@@ -2,6 +2,10 @@
 
 from odoo import models, fields, api, _
 from odoo.exceptions import ValidationError
+class InheritStockLocation(models.Model):
+    _inherit = 'stock.location'
+
+    is_silo = fields.Boolean(string='Is Silo', default=False)
 
 
 class SiloManagement(models.Model):
@@ -38,7 +42,7 @@ class SiloManagement(models.Model):
         'stock.location',
         string='Location',
         required=True,
-        domain="[('usage', '=', 'internal')]"
+        domain="[('usage', '=', 'internal'),('is_silo', '=', True)]"
     )
     active = fields.Boolean(default=True, tracking=True)
     company_id = fields.Many2one(
