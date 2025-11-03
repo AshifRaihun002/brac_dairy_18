@@ -172,7 +172,7 @@
                                         <field name="responded" readonly="1" force_save="1"/>
                                         <field name="responded_date" readonly="1" force_save="1"/>
                                         <field name="notes"/>
-                                        <button name="send_email" type="object" string="Send Email" class="oe_highlight" invisible="1"/>
+                                        <button name="send_email" type="object" string="Send Email" class="oe_highlight" invisible="0"/>
                                         <button name="print_rfq" type="object" string="Print RFQ" class="oe_highlight" invisible="1"/>
                                     </list>
                                     <form>
