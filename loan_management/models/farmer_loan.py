@@ -24,7 +24,7 @@ class LoanManagement(models.Model):
     description = fields.Text(string="Description", tracking=True)
     principle_amount = fields.Float(string="Principal Amount", tracking=True)
     installment_amount = fields.Float(string="Installment Amount", tracking=True, compute="_compute_installment_amount",
-                                      store=True)
+                                      store=True, readonly=False)
     loan_date = fields.Date(string="Loan Request Date", tracking=True, default=fields.Date.context_today)
     bank_id = fields.Many2one('res.bank', string="Bank", tracking=True)
     branch_id = fields.Many2one('branch.configuration', string="Branch", domain="[('bank_id', '=', bank_id)]")
@@ -62,6 +62,7 @@ class LoanManagement(models.Model):
                                                     domain="[('company_ids', '=', chilling_center_id), ('account_type', 'in', ('liability_payable', 'liability_current', 'liability_non_current'))]")
     loan_payment_adjustment_recovery_move_ids = fields.One2many('account.move', 'loan_management_id', string="Loan Payment Adjustments")
     loan_payment_adjustment_recovery_move_count = fields.Integer(string="Loan Payment Adjustment Move Count", compute="_compute_loan_payment_adjustment_recovery_move_count", store=True)
+    cash_recovery_moves_count = fields.Integer(string="Cash Recovery Move Count", compute="_compute_cash_recovery_moves_count", store=True)
     is_closed = fields.Boolean(string="Is Closed", default=False, compute="_compute_is_closed", store=True)
     loan_account_id = fields.Many2one('account.account', string="Loan Account", tracking=True, default=lambda self: self.chilling_center_id.loan_account_id.id)
     opening_balance = fields.Float(string="Already Adjusted Amount (If any)", tracking=True, default=0.0,
@@ -81,13 +82,13 @@ class LoanManagement(models.Model):
         for rec in self:
             rec.remaining_amount = (rec.total_amount or 0.0) - (rec.total_adjusted_amount or 0.0)
 
-    @api.depends('loan_installment_line_ids.amount', 'loan_installment_line_ids.status')
+    @api.depends('loan_installment_line_ids.adjusted_amount', 'loan_installment_line_ids.status')
     def _compute_total_adjusted_amount(self):
         for rec in self:
             total = 0.0
             adjusted_installments = rec.loan_installment_line_ids.filtered(lambda l: l.status == 'adjusted')
             if adjusted_installments:
-                total += sum(adjusted_installments.mapped('amount'))
+                total += sum(adjusted_installments.mapped('adjusted_amount'))
             rec.total_adjusted_amount = total
 
     @api.constrains('installment_start_date')
@@ -130,11 +131,17 @@ class LoanManagement(models.Model):
         for rec in self:
             rec.is_closed = all([line.status == 'adjusted' for line in rec.loan_installment_line_ids]) if rec.loan_installment_line_ids else False
 
-    @api.depends('loan_payment_adjustment_recovery_move_ids')
+    @api.depends('loan_payment_adjustment_recovery_move_ids.is_cash_recovery')
     def _compute_loan_payment_adjustment_recovery_move_count(self):
         for rec in self:
             rec.loan_payment_adjustment_recovery_move_count = len(
-                rec.loan_payment_adjustment_recovery_move_ids) if rec.loan_payment_adjustment_recovery_move_ids else 0
+                rec.loan_payment_adjustment_recovery_move_ids.filtered(lambda m: not m.is_cash_recovery)) if rec.loan_payment_adjustment_recovery_move_ids else 0
+
+    @api.depends('loan_payment_adjustment_recovery_move_ids.is_cash_recovery')
+    def _compute_cash_recovery_moves_count(self):
+        for rec in self:
+            rec.cash_recovery_moves_count = len(
+                rec.loan_payment_adjustment_recovery_move_ids.filtered(lambda m: m.is_cash_recovery)) if rec.loan_payment_adjustment_recovery_move_ids else 0
 
     def action_view_account_moves(self):
         self.ensure_one()
@@ -144,6 +151,17 @@ class LoanManagement(models.Model):
             'view_mode': 'list,form',
             'res_model': 'account.move',
             'domain': [('loan_management_id', '=', self.id)],
+            'context': {'create': False, 'delete': False, 'edit': False},
+        }
+
+    def action_view_cash_recovery_moves(self):
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Journal Entries',
+            'view_mode': 'list,form',
+            'res_model': 'account.move',
+            'domain': [('loan_management_id', '=', self.id), ('is_cash_recovery', '=', True)],
             'context': {'create': False, 'delete': False, 'edit': False},
         }
 
@@ -162,61 +180,153 @@ class LoanManagement(models.Model):
                 rec.total_interest = 0.0
                 rec.total_amount = principle - opening_balance
 
+    # def button_compute_installment(self):
+    #     self.ensure_one()
+    #
+    #     if self.loan_period <= 0:
+    #         raise UserError(_("Loan period must be greater than 0 months!"))
+    #
+    #     if self.total_amount <= 0:
+    #         raise UserError(_("Total loan amount must be greater than 0!"))
+    #
+    #     if not self.installment_start_date:
+    #         raise UserError(_("Installment Start Date is required!"))
+    #
+    #     self.loan_installment_line_ids.unlink()
+    #
+    #     total_weeks = int(self.loan_period) * 4
+    #     base_amount = round(self.total_amount / total_weeks, 2)
+    #
+    #     installments = []
+    #     total_created = 0.0
+    #     current_date = self.installment_start_date
+    #     weekday = current_date.weekday()
+    #
+    #     for m in range(int(self.loan_period)):
+    #         year = current_date.year
+    #         month = current_date.month
+    #
+    #         month_days = calendar.monthrange(year, month)[1]
+    #         dates_in_month = [
+    #             date(year, month, d)
+    #             for d in range(1, month_days + 1)
+    #             if date(year, month, d).weekday() == weekday
+    #         ]
+    #
+    #         selected_dates = dates_in_month[:4]
+    #
+    #         for i, inst_date in enumerate(selected_dates):
+    #             if len(installments) == total_weeks - 1:
+    #                 amount = round(self.total_amount - total_created, 2)
+    #             else:
+    #                 amount = base_amount
+    #                 total_created += amount
+    #
+    #             installments.append({
+    #                 'loan_management_id': self.id,
+    #                 'date': inst_date,
+    #                 'amount': amount,
+    #                 'adjust_with_bill': True,
+    #                 'status': 'not_adjusted',
+    #             })
+    #
+    #         current_date = (date(year, month, 1) + relativedelta(months=+1))
+    #
+    #     self.env['loan.installment'].sudo().create(installments)
+    #
+    #     self.is_installment_generated = True
+
     def button_compute_installment(self):
         self.ensure_one()
 
         if self.loan_period <= 0:
             raise UserError(_("Loan period must be greater than 0 months!"))
-
         if self.total_amount <= 0:
             raise UserError(_("Total loan amount must be greater than 0!"))
-
         if not self.installment_start_date:
             raise UserError(_("Installment Start Date is required!"))
 
+        total_months = int(self.loan_period)
+        total_expected_installments = total_months * 4
+
+        if not self.installment_amount or self.installment_amount <= 0:
+            self.installment_amount = round(self.total_amount / total_expected_installments, 2)
+
         self.loan_installment_line_ids.unlink()
 
-        total_weeks = int(self.loan_period) * 4
-        base_amount = round(self.total_amount / total_weeks, 2)
-
         installments = []
-        total_created = 0.0
+        weekday = self.installment_start_date.weekday()
         current_date = self.installment_start_date
-        weekday = current_date.weekday()
+        carry_shift_weeks = 0
 
-        for m in range(int(self.loan_period)):
+        for month_index in range(total_months):
             year = current_date.year
             month = current_date.month
 
             month_days = calendar.monthrange(year, month)[1]
-            dates_in_month = [
+            weekday_dates = [
                 date(year, month, d)
                 for d in range(1, month_days + 1)
                 if date(year, month, d).weekday() == weekday
             ]
 
-            selected_dates = dates_in_month[:4]
+            if month_index == 0:
+                weekday_dates = [d for d in weekday_dates if d >= self.installment_start_date]
 
-            for i, inst_date in enumerate(selected_dates):
-                if len(installments) == total_weeks - 1:
-                    amount = round(self.total_amount - total_created, 2)
-                else:
-                    amount = base_amount
-                    total_created += amount
+            if carry_shift_weeks:
+                weekday_dates = [d + timedelta(weeks=carry_shift_weeks) for d in weekday_dates]
 
+            has_fifth = len(weekday_dates) > 4
+
+            first_four = weekday_dates[:4]
+
+            if carry_shift_weeks:
+                carry_shift_weeks = 0
+
+            for inst_date in first_four:
                 installments.append({
                     'loan_management_id': self.id,
                     'date': inst_date,
-                    'amount': amount,
+                    'amount': self.installment_amount,
+                    'adjusted_amount': 0.0,
+                    'remaining_amount': self.installment_amount,
                     'adjust_with_bill': True,
                     'status': 'not_adjusted',
                 })
 
-            current_date = (date(year, month, 1) + relativedelta(months=+1))
+            if has_fifth:
+                next_month = date(year, month, 1) + relativedelta(months=+1)
+                next_month_days = calendar.monthrange(next_month.year, next_month.month)[1]
+                next_month_weekdays = [
+                    date(next_month.year, next_month.month, d)
+                    for d in range(1, next_month_days + 1)
+                    if date(next_month.year, next_month.month, d).weekday() == weekday
+                ]
+                if next_month_weekdays:
+                    moved_date = next_month_weekdays[0]
+                    installments.append({
+                        'loan_management_id': self.id,
+                        'date': moved_date,
+                        'amount': self.installment_amount,
+                        'adjusted_amount': 0.0,
+                        'remaining_amount': self.installment_amount,
+                        'adjust_with_bill': True,
+                        'status': 'not_adjusted',
+                    })
+                    carry_shift_weeks = 1
+
+            current_date = date(year, month, 1) + relativedelta(months=+1)
+
+        if len(installments) > total_expected_installments:
+            installments = installments[:total_expected_installments]
 
         self.env['loan.installment'].sudo().create(installments)
-
         self.is_installment_generated = True
+
+        self.message_post(body=_(
+            f"Loan Installments has been generated successfully. Installment Amount: {self.installment_amount}. "
+            f"Generated by {self.env.user.name}!"
+        ))
 
     @api.depends('loan_type', 'chilling_center_id')
     def _compute_approval_stage(self):
@@ -321,6 +431,7 @@ class LoanManagement(models.Model):
 
             if partner.total_cows < minimum_cattle:
                 rec.eligibility_status = 'not_eligible'
+                rec.state = 'cancel'
                 rec.is_eligibility_checked = True
                 rec.message_post(body=_("Eligibility check failed due to minimum cattle requirement not met!"))
                 continue
@@ -332,6 +443,7 @@ class LoanManagement(models.Model):
             collection_days = len(set(milk_lines.mapped('milk_collection_id.date')))
             if collection_days < minimum_number_of_milk_collections:
                 rec.eligibility_status = 'not_eligible'
+                rec.state = 'cancel'
                 rec.is_eligibility_checked = True
                 rec.message_post(
                     body=_("Eligibility check failed due to minimum number of milk collections requirement not met!"))
@@ -347,6 +459,7 @@ class LoanManagement(models.Model):
 
             if weekly_amount < required_amount:
                 rec.eligibility_status = 'not_eligible'
+                rec.state = 'cancel'
                 rec.is_eligibility_checked = True
                 rec.message_post(
                     body=_("Eligibility check failed due to weekly milk collection amount requirement not met!"))
@@ -414,15 +527,32 @@ class LoanInstallment(models.Model):
     partner_id = fields.Many2one('res.partner', string='Farmer', related='loan_management_id.partner_id', store=True)
     date = fields.Date(string='Date', required=True)
     amount = fields.Float(string='Amount', required=True)
+    adjusted_amount = fields.Float(string='Adjusted Amount', default=0.0)
+    remaining_amount = fields.Float(string='Remaining Amount', compute='_compute_remaining_amount', store=True, default=0.0)
     adjust_with_bill = fields.Boolean(string='Adjust with Bill', default=True)
-    status = fields.Selection([('adjusted', 'Adjusted'), ('not_adjusted', 'Not Adjusted')], string='Status',
-                              default='not_adjusted')
+    status = fields.Selection([('adjusted', 'Adjusted'), ('partially_adjusted', 'Partially Adjusted'), ('not_adjusted', 'Not Adjusted')], string='Status',
+                              default='not_adjusted', compute='_compute_status', store=True)
     chilling_center_id = fields.Many2one('res.company', string='Chilling Center',
                                          related='loan_management_id.chilling_center_id', store=True)
     cash_recovery_ho_move_id = fields.Many2one('account.move', string="Cash Recovery Journal Entry (HO)")
     cash_recovery_cc_move_id = fields.Many2one('account.move', string="Cash Recovery Journal Entry (CC)")
     ho_adjustment_move_id = fields.Many2one('account.move', string="HO Adjustment Journal Entry")
     cc_adjustment_move_id = fields.Many2one('account.move', string="CC Adjustment Journal Entry")
+
+    @api.depends('amount', 'adjusted_amount')
+    def _compute_remaining_amount(self):
+        for rec in self:
+            rec.remaining_amount = rec.amount - rec.adjusted_amount
+
+    @api.depends('adjusted_amount', 'amount')
+    def _compute_status(self):
+        for rec in self:
+            if rec.adjusted_amount == 0.0:
+                rec.status = 'not_adjusted'
+            elif rec.adjusted_amount < rec.amount:
+                rec.status = 'partially_adjusted'
+            else:
+                rec.status = 'adjusted'
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -454,7 +584,7 @@ class LoanInstallment(models.Model):
             'context': {
                 'default_installment_id': self.id,
                 'default_partner_id': self.partner_id.id,
-                'default_amount': self.amount,
+                'default_amount': self.remaining_amount,
                 'default_date': self.date or fields.Date.context_today(self),
                 'default_journal_id': self.loan_management_id.receiving_bank_journal_id.id,
                 'default_account_id': self.loan_management_id.external_liability_account_id.id if self.loan_management_id.loan_type == 'external' else self.loan_management_id.loan_account_id.id

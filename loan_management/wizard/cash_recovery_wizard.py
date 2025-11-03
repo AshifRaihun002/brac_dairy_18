@@ -39,6 +39,9 @@ class LoanInstallmentCashRecoveryWizard(models.TransientModel):
         if self.amount <= 0:
             raise UserError(_("Payment amount must be greater than 0!"))
 
+        if self.amount > self.installment_id.remaining_amount:
+            raise UserError(_("Payment amount cannot be greater than remaining amount!"))
+
         if loan.loan_type == 'external':
             cc_move = self.env['account.move'].sudo().create({
                 'date': self.date,
@@ -47,6 +50,7 @@ class LoanInstallmentCashRecoveryWizard(models.TransientModel):
                 'company_id': self.chilling_center_id.id,
                 'loan_installment_cash_recovery_id': installment.id,
                 'loan_management_id': loan.id,
+                'is_cash_recovery': True,
                 'line_ids': [
                     (0, 0, {
                         'account_id': ho_current_account.id,
@@ -77,6 +81,7 @@ class LoanInstallmentCashRecoveryWizard(models.TransientModel):
                 'company_id': head_office.id,
                 'loan_installment_cash_recovery_id': installment.id,
                 'loan_management_id': loan.id,
+                'is_cash_recovery': True,
                 'line_ids': [
                     (0, 0, {
                         'account_id': external_liability_account.id,
@@ -98,11 +103,8 @@ class LoanInstallmentCashRecoveryWizard(models.TransientModel):
             })
             ho_move.sudo().action_post()
 
-            installment.sudo().write({
-                'status': 'adjusted',
-                'cash_recovery_ho_move_id': ho_move.id,
-                'cash_recovery_cc_move_id': cc_move.id
-            })
+            installment.adjusted_amount += self.amount
+            loan.total_cash_recovery_amount += self.amount
 
         else:
             move = self.env['account.move'].sudo().create({
@@ -112,6 +114,7 @@ class LoanInstallmentCashRecoveryWizard(models.TransientModel):
                 'company_id': self.chilling_center_id.id,
                 'loan_installment_cash_recovery_id': installment.id,
                 'loan_management_id': loan.id,
+                'is_cash_recovery': True,
                 'line_ids': [
                     (0, 0, {
                         'account_id': self.account_id.id,
@@ -135,9 +138,6 @@ class LoanInstallmentCashRecoveryWizard(models.TransientModel):
             })
             move.sudo().action_post()
 
-            installment.sudo().write({
-                'status': 'adjusted',
-                'cash_recovery_cc_move_id': move.id
-            })
+            installment.adjusted_amount += self.amount
             loan.total_cash_recovery_amount += self.amount
 
