@@ -30,7 +30,7 @@
                             type="object"
                             class="btn btn-warning"
                             groups="comparative_statement.group_cs_manager"
-                            invisible="state not in ('done') or not is_user_approver or active != True"/>
+                            invisible="not is_user_approver or active != True"/>
                     <button class="btn-info" name="action_compare_quotation_lines" string="Compare &amp; Choose Vendor"
                             type="object" invisible="state in ('done') or not is_user_approver or active != True"/>
                     <field name="state" readonly="1" statusbar_visible="draft,approval_pending,done"

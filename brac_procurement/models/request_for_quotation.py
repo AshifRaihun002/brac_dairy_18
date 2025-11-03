@@ -1,6 +1,6 @@
 import re
 from urllib import parse
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, date
 from markupsafe import Markup
 
 from odoo.api import readonly
@@ -1044,8 +1044,6 @@ class RfqVendorAssignment(models.Model):
 
     def send_email(self):
         self.ensure_one()
-        if date.today() > self.rfq_id.tender_submission_date.date():
-            raise ValidationError(_("Quotation Submission Deadline Passed!!!"))
 
         rfq = self.rfq_id.sudo()
         if not rfq.exists():

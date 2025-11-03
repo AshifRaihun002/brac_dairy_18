@@ -348,6 +348,9 @@ class PurchaseRequisitionLine(models.Model):
         valid_remarks = filter(None, self_sudo.mapped('remarks'))
         concatenated_remarks = ', '.join(valid_remarks)
 
+        # Get the requisition IDs from the lines
+        requisition_ids = self_sudo.mapped('requisition_id').ids
+
         # Get the company ID from the first record (assuming all are from same company)
         company_id = self_sudo[0].company_id.id if self_sudo else False
 
@@ -363,6 +366,7 @@ class PurchaseRequisitionLine(models.Model):
             'context': {
                 'default_company_id': company_id,  # Pass the company ID
                 'default_requisition_ids': [(6, 0, requisition_ids)],
+                'default_selected_requisition_line_ids': self_sudo.ids,
                 'default_remarks': concatenated_remarks,
             },
         }

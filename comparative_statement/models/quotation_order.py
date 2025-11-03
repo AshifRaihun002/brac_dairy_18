@@ -363,8 +363,8 @@ class QuotationOrder(models.Model):
                     'rfq_id': order.rfq_id.id,
                     'quotation_order_id': order.id,
                     'vendor_id': order.vendor_id.id,
-                    'submission_deadline': order.quotation_date,
-                    'actual_submission_date': late_submission_date,
+                    'submission_deadline': order.rfq_id.tender_submission_date,
+                    'actual_submission_date': order.quotation_date,
                     'submitted_by_user_id': self.env.user.id,
                     'reason': 'Submitted after quotation date'
                 })
