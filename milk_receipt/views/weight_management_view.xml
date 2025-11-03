@@ -122,7 +122,8 @@
                     <header>
                         <field name="state" widget="statusbar"/>
                         <button name="action_confirm_tare_weight" string="Confirm Tare Weight" type="object"
-                                class="btn-info"/>
+                                class="btn-info" invisible="state != 'darft'"
+                                confirm="Are you sure you want to confirm this tare-weight? It will be saved as final."/>
                     </header>
                     <sheet>
                         <group>
@@ -134,9 +135,9 @@
                             </group>
                             <group>
                                 <field name="capture_method"/>
-                                <field name="compartment_fc"/>
-                                <field name="compartment_mc"/>
-                                <field name="compartment_rc"/>
+                                <field name="compartment_fc" readonly="1"/>
+                                <field name="compartment_mc" readonly="1"/>
+                                <field name="compartment_rc" readonly="1"/>
                             </group>
                         </group>
                         <group>
@@ -157,11 +158,11 @@
             <field name="arch" type="xml">
                 <list string="Tare Weight Log Entries">
                     <field name="name"/>
-                    <field name="weight_management_id"/>
-                    <field name="weight_time"/>
-                    <field name="weight_kgs"/>
-                    <field name="net_weight_kgs"/>
-                    <field name="is_partial_unloading"/>
+                    <field name="weight_management_id" readonly="1"/>
+                    <field name="weight_time" readonly="1"/>
+                    <field name="weight_kgs" readonly="1"/>
+                    <field name="net_weight_kgs" readonly="1"/>
+                    <field name="is_partial_unloading" readonly="1"/>
                     <field name="capture_method"/>
                 </list>
             </field>

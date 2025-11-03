@@ -143,7 +143,7 @@
                 </sheet>
                 <footer>
                     <button name="action_confirm_unloading" string="Confirm" type="object"
-                            class="oe_highlight" confirm="Are you sure you want to confirm this unloading?"/>
+                            class="oe_highlight" confirm="Are you sure you want to confirm this unloading?" invisible="state != 'draft'"/>
 
                 </footer>
                 <chatter/>

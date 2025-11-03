@@ -335,19 +335,19 @@ class InheritSiloManagement(models.Model):
                     rec.current_fat_kg = latest_unloading_id.factory_fat
                 else:
                     rec.current_fat_kg = (max(rec.current_fat_kg,
-                                              0) * rec.current_quantity + latest_unloading_id.factory_fat * latest_unloading_id.weight_kg)*.01 / (
+                                              0) * rec.current_quantity + latest_unloading_id.factory_fat * latest_unloading_id.weight_kg) * .01 / (
                                                  rec.current_quantity + latest_unloading_id.weight_kg)
                 if not rec.current_clr_kg:
                     rec.current_clr_kg = latest_unloading_id.factory_clr_percent * latest_unloading_id.weight_kg
                 else:
                     rec.current_clr_kg = (max(rec.current_clr_kg,
-                                              0) * rec.current_quantity + latest_unloading_id.factory_clr_percent * latest_unloading_id.weight_kg * latest_unloading_id.weight_kg)*.01 / (
+                                              0) * rec.current_quantity + latest_unloading_id.factory_clr_percent * latest_unloading_id.weight_kg * latest_unloading_id.weight_kg) * .01 / (
                                                  rec.current_quantity + latest_unloading_id.weight_kg)
                 if not rec.current_snf_kg:
                     rec.current_snf_kg = latest_unloading_id.factory_snf_percent * latest_unloading_id.weight_kg
                 else:
                     rec.current_snf_kg = (max(rec.current_snf_kg,
-                                              0) * rec.current_quantity + latest_unloading_id.factory_snf_percent * latest_unloading_id.weight_kg * latest_unloading_id.weight_kg)*.01 / (
+                                              0) * rec.current_quantity + latest_unloading_id.factory_snf_percent * latest_unloading_id.weight_kg * latest_unloading_id.weight_kg) * .01 / (
                                                  rec.current_quantity + latest_unloading_id.weight_kg)
             else:
                 rec.current_fat_percent = 0
@@ -427,6 +427,16 @@ class InheritTareWeightManagement(models.Model):
                      'snf': self.weight_management_id.qc_id.rc_snf, 'temp': self.weight_management_id.qc_id.rc_temp,
                      'acidity': self.weight_management_id.qc_id.rc_acidity})
         return comp_qc
+
+    def _update_vehicle_occupancy(self, compartments):
+        self.ensure_one()
+        for comp in compartments:
+            if comp == 'fc':
+                self.weight_management_id.trip_id.vehicle_id.fc_occupied = 0
+            elif comp == 'mc':
+                self.weight_management_id.trip_id.vehicle_id.mc_occupied = 0
+            elif comp == 'rc':
+                self.weight_management_id.trip_id.vehicle_id.rc_occupied = 0
 
     def _get_challans(self, compartments, is_silo=False):
         self.ensure_one()
@@ -590,6 +600,7 @@ class InheritTareWeightManagement(models.Model):
             else:
                 rec.weight_management_id.trip_id.state = 'awaiting_cip'
             rec.milk_unloading_line_id.final_tare_weight = rec.weight_kgs
+            rec._update_vehicle_occupancy(compartment_challans)
             res = super(InheritTareWeightManagement, rec).action_confirm_tare_weight()
             return res
 
