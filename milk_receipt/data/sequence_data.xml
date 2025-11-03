@@ -58,9 +58,9 @@
         <!-- Define the sequence for indent.process -->
         <record id="weight_log_line_seq" model="ir.sequence">
             <field name="name">Weight Log Line</field>
-            <field name="code">weight.log.line.sequence</field>
-            <field name="prefix">WL/%(year)s/%(month)s/</field>
-            <field name="padding">5</field>
+            <field name="code">tare.weight.management.sequence.sequence</field>
+            <field name="prefix">TW/%(year)s/%(month)s/</field>
+            <field name="padding">4</field>
             <field name="company_id" eval="False"/>
         </record>
         <record id="seq_milk_qc_check" model="ir.sequence">
@@ -77,6 +77,16 @@
             <field name="name">Quality Check</field>
             <field name="code">quality.check.custom.sequence</field>
             <field name="prefix">QC/%(year)s/%(month)s/</field>
+            <field name="padding">5</field>
+            <field name="company_id" eval="False"/>
+        </record>
+    </data>
+    <data noupdate="0">
+        <!-- Define the sequence for quality.check.custom -->
+        <record id="unloading_seq" model="ir.sequence">
+            <field name="name">Unloading Sequence</field>
+            <field name="code">unloading.custom.sequence</field>
+            <field name="prefix">UL/%(year)s/%(month)s/</field>
             <field name="padding">5</field>
             <field name="company_id" eval="False"/>
         </record>

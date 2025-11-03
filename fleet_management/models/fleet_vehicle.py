@@ -119,6 +119,7 @@ class FleetVehicle(models.Model):
         ('awaiting_gross_weight', 'Awaiting for Gross Weight'),
         ('awaiting_qc', 'Awaiting for QC'),
         ('awaiting_unloading', 'Awaiting for Unloading'),
+        ('awaiting_tare_weight', 'Awaiting for Tare Weight'),
         ('awaiting_cip', 'Awaiting for CIP'),
         ('unavailable', 'Unavailable')
     ], string='Status', default='available')

@@ -650,17 +650,17 @@ class MilkTransfer(models.Model):
                 record.chilling_center_qty_kg = 0.0
 
     factory_qty_ltr = fields.Float(string="Factory Qty (ltr)")
-    factory_qty_kg = fields.Float(string="Factory Qty (Kg)", compute='_compute_factory_qty_kg', store=True)
-
-    @api.depends('factory_qty_ltr', 'chilling_center_id.litre_to_kg_factor')
-    def _compute_factory_qty_kg(self):
-        """Compute kg from liters using company's conversion factor"""
-        for record in self:
-            if record.factory_qty_ltr and record.chilling_center_id:
-                factor = record.chilling_center_id.litre_to_kg_factor or 1.027
-                record.factory_qty_kg = record.factory_qty_ltr * factor
-            else:
-                record.factory_qty_kg = 0.0
+    factory_qty_kg = fields.Float(string="Factory Qty (Kg)")
+    #
+    # @api.depends('factory_qty_ltr', 'chilling_center_id.litre_to_kg_factor')
+    # def _compute_factory_qty_kg(self):
+    #     """Compute kg from liters using company's conversion factor"""
+    #     for record in self:
+    #         if record.factory_qty_ltr and record.chilling_center_id:
+    #             factor = record.chilling_center_id.litre_to_kg_factor or 1.027
+    #             record.factory_qty_kg = record.factory_qty_ltr * factor
+    #         else:
+    #             record.factory_qty_kg = 0.0
 
     # Milk Receiving Information
     milk_receiving_date = fields.Date(string="Milk Receive on Date", default=fields.Date.context_today)

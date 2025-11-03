@@ -40,40 +40,111 @@
                     <button name="action_unload_cancel" string="Cancel" type="object" class="oe_highlight"
                             invisible="state in ['done', 'cancel']"
                             confirm="Are you sure you want to cancel this unloading process?"/>
+                    <button name="action_create_unload" string="Initiate Unloading" type="object" class="oe_highlight" invisible="is_fully_unload"/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,in_progress,done,cancel"/>
                 </header>
                 <sheet>
                     <div class="oe_title">
-                        <h1><field name="name" readonly="1"/></h1>
+                        <h1>
+                            <field name="name" readonly="1"/>
+                        </h1>
                     </div>
                     <group>
                         <group>
                             <field name="trip_id" options="{'no_create': True, 'no_open': True}"/>
                             <field name="weight_management_id" readonly="1"/>
                             <field name="vehicle_id" readonly="1"/>
+                            <field name="unloading_date_time"/>
+                            <field name="unload_operator"/>
                         </group>
                         <group>
-                            <field name="state" invisible="1"/>
+                            <field name="gross_weight"/>
+                            <field name="dispatch_weight"/>
                             <field name="total_unloaded_qty" readonly="1"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Technical Information">
+                            <field name="is_fc_filled"/>
+                            <field name="is_fc_unloaded"/>
+                            <field name="is_mc_filled"/>
+                            <field name="is_mc_unloaded"/>
+                            <field name="is_rc_filled"/>
+                            <field name="is_rc_unloaded"/>
+                            <field name="is_partial_unload"/>
+                            <field name="is_fully_unload"/>
+                        </group>
+                        <group string="Qc">
+                            <field name="factory_qc_id"/>
                         </group>
                     </group>
 
                     <notebook>
-                        <page string="Compartment Details">
-                            <field name="unloading_line_ids" nolabel="1">
-                                <list editable="bottom" create="1" delete="1">
-                                    <field name="compartment_name"/>
+                        <page string="Challan Details">
+                            <field name="challan_ids" readonly="1">
+                                <list>
+                                    <field name="transfer_date"/>
+                                    <field name="chilling_center_id"/>
+                                    <field name="tanker_in_time"/>
+                                    <field name="tanker_out_time"/>
+                                    <field name="chilling_center_qty_ltr"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Unloading Details">
+                            <field name="unloading_line_ids" nolabel="1" readonly="1">
+                                <list>
+                                    <field name="compartment_fc"/>
+                                    <field name="compartment_mc"/>
+                                    <field name="compartment_rc"/>
                                     <field name="silo_id" options="{'no_create': True}"/>
                                     <field name="silo_capacity" readonly="1"/>
                                     <field name="silo_available_space" readonly="1"/>
+                                    <field name="weight_log_id"/>
                                     <field name="initial_tare_weight"/>
                                     <field name="final_tare_weight"/>
                                     <field name="unloaded_qty_kgs" readonly="1"/>
                                 </list>
+
                             </field>
                         </page>
                     </notebook>
                 </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="view_milk_unloading_line_form" model="ir.ui.view">
+        <field name="name">milk.unloading.line.form</field>
+        <field name="model">milk.unloading.line</field>
+        <field name="arch" type="xml">
+            <form editable="bottom" create="1" delete="1">
+                <header>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="compartment_fc"/>
+                            <field name="compartment_mc"/>
+                            <field name="compartment_rc"/>
+                        </group>
+                        <group>
+                            <field name="silo_id" options="{'no_create': True}"/>
+                            <field name="silo_capacity" readonly="1"/>
+                            <field name="silo_available_space" readonly="1"/>
+                            <field name="weight_log_id"/>
+                            <field name="initial_tare_weight"/>
+                            <field name="final_tare_weight"/>
+                            <field name="unloaded_qty_kgs" readonly="1"/>
+                        </group>
+                    </group>
+                </sheet>
+                <footer>
+                    <button name="action_confirm_unloading" string="Confirm" type="object"
+                            class="oe_highlight" confirm="Are you sure you want to confirm this unloading?"/>
+
+                </footer>
                 <chatter/>
             </form>
         </field>
