@@ -45,6 +45,7 @@ class RequestForQuotationLine(models.Model):
     deliver_schedule_ids = fields.One2many(
         comodel_name='request.for.quotation.delivery.schedule', inverse_name='rfq_line_id', string='Delivery schedule'
     )
+    lead_time = fields.Integer(string="Lead Time (Days)")
 
     @api.depends('pp_line_id', 'price_unit', 'product_uom_qty')
     def _compute_subtotal(self):

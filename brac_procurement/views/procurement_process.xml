@@ -33,7 +33,7 @@
                                 or fa_order_id != False"
                                 name="action_generate_rfq" string="RFQ-Generate" type="object"/>
                         <button class="oe_highlight" groups="brac_procurement.group_procurement_process_manager"
-                                invisible="state in ('done', 'cancel','confirm') or po_id !=False"
+                                invisible="state in ('done', 'cancel') or po_id !=False"
                                 name="action_approval_cancel" string="Cancel" type="object"/>
                         <button class="oe_highlight" groups="brac_procurement.group_single_source_request"
                                 invisible="state in ('draft', 'cancel', 'lot_generated') or procurement_method != 'dp-ss' or ssdp_state =='done'"
