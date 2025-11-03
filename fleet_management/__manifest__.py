@@ -15,7 +15,7 @@
     'author': "MISL",
     'website': "https://mirinfosys.ergov.com/",
     'category': 'Operations/Fleet',
-    'version': '18.0.1.1.0',
+    'version': '18.0.1.1.1',
     'license': 'LGPL-3',
     'depends': ['base', 'fleet', 'hr', 'hr_contract', 'account', 'maintenance','organizational_structure', 'employee_iou', 'report_xlsx'],
     'data': [
