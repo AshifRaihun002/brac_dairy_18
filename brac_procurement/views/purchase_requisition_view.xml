@@ -303,7 +303,7 @@
         <menuitem id="menu_purchase_requisition_root" name="REQ" sequence="10"
                   web_icon="brac_procurement,static/description/purchase.png"/>
         <menuitem action="action_purchase_requisition" id="menu_purchase_requisition" name="Purchase Requisitions"
-                  parent="purchase.menu_purchase_root" sequence="1"/>
+                  parent="purchase.menu_purchase_root" sequence="2"/>
         <menuitem id="menu_purchase_requisition_config" name="Configuration" parent="menu_purchase_requisition_root"
                   sequence="20"/>
         <menuitem id="menu_purchase_requisition_line"
