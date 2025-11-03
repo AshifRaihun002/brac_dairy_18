@@ -26,6 +26,8 @@ class PurchaseRequisitionLine(models.Model):
         string="Processed",
         default=False
     )
+    serial_no = fields.Char(string='SR No', readonly=False, copy=False)
+
     selected = fields.Boolean(
         string='Selected'
     )
@@ -119,7 +121,7 @@ class PurchaseRequisitionLine(models.Model):
                                readonly=False)
 
     last_price_unit = fields.Float(
-        string="Last Unit Price",
+        string="Last PO Price",
         related="last_po_line_id.price_unit",
         store=True,
         readonly=False
@@ -215,6 +217,20 @@ class PurchaseRequisitionLine(models.Model):
         store=True,
         readonly=False
     )
+    last_line_serial = fields.Integer(string="Last Line Serial", default=0)
+
+    product_domain_ids = fields.Binary(compute='_compute_product_domain_ids')
+
+    @api.depends('product_cat_id', 'requisition_id.store_type')
+    def _compute_product_domain_ids(self):
+        for rec in self:
+            if rec.requisition_id.store_type and rec.product_cat_id:
+                rec.product_domain_ids = self.env['product.product'].search(
+                    [('store_type', '=', rec.requisition_id.store_type),
+                     ('categ_id', '=', rec.product_cat_id.id)]).ids
+            else:
+                rec.product_domain_ids = self.env['product.product'].search(
+                    [('store_type', '=', rec.requisition_id.store_type)]).ids
 
     @api.depends('product_id')
     def _product_cat_get(self):
@@ -368,6 +384,7 @@ class PurchaseRequisitionLine(models.Model):
                 )
             if len(create_note) > 0:
                 result.requisition_id.message_post(body=create_note)
+            result._generate_serial_number()
         return result
 
     def write(self, vals):
@@ -401,7 +418,25 @@ class PurchaseRequisitionLine(models.Model):
         for note in tracking_notes:
             self.requisition_id.message_post(body=note)
 
+        for rec in self:
+            if not rec.serial_no:
+                rec._generate_serial_number()
+
+
         return result
+
+    def _generate_serial_number(self):
+        """Generate unique serial numbers safely even if lines are deleted."""
+        for rec in self:
+            requisition = rec.requisition_id
+            if not requisition or requisition.name in ('/', False):
+                continue
+
+            # Only assign serial if not already assigned
+            if not rec.serial_no:
+                # Increment the counter stored in requisition
+                requisition.last_line_serial += 1
+                rec.serial_no = f"{requisition.name}-{requisition.last_line_serial:02d}"
 
     @api.depends('purchase_order_line_ids.product_qty', 'purchase_order_line_ids.state')
     def _compute_total_po_quantity(self):
@@ -583,7 +618,7 @@ class PurchaseRequisitionDeliverySchedule(models.Model):
     product_id = fields.Many2one('product.product', string='Product', required=True, ondelete='restrict')
     assign_person = fields.Many2one('hr.employee', string='Assigned Person', required=True, ondelete='restrict')
     delivery_person = fields.Text(string='Delivery Man')
-    delivery_person_ph = fields.Text(string='Delivery Person Phone')
+    assign_person_phone = fields.Text(string='Person Phone')
     delivery_qty = fields.Float(string='Delivery Quantity', required=True)
     assigned_date = fields.Datetime(string='Assigned Date')
     accepted_date = fields.Datetime(string='Accepted Date')
@@ -752,7 +787,7 @@ class PurchaseRequisition(models.Model):
         compute="_compute_lead_time",
         store=True,
     )
-
+    last_line_serial = fields.Integer(string="Last Line Serial", default=0)
     def keep_sendback_history(self, first_stage, note):
 
         self._log_history(

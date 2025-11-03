@@ -77,12 +77,6 @@ class ProductProduct(models.Model):
         ('spare_store_workshop', 'Spare Sore / Automobile Workshop'),
     ], string='Store', tracking=True, default='store')
 
-    categ_id = fields.Many2one(
-        'product.category',
-        string='Product Category',
-        domain="[('store_type', '=', store_type)]",  # 👈 dynamic domain
-        ondelete='restrict',
-    )
 
     critical_locations = fields.Integer(
         string='Critical Locations', compute='_compute_critical_locations', help='Number of locations where stock is below minimum'

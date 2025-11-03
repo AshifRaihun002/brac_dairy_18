@@ -20,12 +20,16 @@ class ComparativeStatement(models.Model):
     name = fields.Char(string='Comparative Statement ID', default=lambda self: _('New'), readonly=True)
     request_by_id = fields.Many2one('res.users', string="Request By", default=lambda self: self.env.user)
     date = fields.Date(string='Create Date', default=_default_example_date, store=True)
-    quotation_ids = fields.One2many('cs.line', 'cs_id', string='Quotation Order', copy=True)
+    quotation_ids = fields.One2many('cs.line', 'cs_id', string='Quotation Order', copy=False)
     lowest_price_ref = fields.Char(string='Lowest Price Ref')
     rfq_id = fields.Many2one('request.for.quotation', string='Request For Quotation')
     rfq_line_id = fields.Many2one('request.for.quotation.line', string='RFQ LOT')
     company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company, tracking=True)
     requisition_unit_price = fields.Float(string='Requisition Unit Price', compute='_compute_requisition_unit_price', store=True,)
+    active = fields.Boolean(string='Active Record', tracking=True, default=True)
+
+    archive_reason = fields.Char('Archive Reason', tracking=True)
+
     state = fields.Selection(
         [
             ('draft', "Draft"),
@@ -74,7 +78,18 @@ class ComparativeStatement(models.Model):
         copy=True
     )
 
-    def keep_sendback_history(self, from_stage, to_stage, note='Review'):
+    def action_archive(self):
+        """Open Archive Wizard to get reason"""
+        return {
+            'name': _('Archive Record'),
+            'type': 'ir.actions.act_window',
+            'res_model': 'cs.archive.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'active_id': self.id},
+        }
+
+    def keep_review_history(self, from_stage, to_stage, note='Review'):
         self._log_history(
             action_type='review',
             stage_id=from_stage.id,
@@ -92,9 +107,9 @@ class ComparativeStatement(models.Model):
                 ('approval_dept', '=', rec.concern_dept.id),
             ]
             return {'domain': {'approval_config_id': domain}}
+
     def copy(self, default=None):
         raise UserError(_('Duplicate Comparative Statement is not allowed'))
-
 
     def action_review_cs(self):
         """Open the Review Wizard for the CS."""
@@ -136,6 +151,7 @@ class ComparativeStatement(models.Model):
             "domain": [("id", "in", qo_line_ids), ("is_addition_cost", "=", False),('cs_quotation_order_ids.state','=','done')],
             "context": ctx,
         }
+
 
     def get_record_url(self):
         """Prepare current item url."""
