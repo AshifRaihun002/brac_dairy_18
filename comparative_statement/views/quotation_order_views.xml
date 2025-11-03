@@ -157,7 +157,7 @@
                                 </field>
                             </group>
                         </page>
-                        <page string="Tender Submission Criteria">
+                        <page string="Quotation Submission Criteria">
                             <group>
                                 <field name="tender_submission_criteria_ids">
                                     <list create="False" editable="bottom">

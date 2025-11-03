@@ -69,7 +69,7 @@ class QuotationOrder(models.Model):
     ], default='draft', string='State', tracking=True)
     price_history_ids = fields.One2many('price.history', 'qo_id', string='Price History')
     evaluation_criteria_ids = fields.One2many('quotation.evaluation.criteria', 'quotation_id')
-    tender_submission_criteria_ids = fields.One2many('quotation.tender.submission.criteria', 'quotation_id')
+    tender_submission_criteria_ids = fields.One2many('quotation.tender.submission.criteria', 'quotation_id', string='Quotation Submisition Criteria',)
     po_count = fields.Integer(string='Purchase Order count', default=0, compute='compute_po_count')
     is_create_po = fields.Boolean(string="Create Purchase Order", compute='compute_po_count')
     need_update = fields.Boolean(string='CS Need update', default=True)
@@ -121,7 +121,7 @@ class QuotationOrder(models.Model):
             for line in rec.qo_vender_ids:
                 line.vat_and_ait = 'excluding_vat_tax'
 
-    @api.onchange('is_advance_payment', 'advance_percentage', 'advance_type')
+    @api.onchange('is_advance_payment', 'advance_percentage', 'advance_type', 'price_total')
     def onchange_is_advance_payment(self):
         for rec in self:
             if not rec.is_advance_payment:
