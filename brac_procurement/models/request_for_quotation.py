@@ -1045,6 +1045,7 @@ class RfqVendorAssignment(models.Model):
 
     def send_email(self):
         self.ensure_one()
+        self.rfq_id.vendor_assignment_id = self.vendor_id
 
         rfq = self.rfq_id.sudo()
         if not rfq.exists():
