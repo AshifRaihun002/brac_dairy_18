@@ -27,6 +27,7 @@ class PurchaseOrderLine(models.Model):
             'tds_category_id': self.tds_category_id.id or False,
             'tax_rate': self.tax_rate or 0.0,
             'tax_amount': self.tax_amount or 0.0,
+            'rebate_applicable': self.rebate_applicable
         })
         return result
 
