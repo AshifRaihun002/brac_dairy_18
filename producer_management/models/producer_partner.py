@@ -232,37 +232,47 @@ class ResPartner(models.Model):
             'border': 1, 'text_wrap': True
         })
         cell_format = workbook.add_format({'align': 'center', 'valign': 'vcenter', 'border': 1})
+        head_office = self.env['res.company'].sudo().search([
+            ('is_head_office', '=', True)
+        ], limit=1)
 
-        sheet.merge_range("A1:AI1", "BRAC Dairy & Food Project", group_header_format)
-        sheet.merge_range("A2:AI2", "Producer Information Report", group_header_format)
-        sheet.merge_range("A4:J4", "General Information", group_header_format)
-        sheet.merge_range("K4:O4", "Address Information", group_header_format)
-        sheet.merge_range("P4:U4", "Personal Information", group_header_format)
-        sheet.merge_range("V4:Z4", "Cattle Information", group_header_format)
-        sheet.merge_range("AA4:AC4", "Mobile Banking", group_header_format)
-        sheet.merge_range("AD4:AI4", "Bank Information", group_header_format)
+        if not head_office:
+            raise UserError("No Head Office company found!")
 
+        sheet.merge_range("A1:AI1", head_office.name or "", group_header_format)
+
+        company_address_parts = [
+            head_office.street or "",
+            head_office.street2 or "",
+            head_office.city or "",
+            head_office.state_id.name or ""
+        ]
+        company_address = ", ".join([part for part in company_address_parts if part])
+        sheet.merge_range("A2:AI2", company_address or "", group_header_format)
+
+        sheet.merge_range("A3:AI3", "Producer Information Report", group_header_format)
+        sheet.merge_range("A5:J5", "General Information", group_header_format)
+        sheet.merge_range("K5:O5", "Address Information", group_header_format)
+        sheet.merge_range("P5:U5", "Personal Information", group_header_format)
+        sheet.merge_range("V5:Z5", "Cattle Information", group_header_format)
+        sheet.merge_range("AA5:AC5", "Mobile Banking", group_header_format)
+        sheet.merge_range("AD5:AI5", "Bank Information", group_header_format)
         headers = [
-            # General
-            "Farmer Code", "Producer Code", "Name", "Society/Farmer", "Region", "Area",
+            "Producer Code",
+            "Legacy ID",
+            "Name", "Society/Farmer", "Region", "Area",
             "District", "Division", "Upazila", "Chilling Center",
-            # Address
             "Village", "Post Office", "Mobile Number", "NID", "Nationality",
-            # Personal
             "Father/Husband", "Gender", "Marital Status", "DOB", "Blood Group", "Religion", "Nominee",
-            # Cattle
             "Cross", "Local Cows", "Heifer", "Calf", "Total Cows",
-            # Mobile Banking
             "Bkash No", "Bkash Holder", "Bkash Attachment",
-            # Bank
             "Account No", "Account Holder", "Bank", "Branch", "Routing No"
         ]
 
         for col, text in enumerate(headers):
-            sheet.write(5, col, text, sub_header_format)
+            sheet.write(6, col, text, sub_header_format)
 
-        # === Data Rows ===
-        row = 6
+        row = 7
         for partner in self:
             values = [
                 partner.producer_code or "",
@@ -324,7 +334,7 @@ class ResPartner(models.Model):
             'type': 'binary',
             'datas': base64.b64encode(file_data),
             'res_model': 'res.partner',
-            'res_id': self.id,
+            'res_id': self[0].id if self else False,
             'mimetype': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
         })
 
