@@ -7,7 +7,7 @@
                 <sheet>
                     <group>
                         <group>
-                            <field name="chart_name"/>
+                            <field name="name"/>
                             <field name="company_id" options="{'no_create': True, 'no_edit': True}"/>
                         </group>
                     </group>
@@ -34,7 +34,7 @@
         <field name="model">factory.milk.price.chart</field>
         <field name="arch" type="xml">
             <list string="Factory Milk Price Charts">
-                <field name="chart_name"/>
+                <field name="name"/>
                 <field name="factory_line_ids" widget="one2many_list" readonly="1"/>
             </list>
         </field>
