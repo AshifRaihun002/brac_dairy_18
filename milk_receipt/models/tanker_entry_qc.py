@@ -23,18 +23,66 @@ class InheritMilkTransfer(models.Model):
     rc_snf_factory_percent = fields.Float(string="RC SNF Factory (%)",
                                           store=True)
     factory_qc_line_ids = fields.One2many('milk.challan.factory.qc', 'challan_id', string="Factory QC Lines")
-    # chamber_fc_quantity_ltr
-    # chamber_fc_quantity_ltr
-    # chamber_fc_quantity_ltr
 
-    # @api.depends('fat_factory_percent', 'clr_factory')
-    # def _compute_snf_factory_percent(self):
-    #     """Calculate SNF chilling percentage using the formula: snf = (fat / 5.0) + (clr / 4.0) + 0.14"""
-    #     for record in self:
-    #         if record.fat_factory_percent and record.clr_factory:
-    #             record.snf_factory_percent = (record.fat_factory_percent / 5.0) + (record.clr_factory / 4.0) + 0.14
-    #         else:
-    #             record.snf_factory_percent = 0.0
+    # acidity_factory = fields.Float(compute='_compute_factory_qc')
+    # fat_factory_percent = fields.Float(compute='_compute_factory_qc')
+    # snf_factory_percent = fields.Float(compute='_compute_factory_qc')
+    # factory_qty_ltr = fields.Float(compute='_compute_factory_qc')
+
+    def _calculate_snf(self, clr, fat):
+        """
+        Calculates Solids-Not-Fat (SNF) using a standard formula.
+        Formula: SNF % = (CLR / 4) + (FAT % * 0.2) + 0.7
+        (This is a common variant of Richmond's formula. Adjust if your dairy uses a different standard.)
+        """
+        if clr > 0 or fat > 0:
+            safe_clr = max(0.0, clr)
+            safe_fat = max(0.0, fat)
+            # SNF = (CLR / 4) + (FAT * 0.2) + 0.7
+            return (safe_clr / 4.0) + (safe_fat * 0.2) + 0.7
+        return 0.0
+
+    # --- Completed Compute Method ---
+
+    # @api.depends('factory_qc_line_ids',
+    #              'factory_qc_line_ids.chamber',
+    #              'factory_qc_line_ids.adjusted_fat_percentage',
+    #              'factory_qc_line_ids.adjusted_clr_percentage')
+    def action_compute_factory_qc(self):
+        """
+        Computes the factory-adjusted QC values (FAT, CLR, SNF)
+        for each chamber based on the related 'milk.challan.factory.qc' records.
+        """
+        for transfer in self:
+            # Default all values to 0.0
+            transfer.fc_fat_factory_percent = 0.0
+            transfer.fc_clr_factory = 0.0
+            transfer.fc_snf_factory_percent = 0.0
+            transfer.mc_fat_factory_percent = 0.0
+            transfer.mc_clr_factory = 0.0
+            transfer.mc_snf_factory_percent = 0.0
+            transfer.rc_fat_factory_percent = 0.0
+            transfer.rc_clr_factory = 0.0
+            transfer.rc_snf_factory_percent = 0.0
+
+            if not transfer.factory_qc_line_ids:
+                continue
+
+            total_weight = 0
+            total_fat = 0
+            total_clr = 0
+            transfer.acidity_factory = transfer.acidity_chilling
+
+            for line in transfer.factory_qc_line_ids:
+                total_weight += line.milk_vol
+                total_fat += line.adjusted_fat_percentage*line.milk_vol
+                total_clr += line.adjusted_clr_percentage*line.milk_vol
+
+
+            transfer.factory_qty_ltr = total_weight
+            transfer.fat_factory_percent = total_fat/total_weight
+            transfer.clr_factory = total_clr/total_weight
+
 
 
 class MilkChallanFactoryQc(models.Model):
@@ -51,7 +99,7 @@ class MilkChallanFactoryQc(models.Model):
     # --- Challan Identification ---
     name = fields.Char(string='Factory QC', default='New', copy=False)
     challan_id = fields.Many2one('milk.transfer', string='Challan ID', )
-    qc_id = fields.Many2one('weight.management', string='Quality Check')
+    qc_id = fields.Many2one('milk.qc.check', string='Quality Check')
     chamber = fields.Selection([
         ('fc', 'Front Chamber'),
         ('mc', 'Middle Chamber'),
@@ -99,6 +147,10 @@ class MilkChallanFactoryQc(models.Model):
         help="The status of the QC record.")
     notes = fields.Text(string='Notes', help="Any additional comments or observations.")
 
+class FleetTrip(models.Model):
+    _inherit = 'fleet.trip'
+
+    factory_qc_id=fields.Many2one('milk.qc.check', string='Factory QC')
 
 class MilkQCCheck(models.Model):
     """
@@ -255,7 +307,7 @@ class MilkQCCheck(models.Model):
                     'fat_diff')) * 100 / details.get('milk_vol')
 
                 vals = {
-                    'qc_id': rec.id,
+                    'qc_id': int(rec.id),
                     'challan_id': int(details.get('challan_id')),
                     'chamber': 'fc',
                     'date': fields.Date.today(),
@@ -342,11 +394,11 @@ class MilkQCCheck(models.Model):
                     'fat_diff')) * 100 / details.get('milk_vol')
 
                 vals = {
-                    'qc_id': rec.id,
+                    'qc_id': int(rec.id),
                     'challan_id': int(details.get('challan_id')),
                     'chamber': 'mc',
                     'date': fields.Date.today(),
-                    'company_id': rec.company_id.id,
+                    'company_id': cc.id,
                     'milk_vol': details.get('milk_vol'),
                     'fat_cc_percent': details.get('fat_cc_percent'),
                     'clr_cc': details.get('clr_cc'),
@@ -416,11 +468,11 @@ class MilkQCCheck(models.Model):
                     'fat_diff')) * 100 / details.get('milk_vol')
 
                 vals = {
-                    'qc_id': rec.id,
+                    'qc_id': int(rec.id),
                     'challan_id': int(details.get('challan_id')),
                     'chamber': 'rc',
                     'date': fields.Date.today(),
-                    'company_id': rec.company_id.id,
+                    'company_id': cc.id,
                     'milk_vol': details.get('milk_vol'),
                     'fat_cc_percent': details.get('fat_cc_percent'),
                     'clr_cc': details.get('clr_cc'),
@@ -560,18 +612,27 @@ class MilkQCCheck(models.Model):
             #     else:
             #         rec.rc_result = 'fail'
             #         overall_pass = False
-
             if overall_pass:
                 rec.state = 'passed'
-                # Update the vehicle and trip status to move to the next stage
-                rec.vehicle_id.state = 'awaiting_unloading'
-                rec.trip_id.state = 'awaiting_unloading'
             else:
                 rec.state = 'failed'
-                # You can add logic here to trigger a "Rejected Milk" workflow
-                # For now, we just mark the vehicle as unavailable for unloading
-                rec.vehicle_id.state = 'unavailable'  # Assuming 'unavailable' is a state
-                rec.trip_id.state = 'finished'  # Or another appropriate terminal state
+            # Update the vehicle and trip status to move to the next stage
+            rec.vehicle_id.state = 'awaiting_unloading'
+            rec.trip_id.state = 'awaiting_unloading'
+            rec.trip_id.factory_qc_id = rec.id
+
+            # if overall_pass:fc_is_tested
+            #     rec.state = 'passed'
+            #     # Update the vehicle and trip status to move to the next stage
+            #     rec.vehicle_id.state = 'awaiting_unloading'
+            #     rec.trip_id.state = 'awaiting_unloading'
+            #     rec.trip_id.factory_qc_id = rec.id
+            # else:
+            #     rec.state = 'failed'
+            #     # You can add logic here to trigger a "Rejected Milk" workflow
+            #     # For now, we just mark the vehicle as unavailable for unloading
+            #     rec.vehicle_id.state = 'unavailable'  # Assuming 'unavailable' is a state
+            #     rec.trip_id.state = 'finished'  # Or another appropriate terminal state
 
 # {res.company(6, ): {'adjusted_clr_percentage': 27.725, 'adjusted_fat_percentage': 4.037210264900663,
 #                     'adjusted_total_clr': 4436, 'adjusted_total_fat': 6.45953642384106, 'clr_cc': 28.0,

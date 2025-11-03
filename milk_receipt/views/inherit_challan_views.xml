@@ -25,6 +25,18 @@
                             </list>
                         </field>
                     </page>
+                    <page name="Factory Compartment Quantity">
+                        <group>
+                            <field name="factory_fc_qty_kg"  />
+                            <field name="factory_mc_qty_kg" />
+                            <field name="factory_rc_qty_kg" />
+                            <field name="factory_qty_kg"  />
+                            <field name="factory_qty_ltr" readonly="1"/>
+                        </group>
+                    </page>
+                </xpath>
+                <xpath expr="//header" position="inside">
+                    <button name="action_compute_factory_qc" string="Calculate Factory Qc" type="object" class="oe_highlight"/>
                 </xpath>
             </field>
         </record>

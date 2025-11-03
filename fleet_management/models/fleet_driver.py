@@ -143,7 +143,7 @@ class HrEmployee(models.Model):
             name_parts = [record.name or '']
             if record.pin_no:
                 name_parts.append(f"({record.pin_no})")
-            if record.driver_id:
+            if record.driver_id and record.driver_id!='New':
                 name_parts.append(f"({record.driver_id})")
             record.display_name = ' '.join(name_parts)
 
