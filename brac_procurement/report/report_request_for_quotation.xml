@@ -195,9 +195,13 @@
                                 <strong>Phone:</strong>
                                 <t t-esc="o.vendor_assignment_id.phone"/>
                                 <br/>
+
                                 <p>
                                     <strong>Subject:</strong>
                                     <t t-esc="o.subject"/>
+                                </p>
+                                <p>
+                                    Dear Concern,
                                 </p>
                             </div>
                             <div class="col-3 text-right" style="font-size: 12px;">
