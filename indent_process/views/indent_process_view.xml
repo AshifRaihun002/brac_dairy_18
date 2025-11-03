@@ -86,7 +86,7 @@
                                     <field name="picking_count"/>
                                 </span>
                                 <span class="o_stat_text">
-                                    Indent Pickings
+                                    Issue
                                 </span>
                             </div>
                         </button>
@@ -97,7 +97,7 @@
                                     <field name="transfer_picking_count"/>
                                 </span>
                                 <span class="o_stat_text">
-                                    Transfer Pickings
+                                    Receive
                                 </span>
                             </div>
                         </button>

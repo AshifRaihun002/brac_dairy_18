@@ -350,9 +350,10 @@ class QuotationOrder(models.Model):
             # ✅ Purely check based on quotation_date vs create_date
             if order.quotation_date and order.create_date:
                 create_date = fields.Datetime.to_datetime(order.create_date).date()
+                quotation_deadline = order.rfq_id.tender_submission_date
                 quotation_date = order.quotation_date
 
-                if create_date > quotation_date:
+                if quotation_date > quotation_deadline:
                     is_late_submission = True
                     late_submission_date = order.create_date
 
@@ -398,17 +399,17 @@ class QuotationOrder(models.Model):
     def confirm(self):
         for record in self:
             # Check if this is a late submission
-            if record.is_late_submission:
-                # Create log entry for late submission
-                self.env['late.quotation.submission.log'].create({
-                    'rfq_id': record.rfq_id.id,
-                    'quotation_order_id': record.id,
-                    'vendor_id': record.vendor_id.id,
-                    'submission_deadline': record.rfq_id.tender_submission_date,
-                    'actual_submission_date': record.late_submission_date or fields.Datetime.now(),
-                    'submitted_by_user_id': self.env.user.id,
-                    'reason': record.late_submission_reason
-                })
+            # if record.is_late_submission:
+            #     # Create log entry for late submission
+            #     self.env['late.quotation.submission.log'].create({
+            #         'rfq_id': record.rfq_id.id,
+            #         'quotation_order_id': record.id,
+            #         'vendor_id': record.vendor_id.id,
+            #         'submission_deadline': record.rfq_id.tender_submission_date,
+            #         'actual_submission_date': record.late_submission_date or fields.Datetime.now(),
+            #         'submitted_by_user_id': self.env.user.id,
+            #         'reason': record.late_submission_reason
+            #     })
 
             # Update the responded status in RfqVendorAssignment
             if record.rfq_id and record.vendor_id:
