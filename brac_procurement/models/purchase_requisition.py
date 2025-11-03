@@ -789,6 +789,14 @@ class PurchaseRequisition(models.Model):
         store=True,
     )
     last_line_serial = fields.Integer(string="Last Line Serial", default=0)
+    total_amount = fields.Float(string="Total Amount", compute='_compute_total_amount', store=True)
+
+    @api.depends('line_ids')
+    def _compute_total_amount(self):
+        for record in self:
+            total = sum(line.price_unit for line in record.line_ids)
+            record.total_amount = total
+
     def keep_sendback_history(self, first_stage, note):
 
         self._log_history(
