@@ -13,15 +13,25 @@ class AccountMoveLine(models.Model):
     vds_category_id = fields.Many2one('vds.tds.category', string='VDS Category')
     tds_category_id = fields.Many2one('vds.tds.category', string='TDS Category')
     tax_rate = fields.Float('Tax Rate', digits=(16, 2))
-    tax_amount = fields.Float('Tax Amount', digits=(16, 2), store=True)
+    tax_amount = fields.Float('Tax Amount', digits=(16, 2), store=True, compute='_compute_tax_amount')
+    rebate_applicable = fields.Boolean('Rebate Applicable')
 
-    @api.onchange('vds_category_id')
+    @api.onchange('vds_category_id', 'rebate_applicable')
     def _onchange_tax_category(self):
-        taxes = self.tax_ids
-        if self.vds_category_id and self.vds_category_id.account_tax_id:
-            taxes |= self.vds_category_id.account_tax_id
-        elif self.vds_category_id and self.vds_category_id.excluding_account_tax_id:
-            taxes |= self.vds_category_id.excluding_account_tax_id
+        taxes = self.tax_ids.filtered(lambda t: False)
+        rebate = self.rebate_applicable
+        category = self.vds_category_id
+        if self.vat_and_ait == 'including_vat_tax':
+            taxes |= rebate and category.rebate_account_tax_id or category.account_tax_id
+
+        elif self.vat_and_ait in ('vat_exclude_tax_include', 'excluding_vat_tax'):
+            taxes |= rebate and category.rebate_excluding_account_tax_id or category.excluding_account_tax_id
+
+        elif self.vat_and_ait == 'vat_exempted_tax_include':
+            taxes = self.env['account.tax']
+
+        elif self.vat_and_ait == 'vat_include_tax_exempted':
+            taxes |= rebate and category.rebate_account_tax_id or category.account_tax_id
 
         self.tax_ids = taxes
 
@@ -33,7 +43,7 @@ class AccountMoveLine(models.Model):
             else:
                 rec.tax_rate = 0
 
-    @api.depends('tax_rate', 'tds_category_id', 'price_subtotal', 'vat_and_ait', 'tax_ids')
+    @api.depends('tax_rate', 'tds_category_id', 'price_subtotal', 'vat_and_ait', 'tax_ids', 'vds_category_id')
     def _compute_tax_amount(self):
         for line in self:
             if line.vat_and_ait == 'including_vat_tax':
@@ -52,7 +62,7 @@ class AccountMoveLine(models.Model):
                 line.tax_amount = accum_base * (line.tax_rate / 100.0)
 
             elif line.vat_and_ait == 'excluding_vat_tax':
-                line_amount = line.product_qty * line.price_unit
+                line_amount = line.quantity * line.price_unit
                 divisor = (100 - line.tax_rate) if line.tax_rate else 1
                 base = (line_amount * 100) / divisor if line_amount else 0.0
                 accum_base = base
