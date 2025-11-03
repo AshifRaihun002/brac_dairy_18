@@ -649,6 +649,7 @@ class QuotationOrder(models.Model):
             raise ValidationError("No awarded lines available to create a Purchase Order.")
 
         purchase_type = self.qo_vender_ids.requisition_line_id.mapped('requisition_id')
+        delivery_days = self.expected_delivery_days
 
         return {
             'type': 'ir.actions.act_window',
@@ -662,7 +663,7 @@ class QuotationOrder(models.Model):
                 'default_partner_ref': self.partner_ref,
                 'default_procurement_method': self.rfq_id.procurement_method,
                 'default_rfq_id': self.rfq_id.id,
-                'default_delivery_days': self.expected_delivery_days,
+                'default_delivery_days': delivery_days,
                 'default_purchase_process': self.purchase_process,
                 'default_local_currency': self.local_currency,
                 'default_currency_id': self.foreign_currency_id.id if self.purchase_process == 'foreign_purchase' else self.env.user.company_id.currency_id.id,

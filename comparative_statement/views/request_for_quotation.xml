@@ -12,7 +12,7 @@
 
                 <button string="Generate CS" name="generate_cs" type="object" class="oe_highlight btn-info"
 
-                        groups="brac_procurement.group_rfq_request,base.group_erp_manager" invisible="state in ('draft','cancel','approval_pending')"/>
+                        groups="comparative_statement.group_cs_request,base.group_erp_manager" invisible="state in ('draft','cancel','approval_pending')"/>
                 <button string="Close RFQ" name="close_quotation" type="object" class="oe_highlight btn-info"
                         invisible="state not in ('done')" groups="brac_procurement.group_rfq_manager"/>
             </xpath>
