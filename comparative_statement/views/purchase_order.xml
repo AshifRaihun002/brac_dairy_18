@@ -12,14 +12,14 @@
                 </xpath>
                 <xpath expr="//field[@name='order_line']/../.." position="before">
                     <group string="Advance Payment">
-                        <field name="is_advance_payment" readonly="state in ('done', 'cancel') or rfq_id" force_save="1"/>
+                        <field name="is_advance_payment" readonly="state in ('done','purchase', 'cancel') or rfq_id" force_save="1"/>
                         <field name="advance_type" invisible="not is_advance_payment"
-                               readonly="state in ('done', 'cancel') or rfq_id" force_save="1"/>
+                               readonly="state in ('done','purchase', 'cancel') or rfq_id" force_save="1"/>
                         <field name="advance_percentage"
                                invisible="not is_advance_payment or advance_type == 'fix_amount'"
-                               readonly="state in ('done', 'cancel') or rfq_id" force_save="1"/>
+                               readonly="state in ('done','purchase', 'cancel') or rfq_id" force_save="1"/>
                         <field name="advance_amount" invisible="not is_advance_payment"
-                               readonly="state in ('done', 'cancel') or rfq_id" force_save="1"/>
+                               readonly="state in ('done','purchase', 'cancel') or rfq_id" force_save="1"/>
                     </group>
                 </xpath>
                 <xpath expr="//field[@name='partner_id']" position="attributes">

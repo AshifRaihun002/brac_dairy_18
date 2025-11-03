@@ -9,7 +9,7 @@
     'author': "MISL",
 
     'category': 'Uncategorized',
-    'version': '18.0.0.7',
+    'version': '18.0.0.8',
     'license': 'LGPL-3',
 
     'depends': ['base', 'mail', 'account', 'purchase', 'bdfp_account', 'brac_procurement'],
