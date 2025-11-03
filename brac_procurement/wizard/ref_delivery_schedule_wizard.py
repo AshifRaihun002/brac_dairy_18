@@ -24,7 +24,13 @@ class RFQDeliveryScheduleWizard(models.TransientModel):
     )
 
     product_id = fields.Many2one('product.product', string='Product', required=True, ondelete='restrict')
-    assign_person = fields.Many2one('hr.employee', string='Assigned Person', required=True, ondelete='restrict')
+    assign_person = fields.Many2one('hr.employee', string='Assigned Person(own)', required=False, ondelete='restrict')
+    outside_person = fields.Text(string='Assigned Person Outside', tracking=True)
+    assign_person_type = fields.Selection([
+        ('own', "OWN"),
+        ('other', "Outside"),
+    ], default='own', string="Person Type", tracking=True, required=True, readonly=False
+    )
     assign_person_phone = fields.Text(string="Assigned Person Number:")
     delivery_man_outside = fields.Text(string="Delivery Person")
     delivery_person_phone= fields.Text(string="Delivery Person Phone")
@@ -78,6 +84,7 @@ class RFQDeliveryScheduleWizard(models.TransientModel):
             'product_id': self.product_id.id,
             'uom_id': self.uom_id.id,
             'assign_person': self.assign_person.id,
+            'outside_person': self.outside_person,
             'delivery_qty': self.delivery_qty,
             'assigned_date': self.assigned_date,
             'accepted_date': self.accepted_date,

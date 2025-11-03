@@ -616,7 +616,8 @@ class PurchaseRequisitionDeliverySchedule(models.Model):
     )
 
     product_id = fields.Many2one('product.product', string='Product', required=True, ondelete='restrict')
-    assign_person = fields.Many2one('hr.employee', string='Assigned Person', required=True, ondelete='restrict')
+    assign_person = fields.Many2one('hr.employee', string='Assigned Person', required=False, ondelete='restrict')
+    outside_person = fields.Text(string='Assigned Person Outside', tracking=True)
     delivery_person = fields.Text(string='Delivery Man')
     assign_person_phone = fields.Text(string='Person Phone')
     delivery_qty = fields.Float(string='Delivery Quantity', required=True)
@@ -1049,8 +1050,26 @@ class PurchaseRequisition(models.Model):
             records.state = 'cancel'
 
     def approve_requisition(self):
+        invalid_records = []
         for record in self:
-            # Validation: Check if there are any product lines in the requisition
+            if record.state != 'approval_pending':
+                invalid_records.append((record.name, record.state))
+
+        if invalid_records:
+            error_message = "The following records are not in 'approval_pending' state:\n"
+            for name, state in invalid_records:
+                error_message += f"- {name}: {state}\n"
+            error_message += "\nPlease select only records in 'approval_pending' state."
+            raise ValidationError(_(error_message))
+
+        # Continue with other validations
+        for record in self:
+            if not record.line_ids:
+                raise ValidationError(
+                    _("No products added to the requisition %s. Please add products to proceed.") % record.name)
+            if not record.approval_config_id:
+                raise ValidationError(_("No Approval Data Added to Approval Config for requisition %s.") % record.name)
+
             if not record.line_ids:
                 raise ValidationError(_("No products added to the requisition. Please add products to proceed."))
 
