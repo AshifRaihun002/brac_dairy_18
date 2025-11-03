@@ -76,7 +76,7 @@
                                 <field name="subject" readonly="state in ('done', 'cancel', 'closed')"/>
                                 <field name="body" readonly="state in ('done', 'cancel', 'closed')"/>
                                 <field name="vendor_assignment_id"/>
-                                <field name="technical_partner_id" readonly="state in ('done', 'cancel', 'closed')"/>
+                                <field name="technical_partner_id" required="1" readonly="state in ('done', 'cancel', 'closed')"/>
                                 <field name="copy_from_requisition" readonly="state in ('done', 'cancel', 'closed')"/>
                             </group>
                         </group>
