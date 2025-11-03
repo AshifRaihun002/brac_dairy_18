@@ -319,7 +319,13 @@ class RequestForQuotation(models.Model):
         compute='_compute_assigned_vendor_ids',
         store=True
     )
+    total_amount = fields.Float(string="Total Amount", compute='_compute_total_amount', store=True)
 
+    @api.depends('line_ids')
+    def _compute_total_amount(self):
+        for record in self:
+            total = sum(line.subtotal for line in record.line_ids)
+            record.total_amount = total
 
     @api.depends('company_id', 'company_id.street', 'company_id.city', 'company_id.country_id')
     def _compute_opening_place(self):

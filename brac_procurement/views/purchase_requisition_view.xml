@@ -233,6 +233,15 @@
                                 </field>
                             </page>
                         </notebook>
+                        <div class="text-end">
+                            <h4>
+                                <div>
+                                    <label class="oe_highlight" string="Total Amount" for="total_amount"/>
+                                    <field name="total_amount"/>
+                                </div>
+                            </h4>
+
+                        </div>
                     </sheet>
                     <chatter/>
                 </form>
