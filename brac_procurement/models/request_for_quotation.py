@@ -319,7 +319,7 @@ class RequestForQuotation(models.Model):
         compute='_compute_assigned_vendor_ids',
         store=True
     )
-    total_amount = fields.Float(string="Total Amount", compute='_compute_total_amount', store=False)
+    total_amount = fields.Float(string="Total Amount", compute='_compute_total_amount', store=True)
 
     @api.depends('line_ids')
     def _compute_total_amount(self):
