@@ -198,7 +198,7 @@ class RequestForQuotation(models.Model):
         comodel_name='tender.committee.formation', inverse_name='rfq_id', string="Tender Committee Formation",
         copy=False, auto_join=True, tracking=True
     )
-    technical_partner_id = fields.Many2one('hr.employee',string='Techinacal Evulation Member')
+    technical_partner_id = fields.Many2one('hr.employee',string='Technical Evaluation Member')
 
     delivery_schedule_ids = fields.One2many(
         comodel_name='request.for.quotation.delivery.schedule', inverse_name='rfq_id',
@@ -250,7 +250,7 @@ class RequestForQuotation(models.Model):
         "Can Approve", default=False, compute="_compute_user_requisition_can_approve",
     )
     is_user_approver = fields.Boolean(string='Is User Approver', compute='_compute_is_user_approver')
-    tender_submission_date = fields.Datetime(
+    tender_submission_date = fields.Date(
         string='Quotation Submission Deadline',
         tracking=True,
         default=lambda self: datetime.today() + timedelta(days=7)
@@ -319,7 +319,13 @@ class RequestForQuotation(models.Model):
         compute='_compute_assigned_vendor_ids',
         store=True
     )
+    total_amount = fields.Float(string="Total Amount", compute='_compute_total_amount', store=True)
 
+    @api.depends('line_ids')
+    def _compute_total_amount(self):
+        for record in self:
+            total = sum(line.subtotal for line in record.line_ids)
+            record.total_amount = total
 
     @api.depends('company_id', 'company_id.street', 'company_id.city', 'company_id.country_id')
     def _compute_opening_place(self):

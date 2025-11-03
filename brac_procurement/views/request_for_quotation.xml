@@ -13,7 +13,7 @@
                     <field name="department_name"/>
                     <field name="requisition_date"/>
                     <field name="state"/>
-                    <field name="technical_partner_id"/>
+                    <field name="technical_partner_id" required="1"/>
                     <field name="procurement_method"/>
                     <field name="company_id" widget="many2one"/>
                 </list>
@@ -151,7 +151,7 @@
                                 <field name="rfq_approval_history_ids" readonly="1">
                                     <list create="false" delete="false" edit="true">
                                         <field name="date"/>
-                                        <!-- <field name="from_stage"/>-->
+                                        <field name="to_stage_id"/>
                                         <field name="stage_id"/>
                                         <field name="user_id"/>
                                         <field name="action_type"/>
@@ -314,6 +314,15 @@
                                 </field>
                             </page>
                         </notebook>
+                        <div class="text-end">
+                            <h4>
+                                <div>
+                                    <label class="oe_highlight" string="Total Amount" for="total_amount"/>
+                                    <field name="total_amount"/>
+                                </div>
+                            </h4>
+
+                        </div>
                     </sheet>
                     <chatter/>
                 </form>

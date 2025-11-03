@@ -2,6 +2,32 @@
 <odoo>
     <data>
         <!-- Tree View -->
+        <record id="view_requisition_process_search" model="ir.ui.view">
+            <field name="name">requisition.process.search</field>
+            <field name="model">brac.purchase.requisition</field>
+            <field name="arch" type="xml">
+                <search string="Requisition Search">
+                    <field name="name"/>
+                    <field name="company_id"/>
+                    <field name="store_type"/>
+                    <field name="initiator"/>
+                    <field name="requesting_dept"/>
+                    <field name="state"/>
+
+                    <filter name="approved_requisition_state" string="Approved Requisition"
+                            domain="[('state', '=', 'done')]"/>
+                    <filter name="store_type_store" string="Store" domain="[('store_type', '=', 'store')]"/>
+                    <filter name="store_type_spare_parts" string="Spare Store"
+                            domain="[('store_type', '=', 'spare_parts')]"/>
+                    <filter name="store_type_ho" string="Admin Store HO" domain="[('store_type', '=', 'spare_parts')]"/>
+                    <filter name="store_type_finish_goods" string="Finished Goods"
+                            domain="[('store_type', '=', 'finish_goods')]"/>
+                    <filter name="spare_store_workshop" string="Spare Sore / Automobile Workshop"
+                            domain="[('store_type', '=', 'spare_store_workshop')]"/>
+                    <filter string="Date" name="requisition_date" date="requisition_date"/>
+                </search>
+            </field>
+        </record>
         <record id="view_purchase_requisition_tree" model="ir.ui.view">
             <field name="name">purchase.requisition.tree</field>
             <field name="model">brac.purchase.requisition</field>
@@ -207,6 +233,15 @@
                                 </field>
                             </page>
                         </notebook>
+                        <div class="text-end">
+                            <h4>
+                                <div>
+                                    <label class="oe_highlight" string="Total Amount" for="total_amount"/>
+                                    <field name="total_amount"/>
+                                </div>
+                            </h4>
+
+                        </div>
                     </sheet>
                     <chatter/>
                 </form>
@@ -294,6 +329,7 @@
             <field name="name">Purchase Requisitions</field>
             <field name="res_model">brac.purchase.requisition</field>
             <field name="view_mode">list,form</field>
+            <field name="search_view_id" ref="view_requisition_process_search"/>
         </record>
         <record id="action_req_approval" model="ir.actions.act_window">
             <field name="name">REQ Approval</field>
@@ -325,10 +361,7 @@
             <field name="state">code</field>
             <field name="code">
                 if records:
-                pending_records = records.filtered(lambda r: r.state == 'approval_pending')
-                if len(pending_records.mapped('approval_config_id')) > 1:
-                    raise UserError("All selected records must have the same Approval TOA.")
-                pending_records.approve_requisition()
+                records.filtered(lambda r: r.state == 'approval_pending').approve_requisition()
             </field>
         </record>
     </data>
