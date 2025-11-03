@@ -22,14 +22,17 @@
                     <span t-field="docs.company_id.factory_address.street"/>,
                     <span t-field="docs.company_id.factory_address.phone"/>
                 </div>
+                <t t-set="record_name"
+                   t-value="docs and docs.name or (data.get('form') and data.get('form').get('name')) or ''"/>
+
                 <div class="col-3 text-center">
-                    <img t-if="docs.name" class="float-right"
-                         style="width:300px;height:40px;"
-                         t-att-src="'report/barcode/?barcode_type=%s&amp;value=%s&amp;
-                                                                width=%s&amp;height=%s'%('EAN13',docs.name,265,80)"/>
-                    <br/>
-                    <span t-field="docs.name"/><br/>
-                    <span t-field="docs.state"/>
+                    <t t-if="record_name">
+                        <img class="float-right"
+                             style="width:300px;height:40px;"
+                             t-att-src="'report/barcode/?barcode_type=%s&amp;value=%s&amp;width=%s&amp;height=%s'%('Code128', record_name,265,80)"/>
+                        <br/>
+                        <span t-out="record_name"/>
+                    </t>
                 </div>
             </div>
         </div>
