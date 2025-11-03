@@ -21,9 +21,18 @@ class MilkCollectionAvgDailyReportWizard(models.TransientModel):
         if not self.from_date or not self.to_date:
             raise UserError(_("Please select From Date and To Date."))
 
+        # Get head office company
+        head_office = self.env['res.company'].sudo().search([
+            ('is_head_office', '=', True)
+        ], limit=1)
+
+        if not head_office:
+            raise UserError("No Head Office company found!")
+
         domain = [
             ('date', '>=', self.from_date),
-            ('date', '<=', self.to_date)
+            ('date', '<=', self.to_date),
+            ('state', '=', 'complete')
         ]
         if self.region_ids:
             domain.append(('region_id', 'in', self.region_ids.ids))
@@ -54,18 +63,57 @@ class MilkCollectionAvgDailyReportWizard(models.TransientModel):
         workbook = xlsxwriter.Workbook(output, {'in_memory': True})
         sheet = workbook.add_worksheet("Milk Collection Avg Daily")
 
+        # Define formats
+        company_name_format = workbook.add_format({
+            'bold': True,
+            'font_size': 18,
+            'align': 'center',
+            'valign': 'vcenter',
+            'fg_color': '#D9E1F2',
+            'border': 1
+        })
+
+        company_address_format = workbook.add_format({
+            'font_size': 10,
+            'align': 'center',
+            'valign': 'vcenter',
+            'fg_color': '#E7E6E6',
+            'border': 1
+        })
+
+        title_format = workbook.add_format({
+            'bold': True,
+            'font_size': 16,
+            'align': 'center',
+            'valign': 'vcenter',
+            'fg_color': '#D9E1F2',
+            'border': 1
+        })
+
+        date_range_format = workbook.add_format({
+            'bold': True,
+            'font_size': 11,
+            'align': 'center',
+            'valign': 'vcenter',
+            'fg_color': '#E7E6E6',
+            'border': 1
+        })
+
         header_format = workbook.add_format({
             'bold': True,
-            'bg_color': '#D3D3D3',
+            'bg_color': '#4F81BD',
+            'font_color': 'white',
             'border': 1,
             'align': 'center',
             'valign': 'vcenter'
         })
+
         text_format = workbook.add_format({'border': 1, 'align': 'left', 'valign': 'vcenter'})
         number_format = workbook.add_format({'border': 1, 'align': 'right', 'valign': 'vcenter'})
         alt_row_format = workbook.add_format({'border': 1, 'align': 'left', 'valign': 'vcenter', 'bg_color': '#F9F9F9'})
         alt_num_format = workbook.add_format({'border': 1, 'align': 'right', 'valign': 'vcenter', 'bg_color': '#F9F9F9'})
 
+        # Set column widths
         sheet.set_column('A:A', 20)
         sheet.set_column('B:B', 20)
         sheet.set_column('C:C', 25)
@@ -73,22 +121,57 @@ class MilkCollectionAvgDailyReportWizard(models.TransientModel):
         sheet.set_column('E:E', 20)
         sheet.set_column('F:F', 30)
 
-        row = 0
+        # Define headers
         headers = ["Region", "Area", "Chilling Center", "Average Daily (Ltr)", "Total (Ltr)", "Remarks"]
-        for col, h in enumerate(headers):
-            sheet.write(row, col, h, header_format)
+        total_columns = len(headers)
 
+        row_index = 0
+
+        # Write Company Name (Row 0)
+        sheet.merge_range(row_index, 0, row_index, total_columns - 1,
+                         head_office.name or '', company_name_format)
+        sheet.set_row(row_index, 30)
+        row_index += 1
+
+        # Write Company Address (Row 1)
+        company_address = head_office.street or ''
+        sheet.merge_range(row_index, 0, row_index, total_columns - 1,
+                         company_address, company_address_format)
+        sheet.set_row(row_index, 20)
+        row_index += 1
+
+        # Write Title (Row 2)
+        sheet.merge_range(row_index, 0, row_index, total_columns - 1,
+                         'Milk Collection Average Daily Report', title_format)
+        sheet.set_row(row_index, 25)
+        row_index += 1
+
+        # Write Date Range (Row 3)
+        date_range_text = f"Date Range: {self.from_date.strftime('%d/%m/%Y')} to {self.to_date.strftime('%d/%m/%Y')}"
+        sheet.merge_range(row_index, 0, row_index, total_columns - 1,
+                         date_range_text, date_range_format)
+        sheet.set_row(row_index, 20)
+        row_index += 1
+
+        # Write Headers (Row 4)
+        header_row = row_index
+        for col, h in enumerate(headers):
+            sheet.write(header_row, col, h, header_format)
+        sheet.set_row(header_row, 30)
+        row_index += 1
+
+        # Write data rows
+        row = row_index
         for region, areas in data.items():
             for area, ccs in areas.items():
                 for cc, total_qty in ccs.items():
-                    row += 1
                     avg_qty = total_qty / days_count if days_count > 0 else 0
 
-                    # Alternate row style
-                    if row % 2 == 0:
-                        txt_fmt, num_fmt = alt_row_format, alt_num_format
-                    else:
+                    # Alternate row style (adjusted for header offset)
+                    if (row - row_index) % 2 == 0:
                         txt_fmt, num_fmt = text_format, number_format
+                    else:
+                        txt_fmt, num_fmt = alt_row_format, alt_num_format
 
                     sheet.write(row, 0, region, txt_fmt)
                     sheet.write(row, 1, area, txt_fmt)
@@ -96,6 +179,7 @@ class MilkCollectionAvgDailyReportWizard(models.TransientModel):
                     sheet.write(row, 3, round(avg_qty, 2), num_fmt)
                     sheet.write(row, 4, total_qty, num_fmt)
                     sheet.write(row, 5, "", txt_fmt)
+                    row += 1
 
         workbook.close()
         output.seek(0)
