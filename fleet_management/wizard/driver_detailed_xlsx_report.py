@@ -23,8 +23,9 @@ class FleetTripReportXlsx(models.AbstractModel):
 
         # Headers for all 42 columns
         headers = [
-            "S.L", "PIN", "Joining Date", "Name Of Driver", "Driver Status", "Father's Name", "Issue Date", "Expiry Date",
-            "Driver Designation", "Village Name", "Post Office", "Upzilla/PS", "District", "Contact Information", "Bank Name", "Branch Name", "Bank Account No",
+            "S.L", "PIN", "Joining Date", "Service Length", "Name Of Driver", "Driver Status", "Father's Name", "Issue Date",
+            "Expiry Date", "Blood Group", "Working Field", "Training History", "Driver Designation", "Village Name", "Post Office", "Upzilla/PS", "District",
+            "DoB", "Salary", "Contact Information", "Alternative Contact No", "Bank Name", "Branch Name", "Bank Account No",
             "Identification Type", "Identification No", "License Category"
         ]
         sheet.merge_range(0, 0, 0, len(headers), 'Driver Detailed Report', center_format)
@@ -39,17 +40,24 @@ class FleetTripReportXlsx(models.AbstractModel):
                 int(sl_no),
                 trip.pin or '',
                 trip.join_date or '',
+                trip.service_length or '',
                 trip.name or '',
                 dict(trip._fields['driver_status'].selection).get(trip.driver_status, '') or '',
                 trip.party_father_name or '',
                 trip.issue_date or '',
                 trip.expiry_date or '',
+                trip.blood_group or '',
+                trip.working_field or '',
+                trip.training_history or '',
                 dict(trip._fields['driver_designation'].selection).get(trip.driver_designation, '') or '',
                 trip.address_village or '',
                 trip.address_post_office or '',
                 trip.address_upzilla or '',
                 trip.address_district or '',
+                trip.birthday or '',
+                trip.basic_salary or '',
                 trip.contact_information or '',
+                trip.alternate_contact_no or '',
                 trip.bank_name.name if trip.bank_name else '',
                 trip.branch_name or '',
                 trip.bank_account_no or '',
@@ -72,7 +80,7 @@ class FleetTripReportXlsx(models.AbstractModel):
                     sheet.write(row, col, val, date_format)
                 else:
                     sheet.write(row, col, val, text_format)
-                sheet.set_column(col, col, 20)
+                sheet.set_column(col, col, 16)
 
             row += 1
             sl_no += 1
