@@ -303,6 +303,11 @@ class ProcurementProcess(models.Model):
         string='Purchase Requisition',
         default=lambda self: self.env.context.get('requisition_ids')
     )
+    requisition_item_ids = fields.Many2many(
+        comodel_name='brac.purchase.requisition.line',
+        string='Purchase Requisition Items',
+        default=lambda self: self.env.context.get('requisition_item_ids')
+    )
     requisition_line_ids = fields.One2many(
         comodel_name='procurement.process.requisition.line',
         inverse_name='process_id',
@@ -692,7 +697,7 @@ class ProcurementProcess(models.Model):
     @api.onchange('requisition_ids')
     def onchange_requisition_ids(self):
         self.ensure_one()
-        if self.requisition_ids:
+        if not self.requisition_item_ids and self.requisition_ids:
             requisition_line_ids = self.requisition_ids.line_ids
             self.requisition_line_ids = [
                 [0, 0, {'requisition_line_id': line.id}] for line in requisition_line_ids.filtered(
@@ -702,8 +707,18 @@ class ProcurementProcess(models.Model):
                 )
             ]
 
-        else:
-            self.requisition_line_ids = [[6, 0, []]]
+    @api.onchange('requisition_item_ids')
+    def onchange_requisition_item_ids(self):
+        if self.requisition_item_ids:
+            requisition_line_ids = self.requisition_item_ids
+            self.requisition_line_ids = [
+                [0, 0, {'requisition_line_id': line.id}] for line in requisition_line_ids.filtered(
+                    lambda line: not line.procurement_process_line_ids.filtered(
+                        lambda line: line.pp_id.state != 'cancel'
+                    )
+                )
+            ]
+            self.requisition_ids = requisition_line_ids.requisition_id
 
     @api.model_create_multi
     def create(self, vals_list):
