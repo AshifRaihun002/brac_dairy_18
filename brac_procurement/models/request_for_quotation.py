@@ -453,7 +453,7 @@ class RequestForQuotation(models.Model):
         context = self.env.context
 
         vendor_assignment = context.get('vendor_assignment_id')
-        vendor_assignment_id = self.env['res.partner'].browse(vendor_assignment) if vendor_assignment else False
+        vendor_partner = self.env['res.partner'].browse(vendor_assignment) if vendor_assignment else False
 
         template = self.env.ref('brac_procurement.rfq_mail_template', raise_if_not_found=False)
         if not template:
@@ -469,39 +469,29 @@ class RequestForQuotation(models.Model):
         if self.company_id and self.company_id.child_ids:
             company_emails += [c.email for c in self.company_id.child_ids if c.email]
 
-        # ✅ Vendor emails
-        vendor_emails_to = []  # actual recipients (To)
-        vendor_ids = []  # partners for chatter logging
         vendor_emails_to_selected = []
+        vendor_ids = []
 
-        if self.vendor_assignment_id and self.vendor_assignment_id.email:
-            vendor_emails_to_selected.append(self.vendor_assignment_id.email)
-            vendor_ids.append(self.vendor_assignment_id.id)  # for chatter logging
-        # ths part for sned multiple email in same time in same time and make it as like collect all listed email from the vendor list
-        # for vendor_assignment in self.vendor_assignment_ids:
-        #     if vendor_assignment.email:
-        #         vendor_emails_to.append(vendor_assignment.email)
-        #     if vendor_assignment.vendor_id:
-        #         vendor_ids.append(vendor_assignment.vendor_id.id)
+        if vendor_partner and vendor_partner.email:
+            vendor_emails_to_selected.append(vendor_partner.email)
+            vendor_ids.append(vendor_partner.id)
 
-        # ✅ Build compose wizard context
         compose_ctx = {
             'default_model': 'request.for.quotation',
-            # 'default_res_ids': self.ids,
+            'default_res_ids': self.ids,
             'default_use_template': bool(template),
             'default_template_id': template.id,
             'default_composition_mode': 'comment',
             'default_partner_ids': vendor_ids,
             'default_subject': self.subject,
-            'default_email_to': ','.join(vendor_emails_to_selected),  # Vendors in TO
-            'default_email_cc': ','.join(responsible_emails + company_emails),  # Responsible + Company
-            # 'default_email_bcc': ','.join(vendor_emails_bcc),     # Optional if you want hidden BCC
+            'default_email_to': ','.join(vendor_emails_to_selected),
+            'default_email_cc': ','.join(responsible_emails + company_emails),
+            # 'default_email_bcc': ','.join(vendor_emails_bcc),
             'mark_rfq_as_sent': True,
             'force_email': True,
             'default_rfq_id': self.id,
         }
 
-        # ✅ Return wizard
         return {
             'type': 'ir.actions.act_window',
             'res_model': 'mail.compose.message',
@@ -509,7 +499,6 @@ class RequestForQuotation(models.Model):
             'target': 'new',
             'context': compose_ctx,
         }
-
 
     @api.onchange('performance_template_id')
     def update_security_tem(self):
@@ -1052,12 +1041,11 @@ class RfqVendorAssignment(models.Model):
         if fields.Datetime.now() > self.rfq_id.tender_submission_date:
             raise ValidationError(_("Quotation Submission Deadline Passed!!!"))
 
-        rfq = self.env['request.for.quotation'].sudo().browse(self.rfq_id.id)
+        rfq = self.rfq_id.sudo()
         if not rfq.exists():
             raise ValidationError(_("The related RFQ record no longer exists."))
 
-        action = rfq.with_context(vendor_assignment_id=self.vendor_id.id).action_send_rfq_email()
-        return action
+        return rfq.with_context(vendor_assignment_id=self.vendor_id.id).action_send_rfq_email()
 
     def print_rfq(self):
         self.rfq_id.vendor_assignment_id = self.vendor_id
