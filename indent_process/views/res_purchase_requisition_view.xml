@@ -8,10 +8,10 @@
             <field name="inherit_id" ref="brac_procurement.view_purchase_requisition_form"/>
             <field name="arch" type="xml">
                 <xpath expr="//field[@name='name']" position="after">
-                    <field name="indent_ids" widget="many2many_tags"/>
+                    <field name="indent_ids" widget="many2many_tags" invisible="1"/>
                 </xpath>
                 <xpath expr="//field[@name='line_ids']/list/field[@name='purchase_order_line_ids']" position="after">
-                    <field name="indent_ids" column_invisible="0" widget="many2many_tags"/>
+                    <field name="indent_ids" column_invisible="1" widget="many2many_tags"/>
                     <field name="indent_line_id" column_invisible="1"/>
                 </xpath>
             </field>

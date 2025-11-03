@@ -69,7 +69,7 @@ class QuotationOrder(models.Model):
     ], default='draft', string='State', tracking=True)
     price_history_ids = fields.One2many('price.history', 'qo_id', string='Price History')
     evaluation_criteria_ids = fields.One2many('quotation.evaluation.criteria', 'quotation_id')
-    tender_submission_criteria_ids = fields.One2many('quotation.tender.submission.criteria', 'quotation_id')
+    tender_submission_criteria_ids = fields.One2many('quotation.tender.submission.criteria', 'quotation_id', string='Quotation Submisition Criteria',)
     po_count = fields.Integer(string='Purchase Order count', default=0, compute='compute_po_count')
     is_create_po = fields.Boolean(string="Create Purchase Order", compute='compute_po_count')
     need_update = fields.Boolean(string='CS Need update', default=True)

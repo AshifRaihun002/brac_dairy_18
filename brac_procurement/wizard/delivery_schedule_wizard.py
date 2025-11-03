@@ -24,7 +24,13 @@ class DeliveryScheduleWizard(models.TransientModel):
     )
 
     product_id = fields.Many2one('product.product', string='Product', required=True, ondelete='restrict')
-    assign_person = fields.Many2one('hr.employee', string='Assigned Person(own)', required=True, ondelete='restrict')
+    assign_person = fields.Many2one('hr.employee', string='Assigned Person(own)', required=False, ondelete='restrict')
+    outside_person = fields.Text(string='Assigned Person Outside', tracking=True)
+    assign_person_type = fields.Selection([
+        ('own', "OWN"),
+        ('other', "Outside"),
+    ], default='own', string="Person Type", tracking=True, required=True, readonly=False
+    )
     assign_person_phone = fields.Text(string='Person Phone')
     original_qty = fields.Float(string='Quantity', required=True, readonly=True)
     selected_qty = fields.Float(string='Selected Quantity', required=True, readonly=True)
@@ -73,6 +79,7 @@ class DeliveryScheduleWizard(models.TransientModel):
             'product_id': self.product_id.id,
             'uom_id': self.uom_id.id,
             'assign_person': self.assign_person.id,
+            'outside_person': self.outside_person,
             'assign_person_phone':self.assign_person_phone,
             'delivery_qty': self.delivery_qty,
             'assigned_date': self.assigned_date,
@@ -102,7 +109,13 @@ class PurchaseDeliveryScheduleWizard(models.TransientModel):
     )
 
     product_id = fields.Many2one('product.product', string='Product', required=True, ondelete='restrict')
-    assign_person = fields.Many2one('hr.employee', string='Assigned Person', required=True, ondelete='restrict')
+    assign_person = fields.Many2one('hr.employee', string='Assigned Person(own)', required=False, ondelete='restrict')
+    outside_person = fields.Text(string='Assigned Person Outside', tracking=True)
+    assign_person_type = fields.Selection([
+        ('own', "OWN"),
+        ('other', "Outside"),
+    ], default='own', string="Person Type", tracking=True, required=True, readonly=False
+    )
     quantity = fields.Float('Scheduled Quantity', required=True)
     date = fields.Date('Scheduled Delivery Date', required=True)
     delivery_place = fields.Many2one('stock.warehouse', string='Delivery Location', auto_join=True)
@@ -125,6 +138,7 @@ class PurchaseDeliveryScheduleWizard(models.TransientModel):
             'product_id': self.product_id.id,
             # 'order_line_id': self.order_line.id,
             'assign_person': self.assign_person.id,
+            'outside_person': self.outside_person,
             'quantity': self.quantity,
             'date': self.date,
             'delivery_place': self.delivery_place.id,

@@ -12,7 +12,9 @@
                             <field invisible="1" name="rfq_line"/>
                             <field force_save="1" name="product_id" readonly="1"/>
                             <field name="uom_id"/>
-                            <field name="assign_person" required="1"/>
+                            <field name="assign_person_type"/>
+                            <field name="assign_person" invisible="assign_person_type !='own'"/>
+                            <field name="outside_person" invisible="assign_person_type !='other'"/>
                             <field name="assign_person_phone"/>
                             <field name="delivery_man_outside"/>
                             <field name="delivery_person_phone"/>

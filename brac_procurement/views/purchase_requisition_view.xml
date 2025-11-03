@@ -88,7 +88,8 @@
                                 <field name="product_cat_id" readonly="state in ('done', 'cancel')" invisible="1"/>
                                 <field name="processing_status"/>
                                 <field name="store_type" readonly="state in ('done', 'cancel')" required="1"/>
-                                <field name="required_date" readonly="state in ('done', 'cancel')" required="0" invisible="1"/>
+                                <field name="required_date" readonly="state in ('done', 'cancel')" required="0"
+                                       invisible="1"/>
                                 <field name="action_type" force_save="1" readonly="1"/>
                                 <field name="lead_time" invisible="1"/>
                             </group>
@@ -104,7 +105,8 @@
                                         <field name="product_domain_ids" column_invisible="1"/>
                                         <field name="serial_no" readonly="1" force_save="1"/>
                                         <field name="product_cat_id" force_save="1" options="{'no_create': True}"
-                                                readonly="parent.state in ('approved', 'cancel')" domain="[('store_type', '=', parent.store_type)]"/>
+                                               readonly="parent.state in ('approved', 'cancel')"
+                                               domain="[('store_type', '=', parent.store_type)]"/>
                                         <field force_save="1" name="product_id" readonly="parent.is_review == True"
                                                options="{'no_create': True}"
                                                domain="[('id', 'in', product_domain_ids)]"/>
@@ -168,6 +170,7 @@
                                         <field name="assign_person"/>
                                         <field name="delivery_person"/>
                                         <field name="assign_person_phone"/>
+                                        <field name="outside_person"/>
                                         <field name="delivery_qty"/>
                                         <field column_invisible="1" name="assigned_date"/>
                                         <field column_invisible="1" name="accepted_date"/>
@@ -313,5 +316,20 @@
                   sequence="10"/>
         <menuitem id="purchase_requisitions_all" name="Requisition" parent="menu_purchase_requisition"
                   action="action_purchase_requisition" sequence="9"/>
+
+
+        <record id="approve_requisition_server_action" model="ir.actions.server">
+            <field name="name">Approve Requisition</field>
+            <field name="model_id" ref="brac_procurement.model_brac_purchase_requisition"/>
+            <field name="binding_model_id" ref="brac_procurement.model_brac_purchase_requisition"/>
+            <field name="state">code</field>
+            <field name="code">
+                if records:
+                pending_records = records.filtered(lambda r: r.state == 'approval_pending')
+                if len(pending_records.mapped('approval_config_id')) > 1:
+                    raise UserError("All selected records must have the same Approval TOA.")
+                pending_records.approve_requisition()
+            </field>
+        </record>
     </data>
 </odoo>

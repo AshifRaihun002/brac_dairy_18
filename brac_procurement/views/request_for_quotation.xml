@@ -136,6 +136,7 @@
                                         <field name="product_id"/>
                                         <field column_invisible="1" name="rfq_line_id"/>
                                         <field name="assign_person"/>
+                                        <field name="outside_person"/>
                                         <field column_invisible="1" name="assigned_date"/>
                                         <field column_invisible="1" name="accepted_date"/>
                                         <field name="delivery_qty"/>
