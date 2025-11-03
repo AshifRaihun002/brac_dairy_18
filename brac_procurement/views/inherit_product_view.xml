@@ -103,19 +103,6 @@
         </field>
     </record>
 
-    <record id="product_normal_form_view_inherit_custom" model="ir.ui.view">
-        <field name="name">product.product.form.inherit.custom</field>
-        <field name="model">product.product</field>
-        <field name="inherit_id" ref="product.product_normal_form_view"/>
-        <!-- 👆 reference your existing inherited view -->
-
-        <field name="arch" type="xml">
-            <xpath expr="//field[@name='default_code']" position="after">
-                <field name="store_type"/>
-            </xpath>
-        </field>
-    </record>
-
     <record id="view_product_category_form_inherit_store_type" model="ir.ui.view">
         <field name="name">product.category.form.inherit.store_type</field>
         <field name="model">product.category</field>

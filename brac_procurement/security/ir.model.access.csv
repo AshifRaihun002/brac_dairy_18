@@ -206,7 +206,6 @@ access_po_delivery_time_extension,access_po_delivery_time_extension,brac_procure
 access_rfq_review_wizard,access_rfq_review_wizrd,brac_procurement.model_rfq_review_wizard,base.group_user,1,1,1,1
 
 
-
 access_purchase_order_line_user,access_purchase_order_line_user,purchase.model_purchase_order_line,brac_procurement.group_po_view,1,0,0,0
 access_stock_move_user,access_stock_move_user,stock.model_stock_move,brac_procurement.group_po_view,1,0,0,0
 acccess_account_move_line_po_view,acccess_account_move_line_po_view,account.model_account_move_line,brac_procurement.group_po_view,1,0,0,0

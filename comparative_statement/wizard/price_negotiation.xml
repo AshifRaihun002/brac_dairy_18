@@ -20,7 +20,6 @@
                                 <field name="cs_status" readonly="1" force_save="1"/>
                             </group>
                             <group>
-                                <field name="comment_required" invisible="1"/>
                                 <field name="comment" required="unit_price &lt; new_price"/>
                             </group>
                         </group>

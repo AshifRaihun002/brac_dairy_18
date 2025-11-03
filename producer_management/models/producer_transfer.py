@@ -1,4 +1,4 @@
-from odoo import models, fields, api
+from odoo import models, fields, api, _
 from odoo.exceptions import UserError
 
 
@@ -20,7 +20,8 @@ class ProducerTransfer(models.Model):
         comodel_name="res.partner",
         string="Producer (SM/Farmer)",
         domain=[('|'),('is_farmer', '=', True),('is_society_manager', '=', True), ('active_status', '=', 'active')],
-        required=True
+        required=True,
+        check_company=True
     )
 
     producer_code = fields.Char(string="Producer Code", related='producer_id.producer_code', store=True, readonly=True)
@@ -39,17 +40,28 @@ class ProducerTransfer(models.Model):
     company_id = fields.Many2one(
         "res.company",
         string="Current Chilling Center",
-        compute="_compute_company_id",
-        store=True,
+        default=lambda self: self.env.company.id,
         readonly=True
     )
+
+    current_collection_point_id = fields.Many2one(
+        'stock.warehouse',
+        string="Current Collection Point",
+        related='producer_id.collection_point_id',
+        store=True,
+    )
+
 
     company_id_code = fields.Char(string="Chilling Center Code", related='company_id.cc_code', store=True, readonly=True)
 
     new_chilling_center_id = fields.Many2one(
         "res.company",
-        string="Chilling Center to Transfer",
-        required=True
+        string="Chilling Center to Transfer"
+    )
+
+    new_collection_point_id = fields.Many2one(
+        'stock.warehouse',
+        string="Collection Point to Transfer",
     )
 
     transfer_date = fields.Date(
@@ -93,10 +105,10 @@ class ProducerTransfer(models.Model):
                 vals['name'] = self.env['ir.sequence'].next_by_code('producer.transfer.seq') or 'New'
         return super(ProducerTransfer, self).create(vals_list)
 
-    @api.depends('producer_id')
-    def _compute_company_id(self):
-        for record in self:
-            record.company_id = record.producer_id.company_id if record.producer_id else False
+    # @api.depends('producer_id')
+    # def _compute_company_id(self):
+    #     for record in self:
+    #         record.company_id = record.producer_id.company_id if record.producer_id else False
 
     @api.depends('producer_id')
     def _compute_legacy_id(self):
@@ -279,8 +291,17 @@ class ProducerTransfer(models.Model):
                 raise UserError("You must provide a new legacy ID for the producer.")
             if rec.state != 'approved':
                 raise UserError("You must approve the transfer before completing it.")
-            rec.producer_id.sudo().write({'company_id': rec.new_chilling_center_id.id, 'chilling_center_producer_code': rec.new_legacy_id})
+
+            rec.producer_id.sudo().write({
+                'company_id': rec.new_collection_point_id.company_id.id,
+                'collection_point_id': rec.new_collection_point_id.id,
+                'chilling_center_producer_code': rec.new_legacy_id
+            })
             rec.state = "done"
+            rec.message_post(
+                body=_("Producer %s transferred to %s (%s).") %
+                     (rec.producer_id.name, rec.new_chilling_center_id.name, rec.new_collection_point_id.name)
+            )
 
 
 class ProducerTransferRejectWizard(models.TransientModel):

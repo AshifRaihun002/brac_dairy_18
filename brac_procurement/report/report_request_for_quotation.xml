@@ -74,15 +74,15 @@
         <div t-attf-class="footer o_standard_footer o_company_#{company.id}_layout">
             <div class="row border">
                 <div class="col-12">
-                    <table class="table table-bordered">
+                    <table class="table">
                         <tbody>
                             <tr>
-                                <td>User:
-                                    <t t-esc="env.user.name"/>
-                                </td>
-                                <td>Printing Date &amp; Time:
-                                    <t t-esc="current_time.strftime('%d/%m/%Y %I:%M %p')"/>
-                                </td>
+<!--                                <td>User:-->
+<!--                                    <t t-esc="env.user.name"/>-->
+<!--                                </td>-->
+<!--                                <td>Printing Date &amp; Time:-->
+<!--                                    <t t-esc="current_time.strftime('%d/%m/%Y %I:%M %p')"/>-->
+<!--                                </td>-->
                                 <td>Page:
                                     <span class="page"/>
                                     of
@@ -172,12 +172,20 @@
                             </table>
                         </div>
                         <div class="row">
-
                             <div class="col-9">
-                                <p>
-                                    <strong>Ref:</strong>
-                                    <t t-esc="o.name"/>
-                                </p>
+
+                                <strong>Rfq:</strong>
+                                <t t-esc="o.name"/><br/>
+
+                                <span>Date:
+<!--                                    <t t-foreach="o.req_ids" t-as="r">-->
+<!--                                        <span>-->
+<!--                                            <t t-esc="r.requisition_date.strftime('%d/%m/%Y')"/>-->
+<!--                                        </span>-->
+<!--                                    </t>-->
+                                    <t t-esc="o.requisition_date.strftime('%d/%m/%Y')"/>
+                                </span>
+                                <br/>
                                 <strong>Party Name:</strong>
                                 <t t-esc="o.vendor_assignment_id.name"/>
                                 <br/>
@@ -203,16 +211,8 @@
                                     <span t-field="o.req_ids"/>
                                 </span>
                                 <br/>
-                                <span>Last date of Quotation Submission:
+                                <span><strong>Last date of Quotation Submission:</strong>
                                     <span t-field="o.tender_submission_date"/>
-                                </span>
-                                <br/>
-                                <span>Date:
-                                    <t t-foreach="o.req_ids" t-as="r">
-                                        <span>
-                                            <t t-esc="r.requisition_date.strftime('%d/%m/%Y')"/>
-                                        </span>
-                                    </t>
                                 </span>
                                 <br/>
                                 <t t-esc="dict(o._fields['state'].selection).get(o.state)"/>
@@ -248,6 +248,9 @@
                                                 Price
                                                 (Insert Currency<br/>with VAT &amp; Tax)
                                             </th>
+                                            <th style="border: 1px solid #000; padding: 8px; text-align:left;">
+                                                Remarks
+                                            </th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -257,9 +260,7 @@
                                                 <td style="border: 1px solid #000; padding: 8px;">
                                                     <t t-esc="serial_no + 1"/>
                                                 </td>
-                                                <!--                                                <td style="border: 1px solid #000; padding: 8px;">-->
-                                                <!--                                                    <t t-esc="line.lot_number"/>-->
-                                                <!--                                                </td>-->
+
                                                 <td style="border: 1px solid #000; padding: 8px;">
                                                     <t t-esc="line.product_id.name"/>
                                                 </td>
@@ -277,6 +278,9 @@
                                                 </td>
                                                 <td style="border: 1px solid #000; padding: 8px;">
                                                     <!--                                                    <t t-esc="line.subtotal"/>-->
+                                                </td>
+                                                <td style="border: 1px solid #000; padding: 8px;">
+                                                    <t t-esc="line.remarks"/>
                                                 </td>
                                             </tr>
 

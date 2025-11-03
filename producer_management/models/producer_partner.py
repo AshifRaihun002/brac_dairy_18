@@ -119,11 +119,23 @@ class ResPartner(models.Model):
     calf = fields.Integer (string="Calf", tracking=True, default=0)
     total_cows = fields.Integer (string="Total Cows", compute='_compute_total_cows', store=True)
     update_cattle_info = fields.Boolean(string="Update Cattle Info", default=False, compute='_compute_update_cattle_info')
+    update_payment_info = fields.Boolean(string="Update Payment Info", default=False, compute='_compute_update_payment_info')
     registration_date = fields.Date(string="Registration Date", related='registration_id.registration_date', store=True)
     active_payment_method = fields.Selection([
         ('bkash', 'Bkash'),
         ('bank', 'Bank')
     ], string="Active Payment Method", tracking=True)
+    nominee_attachment = fields.Binary(string="Nominee Attachment")
+    nominee_name = fields.Char(string="Nominee Name", tracking=True)
+    spouse_name = fields.Char(string="Spouse Name", tracking=True)
+    collection_point_id =  fields.Many2one('stock.warehouse', string="Collection Point")
+
+    @api.depends_context('uid')
+    def _compute_update_payment_info(self):
+        for record in self:
+            record.update_payment_info = self.env.user.has_group(
+                "producer_management.group_update_payment_info"
+            )
 
     @api.depends_context('uid')
     def _compute_update_cattle_info(self):
@@ -137,17 +149,16 @@ class ResPartner(models.Model):
         for record in self:
             record.total_cows = record.cross + record.local_cows + record.heifer + record.calf
 
-    @api.constrains('chilling_center_producer_code', 'company_id')
+    @api.constrains('chilling_center_producer_code')
     def _check_chilling_center_producer_code(self):
         for record in self:
-            if record.chilling_center_producer_code and record.company_id:
+            if record.chilling_center_producer_code:
                 existing_record = self.sudo().search([
                     ('chilling_center_producer_code', '=', record.chilling_center_producer_code),
-                    ('company_id', '=', record.company_id.id),
                     ('id', '!=', record.id)
                 ], limit=1)
                 if existing_record:
-                    raise UserError(_("Producer code must be unique within the same company!"))
+                    raise UserError(_("Producer code must be unique!"))
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -321,4 +332,28 @@ class ResPartner(models.Model):
             'type': 'ir.actions.act_url',
             'url': f'/web/content/{attachment.id}?download=true',
             'target': 'self',
+        }
+
+
+class StockWarehouse(models.Model):
+    _inherit = 'stock.warehouse'
+
+    producer_ids = fields.One2many('res.partner', 'collection_point_id', string="Producers")
+    producer_count = fields.Integer(compute='_compute_producer_count', store=True)
+
+    @api.depends('producer_ids')
+    def _compute_producer_count(self):
+        for warehouse in self:
+            warehouse.producer_count = len(warehouse.producer_ids) if warehouse.producer_ids else 0
+
+    def action_view_producers(self):
+        self.ensure_one()
+        return {
+            'name': 'Producers',
+            'type': 'ir.actions.act_window',
+            'res_model': 'res.partner',
+            'view_mode': 'list,form',
+            'domain': [('id', 'in', self.producer_ids.ids)],
+            'context': {'create': False, 'delete': False},
+            'target': 'current',
         }

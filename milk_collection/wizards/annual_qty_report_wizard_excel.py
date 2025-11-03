@@ -1,4 +1,5 @@
 from odoo import models, fields
+from odoo.exceptions import UserError
 import io
 import base64
 import xlsxwriter
@@ -20,25 +21,115 @@ class AnnualQuantityReportWizard(models.TransientModel):
     )
 
     def action_generate_report(self):
+        # Get head office company
+        head_office = self.env['res.company'].sudo().search([
+            ('is_head_office', '=', True)
+        ], limit=1)
+
+        if not head_office:
+            raise UserError("No Head Office company found!")
+
         output = io.BytesIO()
         workbook = xlsxwriter.Workbook(output, {'in_memory': True})
         sheet = workbook.add_worksheet('Annual Quantity Report')
 
-        header_format = workbook.add_format({
-            'bold': True, 'align': 'center', 'valign': 'vcenter',
-            'border': 1, 'text_wrap': True, 'bg_color': '#D9E1F2'
+        # Define formats
+        company_name_format = workbook.add_format({
+            'bold': True,
+            'font_size': 18,
+            'align': 'center',
+            'valign': 'vcenter',
+            'fg_color': '#D9E1F2',
+            'border': 1
         })
-        cell_format = workbook.add_format({'align': 'center', 'valign': 'vcenter', 'border': 1})
 
+        company_address_format = workbook.add_format({
+            'font_size': 10,
+            'align': 'center',
+            'valign': 'vcenter',
+            'fg_color': '#E7E6E6',
+            'border': 1
+        })
+
+        title_format = workbook.add_format({
+            'bold': True,
+            'font_size': 16,
+            'align': 'center',
+            'valign': 'vcenter',
+            'fg_color': '#D9E1F2',
+            'border': 1
+        })
+
+        date_range_format = workbook.add_format({
+            'bold': True,
+            'font_size': 11,
+            'align': 'center',
+            'valign': 'vcenter',
+            'fg_color': '#E7E6E6',
+            'border': 1
+        })
+
+        header_format = workbook.add_format({
+            'bold': True,
+            'align': 'center',
+            'valign': 'vcenter',
+            'border': 1,
+            'text_wrap': True,
+            'bg_color': '#4F81BD',
+            'font_color': 'white'
+        })
+
+        cell_format = workbook.add_format({
+            'align': 'center',
+            'valign': 'vcenter',
+            'border': 1
+        })
+
+        # Define headers
         headers = [
-                      "Chilling Center", "Collection Point", "Producer Name", "Producer Code",
-                      "Category", "Member Opening Date"
-                  ] + [f"{self.year}-{datetime(2000, m, 1).strftime('%B')}" for m in range(1, 13)]
+            "Chilling Center", "Collection Point", "Producer Name", "Producer Code",
+            "Category", "Member Opening Date"
+        ] + [f"{self.year}-{datetime(2000, m, 1).strftime('%B')}" for m in range(1, 13)]
 
+        # Calculate total columns
+        total_columns = len(headers)
 
+        row_index = 0
+
+        # Write Company Name (Row 0)
+        sheet.merge_range(row_index, 0, row_index, total_columns - 1,
+                         head_office.name or '', company_name_format)
+        sheet.set_row(row_index, 30)
+        row_index += 1
+
+        # Write Company Address (Row 1)
+        company_address = head_office.street or ''
+        sheet.merge_range(row_index, 0, row_index, total_columns - 1,
+                         company_address, company_address_format)
+        sheet.set_row(row_index, 20)
+        row_index += 1
+
+        # Write Title (Row 2)
+        sheet.merge_range(row_index, 0, row_index, total_columns - 1,
+                         "Annual Quantity Report", title_format)
+        sheet.set_row(row_index, 25)
+        row_index += 1
+
+        # Write Date Range (Row 3)
+        date_range_text = f"Date Range: 01-Jan-{self.year} to 31-Dec-{self.year}"
+        sheet.merge_range(row_index, 0, row_index, total_columns - 1,
+                         date_range_text, date_range_format)
+        sheet.set_row(row_index, 20)
+        row_index += 1
+
+        # Write Headers (Row 4)
+        header_row = row_index
         for col, text in enumerate(headers):
-            sheet.write(0, col, text, header_format)
+            sheet.write(header_row, col, text, header_format)
+        sheet.set_row(header_row, 30)
+        row_index += 1
 
+        # Fetch data
         domain = [('state', '=', 'complete')]
         if self.chilling_center_id:
             domain.append(('chilling_center_id', '=', self.chilling_center_id.id))
@@ -51,7 +142,8 @@ class AnnualQuantityReportWizard(models.TransientModel):
         if self.producer_ids:
             lines = lines.filtered(lambda l: l.partner_id in self.producer_ids)
 
-        row = 1
+        # Write data rows
+        row = row_index
         partners = lines.mapped('partner_id')
         for partner in partners:
             partner_lines = lines.filtered(lambda l: l.partner_id == partner)
@@ -84,7 +176,9 @@ class AnnualQuantityReportWizard(models.TransientModel):
                 sheet.write(row, col, val, cell_format)
             row += 1
 
-        sheet.set_column(0, len(headers), 18)
+        # Set column widths
+        sheet.set_column(0, len(headers) - 1, 18)
+
         workbook.close()
         output.seek(0)
 

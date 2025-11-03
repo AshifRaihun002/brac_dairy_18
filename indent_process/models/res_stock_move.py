@@ -6,8 +6,8 @@ from odoo.tools.translate import _
 class StockMove(models.Model):
     _inherit = 'stock.move'
 
-    indent_id = fields.Many2one('indent.process', string='Indent Process')
     indent_line_id = fields.Many2one('indent.line', string='Indent Line')
+    indent_id = fields.Many2one('indent.process', string='Indent Process', related='indent_line_id.indent_id')
     priority = fields.Selection(
         selection_add=[
             ('1', 'Low'), ('2', 'High'), ('3', 'Urgent'),

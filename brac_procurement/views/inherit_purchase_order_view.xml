@@ -35,13 +35,17 @@
                 <field name="stage_id" widget="statusbar"/>
                 <field invisible="1" name="is_user_approver"/>
             </header>
-            <xpath expr="//field[@name='currency_id']" position="after">
+            <xpath expr="//div[@name='reminder']" position="after">
                 <field force_save="1" name="procurement_method"
                        readonly="rfq_id or state in ('purchase','done') or procurement_id !=0" required="True"
                        widget="selection"/>
                 <field name="concern_dept" force_save="1"/>
                 <field name="approval_config_id" readonly="state !='draft'" required="1"/>
             </xpath>
+<!--            <xpath expr="//field[@name='currency_id']" position="after">-->
+<!--                <field name="concern_dept" force_save="1"/>-->
+<!--                <field name="approval_config_id" readonly="state !='draft'" required="1"/>-->
+<!--            </xpath>-->
             <xpath expr="//field[@name='date_order']" position="attributes">
                 <attribute name="string">
                     Order Date

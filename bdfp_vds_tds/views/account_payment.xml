@@ -11,6 +11,11 @@
 
             <xpath expr="//group[@name='group2']" position="after">
                     <group string="Amount &amp; Category" invisible="not calculate_vds_tds">
+
+                        <field name="vds" invisible="payment_type != 'outbound'"
+                               readonly="state in ('paid', 'canceled')"/>
+                        <field name="tds" invisible="payment_type != 'outbound'"
+                               readonly="state in ('paid', 'canceled')"/>
                         <field name="vds_tds_calculation" invisible="payment_type != 'outbound'"
                                readonly="state in ('paid', 'canceled')"/>
 

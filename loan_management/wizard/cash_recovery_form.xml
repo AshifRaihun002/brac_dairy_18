@@ -15,7 +15,7 @@
                     <group>
                         <field name="journal_id" options="{'no_create': True, 'no_edit': True}"/>
                         <field name="account_id" options="{'no_create': True, 'no_edit': True}"/>
-                        <field name="amount" readonly="1" force_save="1"/>
+                        <field name="amount"/>
                     </group>
                 </group>
 

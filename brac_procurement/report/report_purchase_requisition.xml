@@ -226,6 +226,8 @@
                                 </tr>
                             </tbody>
                         </table>
+                        <br/>
+                        <br/>
 
                         <!--Delivery Schedule table area-->
                         <h5>Delivery Schedule</h5>
@@ -243,8 +245,8 @@
                                         <span t-field="schedule_line.delivery_person"/>
                                     </th>
 
-                                    <th t-attf-class="b-rm-r b-rm-b">Delivery Person Phone:
-                                        <span t-field="schedule_line.delivery_person_ph"/>
+                                    <th t-attf-class="b-rm-r b-rm-b">Assigned Person Phone:
+                                        <span t-field="schedule_line.assign_person_phone"/>
                                     </th>
                                     <th t-attf-class="b-rm-l b-rm-b">Assigned Date:
                                         <span t-if="schedule_line.assigned_date"
@@ -344,11 +346,6 @@
                         </table>
                     </div>
 
-                    <!--                    <xpath expr="//div[@class='footer o_standard_footer']" position="before">-->
-                    <!--                        <div class="last-page" style="position:absolute; bottom:100px;">-->
-                    <!--                            My content only displayed if on last page.-->
-                    <!--                        </div>-->
-                    <!--                    </xpath>-->
                 </t>
 
             </main>
