@@ -12,22 +12,22 @@
         </field>
     </record>
 
-    <record id="farmer_bill_account_move" model="ir.ui.view">
-        <field name="name">farmer.bill.account.move</field>
-        <field name="model">account.move</field>
-        <field name="inherit_id" ref="account.view_move_form"/>
-        <field name="arch" type="xml">
-            <xpath expr="//page[@id='other_tab_entry']//field[@name='company_id']" position="after">
-                <field name="farmer_bill_id" invisible="farmer_bill_id == False" readonly="1" force_save="1"/>
-                <field name="farmer_bill_line_adjustment_id" invisible="farmer_bill_line_adjustment_id == False" readonly="1" force_save="1"/>
-            </xpath>
+<!--    <record id="farmer_bill_account_move" model="ir.ui.view">-->
+<!--        <field name="name">farmer.bill.account.move</field>-->
+<!--        <field name="model">account.move</field>-->
+<!--        <field name="inherit_id" ref="account.view_move_form"/>-->
+<!--        <field name="arch" type="xml">-->
+<!--            <xpath expr="//page[@id='other_tab_entry']//field[@name='company_id']" position="after">-->
+<!--                <field name="farmer_bill_id" invisible="farmer_bill_id == False" readonly="1" force_save="1"/>-->
+<!--                <field name="farmer_bill_line_adjustment_id" invisible="farmer_bill_line_adjustment_id == False" readonly="1" force_save="1"/>-->
+<!--            </xpath>-->
 
-            <xpath expr="//group[@name='sale_info_group']/field[@name='invoice_user_id']" position="after">
-                <field name="farmer_bill_line_id" invisible="farmer_bill_line_id == False" readonly="1" force_save="1"/>
-                 <field name="farmer_bill_id" invisible="farmer_bill_id == False" readonly="1" force_save="1"/>
-            </xpath>
-        </field>
-    </record>
+<!--            <xpath expr="//group[@name='sale_info_group']/field[@name='invoice_user_id']" position="after">-->
+<!--                <field name="farmer_bill_line_id" invisible="farmer_bill_line_id == False" readonly="1" force_save="1"/>-->
+<!--                 <field name="farmer_bill_id" invisible="farmer_bill_id == False" readonly="1" force_save="1"/>-->
+<!--            </xpath>-->
+<!--        </field>-->
+<!--    </record>-->
 
 <!--    <record id="producer_service_installment_account_move" model="ir.ui.view">-->
 <!--            <field name="name">producer.service.installment.account.move</field>-->
