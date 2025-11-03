@@ -11,6 +11,11 @@
                         <field name="start_date"/>
                         <field name="end_date"/>
                         <field name="purchase_ids" widget="many2many_tags"/>
+                        <field name="vendor_ids" widget="many2many_tags"/>
+                        <field name="product_ids" widget="many2many_tags"/>
+                        <field name="store_type"/>
+                        <field name="category_ids" widget="many2many_tags"/>
+                        <field name="procurement_method"/>
                     </group>
                 </sheet>
                 <footer>

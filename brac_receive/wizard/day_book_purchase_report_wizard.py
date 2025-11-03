@@ -14,6 +14,28 @@ class StockPendingReportWizard(models.TransientModel):
     start_date = fields.Date(string="Start Date")
     end_date = fields.Date(string="End Date")
     purchase_ids = fields.Many2many('purchase.order', sting='Purchase Order')
+    vendor_ids = fields.Many2many('res.partner', sting='Supplier')
+    product_ids = fields.Many2many('product.product', sting='Product')
+    category_ids = fields.Many2many('product.category', sting='Product Category')
+    procurement_method = fields.Selection(
+        [
+            ('quotation_method', 'Quotation Method'),
+            ('framework_purchase', 'Framework Purchase'),
+            ('direct_purchase', 'Direct Purchase'),
+            ('ltm', 'LTM'),
+            ('dp-ss', 'DP-SS'),
+            ('otm', 'OTM'),
+        ], string='Procurement Method'
+    )
+    store_type = fields.Selection(
+        [
+            ('store', "General Store"),
+            ('spare_parts', "Spare Store"),
+            ('ho', "Admin Store HO"),
+            ('finish_goods', 'Finished Goods'),
+            ('spare_store_workshop', 'Spare Sore / Automobile Workshop'),
+        ], string='Store'
+    )
 
     def get_report_data(self):
         self.ensure_one()
@@ -22,6 +44,17 @@ class StockPendingReportWizard(models.TransientModel):
             domain.extend([('date_order', '>=', self.start_date), ('date_order', '<=', self.end_date)])
         if self.purchase_ids:
             domain.append(('id', 'in', self.purchase_ids.ids))
+        if self.vendor_ids:
+            domain.append(('partner_id', 'in', self.vendor_ids.ids))
+        if self.product_ids:
+            domain.append(('order_line.product_id', 'in', self.product_ids.ids))
+        if self.store_type:
+            domain.append(('order_line.product_id.store_type', '=', self.store_type))
+        if self.category_ids:
+            domain.append(('order_line.product_id.categ_id', 'in', self.category_ids.ids))
+        if self.procurement_method:
+            domain.append(('procurement_method', '=', self.procurement_method))
+
         return self.env['purchase.order'].search(domain)
 
     def print_xl(self):
