@@ -30,17 +30,17 @@
                                 invisible="state in ('draft', 'done','cancel', 'closed') or not is_user_approver"
                                 name="approve_rfq" string="Approve" type="object"/>
                         <button class="oe_highlight" confirm="Are you sure you want to confirm this RFQ?"
-                                groups="brac_procurement.group_rfq_request,base.group_erp_manager"
+                                groups="brac_procurement.group_rfq_management,base.group_erp_manager"
                                 invisible="state in ('approval_pending','done', 'cancel', 'closed')" name="confirm"
                                 string="Confirm" type="object"/>
                         <button class="oe_highlight" groups="brac_procurement.group_rfq_manager"
                                 invisible="state in ('draft', 'done', 'cancel', 'closed') or not is_user_approver"
                                 name="send_back_note" string="Send Back" type="object"/>
-                        <button class="oe_highlight" groups="brac_procurement.group_rfq_request,base.group_erp_manager"
+                        <button class="oe_highlight" groups="brac_procurement.group_rfq_management,base.group_erp_manager"
                                 invisible="state in ('draft','approval_pending','cancel')" name="action_send_rfq_email"
                                 string="Send Mail" type="object"/>
                         <button class="oe_highlight btn-warning" confirm="Are you sure you want to cancel this RFQ?"
-                                groups="brac_procurement.group_rfq_manager"
+                                groups="brac_procurement.group_rfq_management,base.group_erp_manager"
                                 invisible="state in ('done','cancel', 'closed') or not is_user_approver"
                                 name="action_approval_cancel" string="Cancel" type="object"/>
                         <button class="btn btn-warning" groups="brac_procurement.group_rfq_manager"
@@ -49,7 +49,7 @@
                         <field name="state" readonly="1" statusbar_visible="draft,approval_pending,receive,done"
                                widget="statusbar"/>
                         <field name="stage_id" widget="statusbar"/>
-                        <button class="oe_highlight" groups="brac_procurement.group_rfq_manager"
+                        <button class="oe_highlight" groups="brac_procurement.group_rfq_management,base.group_erp_manager"
                                 invisible="state in ('cancel','draft','approval_pending', 'closed')"
                                 name="time_extension_wizard" string="Time Extention" type="object"/>
                     </header>
@@ -76,7 +76,7 @@
                                 <field name="subject" readonly="state in ('done', 'cancel', 'closed')"/>
                                 <field name="body" readonly="state in ('done', 'cancel', 'closed')"/>
                                 <field name="vendor_assignment_id"/>
-                                <field name="technical_partner_id" readonly="state in ('done', 'cancel', 'closed')"/>
+                                <field name="technical_partner_id" required="1" readonly="state in ('done', 'cancel', 'closed')"/>
                                 <field name="copy_from_requisition" readonly="state in ('done', 'cancel', 'closed')"/>
                             </group>
                         </group>
@@ -97,6 +97,7 @@
                                         <field force_save="1" name="remaining_qty" optional="hide" readonly="1"/>
                                         <field force_save="1" name="price_unit" readonly="0"/>
                                         <field force_save="1" name="uom_id" readonly="0"/>
+                                        <field name="lead_time" force_save="1" readonly="state in ('done','cancel')" optional="hide"/>
                                         <field force_save="1" name="remarks" readonly="0"/>
                                         <field force_save="1" name="subtotal" readonly="0"/>
                                         <field force_save="1" name="requisition_id" readonly="1"/>

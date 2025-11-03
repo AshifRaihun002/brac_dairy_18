@@ -1076,7 +1076,7 @@ class ProcurementProcess(models.Model):
             rfq = self.env['request.for.quotation'].create({
                 'name': rfq_name,  # Set the name of the RFQ
                 'lot_number': procurement.lot_number,
-                'initiator': procurement.initiator.id,  # Set the initiator
+                'initiator': self.env.user.id, # Set the initiator
                 'requisition_date': fields.Date.today(),  # Set the requisition date
                 'req_ids': procurement.requisition_ids,
                 # 'purchase_type': procurement.requisition_ids.purchase_type ,
@@ -1104,6 +1104,7 @@ class ProcurementProcess(models.Model):
                     'subtotal': line.subtotal,
                     'rfq_id': rfq.id,  # Link to the RFQ
                     'requisition_id': line.requisition_id.id,
+                    'lead_time': line.requisition_line_id.lead_time,
                     'requisition_line_id': line.requisition_line_id.id,
                 })
             procurement.write({

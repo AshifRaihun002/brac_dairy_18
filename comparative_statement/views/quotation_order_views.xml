@@ -183,6 +183,7 @@
                 <field name="name"/>
                 <field name="vendor_id"/>
                 <field name="partner_ref"/>
+                <field name="quotation_date"/>
                 <field name="expected_delivery_days"/>
                 <field name="payment_terms"/>
                 <field name="state" readonly="1" statusbar_visible="draft,confirm,done"/>
