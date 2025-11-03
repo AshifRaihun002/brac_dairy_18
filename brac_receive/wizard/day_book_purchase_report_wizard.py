@@ -68,7 +68,7 @@ class StockPendingReportWizard(models.TransientModel):
         workbook.close()
         output.seek(0)
 
-        attachment_id = self.env['ir.attachment'].create({
+        attachment_id = self.env['ir.attachment'].sudo().create({
             'name': f"Day_Book_Purchase_Report_{fields.Date.today()}.xlsx",
             'datas': base64.encodebytes(output.getvalue())
         })

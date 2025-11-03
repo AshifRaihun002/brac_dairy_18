@@ -121,7 +121,7 @@ class QuotationOrder(models.Model):
             for line in rec.qo_vender_ids:
                 line.vat_and_ait = 'excluding_vat_tax'
 
-    @api.onchange('is_advance_payment', 'advance_percentage', 'advance_type')
+    @api.onchange('is_advance_payment', 'advance_percentage', 'advance_type', 'price_total')
     def onchange_is_advance_payment(self):
         for rec in self:
             if not rec.is_advance_payment:
