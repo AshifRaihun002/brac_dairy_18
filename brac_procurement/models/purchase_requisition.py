@@ -320,7 +320,7 @@ class PurchaseRequisitionLine(models.Model):
                 raise UserError(_("You cannot delete a record that is not in draft state."))
         return super(PurchaseRequisitionLine, self).unlink()
 
-    def generate_procurement_process(self):
+    def generate_procurement_process_line(self):
         # Use sudo() to bypass access rights temporarily
         self_sudo = self.sudo()
 
@@ -347,9 +347,6 @@ class PurchaseRequisitionLine(models.Model):
         # Collect remarks from all requisition lines and filter out False or None values
         valid_remarks = filter(None, self_sudo.mapped('remarks'))
         concatenated_remarks = ', '.join(valid_remarks)
-
-        # Get the requisition IDs from the lines
-        requisition_ids = self_sudo.mapped('requisition_id').ids
 
         # Get the company ID from the first record (assuming all are from same company)
         company_id = self_sudo[0].company_id.id if self_sudo else False

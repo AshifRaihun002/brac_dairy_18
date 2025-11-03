@@ -1044,7 +1044,7 @@ class RfqVendorAssignment(models.Model):
 
     def send_email(self):
         self.ensure_one()
-        if fields.Datetime.now() > self.rfq_id.tender_submission_date:
+        if date.today() > self.rfq_id.tender_submission_date.date():
             raise ValidationError(_("Quotation Submission Deadline Passed!!!"))
 
         rfq = self.rfq_id.sudo()
