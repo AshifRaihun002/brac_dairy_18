@@ -180,6 +180,10 @@
         <field name="model">quotation.order</field>
         <field name="arch" type="xml">
             <list>
+                <header>
+                    <button name="action_technical_evaluation" type="object" string="Technical Evaluation Approve"/>
+                </header>
+
                 <field name="name"/>
                 <field name="vendor_id"/>
                 <field name="partner_ref"/>

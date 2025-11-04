@@ -280,6 +280,9 @@
             <field name="model">brac.purchase.requisition.line</field>
             <field name="arch" type="xml">
                 <list string="Purchase Requisition Lines" default_order="id desc">
+                    <header>
+                        <button name="generate_procurement_process_line" type="object" string="Generate Procurement Process"/>
+                    </header>
                     <field name="requisition_id" string="Requisition" widget="many2one_clickable"/>
                     <field name="serial_no" readonly="1" force_save="1"/>
                     <field name="product_cat_id" readonly="1" force_save="1"/>

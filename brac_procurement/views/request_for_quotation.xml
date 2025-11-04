@@ -68,7 +68,7 @@
                                 <field name="req_ids" widget="many2many_tags"/>
                             </group>
                             <group readonly="state in ('done', 'cancel', 'closed')">
-                                <field name="requisition_date" readonly="0"/>
+                                <field name="requisition_date" readonly="state in ('done', 'closed', 'cancel')"/>
                                 <field force_save="1" name="procurement_method" readonly="state in ('done', 'closed', 'cancel')"/>
                                 <field name="company_id" readonly="1" force_save="1" options="{'no_create': True}"/>
                                 <field name="res_person"/>
