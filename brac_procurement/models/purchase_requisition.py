@@ -791,7 +791,7 @@ class PurchaseRequisition(models.Model):
     @api.depends('line_ids')
     def _compute_total_amount(self):
         for record in self:
-            total = sum(line.price_unit for line in record.line_ids)
+            total = sum(line.subtotal for line in record.line_ids)
             record.total_amount = total
 
     def keep_sendback_history(self, first_stage, note):
