@@ -111,8 +111,8 @@ class DayWiseQuantityReportWizard(models.TransientModel):
             })
             current_date += timedelta(days=1)
 
-        # Calculate total columns
-        total_columns = 4 + len(date_columns) + 3  # 4 fixed + date columns + 3 summary columns
+        # Calculate total columns (added 1 for Legacy ID column)
+        total_columns = 5 + len(date_columns) + 3  # 5 fixed + date columns + 3 summary columns
 
         row_index = 0
 
@@ -144,12 +144,13 @@ class DayWiseQuantityReportWizard(models.TransientModel):
 
         # Set column widths
         worksheet.set_column('A:A', 8)  # Code
-        worksheet.set_column('B:B', 20)  # Name
-        worksheet.set_column('C:C', 12)  # categoryType
-        worksheet.set_column('D:D', 18)  # C.P Name
+        worksheet.set_column('B:B', 12)  # Legacy ID
+        worksheet.set_column('C:C', 20)  # Name
+        worksheet.set_column('D:D', 12)  # categoryType
+        worksheet.set_column('E:E', 18)  # C.P Name
 
         # Set width for date columns
-        col_index = 4
+        col_index = 5
         for _ in date_columns:
             worksheet.set_column(col_index, col_index, 12)
             col_index += 1
@@ -160,7 +161,7 @@ class DayWiseQuantityReportWizard(models.TransientModel):
         worksheet.set_column(col_index + 2, col_index + 2, 15)  # Avg Qty Per Day
 
         # Write headers (Row 4)
-        headers = ['Code', 'Name', 'categoryType', 'C.P Name']
+        headers = ['Code', 'Legacy ID', 'Name', 'categoryType', 'C.P Name']
 
         # Add date headers dynamically
         for date_col in date_columns:
@@ -184,12 +185,13 @@ class DayWiseQuantityReportWizard(models.TransientModel):
 
         for record in data_records:
             worksheet.write(row_num, 0, record['code'] or '', cell_format)
-            worksheet.write(row_num, 1, record['name'] or '', cell_format)
-            worksheet.write(row_num, 2, record['category_type'] or '', cell_format)
-            worksheet.write(row_num, 3, record['cp_name'] or '', cell_format)
+            worksheet.write(row_num, 1, record['legacy_id'] or '', cell_format)
+            worksheet.write(row_num, 2, record['name'] or '', cell_format)
+            worksheet.write(row_num, 3, record['category_type'] or '', cell_format)
+            worksheet.write(row_num, 4, record['cp_name'] or '', cell_format)
 
             # Write quantities for each date
-            col = 4
+            col = 5
             total_qty = 0
             total_amount = 0
 
@@ -311,7 +313,8 @@ class DayWiseQuantityReportWizard(models.TransientModel):
                 date_amounts[date_key] = values['amount']
 
             report_data.append({
-                'code': partner.producer_code or partner.chilling_center_producer_code or '',
+                'code': partner.producer_code or '',
+                'legacy_id': partner.chilling_center_producer_code or '',
                 'name': partner.name,
                 'category_type': category_type,
                 'cp_name': cp_name,
