@@ -39,9 +39,32 @@ class MilkTankerRequisition(models.Model):
     company_id = fields.Many2one(
         'res.company',
         string="Chilling Center",
-        readonly=True,
-        default=lambda self: self.env.company
+        required=True,
+        default=lambda self: self.env.company,
     )
+
+    @api.onchange('region_id')
+    def _onchange_region_id(self):
+        """Reset area and company when region changes"""
+        if self.region_id:
+            # Reset area if it doesn't belong to the new region
+            if self.area_id and self.area_id.region_id != self.region_id:
+                self.area_id = False
+                # self.company_id = False
+        else:
+            self.area_id = False
+            # self.company_id = False
+
+    # @api.onchange('area_id')
+    # def _onchange_area_id(self):
+    #     """Reset company when area changes"""
+    #     if self.area_id:
+    #         # Reset company if it doesn't belong to the new area
+    #         if self.company_id and self.company_id.area_id != self.area_id:
+    #             self.company_id = False
+    #     else:
+    #         self.company_id = False
+
     date = fields.Date(
         string="Date",
         required=True,
