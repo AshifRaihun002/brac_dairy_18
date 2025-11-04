@@ -5,7 +5,7 @@
         <field name="name">milk.transfer.form</field>
         <field name="model">milk.transfer</field>
         <field name="arch" type="xml">
-            <form string="Milk Dispatch Challan" create="false" delete="false">
+            <form string="Milk Dispatch Challan">
                 <header>
                     <button name="action_create_stock_transfer" string="Create Stock Transfer" type="object"
                             class="oe_highlight" invisible="picking_id != False"/>
@@ -75,12 +75,13 @@
 
                     <group col="3">
                         <group string="Basic Information" name="basic_info">
+                            <field name="chilling_center_id" required="1" options="{'no_create': True}"/>
 <!--                                   domain="[('id', 'in', allowed_company_ids)]" readonly="1"-->
-                            <field name="region_id" options="{'no_create': True}" readonly='overall_transfer_state != "draft"'/>
-                            <field name="area_id" options="{'no_create': True}" readonly='overall_transfer_state != "draft"'/>
+                            <field name="region_id" options="{'no_create': True}" />
+                            <field name="area_id" options="{'no_create': True}" />
 <!--                            <field name="warehouse_id" required="1" options="{'no_create': True}" readonly='1'/>-->
 <!--                            <field name="default_location_id" options="{'no_create': True}"/>-->
-                            <field name="chilling_center_id" required="1" options="{'no_create': True}"/>
+
                             <field name="transfer_date" readonly='overall_transfer_state != "draft"'/>
                             <field name="warehouse_id" required="1" options="{'no_create': True}"/>
                             <field name="default_location_id" options="{'no_create': True}" required="1"/>
@@ -343,7 +344,7 @@
         <field name="name">milk.transfer.list</field>
         <field name="model">milk.transfer</field>
         <field name="arch" type="xml">
-            <list string="Milk Delivery" create="false" edit="false" delete="false"
+            <list string="Milk Delivery"
                   decoration-danger="overall_transfer_state == 'cancel'"
                   decoration-success="overall_transfer_state == 'done'">
                 <header>

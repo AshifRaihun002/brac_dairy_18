@@ -464,22 +464,19 @@ class MilkTransfer(models.Model):
     region_id = fields.Many2one(
         'region.region',
         string="Region",
-        required=True,
-        tracking=True
+        related='chilling_center_id.region_id',
     )
     area_id = fields.Many2one(
         'area.area',
         string="Area",
-        required=True,
-        domain="[('region_id', '=', region_id)]",
-        tracking=True
+        related='chilling_center_id.area_id',
     )
     chilling_center_id = fields.Many2one(
         'res.company',
         string="Chilling Center",
         required=True,
-        # default=lambda self: self.env.company,
-        domain="[('area_id', '=', area_id), ('is_chilling_center', '=', True), ('id', 'in', allowed_company_ids)]"
+        default=lambda self: self.env.company,
+        domain="[('id', 'in', allowed_company_ids)]"
     )
 
     warehouse_id = fields.Many2one('stock.warehouse', string="Source Warehouse",
