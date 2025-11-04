@@ -7,11 +7,8 @@
         <field name="arch" type="xml">
             <form string="Milk Dispatch Challan" create="false" delete="false">
                 <header>
-                    <button name="action_open_qc_wizard" string="Quality Check" type="object"
-                            class="oe_highlight" invisible="picking_id != False or qc_done == True"/>
-
                     <button name="action_create_stock_transfer" string="Create Stock Transfer" type="object"
-                            class="oe_highlight" invisible="picking_id != False or qc_done == False"/>
+                            class="oe_highlight" invisible="picking_id != False"/>
 
                     <button name="action_create_invoice" string="Create Invoice" type="object"
                             class="oe_highlight"
@@ -74,10 +71,6 @@
                                 invisible="invoice_count == 0">
                             <field name="invoice_count" widget="statinfo" string="Invoices"/>
                         </button>
-                        <button name="action_view_qc_records" type="object" class="oe_stat_button" icon="fa-check-circle"
-                                invisible="qc_count == 0">
-                            <field name="qc_count" widget="statinfo" string="QC Records"/>
-                        </button>
                     </div>
 
                     <group col="3">
@@ -92,7 +85,7 @@
                             <field name="warehouse_id" required="1" options="{'no_create': True}"/>
                             <field name="default_location_id" options="{'no_create': True}" required="1"/>
                             <field name="picking_id" readonly="1" invisible="picking_id == False"/>
-                            <field name="qc_done" invisible="1"/>
+<!--                            <field name="qc_done" invisible="1"/>-->
                             <field name="reverse_picking_id" readonly="1" invisible="reverse_picking_id == False"/>
                             <field name="has_backorders" invisible="1"/>
                             <field name="backorder_count" invisible="1"/>

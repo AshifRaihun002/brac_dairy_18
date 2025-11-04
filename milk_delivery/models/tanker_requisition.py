@@ -122,7 +122,7 @@ class MilkTankerRequisition(models.Model):
             if rec.quantity <= 0:
                 raise UserError(_("Milk quantity should be greater than zero and less than current stock!"))
 
-    
+
     uom_id = fields.Many2one(
         'uom.uom', default=lambda self: self.env.ref('uom.product_uom_litre', raise_if_not_found=False),
         string="Unit of Measure", readonly=True,
@@ -207,7 +207,7 @@ class MilkTankerRequisition(models.Model):
                 approval = self.env['approval.line'].search(
                     [
                         ('approval_type', '=', 'milk_tanker_requisition'),
-                        ('company_id', '=', rec.env.company.id),
+                        # ('company_id', '=', rec.env.company.id),
                     ],
                     order="sequence asc",
                     limit=1,
