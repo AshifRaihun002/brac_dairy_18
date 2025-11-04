@@ -109,7 +109,7 @@ class TransportRequisition(models.Model):
     trip_id = fields.Many2one('fleet.trip', string='Trip')
     route_id = fields.Many2one('fleet.route', string='Route', related='company_id.base_route_id', store=True)
     area_id = fields.Many2one('res.company', string='Area', related='company_id.area_id')
-    region_id = fields.Many2one('res.company', string='Region', related='company_id.region_id')
+    # region_id = fields.Many2one('res.company', string='Region', related='company_id.region_id')
 
     tanker_allocated = fields.Boolean(string="Tanker Allocated", default=False)
     tanker_id = fields.Many2one('fleet.vehicle', related='trip_id.vehicle_id', string="Tanker No")
