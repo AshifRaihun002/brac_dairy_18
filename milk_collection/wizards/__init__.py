@@ -8,3 +8,4 @@ from . import fat_based_filtration_report
 from . import dispatch_sheet_wizard_pdf_report
 from . import monthly_bonus_report_excel
 from . import day_wise_quantity_report
+from . import milk_cleaning_report_wizard

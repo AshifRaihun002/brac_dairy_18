@@ -10,7 +10,7 @@
         <field name="name">fat.based.filtration.report.wizard.form</field>
         <field name="model">milk.collection.fat_based.report.wizard</field>
         <field name="arch" type="xml">
-            <form string="Fat Based Filtration Report">
+            <form string="Fat, SNF, CLR Filtration Report">
                 <group></group>
                 <group>
                     <field name="from_date"/>
@@ -43,7 +43,7 @@
     </record>
 
     <menuitem id="menu_fat_based_filtration_report"
-              name="Fat Based Filtration Report"
+              name="Fat, SNF, CLR Filtration Report"
               parent="menu_reporting"
               action="action_fat_based_filtration_report_wizard"/>
 </odoo>

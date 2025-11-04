@@ -28,10 +28,12 @@
                     </group>
                 </group>
                 <footer>
-                    <button string="Generate Report"
+                    <button name="action_generate_report"
+                            string="Export Excel"
                             type="object"
-                            name="action_generate_report"
-                            class="btn-primary"/>
+                            icon="fa-file-excel"
+                            class="btn-success"/>
+
                     <button string="Cancel"
                             class="btn-secondary"
                             special="cancel"/>

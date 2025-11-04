@@ -20,13 +20,54 @@
         </field>
     </record>
 
+    <record id="view_milk_cleaning_report_wizard_form" model="ir.ui.view">
+        <field name="name">milk.cleaning.report.wizard.form</field>
+        <field name="model">milk.cleaning.report.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Generate Milk Cleaning Report">
+                <group>
+                    <group>
+                        <field name="from_date"/>
+                        <field name="to_date"/>
+                    </group>
+                    <group>
+                        <field name="region_id" options="{'no_create': True, 'no_create_edit': True}"/>
+                        <field name="area_id" options="{'no_create': True, 'no_create_edit': True}"/>
+                        <field name="chilling_center_id" options="{'no_create': True, 'no_create_edit': True}"/>
+                    </group>
+                </group>
+                <footer>
+                    <button name="action_generate_report"
+                            string="Generate Report"
+                            type="object"
+                            class="btn btn-success"
+                            icon="fa-file-excel-o"/>
+
+                    <button string="Cancel"
+                            class="btn btn-secondary"
+                            special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Server Action to Open Wizard -->
     <record id="action_milk_cleaning_export_excel" model="ir.actions.server">
         <field name="name">Export Milk Cleaning Report</field>
         <field name="model_id" ref="model_milk_cleaning"/>
         <field name="binding_model_id" ref="model_milk_cleaning"/>
-        <field name="binding_view_types">list</field>
+        <field name="binding_view_types">list,form</field>
         <field name="state">code</field>
-        <field name="code">action = records.action_export_excel()</field>
+        <field name="code">
+            action = {
+            'name': 'Generate Milk Cleaning Report',
+            'type': 'ir.actions.act_window',
+            'res_model': 'milk.cleaning.report.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {},
+            }
+        </field>
     </record>
 
     <record id="view_milk_cleaning_form" model="ir.ui.view">
@@ -51,8 +92,10 @@
                         </h1>
                     </div>
                     <group>
-                        <field name="chilling_center_id" options="{'no_create': True, 'no_edit': True}" readonly="state == 'submit'"/>
-                        <field name="warehouse_id" options="{'no_create': True, 'no_edit': True}" readonly="state == 'submit'"
+                        <field name="chilling_center_id" options="{'no_create': True, 'no_edit': True}"
+                               readonly="state == 'submit'"/>
+                        <field name="warehouse_id" options="{'no_create': True, 'no_edit': True}"
+                               readonly="state == 'submit'"
                                domain="[('company_id', '=', chilling_center_id)]"/>
                         <field name="date" readonly="state == 'submit'"/>
                     </group>

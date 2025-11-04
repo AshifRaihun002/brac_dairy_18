@@ -26,7 +26,8 @@ class PurchaseDashboard extends Component {
                 cancelled: 0,
                 sent: 0,
                 total: 0
-            }
+            },
+            productsSummary: []
         });
         this.productsChart = null;
         this.categoryChart = null;
@@ -37,6 +38,7 @@ class PurchaseDashboard extends Component {
             await loadJS("https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js");
             await this._fetch_filter_options();
             await this.refreshAllCharts();
+            await this.refreshProductsSummary();
         });
     }
 
@@ -57,6 +59,21 @@ class PurchaseDashboard extends Component {
         await this._render_top_products_chart();
         await this._render_category_chart();
         await this._render_supplier_chart();
+    }
+
+    async refreshProductsSummary() {
+        let data = await this.orm.call(
+            "purchase.order.line",
+            "get_products_summary",
+            [],
+            {
+                category_filter: this.state.categoryFilter || false,
+                supplier_filter: this.state.supplierFilter || false,
+                date_from: this.state.dateFrom || false,
+                date_to: this.state.dateTo || false
+            }
+        );
+        this.state.productsSummary = data || [];
     }
 
     async _fetch_po_status_counts() {
@@ -473,21 +490,25 @@ class PurchaseDashboard extends Component {
     async onCategoryFilterChange(event) {
         this.state.categoryFilter = event.target.value;
         await this.refreshAllCharts();
+        await this.refreshProductsSummary();
     }
 
     async onSupplierFilterChange(event) {
         this.state.supplierFilter = event.target.value;
         await this.refreshAllCharts();
+        await this.refreshProductsSummary();
     }
 
     async onDateFromChange(event) {
         this.state.dateFrom = event.target.value;
         await this.refreshAllCharts();
+        await this.refreshProductsSummary();
     }
 
     async onDateToChange(event) {
         this.state.dateTo = event.target.value;
         await this.refreshAllCharts();
+        await this.refreshProductsSummary();
     }
 
     async onTopCountProductsChange(event) {

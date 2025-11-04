@@ -234,3 +234,52 @@ class PurchaseOrderLine(models.Model):
             'quantities': quantities,
             'amounts': amounts
         }
+
+    @api.model
+    def get_products_summary(self, category_filter=False, supplier_filter=False, date_from=False, date_to=False):
+        """Get aggregated product summary with PO numbers, total amount and quantity"""
+        domain = [('state', '!=', 'cancel')]
+
+        if category_filter:
+            domain.append(('product_id.categ_id', '=', int(category_filter)))
+        if supplier_filter:
+            domain.append(('order_id.partner_id', '=', int(supplier_filter)))
+        if date_from:
+            domain.append(('order_id.date_order', '>=', date_from))
+        if date_to:
+            domain.append(('order_id.date_order', '<=', date_to))
+
+        # Fetch all purchase order lines matching the filters
+        po_lines = self.search(domain)
+
+        # Group by product
+        product_data = {}
+        for line in po_lines:
+            product_id = line.product_id.id
+            if product_id not in product_data:
+                product_data[product_id] = {
+                    'product_name': line.product_id.name or 'Unknown Product',
+                    'po_numbers': set(),
+                    'total_amount': 0.0,
+                    'total_quantity': 0.0,
+                }
+
+            product_data[product_id]['po_numbers'].add(line.order_id.name)
+            product_data[product_id]['total_amount'] += line.price_subtotal
+            product_data[product_id]['total_quantity'] += line.product_qty
+
+        # Convert to list format for frontend
+        result = []
+        for product_id, data in product_data.items():
+            result.append({
+                'product_id': product_id,
+                'product_name': data['product_name'],
+                'po_numbers': ', '.join(sorted(data['po_numbers'])),
+                'total_amount': round(data['total_amount'], 2),
+                'total_quantity': round(data['total_quantity'], 2),
+            })
+
+        # Sort by total amount descending
+        result.sort(key=lambda x: x['total_amount'], reverse=True)
+
+        return result
