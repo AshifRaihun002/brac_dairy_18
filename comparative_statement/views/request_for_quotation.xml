@@ -7,12 +7,12 @@
         <field name="arch" type="xml">
             <xpath expr="//button[@name='action_approval_cancel']" position="after">
                 <button string="Submit Quotation" name="submit_quotation" type="object" class="oe_highlight btn-success"
-                        invisible="state not in ('done')" groups="brac_procurement.group_rfq_request,base.group_erp_manager"/>
+                        invisible="state not in ('done')" groups="brac_procurement.group_rfq_management,base.group_erp_manager"/>
 
 
                 <button string="Generate CS" name="generate_cs" type="object" class="oe_highlight btn-info"
 
-                        groups="brac_procurement.group_rfq_request,base.group_erp_manager" invisible="state in ('draft','cancel')"/>
+                        groups="comparative_statement.group_cs_request,base.group_erp_manager" invisible="state in ('draft','cancel','approval_pending')"/>
                 <button string="Close RFQ" name="close_quotation" type="object" class="oe_highlight btn-info"
                         invisible="state not in ('done')" groups="brac_procurement.group_rfq_manager"/>
             </xpath>

@@ -125,12 +125,12 @@ class RFQOrders(models.Model):
         current_datetime = fields.Datetime.now()
         is_late_submission = False
 
-        if self.tender_submission_date and current_datetime > self.tender_submission_date:
-            # Check if user is in the allowed group to submit after deadline
-            if not self.env.user.has_group('brac_procurement.group_rfq_manager'):
-                raise UserError(
-                    _("Quotation submission deadline has passed. You cannot submit quotations after the deadline."))
-            is_late_submission = True
+        # if self.tender_submission_date and current_datetime > self.tender_submission_date:
+        #     # Check if user is in the allowed group to submit after deadline
+        #     if not self.env.user.has_group('brac_procurement.group_rfq_manager'):
+        #         raise UserError(
+        #             _("Quotation submission deadline has passed. You cannot submit quotations after the deadline."))
+        #     is_late_submission = True
 
         return {
             'type': 'ir.actions.act_window',
@@ -142,8 +142,6 @@ class RFQOrders(models.Model):
             'context': {
                 'default_rfq_id': self.id,
                 'default_technical_partner_id': self.technical_partner_id.id,
-                'default_is_late_submission': is_late_submission,  # Pass late submission flag
-                'default_late_submission_date': current_datetime if is_late_submission else False,
                 'default_qo_vender_ids': [(0, 0, {
                     'rfq_id': self.id,
                     'lot_id': line.id,

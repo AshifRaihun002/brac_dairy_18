@@ -11,7 +11,6 @@
                 <div>
                     Dear Concern,
 
-                    <p>Hello,</p>
                     <p>
                         <t t-esc="object.body"/>
                     </p>
