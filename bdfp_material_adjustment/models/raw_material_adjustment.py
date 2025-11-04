@@ -42,11 +42,12 @@ class RawMaterialAdjustment(models.Model):
         if self.from_date > self.to_date:
             raise UserError(_("From Date must be less than or equal to To Date"))
 
-    @api.model
-    def create(self, vals):
-        if vals.get('name', 'New') == 'New':
-            vals['name'] = self.env['ir.sequence'].next_by_code('raw.material.adjustment') or 'New'
-        return super(RawMaterialAdjustment, self).create(vals)
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get('name', 'New') == 'New':
+                vals['name'] = self.env['ir.sequence'].next_by_code('raw.material.adjustment') or 'New'
+        return super(RawMaterialAdjustment, self).create(vals_list)
 
     def button_adjustment_raw_material(self):
         inventory_location = self.env['stock.location'].sudo().search(
