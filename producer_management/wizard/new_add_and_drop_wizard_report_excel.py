@@ -140,6 +140,23 @@ class NewAddAndDropoutReportWizard(models.TransientModel):
         sheet.set_column('A:R', 15)
 
         sheet.merge_range('A1:R1', 'BRAC Dairy and Food Project', merge_title)
+        # head_office = self.env['res.company'].sudo().search([
+        #     ('is_head_office', '=', True)
+        # ], limit=1)
+        #
+        # if not head_office:
+        #     raise UserError("No Head Office company found!")
+        #
+        # sheet.merge_range("A1:AI1", head_office.name or "", group_header_format)
+        #
+        # company_address_parts = [
+        #     head_office.street or "",
+        #     head_office.street2 or "",
+        #     head_office.city or "",
+        #     head_office.state_id.name or ""
+        # ]
+        # company_address = ", ".join([part for part in company_address_parts if part])
+        # sheet.merge_range("A2:AI2", company_address or "", group_header_format)
         sheet.merge_range('A2:R2', f'New Add and Dropout Producer Report ({self.from_date} to {self.to_date})', merge_title)
 
         row = 3
@@ -202,7 +219,6 @@ class NewAddAndDropoutReportWizard(models.TransientModel):
                     row += 1
                     sl_no += 1
 
-                # Area total
                 sheet.write(row, 0, f"Total for {area}", total_format)
                 sheet.write(row, 3, area_totals['new_farmer'], total_format)
                 sheet.write(row, 4, area_totals['new_society'], total_format)
@@ -221,7 +237,6 @@ class NewAddAndDropoutReportWizard(models.TransientModel):
                 sheet.write(row, 17, area_totals['total_farmer'] + area_totals['total_society'], total_format)
                 row += 2
 
-            # Region total
             sheet.write(row, 0, f"Total for {region}", total_format)
             sheet.write(row, 3, region_totals['new_farmer'], total_format)
             sheet.write(row, 4, region_totals['new_society'], total_format)
