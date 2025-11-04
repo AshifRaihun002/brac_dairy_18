@@ -69,7 +69,7 @@ class QuotationOrder(models.Model):
     ], default='draft', string='State', tracking=True)
     price_history_ids = fields.One2many('price.history', 'qo_id', string='Price History')
     evaluation_criteria_ids = fields.One2many('quotation.evaluation.criteria', 'quotation_id')
-    tender_submission_criteria_ids = fields.One2many('quotation.tender.submission.criteria', 'quotation_id')
+    tender_submission_criteria_ids = fields.One2many('quotation.tender.submission.criteria', 'quotation_id', string='Quotation Submisition Criteria',)
     po_count = fields.Integer(string='Purchase Order count', default=0, compute='compute_po_count')
     is_create_po = fields.Boolean(string="Create Purchase Order", compute='compute_po_count')
     need_update = fields.Boolean(string='CS Need update', default=True)
@@ -106,7 +106,7 @@ class QuotationOrder(models.Model):
     is_advance_payment = fields.Boolean(string='Advance Payment', default=False)
     advance_type = fields.Selection([('fix_amount', 'Fix Amount'), ('percentage', 'Percentage')], default='fix_amount', string='Advance Type')
     advance_percentage = fields.Float(string='Advance Percentage', default=0.0)
-    advance_amount = fields.Float(string='Advance Amount', default=1.0)
+    advance_amount = fields.Float(string='Advance Amount', default=1.0, compute='onchange_is_advance_payment', store=True)
 
     def set_to_draft(self):
         if self.state == 'done':
@@ -121,7 +121,7 @@ class QuotationOrder(models.Model):
             for line in rec.qo_vender_ids:
                 line.vat_and_ait = 'excluding_vat_tax'
 
-    @api.onchange('is_advance_payment', 'advance_percentage', 'advance_type')
+    @api.depends('is_advance_payment', 'advance_percentage', 'advance_type', 'price_total')
     def onchange_is_advance_payment(self):
         for rec in self:
             if not rec.is_advance_payment:
@@ -350,9 +350,10 @@ class QuotationOrder(models.Model):
             # ✅ Purely check based on quotation_date vs create_date
             if order.quotation_date and order.create_date:
                 create_date = fields.Datetime.to_datetime(order.create_date).date()
+                quotation_deadline = order.rfq_id.tender_submission_date
                 quotation_date = order.quotation_date
 
-                if create_date > quotation_date:
+                if quotation_date > quotation_deadline:
                     is_late_submission = True
                     late_submission_date = order.create_date
 
@@ -362,8 +363,8 @@ class QuotationOrder(models.Model):
                     'rfq_id': order.rfq_id.id,
                     'quotation_order_id': order.id,
                     'vendor_id': order.vendor_id.id,
-                    'submission_deadline': order.quotation_date,
-                    'actual_submission_date': late_submission_date,
+                    'submission_deadline': order.rfq_id.tender_submission_date,
+                    'actual_submission_date': order.quotation_date,
                     'submitted_by_user_id': self.env.user.id,
                     'reason': 'Submitted after quotation date'
                 })
@@ -398,17 +399,17 @@ class QuotationOrder(models.Model):
     def confirm(self):
         for record in self:
             # Check if this is a late submission
-            if record.is_late_submission:
-                # Create log entry for late submission
-                self.env['late.quotation.submission.log'].create({
-                    'rfq_id': record.rfq_id.id,
-                    'quotation_order_id': record.id,
-                    'vendor_id': record.vendor_id.id,
-                    'submission_deadline': record.rfq_id.tender_submission_date,
-                    'actual_submission_date': record.late_submission_date or fields.Datetime.now(),
-                    'submitted_by_user_id': self.env.user.id,
-                    'reason': record.late_submission_reason
-                })
+            # if record.is_late_submission:
+            #     # Create log entry for late submission
+            #     self.env['late.quotation.submission.log'].create({
+            #         'rfq_id': record.rfq_id.id,
+            #         'quotation_order_id': record.id,
+            #         'vendor_id': record.vendor_id.id,
+            #         'submission_deadline': record.rfq_id.tender_submission_date,
+            #         'actual_submission_date': record.late_submission_date or fields.Datetime.now(),
+            #         'submitted_by_user_id': self.env.user.id,
+            #         'reason': record.late_submission_reason
+            #     })
 
             # Update the responded status in RfqVendorAssignment
             if record.rfq_id and record.vendor_id:
@@ -648,6 +649,7 @@ class QuotationOrder(models.Model):
             raise ValidationError("No awarded lines available to create a Purchase Order.")
 
         purchase_type = self.qo_vender_ids.requisition_line_id.mapped('requisition_id')
+        delivery_days = self.expected_delivery_days
 
         return {
             'type': 'ir.actions.act_window',
@@ -661,6 +663,7 @@ class QuotationOrder(models.Model):
                 'default_partner_ref': self.partner_ref,
                 'default_procurement_method': self.rfq_id.procurement_method,
                 'default_rfq_id': self.rfq_id.id,
+                'default_delivery_days': delivery_days,
                 'default_purchase_process': self.purchase_process,
                 'default_local_currency': self.local_currency,
                 'default_currency_id': self.foreign_currency_id.id if self.purchase_process == 'foreign_purchase' else self.env.user.company_id.currency_id.id,

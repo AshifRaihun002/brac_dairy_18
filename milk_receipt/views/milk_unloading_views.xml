@@ -12,9 +12,9 @@
         </field>
     </record>
 
-    <!-- Milk Unloading Tree View -->
-    <record id="view_milk_unloading_tree" model="ir.ui.view">
-        <field name="name">milk.unloading.tree</field>
+    <!-- Milk Unloading list View -->
+    <record id="view_milk_unloading_list" model="ir.ui.view">
+        <field name="name">milk.unloading.list</field>
         <field name="model">milk.unloading</field>
         <field name="arch" type="xml">
             <list string="Milk Unloading" decoration-success="state == 'done'" decoration-muted="state == 'cancel'">
@@ -40,40 +40,112 @@
                     <button name="action_unload_cancel" string="Cancel" type="object" class="oe_highlight"
                             invisible="state in ['done', 'cancel']"
                             confirm="Are you sure you want to cancel this unloading process?"/>
+                    <button name="action_create_unload" string="Initiate Unloading" type="object" class="oe_highlight"
+                            invisible="is_fully_unload"/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,in_progress,done,cancel"/>
                 </header>
                 <sheet>
                     <div class="oe_title">
-                        <h1><field name="name" readonly="1"/></h1>
+                        <h1>
+                            <field name="name" readonly="1"/>
+                        </h1>
                     </div>
                     <group>
                         <group>
                             <field name="trip_id" options="{'no_create': True, 'no_open': True}"/>
                             <field name="weight_management_id" readonly="1"/>
                             <field name="vehicle_id" readonly="1"/>
+                            <field name="unloading_date_time"/>
+                            <field name="unload_operator"/>
                         </group>
                         <group>
-                            <field name="state" invisible="1"/>
+                            <field name="gross_weight"/>
+                            <field name="dispatch_weight"/>
                             <field name="total_unloaded_qty" readonly="1"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Technical Information">
+                            <field name="is_fc_filled"/>
+                            <field name="is_fc_unloaded"/>
+                            <field name="is_mc_filled"/>
+                            <field name="is_mc_unloaded"/>
+                            <field name="is_rc_filled"/>
+                            <field name="is_rc_unloaded"/>
+                            <field name="is_partial_unload"/>
+                            <field name="is_fully_unload"/>
+                        </group>
+                        <group string="Qc">
+                            <field name="factory_qc_id"/>
                         </group>
                     </group>
 
                     <notebook>
-                        <page string="Compartment Details">
-                            <field name="unloading_line_ids" nolabel="1">
-                                <list editable="bottom" create="1" delete="1">
-                                    <field name="compartment_name"/>
+                        <page string="Challan Details">
+                            <field name="challan_ids" readonly="1">
+                                <list>
+                                    <field name="transfer_date"/>
+                                    <field name="chilling_center_id"/>
+                                    <field name="tanker_in_time"/>
+                                    <field name="tanker_out_time"/>
+                                    <field name="chilling_center_qty_ltr"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Unloading Details">
+                            <field name="unloading_line_ids" readonly="1">
+                                <list>
+                                    <field name="compartment_fc"/>
+                                    <field name="compartment_mc"/>
+                                    <field name="compartment_rc"/>
                                     <field name="silo_id" options="{'no_create': True}"/>
                                     <field name="silo_capacity" readonly="1"/>
                                     <field name="silo_available_space" readonly="1"/>
+                                    <field name="weight_log_id"/>
                                     <field name="initial_tare_weight"/>
                                     <field name="final_tare_weight"/>
                                     <field name="unloaded_qty_kgs" readonly="1"/>
                                 </list>
+
                             </field>
                         </page>
                     </notebook>
                 </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="view_milk_unloading_line_form" model="ir.ui.view">
+        <field name="name">milk.unloading.line.form</field>
+        <field name="model">milk.unloading.line</field>
+        <field name="arch" type="xml">
+            <form editable="bottom" create="1" delete="1">
+                <header>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="compartment_fc"/>
+                            <field name="compartment_mc"/>
+                            <field name="compartment_rc"/>
+                        </group>
+                        <group>
+                            <field name="silo_id" options="{'no_create': True}"/>
+                            <field name="silo_capacity" readonly="1"/>
+                            <field name="silo_available_space" readonly="1"/>
+                            <field name="weight_log_id"/>
+                            <field name="initial_tare_weight"/>
+                            <field name="final_tare_weight"/>
+                            <field name="unloaded_qty_kgs" readonly="1"/>
+                        </group>
+                    </group>
+                </sheet>
+                <footer>
+                    <button name="action_confirm_unloading" string="Confirm" type="object"
+                            class="oe_highlight" confirm="Are you sure you want to confirm this unloading?" invisible="state != 'draft'"/>
+
+                </footer>
                 <chatter/>
             </form>
         </field>
@@ -93,6 +165,76 @@
                 <filter string="In Progress" name="in_progress" domain="[('state', '=', 'in_progress')]"/>
                 <filter string="Cancelled" name="cancel" domain="[('state', '=', 'cancel')]"/>
             </search>
+        </field>
+    </record>
+    <record id="view_unloading_qc_line_list" model="ir.ui.view">
+        <field name="name">unloading.qc.line.list</field>
+        <field name="model">unloading.qc.line</field>
+        <field name="arch" type="xml">
+            <list string="Unloading QC Lines" decoration-muted="name == 'New'">
+                <field name="name"/>
+                <field name="unloading_id"/>
+                <field name="silo_id"/>
+                <field name="weight_kg" sum="Total Weight (Kg)"/>
+                <field name="weight_ltr" sum="Total Weight (Ltr)"/>
+                <field name="factory_fat_percent" avg="Avg. Factory Fat"/>
+                <field name="cc_fat_percent" avg="Avg. CC Fat"/>
+                <field name="factory_snf_percent" avg="Avg. Factory SNF"/>
+                <field name="cc_snf_percent" avg="Avg. CC SNF"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_unloading_qc_line_form" model="ir.ui.view">
+        <field name="name">unloading.qc.line.form</field>
+        <field name="model">unloading.qc.line</field>
+        <field name="arch" type="xml">
+            <form string="Unloading QC Report">
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" readonly="1"/>
+                        </h1>
+                    </div>
+
+                    <group>
+                        <group>
+                            <field name="unloading_id"/>
+                            <field name="silo_id"/>
+                            <field name="weight_kg"/>
+                            <field name="weight_ltr"/>
+                        </group>
+                        <group>
+                            <field name="factory_fat_percent"/>
+                            <field name="cc_fat_percent"/>
+                            <field name="factory_fat"/>
+                            <field name="cc_fat"/>
+                            <field name="factory_snf_percent"/>
+                            <field name="cc_snf_percent"/>
+                            <field name="factory_clr_percent"/>
+                            <field name="cc_clr_percent"/>
+                            <field name="factory_acidity"/>
+                            <field name="cc_acidity"/>
+                            <field name="factory_temp"/>
+                            <field name="cc_temp"/>
+
+                        </group>
+                    </group>
+                </sheet>
+
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_unloading_qc_line" model="ir.actions.act_window">
+        <field name="name">Unloading QC Report</field>
+        <field name="res_model">unloading.qc.line</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No Unloading QC reports found.
+            </p>
         </field>
     </record>
 </odoo>

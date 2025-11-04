@@ -16,12 +16,13 @@
                     <footer>
                         <button class="btn btn-info" name="generate_po_supplier_materials_received_report"
                                 string="Print xlsx" type="object"/>
+                        <button class="btn-secondary" special="cancel" string="Cancel"/>
                     </footer>
                 </form>
             </field>
         </record>
         <record id="po_and_supplier_materials_received_info_act_window" model="ir.actions.act_window">
-            <field name="name">PO and Supplier Materials Received Information action Window</field>
+            <field name="name">PO and Supplier Materials Received Info</field>
             <field name="res_model">po.and.supplier.materials.received.info.wizard</field>
             <field name="view_mode">form</field>
             <field name="view_id" ref="brac_procurement.po_and_supplier_materials_received_info_form_view"/>

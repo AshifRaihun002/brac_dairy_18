@@ -157,7 +157,7 @@
                                 </field>
                             </group>
                         </page>
-                        <page string="Tender Submission Criteria">
+                        <page string="Quotation Submission Criteria">
                             <group>
                                 <field name="tender_submission_criteria_ids">
                                     <list create="False" editable="bottom">
@@ -180,9 +180,14 @@
         <field name="model">quotation.order</field>
         <field name="arch" type="xml">
             <list>
+                <header>
+                    <button name="action_technical_evaluation" type="object" string="Technical Evaluation Approve"/>
+                </header>
+
                 <field name="name"/>
                 <field name="vendor_id"/>
                 <field name="partner_ref"/>
+                <field name="quotation_date"/>
                 <field name="expected_delivery_days"/>
                 <field name="payment_terms"/>
                 <field name="state" readonly="1" statusbar_visible="draft,confirm,done"/>

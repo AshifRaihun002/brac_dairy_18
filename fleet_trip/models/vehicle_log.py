@@ -19,6 +19,7 @@ class FleetVehicleLog(models.Model):
         ('awaiting_gross_weight', 'Awaiting for Gross Weight'),
         ('awaiting_qc', 'Awaiting for QC'),
         ('awaiting_unloading', 'Awaiting for Unloading'),
+        ('awaiting_tare_weight', 'Awaiting for Tare Weight'),
         ('awaiting_cip', 'Awaiting for CIP'),
         ('breakdown', 'Breakdown'),
         ('factory_out', 'Factory Gate Out'),

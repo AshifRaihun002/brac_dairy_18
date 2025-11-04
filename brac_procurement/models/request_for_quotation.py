@@ -1,6 +1,6 @@
 import re
 from urllib import parse
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, date
 from markupsafe import Markup
 
 from odoo.api import readonly
@@ -45,6 +45,7 @@ class RequestForQuotationLine(models.Model):
     deliver_schedule_ids = fields.One2many(
         comodel_name='request.for.quotation.delivery.schedule', inverse_name='rfq_line_id', string='Delivery schedule'
     )
+    lead_time = fields.Integer(string="Lead Time (Days)")
 
     @api.depends('pp_line_id', 'price_unit', 'product_uom_qty')
     def _compute_subtotal(self):
@@ -99,7 +100,8 @@ class RequestForQuotationDeliverySchedule(models.Model):
     )
     rfq_line_id = fields.Many2one('request.for.quotation.line', string='Request For Quotation Line')
     product_id = fields.Many2one('product.product', string='Product', required=True, ondelete='restrict')
-    assign_person = fields.Many2one('hr.employee', string='Assigned Person', required=True, ondelete='restrict')
+    assign_person = fields.Many2one('hr.employee', string='Assigned Person', required=False, ondelete='restrict')
+    outside_person = fields.Text(string='Assigned Person Outside', tracking=True)
     assigned_date = fields.Datetime(string='Assigned Date')
     accepted_date = fields.Datetime(string='Accepted Date')
     delivery_qty = fields.Float(string='Delivery Quantity', required=True)
@@ -197,7 +199,7 @@ class RequestForQuotation(models.Model):
         comodel_name='tender.committee.formation', inverse_name='rfq_id', string="Tender Committee Formation",
         copy=False, auto_join=True, tracking=True
     )
-    technical_partner_id = fields.Many2one('hr.employee',string='Techinacal Evulation Member')
+    technical_partner_id = fields.Many2one('hr.employee',string='Technical Evaluation Member')
 
     delivery_schedule_ids = fields.One2many(
         comodel_name='request.for.quotation.delivery.schedule', inverse_name='rfq_id',
@@ -249,7 +251,7 @@ class RequestForQuotation(models.Model):
         "Can Approve", default=False, compute="_compute_user_requisition_can_approve",
     )
     is_user_approver = fields.Boolean(string='Is User Approver', compute='_compute_is_user_approver')
-    tender_submission_date = fields.Datetime(
+    tender_submission_date = fields.Date(
         string='Quotation Submission Deadline',
         tracking=True,
         default=lambda self: datetime.today() + timedelta(days=7)
@@ -318,7 +320,13 @@ class RequestForQuotation(models.Model):
         compute='_compute_assigned_vendor_ids',
         store=True
     )
+    total_amount = fields.Float(string="Total Amount", compute='_compute_total_amount', store=True)
 
+    @api.depends('line_ids')
+    def _compute_total_amount(self):
+        for record in self:
+            total = sum(line.subtotal for line in record.line_ids)
+            record.total_amount = total
 
     @api.depends('company_id', 'company_id.street', 'company_id.city', 'company_id.country_id')
     def _compute_opening_place(self):
@@ -1037,8 +1045,7 @@ class RfqVendorAssignment(models.Model):
 
     def send_email(self):
         self.ensure_one()
-        if fields.Datetime.now() > self.rfq_id.tender_submission_date:
-            raise ValidationError(_("Quotation Submission Deadline Passed!!!"))
+        self.rfq_id.vendor_assignment_id = self.vendor_id
 
         rfq = self.rfq_id.sudo()
         if not rfq.exists():

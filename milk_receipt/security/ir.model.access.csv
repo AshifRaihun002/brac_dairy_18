@@ -14,9 +14,10 @@ access_quality_check_user,quality.check.custom,model_quality_check_custom,base.g
 access_quality_check_manager,quality.check.custom manager,model_quality_check_custom,group_dairy_manager,1,1,1,1
 
 milk_receipt.access_weight_management,access_weight_management,milk_receipt.model_weight_management,base.group_user,1,1,1,1
-milk_receipt.access_weight_log_line,access_weight_log_line,milk_receipt.model_weight_log_line,base.group_user,1,1,1,1
+milk_receipt.access_weight_log_line,access_weight_log_line,milk_receipt.model_tare_weight_management,base.group_user,1,1,1,1
 milk_receipt.access_milk_qc_check,access_milk_qc_check,milk_receipt.model_milk_qc_check,base.group_user,1,1,1,1
 milk_receipt.access_milk_challan_factory_qc,access_milk_challan_factory_qc,milk_receipt.model_milk_challan_factory_qc,base.group_user,1,1,1,1
+milk_receipt.access_silo_milk_quality,access_silo_milk_quality,milk_receipt.model_silo_milk_quality,base.group_user,1,1,1,0
 
 milk_receipt.access_fleet_cip_user,access.fleet.cip.user,model_fleet_cip,base.group_user,1,1,1,0
 milk_receipt.access_fleet_cip_manager,access.fleet.cip.manager,model_fleet_cip,group_dairy_manager,1,1,1,1
@@ -26,3 +27,9 @@ milk_receipt.access_milk_unloading_user,access.milk.unloading.user,model_milk_un
 milk_receipt.access_milk_unloading_manager,access.milk.unloading.manager,model_milk_unloading,group_dairy_manager,1,1,1,1
 milk_receipt.access_milk_unloading_line_user,access.milk.unloading.line.user,model_milk_unloading_line,base.group_user,1,1,1,0
 milk_receipt.access_milk_unloading_line_manager,access.milk.unloading.line.manager,model_milk_unloading_line,group_dairy_manager,1,1,1,1
+
+milk_receipt.access_factory_milk_price_chart_user,access.factory.milk.price.chart.user,model_factory_milk_price_chart,base.group_user,1,1,1,0
+milk_receipt.access_factory_milk_price_chart_manager,access.factory.milk.price.chart.manager,model_factory_milk_price_chart,group_dairy_manager,1,1,1,1
+milk_receipt.access_factory_milk_price_chart_line_user,access.factory.milk.price.chart.line.user,model_factory_milk_price_chart_line,base.group_user,1,1,1,0
+milk_receipt.access_factory_milk_price_chart_line_manager,access.factory.milk.price.chart.line.manager,model_factory_milk_price_chart_line,group_dairy_manager,1,1,1,1
+milk_receipt.access_unloading_qc_line,access_unloading_qc_line,milk_receipt.model_unloading_qc_line,base.group_user,1,1,1,0

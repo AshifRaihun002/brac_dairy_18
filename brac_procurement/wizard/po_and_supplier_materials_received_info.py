@@ -27,7 +27,7 @@ class PoAndSupplierMaterialsReceivedInfo(models.TransientModel):
         elif len(partner_ids)==0:
             partner_ids = f""
         else:
-            partner_ids = f" AND po.partner_id = {str(partner_ids)}"  # Convert to string '(1,2,3)'
+            partner_ids = f" AND po.partner_id IN {str(partner_ids)}"  # Convert to string '(1,2,3)'
 
         # Define the SQL query with placeholders for filters
         sql_query = f"""
@@ -71,8 +71,8 @@ class PoAndSupplierMaterialsReceivedInfo(models.TransientModel):
                     {partner_ids}
                 GROUP BY 
                     po.id, po.name, po.date_order, po.partner_id, pol.id, pol.product_id, pp.default_code, pt.name, 
-                    pol.product_qty, pol.price_unit, sm.id, sm.picking_id, sp.name, sp.scheduled_date, 
-                    sp.state, sml.id -- Include scheduled_date and stock_move_line_id in GROUP BY
+                    pol.product_qty, pol.price_unit, sm.id, sm.picking_id, sp.name, sp.scheduled_date, sp.state,
+                    sml.id -- Include scheduled_date and stock_move_line_id in GROUP BY
             )
             SELECT 
                 ps.purchase_order_id,

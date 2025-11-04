@@ -19,6 +19,9 @@
         <field name="model">stock.picking</field>
         <field name="inherit_id" ref="stock.view_picking_form"/>
         <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button class="btn-primary" name="create_second_picking" string="Second Picking" type="object" invisible="1"/>
+            </xpath>
             <xpath expr="//field[@name='location_id']" position="attributes">
                 <attribute name="invisible">0</attribute>
             </xpath>
@@ -27,6 +30,12 @@
             </xpath>
             <xpath expr="//field[@name='location_dest_id']" position="attributes">
                 <attribute name="invisible">0</attribute>
+            </xpath>
+            <xpath expr="//field[@name='origin']" position="after">
+                <field name="is_indent_issue" force_save="1" readonly="1"/>
+            </xpath>
+            <xpath expr="//field[@name='origin']" position="after">
+                <field name="is_indent_transfer" force_save="1" readonly="1"/>
             </xpath>
             <xpath expr="//page[@name='operations']/field[@name='move_ids_without_package']/list/field[@name='company_id']" position="after">
                 <field name="indent_id" string="Indent" column_invisible="parent.picking_type_code != 'internal'" force_save="1"/>
