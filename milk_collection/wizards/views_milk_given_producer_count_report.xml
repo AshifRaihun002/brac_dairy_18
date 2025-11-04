@@ -41,6 +41,6 @@
 
     <menuitem id="milk_given_producer_count_excel_wizard_report"
               name="Milk Given Producer Count Report"
-              parent="menu_reporting"
+              parent="producer_management.menu_reporting"
               action="action_milk_given_producer_count_excel_wizard"/>
 </odoo>
