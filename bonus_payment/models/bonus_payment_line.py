@@ -461,15 +461,6 @@ class BonusPaymentLine(models.Model):
         self.ensure_one()
         if self.actual_amount:
             self.amount = self.actual_amount
-            return {
-                'type': 'ir.actions.client',
-                'tag': 'display_notification',
-                'params': {
-                    'title': _('Amount Updated'),
-                    'message': _('Payment amount set to full actual amount: %.2f') % self.actual_amount,
-                    'type': 'success',
-                }
-            }
 
     def action_clear_due(self):
         """Clear any due amount by setting payment to actual amount"""

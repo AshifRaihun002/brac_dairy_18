@@ -30,19 +30,18 @@
                             string="Set to Draft"
                             class="btn-secondary"
                             invisible="state not in ['cancel']"/>
-
-                    <button name="action_create_milk_transfer"
-                            type="object"
-                            string="Create Milk Transfer"
-                            class="btn-warning"
-                            invisible="state not in ('approved','trip_confirmed')"/>
-<!--                            invisible="has_milk_transfers or state not in ('approved','trip_confirmed')"/>-->
-
+<!--                    required no more to create milk transfer from requisition-->
+<!--                    <button name="action_create_milk_transfer"-->
+<!--                            type="object"-->
+<!--                            string="Create Milk Transfer"-->
+<!--                            class="btn-warning"-->
+<!--                            invisible="state not in ('approved','trip_confirmed')"/>-->
+                    <!-- invisible="has_milk_transfers or state not in ('approved','trip_confirmed')"/> -->
 
                     <field name="approval_stage_id"
                            widget="statusbar"
-                           domain="[('approval_type','=','milk_tanker_requisition'),('company_id','=', company_id)]"/>
-
+                           domain="[('approval_type','=','milk_tanker_requisition')]"/>
+<!--                           domain="[('approval_type','=','milk_tanker_requisition'),('company_id','=', company_id)]"/>-->
                     <field name="state"
                            widget="statusbar"
                            statusbar_visible="draft,confirmed,approved,cancel"/>
@@ -62,47 +61,43 @@
                     </div>
 
                     <group>
-                        <!-- Top row: Company / Date / Initiator -->
+                        <!-- Top row: Region / Area / Company / Date -->
                         <group>
-                            <field name="company_id" domain="[('id','in',allowed_company_ids)]"
-                                   options="{'no_create': True}" readonly="state != 'draft'"/>
+                            <field name="region_id" options="{'no_create': True}" readonly="state != 'draft'"/>
+                            <field name="area_id" options="{'no_create': True}" readonly="state != 'draft'"/>
+
+                        </group>
+                        <group>
                             <field name="date" readonly="state != 'draft'"/>
                             <field name="initiator_id" readonly="state != 'draft'"/>
-                        </group>
-
-                        <!-- Middle row: Product / Quantity / UoM -->
-                        <group>
-                            <field name="product_id" force_save="1" readonly="1"/>
-                            <field name="current_stock"/>
-                            <label for="quantity"/>
-                            <div name="quantity_uom">
-                                <field name="quantity" class="oe_inline" readonly="state != 'draft'"/>
-                                <span name="uom_span">
-
-                                    <field name="uom_id"
-                                           class="oe_inline ps-2"
-                                           style="max-width:136px"
-                                           options="{'no_create': True}"
-                                           />
-                                </span>
-                            </div>
-                        </group>
-
-                        <!-- Remarks and hidden flags -->
-                        <group>
-                            <field name="remarks" readonly="state != 'draft'"/>
-                            <field name="has_milk_transfers" invisible="1"/>
+                            <field name="company_id" string="Initiator Chilling Center"
+                                   options="{'no_create': True}" readonly="state != 'draft'"/>
                         </group>
                     </group>
 
+                    <!-- Middle row: Product / Quantity / UoM -->
+                    <group>
+                        <field name="product_id" force_save="1" readonly="1"/>
+                        <label for="quantity"/>
+                        <div name="quantity_uom">
+                            <field name="quantity" class="oe_inline" readonly="state != 'draft'"/>
+                            <span name="uom_span">
+                                <field name="uom_id"
+                                       class="oe_inline ps-2"
+                                       style="max-width:136px"
+                                       options="{'no_create': True}"/>
+                            </span>
+                        </div>
+                    </group>
+
+                    <!-- Remarks and hidden flags -->
+                    <group>
+                        <field name="remarks" readonly="state != 'draft'"/>
+                        <field name="has_milk_transfers" invisible="1"/>
+                    </group>
+
                     <notebook>
-                        <!--                        Fleet information-->
-                        <!-- todo: make it readonly after confirm-->
-                        <!-- <page name="fleet_info" string="Fleet Information" invisible="tanker_allocated"> -->
-
-
                         <page string="Approval History">
-                            <!-- Page content goes here -->
                             <field name="approval_history_ids" readonly="1">
                                 <list>
                                     <field name="action_type"/>
@@ -118,7 +113,6 @@
                     </notebook>
                 </sheet>
                 <chatter/>
-
             </form>
         </field>
     </record>
@@ -129,7 +123,9 @@
         <field name="arch" type="xml">
             <list>
                 <field name="name"/>
-                <field name="company_id"/>
+                <field name="region_id"/>
+                <field name="area_id"/>
+<!--                <field name="company_id"/>-->
                 <field name="date"/>
                 <field name="initiator_id"/>
                 <field name="product_id"/>
@@ -139,5 +135,4 @@
             </list>
         </field>
     </record>
-
 </odoo>
