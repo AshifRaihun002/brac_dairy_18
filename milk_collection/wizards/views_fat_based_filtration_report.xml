@@ -11,17 +11,16 @@
         <field name="model">milk.collection.fat_based.report.wizard</field>
         <field name="arch" type="xml">
             <form string="Fat, SNF, CLR Filtration Report">
-                <group></group>
                 <group>
-                    <field name="from_date"/>
-                    <field name="to_date"/>
-                </group>
-                <group>
-                    <field name="fat_from"/>
-                    <field name="fat_to"/>
-                </group>
-                <group>
-                    <field name="cc_ids" widget="many2many_tags"  options="{'no_create': True, 'no_create_edit': True}"/>
+                    <group>
+                        <field name="from_date"/>
+                        <field name="to_date"/>
+                    </group>
+                    <group>
+                        <field name="fat_from"/>
+                        <field name="fat_to"/>
+                         <field name="cc_ids" widget="many2many_tags" options="{'no_create': True, 'no_create_edit': True}"/>
+                    </group>
                 </group>
                 <footer>
                     <button string="Generate Excel Report"

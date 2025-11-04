@@ -6,25 +6,27 @@
             <form string="Average Daily Milk Collection Yearly Report">
                 <sheet>
                     <group>
-                        <field name="year"/>
-                    </group>
-                    <group>
-                        <field name="region_ids" widget="many2many_tags"/>
-                        <field name="area_ids" widget="many2many_tags"
-                               domain="[('region_id', 'in', region_ids)]"
-                               options="{'no_create': True, 'no_create_edit': True}"/>
-                        <field name="chilling_center_ids" widget="many2many_tags"
-                               domain="[('area_id', 'in', area_ids), ('is_chilling_center', '=', True)]"
-                               options="{'no_create': True, 'no_create_edit': True}"/>
+                        <group>
+                            <field name="year"/>
+                        </group>
+                        <group>
+                            <field name="region_ids" widget="many2many_tags"/>
+                            <field name="area_ids" widget="many2many_tags"
+                                   domain="[('region_id', 'in', region_ids)]"
+                                   options="{'no_create': True, 'no_create_edit': True}"/>
+                            <field name="chilling_center_ids" widget="many2many_tags"
+                                   domain="[('area_id', 'in', area_ids), ('is_chilling_center', '=', True)]"
+                                   options="{'no_create': True, 'no_create_edit': True}"/>
+                        </group>
                     </group>
                     <footer>
                         <!-- Custom-styled Excel Export button -->
                         <button name="action_export_excel"
                                 string="Export Excel"
                                 type="object"
-                                icon="fa-file-excel"
                                 class="btn-success"
-                               />
+                                icon="fa-file-excel-o"
+                        />
 
                         <button string="Cancel"
                                 special="cancel"
