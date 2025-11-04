@@ -104,8 +104,7 @@
                         <group>
                             <field name="journal_id" readonly="state != 'draft'"  domain="[('type', 'in', ['bank', 'cash']), ('company_id', '=', company_id)]"
                                    options="{'no_create': True, 'no_create_edit': True}"/>
-                            <field name="payment_method" readonly="state != 'draft'"
-                                   placeholder="e.g., Bank Transfer, Mobile Banking"/>
+
                             <field name="company_id" 
                                    options="{'no_create': True, 'no_create_edit': True}"/>
                             <field name="currency_id" readonly="1"/>
@@ -134,13 +133,13 @@
                             <field name="payment_line_ids" readonly="state == 'paid'">
                                 <list string="Payment Lines" editable="bottom" 
                                       decoration-info="state == 'confirmed'"
-                                      decoration-success="state == 'paid'"
+                                      decoration-success="state == 'paid'" create="0"
                                       delete="false">
                                     <field name="sequence" widget="handle"/>
                                     <field name="partner_id" 
                                            options="{'no_create': True, 'no_create_edit': True}"/>
                                     <field name="active_payment_method"/>
-                                    <field name="account_holder_name" string="Account Holder" 
+                                    <field name="account_holder_name" string="Account Holder"
                                            optional="hide"/>
                                     <field name="account_number" string="Account Number" optional="hide"/>
                                     <field name="bank_id" string="Bank" optional="hide"
@@ -187,6 +186,7 @@
                                             string="Merge Lines" icon="fa-compress" 
                                             invisible="state == 'paid' or parent.payment_type != 'bonus'"
                                             confirm="Merge this line with other lines for the same farmer?"/>
+<!--                                    invisible="state == 'paid'"-->
                                     <button name="action_set_full_amount" type="object"
                                             string="Pay Full" icon="fa-money" 
                                             invisible="due_amount == 0 or state == 'paid' or parent.payment_type != 'bonus'"
@@ -285,7 +285,6 @@
                 <field name="total_amount" sum="Total Amount" 
                        options="{'currency_field': 'currency_id'}" decoration-bf="1"/>
                 <field name="journal_id" optional="show"/>
-                <field name="payment_method" optional="show"/>
                 <field name="reconciled" widget="boolean_toggle" optional="show"/>
                 <field name="state" widget="badge" 
                        decoration-info="state=='draft'" 
@@ -363,7 +362,6 @@
                 <field name="bonus_batch_ids" string="Bonus Batches"/>
                 <field name="batch_names" string="Batch Names"
                        filter_domain="[('batch_names', 'ilike', self)]"/>
-                <field name="payment_method" string="Payment Method"/>
                 <field name="journal_id" string="Journal"/>
                 <field name="payment_date"/>
                 <separator/>
@@ -384,7 +382,6 @@
                     <filter string="Batch Names" name="group_batches" context="{'group_by': 'batch_names'}"/>
                     <filter string="Payment Date" name="group_date" context="{'group_by': 'payment_date'}"/>
                     <filter string="Journal" name="group_journal" context="{'group_by': 'journal_id'}"/>
-                    <filter string="Payment Method" name="group_method" context="{'group_by': 'payment_method'}"/>
                 </group>
             </search>
         </field>

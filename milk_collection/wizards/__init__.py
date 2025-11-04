@@ -9,3 +9,4 @@ from . import dispatch_sheet_wizard_pdf_report
 from . import monthly_bonus_report_excel
 from . import day_wise_quantity_report
 from . import milk_cleaning_report_wizard
+from . import category_wise_producer_registration_report
