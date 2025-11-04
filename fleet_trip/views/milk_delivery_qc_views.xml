@@ -26,10 +26,28 @@
                             <field name="check_rc" string="✓ RC Chamber"/>
                         </group>
                     </group>
+                    
+                    <field name="qc_chemical_consumption_id" invisible="1"/>
+                    <field name="chemical_consumption_line_ids" invisible="1"/>
 
                     <notebook>
                         <!-- FC Chamber QC -->
                         <page string="FC Chamber" invisible="check_fc == False">
+                            <group string="Chemical Consumption" invisible="not qc_chemical_consumption_id">
+                                <field name="fc_chemical_consumption" widget="boolean_toggle"/>
+                            </group>
+                            
+                            <group string="Chemical Consumption Details" invisible="fc_chemical_consumption == False or not qc_chemical_consumption_id">
+                                <field name="chemical_consumption_line_ids" nolabel="1">
+                                    <list string="Chemicals Used in FC QC">
+                                        <field name="name" string="Test Name"/>
+                                        <field name="product_id" string="Chemical Product"/>
+                                        <field name="quantity" string="Qty Per Test"/>
+                                        <field name="uom_id" string="UoM"/>
+                                    </list>
+                                </field>
+                            </group>
+                            
                             <group string="A. Chamber Clean &amp; Custick">
                                 <group>
                                     <field name="fc_chamber_clean" widget="radio"/>
@@ -81,6 +99,21 @@
 
                         <!-- MC Chamber QC -->
                         <page string="MC Chamber" invisible="check_mc == False">
+                            <group string="Chemical Consumption" invisible="not qc_chemical_consumption_id">
+                                <field name="mc_chemical_consumption" widget="boolean_toggle"/>
+                            </group>
+                            
+                            <group string="Chemical Consumption Details" invisible="mc_chemical_consumption == False or not qc_chemical_consumption_id">
+                                <field name="chemical_consumption_line_ids" nolabel="1">
+                                    <list string="Chemicals Used in MC QC">
+                                        <field name="name" string="Test Name"/>
+                                        <field name="product_id" string="Chemical Product"/>
+                                        <field name="quantity" string="Qty Per Test"/>
+                                        <field name="uom_id" string="UoM"/>
+                                    </list>
+                                </field>
+                            </group>
+                            
                             <group string="A. Chamber Clean &amp; Custick">
                                 <group>
                                     <field name="mc_chamber_clean" widget="radio"/>
@@ -132,6 +165,21 @@
 
                         <!-- RC Chamber QC -->
                         <page string="RC Chamber" invisible="check_rc == False">
+                            <group string="Chemical Consumption" invisible="not qc_chemical_consumption_id">
+                                <field name="rc_chemical_consumption" widget="boolean_toggle"/>
+                            </group>
+                            
+                            <group string="Chemical Consumption Details" invisible="rc_chemical_consumption == False or not qc_chemical_consumption_id">
+                                <field name="chemical_consumption_line_ids" nolabel="1">
+                                    <list string="Chemicals Used in RC QC">
+                                        <field name="name" string="Test Name"/>
+                                        <field name="product_id" string="Chemical Product"/>
+                                        <field name="quantity" string="Qty Per Test"/>
+                                        <field name="uom_id" string="UoM"/>
+                                    </list>
+                                </field>
+                            </group>
+                            
                             <group string="A. Chamber Clean &amp; Custick">
                                 <group>
                                     <field name="rc_chamber_clean" widget="radio"/>

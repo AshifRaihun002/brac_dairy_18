@@ -10,10 +10,42 @@ class MilkDeliveryQCWizard(models.TransientModel):
 
     milk_transfer_id = fields.Many2one('milk.transfer', string='Milk Transfer', required=True, ondelete='cascade')
     
+    # Chemical Consumption Configuration
+    qc_chemical_consumption_id = fields.Many2one(
+        'qc.chemical.consumption',
+        string='QC Chemical Consumption Configuration',
+        compute='_compute_qc_chemical_consumption',
+        store=True,
+        readonly=True,
+        help="Chemical consumption configuration from company settings"
+    )
+    chemical_consumption_line_ids = fields.One2many(
+        related='qc_chemical_consumption_id.consumption_line_ids',
+        string='Chemical Consumption Details',
+        readonly=True
+    )
+    
     # Chamber Selection
     check_fc = fields.Boolean(string='Check FC Chamber')
     check_mc = fields.Boolean(string='Check MC Chamber')
     check_rc = fields.Boolean(string='Check RC Chamber')
+    
+    # Chamber-wise Chemical Consumption
+    fc_chemical_consumption = fields.Boolean(
+        string='FC Chemical Consumption',
+        default=False,
+        help="Enable to track chemical consumption for FC chamber"
+    )
+    mc_chemical_consumption = fields.Boolean(
+        string='MC Chemical Consumption',
+        default=False,
+        help="Enable to track chemical consumption for MC chamber"
+    )
+    rc_chemical_consumption = fields.Boolean(
+        string='RC Chemical Consumption',
+        default=False,
+        help="Enable to track chemical consumption for RC chamber"
+    )
     
     # FC Chamber QC Fields
     fc_chamber_clean = fields.Selection([
@@ -87,6 +119,15 @@ class MilkDeliveryQCWizard(models.TransientModel):
         ('fail', 'Fail')
     ], string='FC COB (Clot on Boiling)')
     fc_ph = fields.Float(string='FC pH', digits=(5, 2))
+    
+    @api.depends('milk_transfer_id', 'milk_transfer_id.chilling_center_id')
+    def _compute_qc_chemical_consumption(self):
+        """Get active QC chemical consumption from company settings"""
+        for wizard in self:
+            if wizard.milk_transfer_id and wizard.milk_transfer_id.chilling_center_id:
+                wizard.qc_chemical_consumption_id = wizard.milk_transfer_id.chilling_center_id.active_qc_chemical_consumption_id
+            else:
+                wizard.qc_chemical_consumption_id = False
     
     # MC Chamber QC Fields
     mc_chamber_clean = fields.Selection([
@@ -252,10 +293,27 @@ class MilkDeliveryQCWizard(models.TransientModel):
         if not any([self.check_fc, self.check_mc, self.check_rc]):
             raise UserError('Please select at least one chamber for quality check.')
         
+        # Helper function to prepare chemical consumption data
+        def prepare_chemical_consumption_data():
+            """Prepare chemical consumption data from configuration"""
+            chemical_data = []
+            if self.qc_chemical_consumption_id:
+                for line in self.qc_chemical_consumption_id.consumption_line_ids:
+                    chemical_data.append((0, 0, {
+                        'test_name': line.name,
+                        'product_id': line.product_id.id,
+                        'quantity': line.quantity,
+                        'uom_id': line.uom_id.id,
+                    }))
+            return chemical_data
+        
         # Create QC records for each selected chamber
         qc_records = []
         
         if self.check_fc:
+            # Prepare FC chemical consumption data
+            fc_chemical_data = prepare_chemical_consumption_data() if self.fc_chemical_consumption else []
+            
             fc_qc = self.env['milk.delivery.qc'].create({
                 'milk_transfer_id': self.milk_transfer_id.id,
                 'chamber_type': 'fc',
@@ -279,10 +337,16 @@ class MilkDeliveryQCWizard(models.TransientModel):
                 'alcohol': self.fc_alcohol,
                 'cob': self.fc_cob,
                 'ph': self.fc_ph,
+                'chemical_consumption': self.fc_chemical_consumption,
+                'qc_chemical_consumption_id': self.qc_chemical_consumption_id.id if self.fc_chemical_consumption else False,
+                'chemical_consumption_line_ids': fc_chemical_data,
             })
             qc_records.append(fc_qc.id)
         
         if self.check_mc:
+            # Prepare MC chemical consumption data
+            mc_chemical_data = prepare_chemical_consumption_data() if self.mc_chemical_consumption else []
+            
             mc_qc = self.env['milk.delivery.qc'].create({
                 'milk_transfer_id': self.milk_transfer_id.id,
                 'chamber_type': 'mc',
@@ -306,10 +370,16 @@ class MilkDeliveryQCWizard(models.TransientModel):
                 'alcohol': self.mc_alcohol,
                 'cob': self.mc_cob,
                 'ph': self.mc_ph,
+                'chemical_consumption': self.mc_chemical_consumption,
+                'qc_chemical_consumption_id': self.qc_chemical_consumption_id.id if self.mc_chemical_consumption else False,
+                'chemical_consumption_line_ids': mc_chemical_data,
             })
             qc_records.append(mc_qc.id)
         
         if self.check_rc:
+            # Prepare RC chemical consumption data
+            rc_chemical_data = prepare_chemical_consumption_data() if self.rc_chemical_consumption else []
+            
             rc_qc = self.env['milk.delivery.qc'].create({
                 'milk_transfer_id': self.milk_transfer_id.id,
                 'chamber_type': 'rc',
@@ -333,6 +403,9 @@ class MilkDeliveryQCWizard(models.TransientModel):
                 'alcohol': self.rc_alcohol,
                 'cob': self.rc_cob,
                 'ph': self.rc_ph,
+                'chemical_consumption': self.rc_chemical_consumption,
+                'qc_chemical_consumption_id': self.qc_chemical_consumption_id.id if self.rc_chemical_consumption else False,
+                'chemical_consumption_line_ids': rc_chemical_data,
             })
             qc_records.append(rc_qc.id)
         
@@ -453,34 +526,6 @@ class MilkDeliveryQC(models.Model):
                 record.name = f"{record.milk_transfer_id.name} - {chamber_name}"
             else:
                 record.name = 'New QC'
-    
-    @api.onchange('chemical_consumption')
-    def _onchange_chemical_consumption(self):
-        """Load chemical consumption configuration when enabled"""
-        if self.chemical_consumption:
-            # Get active QC chemical consumption from company settings
-            company = self.milk_transfer_id.company_id if self.milk_transfer_id else self.env.company
-            if company.active_qc_chemical_consumption_id:
-                self.qc_chemical_consumption_id = company.active_qc_chemical_consumption_id
-        else:
-            self.qc_chemical_consumption_id = False
-            self.chemical_consumption_line_ids = [(5, 0, 0)]
-    
-    @api.onchange('qc_chemical_consumption_id')
-    def _onchange_qc_chemical_consumption_id(self):
-        """Load chemical consumption lines from configuration"""
-        if self.qc_chemical_consumption_id and self.chemical_consumption:
-            lines = []
-            for line in self.qc_chemical_consumption_id.consumption_line_ids:
-                lines.append((0, 0, {
-                    'test_name': line.name,
-                    'product_id': line.product_id.id,
-                    'quantity': line.quantity,
-                    'uom_id': line.uom_id.id,
-                }))
-            self.chemical_consumption_line_ids = lines
-        else:
-            self.chemical_consumption_line_ids = [(5, 0, 0)]
 
 
 class QCChemicalConsumptionDetail(models.Model):
