@@ -234,6 +234,28 @@
                             <field name="qc_by"/>
                         </group>
                     </group>
+                    
+                    <group string="Chemical Consumption">
+                        <group>
+                            <field name="chemical_consumption" widget="boolean_toggle"/>
+                            <field name="qc_chemical_consumption_id" 
+                                   invisible="chemical_consumption == False"
+                                   options="{'no_create': True}"/>
+                        </group>
+                    </group>
+                    
+                    <notebook>
+                        <page string="Chemical Consumption Details" invisible="chemical_consumption == False">
+                            <field name="chemical_consumption_line_ids">
+                                <list editable="bottom">
+                                    <field name="test_name"/>
+                                    <field name="product_id" options="{'no_create': True}"/>
+                                    <field name="quantity"/>
+                                    <field name="uom_id" readonly="1"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
 
                     <group string="A. Chamber Clean &amp; Custick">
                         <group>

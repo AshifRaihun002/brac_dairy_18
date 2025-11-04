@@ -27,6 +27,14 @@
                                 <field name="litre_to_kg_factor" widget="float" readonly="False"/>
                             </div>
                         </setting>
+                        <setting string="QC Chemical Consumption">
+                            <div class="text-muted content-group mt16">
+                                <span>Set the active chemical consumption configuration for quality checks</span>
+                            </div>
+                            <div class="content-group mt16">
+                                <field name="active_qc_chemical_consumption_id" options="{'no_create': True}"/>
+                            </div>
+                        </setting>
                     </block>
                 </app>
             </xpath>

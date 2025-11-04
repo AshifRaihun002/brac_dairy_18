@@ -355,6 +355,23 @@ class MilkDeliveryQC(models.Model):
     qc_date = fields.Datetime(string='QC Date', default=fields.Datetime.now, required=True)
     qc_by = fields.Many2one('res.users', string='QC By', default=lambda self: self.env.user, required=True)
     
+    # Chemical Consumption Fields
+    chemical_consumption = fields.Boolean(
+        string='Chemical Consumption',
+        default=False,
+        help="Enable to track chemical consumption for this quality check"
+    )
+    qc_chemical_consumption_id = fields.Many2one(
+        'qc.chemical.consumption',
+        string='QC Chemical Consumption Configuration',
+        help="Chemical consumption configuration used for this QC"
+    )
+    chemical_consumption_line_ids = fields.One2many(
+        'qc.chemical.consumption.detail',
+        'qc_id',
+        string='Chemical Consumption Details'
+    )
+    
     # A. Chamber Clean & Custick
     chamber_clean = fields.Selection([
         ('ok', 'OK'),
@@ -436,4 +453,44 @@ class MilkDeliveryQC(models.Model):
                 record.name = f"{record.milk_transfer_id.name} - {chamber_name}"
             else:
                 record.name = 'New QC'
+    
+    @api.onchange('chemical_consumption')
+    def _onchange_chemical_consumption(self):
+        """Load chemical consumption configuration when enabled"""
+        if self.chemical_consumption:
+            # Get active QC chemical consumption from company settings
+            company = self.milk_transfer_id.company_id if self.milk_transfer_id else self.env.company
+            if company.active_qc_chemical_consumption_id:
+                self.qc_chemical_consumption_id = company.active_qc_chemical_consumption_id
+        else:
+            self.qc_chemical_consumption_id = False
+            self.chemical_consumption_line_ids = [(5, 0, 0)]
+    
+    @api.onchange('qc_chemical_consumption_id')
+    def _onchange_qc_chemical_consumption_id(self):
+        """Load chemical consumption lines from configuration"""
+        if self.qc_chemical_consumption_id and self.chemical_consumption:
+            lines = []
+            for line in self.qc_chemical_consumption_id.consumption_line_ids:
+                lines.append((0, 0, {
+                    'test_name': line.name,
+                    'product_id': line.product_id.id,
+                    'quantity': line.quantity,
+                    'uom_id': line.uom_id.id,
+                }))
+            self.chemical_consumption_line_ids = lines
+        else:
+            self.chemical_consumption_line_ids = [(5, 0, 0)]
+
+
+class QCChemicalConsumptionDetail(models.Model):
+    _name = 'qc.chemical.consumption.detail'
+    _description = 'QC Chemical Consumption Detail'
+
+    qc_id = fields.Many2one('milk.delivery.qc', string='Quality Check', ondelete='cascade', required=True)
+    test_name = fields.Char(string='Test Name', required=True)
+    product_id = fields.Many2one('product.product', string='Chemical Product', required=True, domain="[('is_chemical', '=', True)]")
+    quantity = fields.Float(string='Quantity Consumed', required=True)
+    uom_id = fields.Many2one('uom.uom', string='Unit of Measure', required=True)
+
 
