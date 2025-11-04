@@ -82,11 +82,12 @@
 
                     <group col="3">
                         <group string="Basic Information" name="basic_info">
-                                   domain="[('id', 'in', allowed_company_ids)]" readonly="1"
+<!--                                   domain="[('id', 'in', allowed_company_ids)]" readonly="1"-->
                             <field name="region_id" options="{'no_create': True}" readonly='overall_transfer_state != "draft"'/>
                             <field name="area_id" options="{'no_create': True}" readonly='overall_transfer_state != "draft"'/>
-                            <field name="warehouse_id" required="1" options="{'no_create': True}" readonly='1'/>
-                            <field name="default_location_id" options="{'no_create': True}"/>
+<!--                            <field name="warehouse_id" required="1" options="{'no_create': True}" readonly='1'/>-->
+<!--                            <field name="default_location_id" options="{'no_create': True}"/>-->
+                            <field name="chilling_center_id" required="1" options="{'no_create': True}"/>
                             <field name="transfer_date" readonly='overall_transfer_state != "draft"'/>
                             <field name="warehouse_id" required="1" options="{'no_create': True}"/>
                             <field name="default_location_id" options="{'no_create': True}" required="1"/>
