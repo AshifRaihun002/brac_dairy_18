@@ -2,6 +2,32 @@
 <odoo>
     <data>
         <!-- Tree View -->
+        <record id="view_requisition_process_search" model="ir.ui.view">
+            <field name="name">requisition.process.search</field>
+            <field name="model">brac.purchase.requisition</field>
+            <field name="arch" type="xml">
+                <search string="Requisition Search">
+                    <field name="name"/>
+                    <field name="company_id"/>
+                    <field name="store_type"/>
+                    <field name="initiator"/>
+                    <field name="requesting_dept"/>
+                    <field name="state"/>
+
+                    <filter name="approved_requisition_state" string="Approved Requisition"
+                            domain="[('state', '=', 'done')]"/>
+                    <filter name="store_type_store" string="Store" domain="[('store_type', '=', 'store')]"/>
+                    <filter name="store_type_spare_parts" string="Spare Store"
+                            domain="[('store_type', '=', 'spare_parts')]"/>
+                    <filter name="store_type_ho" string="Admin Store HO" domain="[('store_type', '=', 'spare_parts')]"/>
+                    <filter name="store_type_finish_goods" string="Finished Goods"
+                            domain="[('store_type', '=', 'finish_goods')]"/>
+                    <filter name="spare_store_workshop" string="Spare Sore / Automobile Workshop"
+                            domain="[('store_type', '=', 'spare_store_workshop')]"/>
+                    <filter string="Date" name="requisition_date" date="requisition_date"/>
+                </search>
+            </field>
+        </record>
         <record id="view_purchase_requisition_tree" model="ir.ui.view">
             <field name="name">purchase.requisition.tree</field>
             <field name="model">brac.purchase.requisition</field>
@@ -88,7 +114,8 @@
                                 <field name="product_cat_id" readonly="state in ('done', 'cancel')" invisible="1"/>
                                 <field name="processing_status"/>
                                 <field name="store_type" readonly="state in ('done', 'cancel')" required="1"/>
-                                <field name="required_date" readonly="state in ('done', 'cancel')" required="0" invisible="1"/>
+                                <field name="required_date" readonly="state in ('done', 'cancel')" required="0"
+                                       invisible="1"/>
                                 <field name="action_type" force_save="1" readonly="1"/>
                                 <field name="lead_time" invisible="1"/>
                             </group>
@@ -104,7 +131,8 @@
                                         <field name="product_domain_ids" column_invisible="1"/>
                                         <field name="serial_no" readonly="1" force_save="1"/>
                                         <field name="product_cat_id" force_save="1" options="{'no_create': True}"
-                                                readonly="parent.state in ('approved', 'cancel')" domain="[('store_type', '=', parent.store_type)]"/>
+                                               readonly="parent.state in ('approved', 'cancel')"
+                                               domain="[('store_type', '=', parent.store_type)]"/>
                                         <field force_save="1" name="product_id" readonly="parent.is_review == True"
                                                options="{'no_create': True}"
                                                domain="[('id', 'in', product_domain_ids)]"/>
@@ -168,6 +196,7 @@
                                         <field name="assign_person"/>
                                         <field name="delivery_person"/>
                                         <field name="assign_person_phone"/>
+                                        <field name="outside_person"/>
                                         <field name="delivery_qty"/>
                                         <field column_invisible="1" name="assigned_date"/>
                                         <field column_invisible="1" name="accepted_date"/>
@@ -204,6 +233,15 @@
                                 </field>
                             </page>
                         </notebook>
+                        <div class="text-end">
+                            <h4>
+                                <div>
+                                    <label class="oe_highlight" string="Total Amount" for="total_amount"/>
+                                    <field name="total_amount"/>
+                                </div>
+                            </h4>
+
+                        </div>
                     </sheet>
                     <chatter/>
                 </form>
@@ -242,6 +280,9 @@
             <field name="model">brac.purchase.requisition.line</field>
             <field name="arch" type="xml">
                 <list string="Purchase Requisition Lines" default_order="id desc">
+                    <header>
+                        <button name="generate_procurement_process_line" type="object" string="Generate Procurement Process"/>
+                    </header>
                     <field name="requisition_id" string="Requisition" widget="many2one_clickable"/>
                     <field name="serial_no" readonly="1" force_save="1"/>
                     <field name="product_cat_id" readonly="1" force_save="1"/>
@@ -291,6 +332,7 @@
             <field name="name">Purchase Requisitions</field>
             <field name="res_model">brac.purchase.requisition</field>
             <field name="view_mode">list,form</field>
+            <field name="search_view_id" ref="view_requisition_process_search"/>
         </record>
         <record id="action_req_approval" model="ir.actions.act_window">
             <field name="name">REQ Approval</field>
@@ -313,5 +355,17 @@
                   sequence="10"/>
         <menuitem id="purchase_requisitions_all" name="Requisition" parent="menu_purchase_requisition"
                   action="action_purchase_requisition" sequence="9"/>
+
+
+        <record id="approve_requisition_server_action" model="ir.actions.server">
+            <field name="name">Approve Requisition</field>
+            <field name="model_id" ref="brac_procurement.model_brac_purchase_requisition"/>
+            <field name="binding_model_id" ref="brac_procurement.model_brac_purchase_requisition"/>
+            <field name="state">code</field>
+            <field name="code">
+                if records:
+                records.filtered(lambda r: r.state == 'approval_pending').approve_requisition()
+            </field>
+        </record>
     </data>
 </odoo>

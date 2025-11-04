@@ -14,8 +14,7 @@
     # for the full list
     'category': 'comparative_statement',
 
-    'version': '18.0.1.4.3',
-
+    'version': '18.0.1.4.13',
     # any module necessary for this one to work correctly
     'depends': ['product', 'brac_procurement', 'brac_dairy_report_header'],
 
@@ -28,11 +27,11 @@
         # 'security/ir.rule.xml',
         'data/cs_sequence.xml',
         'data/qo_sequence.xml',
-        # 'data/comparative_statement_mail_template.xml',
 
         'views/res_framework_agreement.xml',
         'views/quotation_order_views.xml',
         'views/comparative_statement_views.xml',
+        'data/comparative_statement_mail_template.xml',
         'views/menu_item_view.xml',
         'views/cs_quotation_order_vendor_view.xml',
         'views/request_for_quotation.xml',

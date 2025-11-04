@@ -6,6 +6,7 @@
         <field name="inherit_id" ref="account.view_move_form"/>
         <field name="arch" type="xml">
             <xpath expr="//field[@name='invoice_line_ids']/list/field[@name='price_unit']" position="after">
+                <field name="rebate_applicable" column_invisible="parent.move_type != 'in_invoice'" optional="show"/>
                 <field name="vat_and_ait" column_invisible="parent.move_type != 'in_invoice'"
                        optional="show"/>
                 <field name="vds_category_id" column_invisible="parent.move_type != 'in_invoice'"
@@ -16,6 +17,29 @@
                        optional="show"/>
                 <field name="tax_amount" column_invisible="parent.move_type != 'in_invoice'"
                        optional="show"/>
+
+            </xpath>
+
+            <xpath expr="//field[@name='invoice_line_ids']/list/field[@name='tax_ids']" position="attributes">
+                <attribute name="string">VAT(%)</attribute>
+            </xpath>
+
+            <xpath expr="//field[@name='invoice_line_ids']/list/field[@name='price_subtotal']" position="attributes">
+                <attribute name="string">Subtotal</attribute>
+            </xpath>
+
+<!--            <xpath expr="//field[@name='invoice_line_ids']/list/field[@name='tax_ids']" position="after">-->
+<!--                <field name="price_tax"/>-->
+<!--            </xpath>-->
+
+            <xpath expr="//field[@name='invoice_line_ids']/list/field[@name='price_subtotal']" position="after">
+                <field name="price_total"/>
+            </xpath>
+
+            <xpath expr="//header" position="inside">
+                <button name="button_create_payment" string="Create Payment"
+                        type="object" class="btn-success" icon="fa-money" invisible="state in ('draft', 'cancel')
+                         or status_in_payment in ('paid', 'reversed', 'draft', 'cancel') or move_type != 'in_invoice'"/>
             </xpath>
         </field>
     </record>

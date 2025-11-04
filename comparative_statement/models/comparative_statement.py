@@ -308,18 +308,23 @@ class ComparativeStatement(models.Model):
                     )
 
     def action_approval_cancel(self):
-        for records in self:
-            current_state = records.stage_id
-            if records.state == 'done':
+        for record in self:
+            current_state = record.stage_id
+            if record.state == 'done':
                 raise ValidationError(
                     _("You cannot cancel Approval Data in 'Done' stage")
                 )
-            records.state = 'cancel'
-            records._log_history(
+
+            # Perform the cancellation logic
+            record.state = 'cancel'
+            record._log_history(
                 action_type='cancel',
                 stage_id=current_state.id,
                 note=_("Cancel by %s") % self.env.user.name
             )
+
+        # Call action_archive once and return its result
+        return self.action_archive()
 
     def approve_cs(self):
         for record in self:

@@ -15,4 +15,4 @@ class AccountPayment(models.Model):
             elif rec.is_advance and rec.purchase_order_id:
                 rec.amount = rec.purchase_order_id.advance_amount
             else:
-                rec.amount = 0
+                rec.amount = rec.amount

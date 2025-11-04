@@ -33,7 +33,7 @@
                                 or fa_order_id != False"
                                 name="action_generate_rfq" string="RFQ-Generate" type="object"/>
                         <button class="oe_highlight" groups="brac_procurement.group_procurement_process_manager"
-                                invisible="state in ('done', 'cancel','confirm') or po_id !=False"
+                                invisible="state in ('done', 'cancel') or po_id !=False"
                                 name="action_approval_cancel" string="Cancel" type="object"/>
                         <button class="oe_highlight" groups="brac_procurement.group_single_source_request"
                                 invisible="state in ('draft', 'cancel', 'lot_generated') or procurement_method != 'dp-ss' or ssdp_state =='done'"
@@ -90,6 +90,7 @@
                             <field name="name" readonly="1" force_save="1"/>
                             <field name="initiator"/>
                             <field force_save="1" name="requisition_ids" readonly="1" widget="many2many_tags"/>
+                            <field force_save="1" name="requisition_item_ids" readonly="1" widget="many2many_tags"/>
                             <field force_save="1" invisible="1" name="ssdp_id" readonly="1"/>
                             <field invisible="1" name="ssdp_state"/>
                             <field invisible="1" name="is_show_generate_po"/>

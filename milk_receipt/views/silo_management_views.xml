@@ -17,7 +17,8 @@
         <field name="name">silo.management.tree</field>
         <field name="model">silo.management</field>
         <field name="arch" type="xml">
-            <list string="Silos" decoration-success="available_space_kgs &gt; 0" decoration-danger="available_space_kgs &lt; 1">
+            <list string="Silos" decoration-success="available_space_kgs &gt; 0"
+                  decoration-danger="available_space_kgs &lt; 1">
                 <field name="name"/>
                 <field name="code"/>
                 <field name="capacity_kgs"/>
@@ -46,6 +47,11 @@
                                 <span class="o_stat_text">Archive</span>
                             </div>
                         </button>
+                        <button name="action_view_unloading_qc" type="object" class="oe_stat_button" icon="fa-archive">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_text">View Unloading QC</span>
+                            </div>
+                        </button>
                     </div>
 
                     <div class="oe_title">
@@ -63,6 +69,17 @@
                         <group>
                             <field name="current_quantity"/>
                             <field name="available_space_kgs" readonly="1"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group>
+                            <field name="current_fat_percent"/>
+                            <field name="current_clr_percent"/>
+                            <field name="current_snf_percent"/>
+                            <field name="current_temp"/>
+                            <field name="current_fat_kg"/>
+                            <field name="current_clr_kg"/>
+                            <field name="current_snf_kg"/>
                         </group>
                     </group>
 
@@ -94,6 +111,18 @@
                     <filter string="Location" name="group_by_location" context="{'group_by':'location_id'}"/>
                 </group>
             </search>
+        </field>
+    </record>
+
+
+    <record id="view_stock_location_form_inherit_silo" model="ir.ui.view">
+        <field name="name">stock.location.form.inherit.silo</field>
+        <field name="model">stock.location</field>
+        <field name="inherit_id" ref="stock.view_location_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='scrap_location']" position='after'>
+                <field name="is_silo" invisible="usage != 'internal'"/>
+            </xpath>
         </field>
     </record>
 </odoo>

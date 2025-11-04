@@ -320,7 +320,7 @@ class PurchaseRequisitionLine(models.Model):
                 raise UserError(_("You cannot delete a record that is not in draft state."))
         return super(PurchaseRequisitionLine, self).unlink()
 
-    def generate_procurement_process(self):
+    def generate_procurement_process_line(self):
         # Use sudo() to bypass access rights temporarily
         self_sudo = self.sudo()
 
@@ -348,9 +348,6 @@ class PurchaseRequisitionLine(models.Model):
         valid_remarks = filter(None, self_sudo.mapped('remarks'))
         concatenated_remarks = ', '.join(valid_remarks)
 
-        # Get the requisition IDs from the lines
-        requisition_ids = self_sudo.mapped('requisition_id').ids
-
         # Get the company ID from the first record (assuming all are from same company)
         company_id = self_sudo[0].company_id.id if self_sudo else False
 
@@ -365,7 +362,7 @@ class PurchaseRequisitionLine(models.Model):
             'target': 'current',
             'context': {
                 'default_company_id': company_id,  # Pass the company ID
-                'default_requisition_ids': [(6, 0, requisition_ids)],
+                'default_requisition_item_ids': [(6, 0, self_sudo.ids)],
                 'default_remarks': concatenated_remarks,
             },
         }
@@ -616,7 +613,8 @@ class PurchaseRequisitionDeliverySchedule(models.Model):
     )
 
     product_id = fields.Many2one('product.product', string='Product', required=True, ondelete='restrict')
-    assign_person = fields.Many2one('hr.employee', string='Assigned Person', required=True, ondelete='restrict')
+    assign_person = fields.Many2one('hr.employee', string='Assigned Person', required=False, ondelete='restrict')
+    outside_person = fields.Text(string='Assigned Person Outside', tracking=True)
     delivery_person = fields.Text(string='Delivery Man')
     assign_person_phone = fields.Text(string='Person Phone')
     delivery_qty = fields.Float(string='Delivery Quantity', required=True)
@@ -788,6 +786,14 @@ class PurchaseRequisition(models.Model):
         store=True,
     )
     last_line_serial = fields.Integer(string="Last Line Serial", default=0)
+    total_amount = fields.Float(string="Total Amount", compute='_compute_total_amount', store=True)
+
+    @api.depends('line_ids')
+    def _compute_total_amount(self):
+        for record in self:
+            total = sum(line.subtotal for line in record.line_ids)
+            record.total_amount = total
+
     def keep_sendback_history(self, first_stage, note):
 
         self._log_history(
@@ -1049,8 +1055,26 @@ class PurchaseRequisition(models.Model):
             records.state = 'cancel'
 
     def approve_requisition(self):
+        invalid_records = []
         for record in self:
-            # Validation: Check if there are any product lines in the requisition
+            if record.state != 'approval_pending':
+                invalid_records.append((record.name, record.state))
+
+        if invalid_records:
+            error_message = "The following records are not in 'approval_pending' state:\n"
+            for name, state in invalid_records:
+                error_message += f"- {name}: {state}\n"
+            error_message += "\nPlease select only records in 'approval_pending' state."
+            raise ValidationError(_(error_message))
+
+        # Continue with other validations
+        for record in self:
+            if not record.line_ids:
+                raise ValidationError(
+                    _("No products added to the requisition %s. Please add products to proceed.") % record.name)
+            if not record.approval_config_id:
+                raise ValidationError(_("No Approval Data Added to Approval Config for requisition %s.") % record.name)
+
             if not record.line_ids:
                 raise ValidationError(_("No products added to the requisition. Please add products to proceed."))
 
@@ -1074,7 +1098,7 @@ class PurchaseRequisition(models.Model):
             # Log to generic approval history
             record._log_history(
                 action_type='authorized',
-                stage_id=self.stage_id.id,
+                stage_id=record.stage_id.id,
                 to_stage_id=next_stage.id if next_stage else False,
                 note=_("Approved by %s") % self.env.user.name
             )
@@ -1088,9 +1112,9 @@ class PurchaseRequisition(models.Model):
 
                 # send mail to next approver
                 if next_stage.is_email_send:
-                    self.action_send_email(next_stage)
+                    record.action_send_email(next_stage)
                 if record.initiator and next_stage:
-                    self.action_send_email(next_stage, record.initiator)
+                    record.action_send_email(next_stage, record.initiator)
 
             elif next_stage and self.env.user not in next_stage.user_ids:
                 raise UserError("You are not allowed to approve this stage.")
@@ -1104,7 +1128,7 @@ class PurchaseRequisition(models.Model):
                 record.write({'state': 'done'})
                 record.line_ids.state = 'done'
                 if record.initiator and current_stage_sequence:
-                    self.with_context(state=record.state).action_send_email(record.stage_id, record.initiator)
+                    record.with_context(state=record.state).action_send_email(record.stage_id, record.initiator)
             else:
                 # If no next stage, raise an error (this should technically not happen)
                 raise ValidationError(_("No Approval Remaining"))
