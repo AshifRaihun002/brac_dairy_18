@@ -1,6 +1,6 @@
 {
     'name': 'Milk Delivery',
-    'version': '18.0.1.1.0',
+    'version': '18.0.1.1.1',
     'category': 'Operations',
     'summary': 'Milk Tanker Requisition and Transfer Management',
     'description': """
