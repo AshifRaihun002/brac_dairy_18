@@ -1,0 +1,291 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- QC Wizard Form View -->
+    <record id="view_milk_delivery_qc_wizard_form" model="ir.ui.view">
+        <field name="name">milk.delivery.qc.wizard.form</field>
+        <field name="model">milk.delivery.qc.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Milk Delivery Quality Check">
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <span>Tanker Quality Check</span>
+                        </h1>
+                    </div>
+
+                    <group>
+                        <group>
+                            <field name="milk_transfer_id" readonly="1"/>
+                        </group>
+                    </group>
+
+                    <group string="Select Chambers for QC">
+                        <group>
+                            <field name="check_fc" string="✓ FC Chamber"/>
+                            <field name="check_mc" string="✓ MC Chamber"/>
+                            <field name="check_rc" string="✓ RC Chamber"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <!-- FC Chamber QC -->
+                        <page string="FC Chamber" invisible="check_fc == False">
+                            <group string="A. Chamber Clean &amp; Custick">
+                                <group>
+                                    <field name="fc_chamber_clean" widget="radio"/>
+                                </group>
+                                <group>
+                                    <field name="fc_custick" widget="radio"/>
+                                </group>
+                            </group>
+
+                            <group string="B. Organoleptic">
+                                <group>
+                                    <field name="fc_smell" widget="radio"/>
+                                    <field name="fc_taste" widget="radio"/>
+                                </group>
+                                <group>
+                                    <field name="fc_color" widget="radio"/>
+                                </group>
+                            </group>
+
+                            <group string="C. Adulteration Test">
+                                <group>
+                                    <field name="fc_soda" widget="radio"/>
+                                    <field name="fc_formalin" widget="radio"/>
+                                    <field name="fc_salt" widget="radio"/>
+                                    <field name="fc_sugar" widget="radio"/>
+                                </group>
+                                <group>
+                                    <field name="fc_hydrogen_peroxide" widget="radio"/>
+                                    <field name="fc_vegetable_fat" widget="radio"/>
+                                    <field name="fc_starch" widget="radio"/>
+                                    <field name="fc_urea" widget="radio"/>
+                                </group>
+                            </group>
+
+                            <group string="D. Chemical &amp; Physical Tests">
+                                <group>
+                                    <field name="fc_fat"/>
+                                    <field name="fc_clr"/>
+                                    <field name="fc_snf"/>
+                                    <field name="fc_acidity"/>
+                                </group>
+                                <group>
+                                    <field name="fc_alcohol" widget="radio"/>
+                                    <field name="fc_cob" widget="radio"/>
+                                    <field name="fc_ph"/>
+                                </group>
+                            </group>
+                        </page>
+
+                        <!-- MC Chamber QC -->
+                        <page string="MC Chamber" invisible="check_mc == False">
+                            <group string="A. Chamber Clean &amp; Custick">
+                                <group>
+                                    <field name="mc_chamber_clean" widget="radio"/>
+                                </group>
+                                <group>
+                                    <field name="mc_custick" widget="radio"/>
+                                </group>
+                            </group>
+
+                            <group string="B. Organoleptic">
+                                <group>
+                                    <field name="mc_smell" widget="radio"/>
+                                    <field name="mc_taste" widget="radio"/>
+                                </group>
+                                <group>
+                                    <field name="mc_color" widget="radio"/>
+                                </group>
+                            </group>
+
+                            <group string="C. Adulteration Test">
+                                <group>
+                                    <field name="mc_soda" widget="radio"/>
+                                    <field name="mc_formalin" widget="radio"/>
+                                    <field name="mc_salt" widget="radio"/>
+                                    <field name="mc_sugar" widget="radio"/>
+                                </group>
+                                <group>
+                                    <field name="mc_hydrogen_peroxide" widget="radio"/>
+                                    <field name="mc_vegetable_fat" widget="radio"/>
+                                    <field name="mc_starch" widget="radio"/>
+                                    <field name="mc_urea" widget="radio"/>
+                                </group>
+                            </group>
+
+                            <group string="D. Chemical &amp; Physical Tests">
+                                <group>
+                                    <field name="mc_fat"/>
+                                    <field name="mc_clr"/>
+                                    <field name="mc_snf"/>
+                                    <field name="mc_acidity"/>
+                                </group>
+                                <group>
+                                    <field name="mc_alcohol" widget="radio"/>
+                                    <field name="mc_cob" widget="radio"/>
+                                    <field name="mc_ph"/>
+                                </group>
+                            </group>
+                        </page>
+
+                        <!-- RC Chamber QC -->
+                        <page string="RC Chamber" invisible="check_rc == False">
+                            <group string="A. Chamber Clean &amp; Custick">
+                                <group>
+                                    <field name="rc_chamber_clean" widget="radio"/>
+                                </group>
+                                <group>
+                                    <field name="rc_custick" widget="radio"/>
+                                </group>
+                            </group>
+
+                            <group string="B. Organoleptic">
+                                <group>
+                                    <field name="rc_smell" widget="radio"/>
+                                    <field name="rc_taste" widget="radio"/>
+                                </group>
+                                <group>
+                                    <field name="rc_color" widget="radio"/>
+                                </group>
+                            </group>
+
+                            <group string="C. Adulteration Test">
+                                <group>
+                                    <field name="rc_soda" widget="radio"/>
+                                    <field name="rc_formalin" widget="radio"/>
+                                    <field name="rc_salt" widget="radio"/>
+                                    <field name="rc_sugar" widget="radio"/>
+                                </group>
+                                <group>
+                                    <field name="rc_hydrogen_peroxide" widget="radio"/>
+                                    <field name="rc_vegetable_fat" widget="radio"/>
+                                    <field name="rc_starch" widget="radio"/>
+                                    <field name="rc_urea" widget="radio"/>
+                                </group>
+                            </group>
+
+                            <group string="D. Chemical &amp; Physical Tests">
+                                <group>
+                                    <field name="rc_fat"/>
+                                    <field name="rc_clr"/>
+                                    <field name="rc_snf"/>
+                                    <field name="rc_acidity"/>
+                                </group>
+                                <group>
+                                    <field name="rc_alcohol" widget="radio"/>
+                                    <field name="rc_cob" widget="radio"/>
+                                    <field name="rc_ph"/>
+                                </group>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+
+                <footer>
+                    <button string="Save QC" name="action_save_qc" type="object" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- QC Record Tree View -->
+    <record id="view_milk_delivery_qc_tree" model="ir.ui.view">
+        <field name="name">milk.delivery.qc.tree</field>
+        <field name="model">milk.delivery.qc</field>
+        <field name="arch" type="xml">
+            <list string="Quality Check Records" create="false" delete="false">
+                <field name="name"/>
+                <field name="milk_transfer_id"/>
+                <field name="chamber_type"/>
+                <field name="qc_date"/>
+                <field name="qc_by"/>
+                <field name="chamber_clean"/>
+                <field name="custick"/>
+                <field name="fat"/>
+                <field name="snf"/>
+                <field name="ph"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- QC Record Form View -->
+    <record id="view_milk_delivery_qc_form" model="ir.ui.view">
+        <field name="name">milk.delivery.qc.form</field>
+        <field name="model">milk.delivery.qc</field>
+        <field name="arch" type="xml">
+            <form string="Quality Check Record" create="false" edit="false" delete="false">
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" readonly="1"/>
+                        </h1>
+                    </div>
+
+                    <group>
+                        <group>
+                            <field name="milk_transfer_id"/>
+                            <field name="chamber_type"/>
+                        </group>
+                        <group>
+                            <field name="qc_date"/>
+                            <field name="qc_by"/>
+                        </group>
+                    </group>
+
+                    <group string="A. Chamber Clean &amp; Custick">
+                        <group>
+                            <field name="chamber_clean"/>
+                        </group>
+                        <group>
+                            <field name="custick"/>
+                        </group>
+                    </group>
+
+                    <group string="B. Organoleptic">
+                        <group>
+                            <field name="smell"/>
+                            <field name="taste"/>
+                        </group>
+                        <group>
+                            <field name="color"/>
+                        </group>
+                    </group>
+
+                    <group string="C. Adulteration Test">
+                        <group>
+                            <field name="soda"/>
+                            <field name="formalin"/>
+                            <field name="salt"/>
+                            <field name="sugar"/>
+                        </group>
+                        <group>
+                            <field name="hydrogen_peroxide"/>
+                            <field name="vegetable_fat"/>
+                            <field name="starch"/>
+                            <field name="urea"/>
+                        </group>
+                    </group>
+
+                    <group string="D. Chemical &amp; Physical Tests">
+                        <group>
+                            <field name="fat"/>
+                            <field name="clr"/>
+                            <field name="snf"/>
+                            <field name="acidity"/>
+                        </group>
+                        <group>
+                            <field name="alcohol"/>
+                            <field name="cob"/>
+                            <field name="ph"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+</odoo>
+

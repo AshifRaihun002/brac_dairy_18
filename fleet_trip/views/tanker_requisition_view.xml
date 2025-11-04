@@ -5,7 +5,7 @@
         <field name="model">milk.tanker.requisition</field>
         <field name="inherit_id" ref="milk_delivery.view_milk_tanker_requisition_form"/>
         <field name="arch" type="xml">
-            <xpath expr="//field[@name='company_id']" position="after">
+            <xpath expr="//field[@name='area_id']" position="after">
                 <field name="route_id" readonly="1"/>
             </xpath>
             <xpath expr="//notebook" position="inside">
@@ -36,7 +36,8 @@
         <field name="model">milk.tanker.requisition</field>
         <field name="inherit_id" ref="milk_delivery.view_milk_tanker_requisition_list"/>
         <field name="arch" type="xml">
-            <xpath expr="//field[@name='company_id']" position="after">
+<!--            company_id was removed from view -->
+            <xpath expr="//field[@name='area_id']" position="after">
                 <field name="route_id"/>
             </xpath>
             <xpath expr="//list" position="inside">

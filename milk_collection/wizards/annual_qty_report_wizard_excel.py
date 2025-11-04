@@ -85,10 +85,10 @@ class AnnualQuantityReportWizard(models.TransientModel):
             'border': 1
         })
 
-        # Define headers
+        # Define headers (added Legacy ID column after Producer Code)
         headers = [
             "Chilling Center", "Collection Point", "Producer Name", "Producer Code",
-            "Category", "Member Opening Date"
+            "Legacy ID", "Category", "Member Opening Date"
         ] + [f"{self.year}-{datetime(2000, m, 1).strftime('%B')}" for m in range(1, 13)]
 
         # Calculate total columns
@@ -168,6 +168,7 @@ class AnnualQuantityReportWizard(models.TransientModel):
                 partner_lines[0].milk_collection_id.name if partner_lines else "",
                 partner.name,
                 partner.producer_code or "",
+                partner.chilling_center_producer_code or "",
                 category,
                 partner.create_date.strftime('%d-%m-%Y') if partner.create_date else "",
             ] + [monthly_qty[m] for m in range(1, 13)]

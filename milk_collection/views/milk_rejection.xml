@@ -8,6 +8,7 @@
                 <field name="name"/>
                 <field name="date"/>
                 <field name="chilling_center_id"/>
+                <field name="collection_point_id"/>
                 <field name="area_id"/>
                 <field name="region_id"/>
                 <field name="shift"/>
@@ -42,7 +43,11 @@
                     </div>
                     <group>
                         <group string="Chilling Center Details">
-                            <field name="chilling_center_id" options="{'no_create': True, 'no_edit': True}" readonly="state == 'confirm'"/>
+                            <field name="chilling_center_id" options="{'no_create': True, 'no_edit': True}"
+                                   readonly="1" force_save="1"/>
+                            <field name="collection_point_id" options="{'no_create': True, 'no_edit': True}"
+                                   readonly="state == 'confirm'" domain="[('company_id', '=', chilling_center_id)]"
+                                   required="1"/>
                             <field name="area_id" options="{'no_create': True, 'no_edit': True}"/>
                             <field name="region_id" options="{'no_create': True, 'no_edit': True}"/>
                         </group>
@@ -56,7 +61,7 @@
                             <field name="fat" readonly="state == 'confirm'"/>
                             <field name="clr" readonly="state == 'confirm'"/>
                             <field name="quantity" readonly="state == 'confirm'"/>
-                            <field name="reason" widget="selection_badge" readonly="state == 'confirm'"/>
+                            <field name="reason" readonly="state == 'confirm'"/>
                         </group>
                     </group>
                 </sheet>

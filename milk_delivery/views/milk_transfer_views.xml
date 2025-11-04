@@ -11,7 +11,7 @@
                             class="oe_highlight" invisible="picking_id != False"/>
 
                     <button name="action_create_invoice" string="Create Invoice" type="object"
-                            class="oe_highlight" 
+                            class="oe_highlight"
                             invisible="overall_transfer_state != 'done' or invoice_status != 'to_invoice'"/>
 
                     <!--                    <button name="action_create_stock_transfer" string="Create Stock Transfer" type="object"-->
@@ -67,6 +67,7 @@
                             <field name="backorder_count" widget="statinfo" string="Backorders"/>
                         </button>
                         <button name="action_view_invoices" type="object" class="oe_stat_button" icon="fa-pencil-square-o"
+
                                 invisible="invoice_count == 0">
                             <field name="invoice_count" widget="statinfo" string="Invoices"/>
                         </button>
@@ -74,13 +75,17 @@
 
                     <group col="3">
                         <group string="Basic Information" name="basic_info">
-                            <field name="chilling_center_id" string="Name of Chilling Center"
-                                   domain="[('id', 'in', allowed_company_ids)]" readonly="1"
-                                   options="{'no_create': True}"/>
+<!--                                   domain="[('id', 'in', allowed_company_ids)]" readonly="1"-->
+                            <field name="region_id" options="{'no_create': True}" readonly='overall_transfer_state != "draft"'/>
+                            <field name="area_id" options="{'no_create': True}" readonly='overall_transfer_state != "draft"'/>
+<!--                            <field name="warehouse_id" required="1" options="{'no_create': True}" readonly='1'/>-->
+<!--                            <field name="default_location_id" options="{'no_create': True}"/>-->
+                            <field name="chilling_center_id" required="1" options="{'no_create': True}"/>
                             <field name="transfer_date" readonly='overall_transfer_state != "draft"'/>
-                            <field name="warehouse_id" required="1" options="{'no_create': True}" readonly='1'/>
-                            <field name="default_location_id" options="{'no_create': True}"/>
+                            <field name="warehouse_id" required="1" options="{'no_create': True}"/>
+                            <field name="default_location_id" options="{'no_create': True}" required="1"/>
                             <field name="picking_id" readonly="1" invisible="picking_id == False"/>
+<!--                            <field name="qc_done" invisible="1"/>-->
                             <field name="reverse_picking_id" readonly="1" invisible="reverse_picking_id == False"/>
                             <field name="has_backorders" invisible="1"/>
                             <field name="backorder_count" invisible="1"/>
@@ -354,6 +359,8 @@
                        decoration-info="invoice_status == 'to_invoice'"
                        decoration-success="invoice_status == 'invoiced'"
                        optional="show"/>
+                <field name="region_id" optional="show"/>
+                <field name="area_id" optional="show"/>
                 <field name="chilling_center_id" string="Chilling Center"/>
                 <field name="transfer_date"/>
                 <button name="action_create_invoice_batch" type="object" string="Create Invoice" 

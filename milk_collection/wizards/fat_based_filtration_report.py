@@ -109,9 +109,9 @@ class FatBasedFiltrationReportWizard(models.TransientModel):
         total_fmt = workbook.add_format({'bold': True, 'align': 'center', 'border': 1, 'bg_color': '#FCE4D6'})
 
         headers = [
-            "S.No.", "CC Code", "CC Name", "Producer Code", "Producer Name",
+            "S.No.", "CC Code", "CC Name", "Producer Code", "Legacy ID", "Producer Name",
             "Category", "Procurement Date", "Supply (Shift)",
-            "Fat", "Snf", "Clr", "Quantity"
+            "Fat %", "SNF %", "CLR %", "Quantity"
         ]
 
         # Calculate total columns
@@ -167,14 +167,15 @@ class FatBasedFiltrationReportWizard(models.TransientModel):
                 sheet.write(row, 1, current_cc.cc_code or '', total_fmt)
                 sheet.write(row, 2, current_cc.name or '', total_fmt)
                 sheet.write(row, 3, "", total_fmt)
-                sheet.write(row, 4, "TOTAL", total_fmt)
-                sheet.write(row, 5, "", total_fmt)
+                sheet.write(row, 4, "", total_fmt)
+                sheet.write(row, 5, "TOTAL", total_fmt)
                 sheet.write(row, 6, "", total_fmt)
                 sheet.write(row, 7, "", total_fmt)
                 sheet.write(row, 8, "", total_fmt)
                 sheet.write(row, 9, "", total_fmt)
                 sheet.write(row, 10, "", total_fmt)
-                sheet.write(row, 11, cc_total_qty, num_fmt)
+                sheet.write(row, 11, "", total_fmt)
+                sheet.write(row, 12, cc_total_qty, num_fmt)
                 row += 1
                 cc_total_qty = 0.0
 
@@ -195,6 +196,7 @@ class FatBasedFiltrationReportWizard(models.TransientModel):
                 cc.cc_code or '',
                 cc.name or '',
                 partner.producer_code or '',
+                partner.chilling_center_producer_code or '',
                 partner.name or '',
                 category,
                 line.collection_date.strftime("%d-%m-%Y") if line.collection_date else '',
@@ -206,7 +208,7 @@ class FatBasedFiltrationReportWizard(models.TransientModel):
             ]
 
             for col, val in enumerate(values):
-                fmt = num_fmt if isinstance(val, (int, float)) and col >= 8 else cell_fmt
+                fmt = num_fmt if isinstance(val, (int, float)) and col >= 9 else cell_fmt
                 sheet.write(row, col, val, fmt)
 
             row += 1
@@ -217,14 +219,15 @@ class FatBasedFiltrationReportWizard(models.TransientModel):
             sheet.write(row, 1, current_cc.cc_code or '', total_fmt)
             sheet.write(row, 2, current_cc.name or '', total_fmt)
             sheet.write(row, 3, "", total_fmt)
-            sheet.write(row, 4, "TOTAL", total_fmt)
-            sheet.write(row, 5, "", total_fmt)
+            sheet.write(row, 4, "", total_fmt)
+            sheet.write(row, 5, "TOTAL", total_fmt)
             sheet.write(row, 6, "", total_fmt)
             sheet.write(row, 7, "", total_fmt)
             sheet.write(row, 8, "", total_fmt)
             sheet.write(row, 9, "", total_fmt)
             sheet.write(row, 10, "", total_fmt)
-            sheet.write(row, 11, cc_total_qty, num_fmt)
+            sheet.write(row, 11, "", total_fmt)
+            sheet.write(row, 12, cc_total_qty, num_fmt)
 
         sheet.set_column(0, len(headers) - 1, 18)
         workbook.close()
@@ -304,7 +307,7 @@ class FatBasedFiltrationReportWizard(models.TransientModel):
         # Prepare data for table
         data = []
         headers = [
-            "S.No.", "CC Code", "CC Name", "Producer Code", "Producer Name",
+            "S.No.", "CC Code", "CC Name", "Producer Code", "Legacy ID", "Producer Name",
             "Category", "Procurement Date", "Supply (Shift)",
             "Fat", "Snf", "Clr", "Quantity"
         ]
@@ -323,6 +326,7 @@ class FatBasedFiltrationReportWizard(models.TransientModel):
                     "",
                     current_cc.cc_code or '',
                     current_cc.name or '',
+                    "",
                     "",
                     "TOTAL",
                     "",
@@ -353,6 +357,7 @@ class FatBasedFiltrationReportWizard(models.TransientModel):
                 cc.cc_code or '',
                 cc.name or '',
                 partner.producer_code or '',
+                partner.chilling_center_producer_code or '',
                 partner.name or '',
                 category,
                 line.collection_date.strftime("%d-%m-%Y") if line.collection_date else '',
@@ -370,6 +375,7 @@ class FatBasedFiltrationReportWizard(models.TransientModel):
                 "",
                 current_cc.cc_code or '',
                 current_cc.name or '',
+                "",
                 "",
                 "TOTAL",
                 "",
@@ -400,7 +406,7 @@ class FatBasedFiltrationReportWizard(models.TransientModel):
 
         # Highlight total rows
         for i, row in enumerate(data):
-            if i > 0 and len(row) > 4 and row[4] == "TOTAL":
+            if i > 0 and len(row) > 5 and row[5] == "TOTAL":
                 table_style.add('BACKGROUND', (0, i), (-1, i), colors.HexColor('#FCE4D6'))
                 table_style.add('FONTNAME', (0, i), (-1, i), 'Helvetica-Bold')
 

@@ -118,7 +118,7 @@ class CCWiseMilkCollectionReportWizard(models.TransientModel):
 
         # Write Title (Row 2)
         sheet.merge_range(row_index, 0, row_index, total_columns - 1,
-                         "CC Wise Quantity Report", title_format)
+                         "CC wise milk collection report", title_format)
         sheet.set_row(row_index, 25)
         row_index += 1
 

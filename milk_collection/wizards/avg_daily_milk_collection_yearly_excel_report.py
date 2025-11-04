@@ -1,14 +1,19 @@
 from odoo import models, fields, _
 from odoo.exceptions import UserError
 import io, base64, xlsxwriter
+from datetime import date
 
 
 class MilkCollectionAvgDailyReportWizard(models.TransientModel):
     _name = 'milk.collection.avg.daily.report.wizard'
     _description = "Milk Collection Average Daily Report Wizard"
 
-    from_date = fields.Date(string="From Date", required=True)
-    to_date = fields.Date(string="To Date", required=True)
+    year = fields.Selection(
+        selection='_get_year_selection',
+        string="Year",
+        required=True,
+        default=lambda self: str(date.today().year)
+    )
     region_ids = fields.Many2many('region.region', string="Regions", required=True)
     area_ids = fields.Many2many('area.area', string="Areas")
     chilling_center_ids = fields.Many2many(
@@ -17,9 +22,18 @@ class MilkCollectionAvgDailyReportWizard(models.TransientModel):
         domain="[('is_chilling_center', '=', True)]"
     )
 
+    def _get_year_selection(self):
+        """Generate year selection from 2000 to current year"""
+        current_year = date.today().year
+        return [(str(year), str(year)) for year in range(2000, current_year + 1)]
+
     def action_export_excel(self):
-        if not self.from_date or not self.to_date:
-            raise UserError(_("Please select From Date and To Date."))
+        if not self.year:
+            raise UserError(_("Please select a Year."))
+
+        # Calculate date range for the selected year
+        from_date = date(int(self.year), 1, 1)
+        to_date = date(int(self.year), 12, 31)
 
         # Get head office company
         head_office = self.env['res.company'].sudo().search([
@@ -30,8 +44,8 @@ class MilkCollectionAvgDailyReportWizard(models.TransientModel):
             raise UserError("No Head Office company found!")
 
         domain = [
-            ('date', '>=', self.from_date),
-            ('date', '<=', self.to_date),
+            ('date', '>=', from_date),
+            ('date', '<=', to_date),
             ('state', '=', 'complete')
         ]
         if self.region_ids:
@@ -56,8 +70,6 @@ class MilkCollectionAvgDailyReportWizard(models.TransientModel):
             data[region].setdefault(area, {})
             data[region][area].setdefault(cc, 0)
             data[region][area][cc] += rec.total_milk_quantity
-
-        days_count = (self.to_date - self.from_date).days + 1
 
         output = io.BytesIO()
         workbook = xlsxwriter.Workbook(output, {'in_memory': True})
@@ -90,7 +102,7 @@ class MilkCollectionAvgDailyReportWizard(models.TransientModel):
             'border': 1
         })
 
-        date_range_format = workbook.add_format({
+        year_format = workbook.add_format({
             'bold': True,
             'font_size': 11,
             'align': 'center',
@@ -146,10 +158,10 @@ class MilkCollectionAvgDailyReportWizard(models.TransientModel):
         sheet.set_row(row_index, 25)
         row_index += 1
 
-        # Write Date Range (Row 3)
-        date_range_text = f"Date Range: {self.from_date.strftime('%d/%m/%Y')} to {self.to_date.strftime('%d/%m/%Y')}"
+        # Write Year (Row 3)
+        year_text = f"Year: {self.year}"
         sheet.merge_range(row_index, 0, row_index, total_columns - 1,
-                         date_range_text, date_range_format)
+                         year_text, year_format)
         sheet.set_row(row_index, 20)
         row_index += 1
 
@@ -165,7 +177,8 @@ class MilkCollectionAvgDailyReportWizard(models.TransientModel):
         for region, areas in data.items():
             for area, ccs in areas.items():
                 for cc, total_qty in ccs.items():
-                    avg_qty = total_qty / days_count if days_count > 0 else 0
+                    # Divide by 360 for average daily calculation
+                    avg_qty = total_qty / 360
 
                     # Alternate row style (adjusted for header offset)
                     if (row - row_index) % 2 == 0:
@@ -186,7 +199,7 @@ class MilkCollectionAvgDailyReportWizard(models.TransientModel):
         file_data = base64.b64encode(output.read())
 
         attachment = self.env['ir.attachment'].create({
-            'name': f'MilkCollectionAvgDaily_{self.from_date}_{self.to_date}.xlsx',
+            'name': f'MilkCollectionAvgDaily_{self.year}.xlsx',
             'type': 'binary',
             'datas': file_data,
             'res_model': self._name,
