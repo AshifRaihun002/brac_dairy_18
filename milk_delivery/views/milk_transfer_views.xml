@@ -74,8 +74,9 @@
 
                     <group col="3">
                         <group string="Basic Information" name="basic_info">
+                            <field name="region_id" options="{'no_create': True}" readonly='overall_transfer_state != "draft"'/>
+                            <field name="area_id" options="{'no_create': True}" readonly='overall_transfer_state != "draft"'/>
                             <field name="chilling_center_id" string="Name of Chilling Center"
-                                   domain="[('id', 'in', allowed_company_ids)]" readonly="1"
                                    options="{'no_create': True}"/>
                             <field name="transfer_date" readonly='overall_transfer_state != "draft"'/>
                             <field name="warehouse_id" required="1" options="{'no_create': True}" readonly='1'/>
@@ -354,6 +355,8 @@
                        decoration-info="invoice_status == 'to_invoice'"
                        decoration-success="invoice_status == 'invoiced'"
                        optional="show"/>
+                <field name="region_id" optional="show"/>
+                <field name="area_id" optional="show"/>
                 <field name="chilling_center_id" string="Chilling Center"/>
                 <field name="transfer_date"/>
                 <button name="action_create_invoice_batch" type="object" string="Create Invoice" 

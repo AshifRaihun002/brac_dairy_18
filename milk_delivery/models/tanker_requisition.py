@@ -23,10 +23,23 @@ class MilkTankerRequisition(models.Model):
         readonly=True,
         default=lambda self: _("New")
     )
+    region_id = fields.Many2one(
+        'region.region',
+        string="Region",
+        required=True,
+        tracking=True
+    )
+    area_id = fields.Many2one(
+        'area.area',
+        string="Area",
+        required=True,
+        domain="[('region_id', '=', region_id)]",
+        tracking=True
+    )
     company_id = fields.Many2one(
         'res.company',
         string="Chilling Center",
-        required=True,
+        readonly=True,
         default=lambda self: self.env.company
     )
     date = fields.Date(
@@ -51,39 +64,39 @@ class MilkTankerRequisition(models.Model):
         string="Quantity / Volume",
         required=True
     )
+    #
+    # current_stock = fields.Float(
+    #     string="Current Stock",
+    #     compute="_compute_current_stock",
+    #     default=0.0,
+    # )
 
-    current_stock = fields.Float(
-        string="Current Stock",
-        compute="_compute_current_stock",
-        default=0.0,
-    )
+    # @api.depends('product_id', 'company_id')
+    # def _compute_current_stock(self):
+    #     for rec in self:
+    #         locations = self.env['stock.location'].sudo().search([('usage', '=', 'internal'), ('company_id', '=', rec.company_id.id)])
+    #         quants = self.env['stock.quant'].sudo().search([('product_id', '=', rec.product_id.id), ('location_id', 'in', locations.ids)])
+    #         if quants:
+    #             rec.current_stock = sum(quants.mapped('quantity'))
+    #         else:
+    #             rec.current_stock = 0.0
 
-    @api.depends('product_id', 'company_id')
-    def _compute_current_stock(self):
-        for rec in self:
-            locations = self.env['stock.location'].sudo().search([('usage', '=', 'internal'), ('company_id', '=', rec.company_id.id)])
-            quants = self.env['stock.quant'].sudo().search([('product_id', '=', rec.product_id.id), ('location_id', 'in', locations.ids)])
-            if quants:
-                rec.current_stock = sum(quants.mapped('quantity'))
-            else:
-                rec.current_stock = 0.0
-
-    @api.onchange('product_id', 'company_id')
-    def _onchange_product_id(self):
-        for rec in self:
-            locations = self.env['stock.location'].sudo().search(
-                [('usage', '=', 'internal'), ('company_id', '=', rec.company_id.id)])
-            quants = self.env['stock.quant'].sudo().search(
-                [('product_id', '=', rec.product_id.id), ('location_id', 'in', locations.ids)])
-            if quants:
-                rec.current_stock = sum(quants.mapped('quantity'))
-            else:
-                rec.current_stock = 0.0
+    # @api.onchange('product_id', 'company_id')
+    # def _onchange_product_id(self):
+    #     for rec in self:
+    #         locations = self.env['stock.location'].sudo().search(
+    #             [('usage', '=', 'internal'), ('company_id', '=', rec.company_id.id)])
+    #         quants = self.env['stock.quant'].sudo().search(
+    #             [('product_id', '=', rec.product_id.id), ('location_id', 'in', locations.ids)])
+    #         if quants:
+    #             rec.current_stock = sum(quants.mapped('quantity'))
+    #         else:
+    #             rec.current_stock = 0.0
 
     @api.constrains('quantity')
     def _check_quantity_positive(self):
         for rec in self:
-            if rec.quantity <= 0 or rec.quantity > rec.current_stock:
+            if rec.quantity <= 0:
                 raise UserError(_("Milk quantity should be greater than zero and less than current stock!"))
 
     
@@ -204,7 +217,7 @@ class MilkTankerRequisition(models.Model):
 
             next_stage = self.env['approval.line'].search([
                 ('approval_type', '=', 'milk_tanker_requisition'),
-                ('company_id', '=', rec.company_id.id),
+                # ('company_id', '=', rec.company_id.id),
                 ('sequence', '>', current_stage.sequence)
             ], order="sequence", limit=1)
 
@@ -237,7 +250,7 @@ class MilkTankerRequisition(models.Model):
             # Find the first approval stage to check if we're already at the beginning
             first_stage = self.env['approval.line'].search([
                 ('approval_type', '=', 'milk_tanker_requisition'),
-                ('company_id', '=', rec.company_id.id)
+                # ('company_id', '=', rec.company_id.id)
             ], order="sequence asc", limit=1)
 
             # If we're already at the first stage, cannot send back further
@@ -274,7 +287,7 @@ class MilkTankerRequisition(models.Model):
             # Find previous stage to send back to
             previous_stage = self.env['approval.line'].search([
                 ('approval_type', '=', 'milk_tanker_requisition'),
-                ('company_id', '=', rec.company_id.id),
+                # ('company_id', '=', rec.company_id.id),
                 ('sequence', '<', current_stage.sequence)
             ], order="sequence desc", limit=1)
 
@@ -290,7 +303,7 @@ class MilkTankerRequisition(models.Model):
                 # Find the first stage to allow reconfirmation
                 first_stage = rec.env['approval.line'].search([
                     ('approval_type', '=', 'milk_tanker_requisition'),
-                    ('company_id', '=', rec.company_id.id)
+                    # ('company_id', '=', rec.company_id.id)
                 ], order="sequence asc", limit=1)
 
                 note_text = f'Requisition sent back to draft stage'
@@ -308,7 +321,7 @@ class MilkTankerRequisition(models.Model):
                 rec.state = 'draft'
                 first_stage = self.env['approval.line'].search([
                     ('approval_type', '=', 'milk_tanker_requisition'),
-                    ('company_id', '=', rec.company_id.id)
+                    # ('company_id', '=', rec.company_id.id)
                 ], order="sequence asc", limit=1)
                 rec.approval_stage_id = first_stage
                 rec._log_history(action_type='draft', to_stage_id=first_stage.id if first_stage else None,
@@ -331,6 +344,8 @@ class MilkTankerRequisition(models.Model):
             # Create milk transfer record
             transfer_vals = {
                 'tanker_requisition_id': rec.id,
+                'region_id': rec.region_id.id,
+                'area_id': rec.area_id.id,
                 'chilling_center_id': rec.company_id.id,
                 'requisition_qty': rec.quantity,
                 'requisition_uom_id': rec.uom_id.id,

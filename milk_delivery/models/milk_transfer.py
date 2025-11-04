@@ -460,19 +460,39 @@ class MilkTransfer(models.Model):
                 'target': 'current',
             }
 
+    region_id = fields.Many2one(
+        'region.region',
+        string="Region",
+        required=True,
+        tracking=True
+    )
+    area_id = fields.Many2one(
+        'area.area',
+        string="Area",
+        required=True,
+        domain="[('region_id', '=', region_id)]",
+        tracking=True
+    )
     chilling_center_id = fields.Many2one(
         'res.company',
         string="Chilling Center",
         required=True,
-        default=lambda self: self.env.company
+        default=lambda self: self.env.company,
+        domain="[('area_id', '=', area_id), ('is_chilling_center', '=', True)]"
     )
 
     warehouse_id = fields.Many2one('stock.warehouse', string="Source Warehouse",
                                    domain="[('company_id', '=', chilling_center_id)]", readonly=False,
                                    compute='_get_default_warehouse', store=True)
 
-    default_location_id = fields.Many2one('stock.location', string="Source Location",
-                                          compute='_compute_default_location', store=True)
+    default_location_id = fields.Many2one(
+        'stock.location',
+        string="Source Location",
+        domain="[('warehouse_id', '=', warehouse_id), ('usage', '=', 'internal')]",
+        compute='_compute_default_location',
+        store=True,
+        readonly=False
+    )
 
     @api.depends('chilling_center_id')
     def _get_default_warehouse(self):
