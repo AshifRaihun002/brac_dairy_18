@@ -106,7 +106,7 @@ class QuotationOrder(models.Model):
     is_advance_payment = fields.Boolean(string='Advance Payment', default=False)
     advance_type = fields.Selection([('fix_amount', 'Fix Amount'), ('percentage', 'Percentage')], default='fix_amount', string='Advance Type')
     advance_percentage = fields.Float(string='Advance Percentage', default=0.0)
-    advance_amount = fields.Float(string='Advance Amount', default=1.0, compute='onchange_is_advance_payment')
+    advance_amount = fields.Float(string='Advance Amount', default=1.0, compute='onchange_is_advance_payment', store=True)
 
     def set_to_draft(self):
         if self.state == 'done':
