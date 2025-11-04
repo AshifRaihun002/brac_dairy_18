@@ -30,16 +30,18 @@
                             string="Set to Draft"
                             class="btn-secondary"
                             invisible="state not in ['cancel']"/>
-                    <button name="action_create_milk_transfer"
-                            type="object"
-                            string="Create Milk Transfer"
-                            class="btn-warning"
-                            invisible="state not in ('approved','trip_confirmed')"/>
+<!--                    required no more to create milk transfer from requisition-->
+<!--                    <button name="action_create_milk_transfer"-->
+<!--                            type="object"-->
+<!--                            string="Create Milk Transfer"-->
+<!--                            class="btn-warning"-->
+<!--                            invisible="state not in ('approved','trip_confirmed')"/>-->
                     <!-- invisible="has_milk_transfers or state not in ('approved','trip_confirmed')"/> -->
 
                     <field name="approval_stage_id"
                            widget="statusbar"
-                           domain="[('approval_type','=','milk_tanker_requisition'),('company_id','=', company_id)]"/>
+                           domain="[('approval_type','=','milk_tanker_requisition')]"/>
+<!--                           domain="[('approval_type','=','milk_tanker_requisition'),('company_id','=', company_id)]"/>-->
                     <field name="state"
                            widget="statusbar"
                            statusbar_visible="draft,confirmed,approved,cancel"/>
