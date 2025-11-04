@@ -108,7 +108,7 @@ class TransportRequisition(models.Model):
     state = fields.Selection(selection_add=[('trip_created', 'Trip Created'), ('trip_confirmed', 'Trip Confirmed')])
     trip_id = fields.Many2one('fleet.trip', string='Trip')
     route_id = fields.Many2one('fleet.route', string='Route', related='company_id.base_route_id', store=True)
-    area_id = fields.Many2one('res.company', string='Area', related='company_id.area_id')
+    # area_id = fields.Many2one('res.company', string='Area', related='company_id.area_id')
     # region_id = fields.Many2one('res.company', string='Region', related='company_id.region_id')
 
     tanker_allocated = fields.Boolean(string="Tanker Allocated", default=False)
