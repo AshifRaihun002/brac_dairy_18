@@ -9,9 +9,13 @@
                 <group>
                     <field name="from_date"/>
                     <field name="to_date"/>
-                    <field name="region_id"/>
-                    <field name="area_id" domain="[('region_id','=',region_id)]"/>
-                    <field name="chilling_center_id" domain="[('is_chilling_center','=',True),('area_id','=',area_id)]"/>
+                    <field name="region_id"
+                           options="{'no_create': True, 'no_create_edit': True}"/>
+                    <field name="area_id" domain="[('region_id','=',region_id)]"
+                           options="{'no_create': True, 'no_create_edit': True}"/>
+                    <field name="chilling_center_id"
+                           options="{'no_create': True, 'no_create_edit': True}"
+                           domain="[('is_chilling_center','=',True),('area_id','=',area_id)]"/>
                 </group>
                 <footer>
                     <button string="Print" type="object" name="action_print_category_report" class="btn-primary"/>
