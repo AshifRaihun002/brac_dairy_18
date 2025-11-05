@@ -153,9 +153,11 @@ class StockMove(models.Model):
     _inherit = 'stock.move'
 
     raw_material_adjustment_line_id = fields.Many2one('raw.material.adjustment.line', string="Raw Material Adjustment Line")
+    material_consumption_line_id = fields.Many2one('material.consumption.line', string="Material Consumption Line")
 
 
 class StockPicking(models.Model):
     _inherit = 'stock.picking'
 
     raw_material_adjustment_id = fields.Many2one('raw.material.adjustment', string="Raw Material Adjustment")
+    material_consumption_id = fields.Many2one('material.consumption', string="Material Consumption")
