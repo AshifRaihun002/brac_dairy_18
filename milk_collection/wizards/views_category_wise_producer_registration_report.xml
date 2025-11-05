@@ -23,7 +23,7 @@
 
     <!-- Wizard action -->
     <record id="action_category_wise_producer_report_wizard" model="ir.actions.act_window">
-        <field name="name">Category Wise Producer Registration</field>
+        <field name="name">Producer Registration Report</field>
         <field name="res_model">category.wise.producer.report.wizard</field>
         <field name="view_mode">form</field>
         <field name="target">new</field>
