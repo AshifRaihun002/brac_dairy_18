@@ -94,8 +94,10 @@ class TripRequisitionLine(models.Model):
     trip_id = fields.Many2one('fleet.trip', string='Trip', readonly=True)
     requisition_id = fields.Many2one('milk.tanker.requisition', string='Requisition',
                                      )
-    company_id = fields.Many2one('res.company', string='Center', related='requisition_id.company_id', store=True)
-    route_id = fields.Many2one('fleet.route', string='Route', related='company_id.route_id', store=True)
+    company_id = fields.Many2one('res.company', string='Center')
+    region_id = fields.Many2one('region.region', string='Region', related='requisition_id.region_id')
+    area_id = fields.Many2one('area.area', string='Area', related='requisition_id.area_id')
+    route_id = fields.Many2one('fleet.route', string='Route', related='requisition_id.route_id', store=True)
     quantity = fields.Float(string='Quantity (Lts)', related='requisition_id.quantity')
     # area_id = fields.Many2one('res.company', string='Area', related='company_id.area_id')
     # region_id = fields.Many2one('res.company', string='Region', related='company_id.region_id')
@@ -106,15 +108,12 @@ class TransportRequisition(models.Model):
     _description = 'Transport Requisition'
 
     state = fields.Selection(selection_add=[('trip_created', 'Trip Created'), ('trip_confirmed', 'Trip Confirmed')])
-    trip_id = fields.Many2one('fleet.trip', string='Trip')
-    route_id = fields.Many2one('fleet.route', string='Route', related='company_id.base_route_id', store=True)
+
+    route_id = fields.Many2one('fleet.route', string='Route')
     # area_id = fields.Many2one('res.company', string='Area', related='company_id.area_id')
     # region_id = fields.Many2one('res.company', string='Region', related='company_id.region_id')
 
     tanker_allocated = fields.Boolean(string="Tanker Allocated", default=False)
-    tanker_id = fields.Many2one('fleet.vehicle', related='trip_id.vehicle_id', string="Tanker No")
-    driver_id = fields.Many2one('hr.employee', string="Driver", related='tanker_id.bdfp_driver_id', store=True)
-    driver_contact = fields.Char(string="Driver Contact", related='driver_id.phone', store=True)
 
     allowed_trip_ids = fields.Many2many('fleet.trip', string='Allowed Trips')
     visited_trip_ids = fields.Many2many('fleet.trip', 'req_visited_trip_rel', string='Visited Trips')
@@ -392,7 +391,7 @@ class FleetTrip(models.Model):
         ('draft', 'Draft'),
         ('confirmed', 'Confirmed'),
         ('at_factory', 'At Factory'),
-        ('in_progress', 'In Progress'),
+        ('in_progress', 'In Trip'),
         ('awaiting_gate_in', 'Awaiting for Gate In'),
         ('awaiting_gate_out', 'Awaiting for Gate Out'),
         ('awaiting_gross_weight', 'Awaiting for Gross Weight'),
@@ -427,6 +426,9 @@ class FleetTrip(models.Model):
         compute='_compute_trip_locations',
         store=True
     )
+    allowed_area_ids = fields.Many2many(
+        'area.area',
+        string='Allowed Area(s)')
     route_ids = fields.Many2many(
         'fleet.route',
         string='Route(s)',
@@ -454,7 +456,6 @@ class FleetTrip(models.Model):
             # trip.trip_requisition_ids = trip.trip_requisition_ids.sorted(key=lambda req: req.trip_sequence).mapped('requisition_id')
             trip.requisition_ids = trip.trip_requisition_ids.sorted(key=lambda req: req.trip_sequence).mapped(
                 'requisition_id')
-
     @api.depends('trip_requisition_ids.trip_sequence', 'trip_requisition_ids.company_id',
                  'trip_requisition_ids.route_id')
     def _compute_trip_locations(self):

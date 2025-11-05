@@ -17,8 +17,10 @@
                 <field name="trip_lines_ids">
                     <list editable="bottom">
                         <field name="vehicle_id" domain="[('state', '=', 'available')]" required="1" options="{'no_create': True, 'no_open': True}"/>
-                        <field name="driver_id" domain="[('driver_status', '=', 'available')]" options="{'no_create': True, 'no_open': True}"/>
-                        <field name="helper_id" domain="[('driver_status', '=', 'available')]" options="{'no_create': True, 'no_open': True}"/>
+                        <field name="driver_id" domain="[('is_driver_helper', '=', True), ('driver_designation', '=', 'driver'),
+                                        ('driver_status', '=', 'available')]" options="{'no_create': True, 'no_open': True}"/>
+                        <field name="helper_id" domain="[('is_driver_helper', '=', True), ('driver_designation', '=', 'helper'),
+                                        ('driver_status', '=', 'available')]" options="{'no_create': True, 'no_open': True}"/>
 
                     </list>
                 </field>

@@ -824,6 +824,7 @@ class MilkTransfer(models.Model):
     chamber_fc_sended_lock_no = fields.Char(string="Chamber FC Sent Lock No")
     chamber_mc_sended_lock_no = fields.Char(string="Chamber MC Sent Lock No")
     chamber_rc_sended_lock_no = fields.Char(string="Chamber RC Sent Lock No")
+    chamber_outlet_sended_lock_no = fields.Char(string="Chamber Outlet Sent Lock No")
 
     # todo:  will be enabled later if needed
     # @api.depends('chamber_fc_quantity_ltr', 'chamber_mc_quantity_ltr', 'chamber_rc_quantity_ltr',

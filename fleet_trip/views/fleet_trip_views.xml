@@ -113,6 +113,7 @@
                                    readonly="state not in ['draft', 'confirmed']"/>
                             <field name="starting_date" string="Planned Start Time"/>
                             <field name="route_ids" widget="many2many_tags"/>
+                            <field name="allowed_area_ids" widget="many2many_tags" readonly="1"/>
                             <field name="subroute_id" readonly="1"/>
                             <field name="ending_date" string="Planned End Time"/>
                             <field name="starting_odometer" required="state in ['confirmed', 'awaiting_gate_out']"
