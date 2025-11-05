@@ -51,6 +51,9 @@
         </field>
     </record>
 
+    <menuitem id="menu_dairy_milk_receipt_root" name="Milk Receipt" sequence="10"
+              web_icon="milk_receipt,static/description/icon.png"/>
+
     <menuitem id="factory_milk_price_chart_config_menu" name="Configurations" parent="milk_receipt.menu_dairy_milk_receipt_root"
               sequence="40"/>
 

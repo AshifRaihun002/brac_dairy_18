@@ -105,7 +105,7 @@
                                 <group string="CIP Process Steps">
                                     <div style="padding: 10px;">
                                         <h4>Step 1: Select Vehicle for CIP</h4>
-                                        <p>• Choose the tanker from the "Awaiting CIP" list</p>
+                                        <p>• Choose the Vehicle Trip from the "Awaiting CIP" list</p>
                                         <p>• Verify vehicle details and last trip information</p>
 
                                         <h4>Step 2: Log Cleaning Details</h4>
