@@ -25,6 +25,10 @@
                                 <th>
                                     RC
                                 </th>
+                                <th>
+                                    Outlet Lock No.
+                                </th>
+
                             </tr>
                             <tr>
                                 <th>Received Lock Number</th>
@@ -37,6 +41,9 @@
                                 <td>
                                     <field name="chamber_rc_received_lock_no" readonly="1"/>
                                 </td>
+                                <td>
+                                    <field name="chamber_outlet_received_lock_no" readonly="1"/>
+                                </td>
                             </tr>
                             <tr>
                                 <th>Send Lock Number</th>
@@ -48,6 +55,9 @@
                                 </td>
                                 <td>
                                     <field name="chamber_rc_sended_lock_no" readonly="overall_transfer_state != 'draft'"/>
+                                </td>
+                                <td>
+                                    <field name="chamber_outlet_sended_lock_no" readonly="overall_transfer_state != 'draft'"/>
                                 </td>
                             </tr>
                         </table>
@@ -120,7 +130,9 @@
                 <xpath expr="//sheet/group[5]" position="after">
                     <notebook>
                         <page name="Trip">
-                            <field name="allowed_trip_ids" widget="many2many_tags" force_save="1" invisble="1"/>
+                            <group>
+                            <field name="allowed_trip_ids" widget="many2many_tags" force_save="1" />
+                            </group>
 <!--                            <field name="trip_id"  domain="[('id', 'in', allowed_trip_ids)]" readonly="state != 'draft'"/>-->
                         </page>
                         <page name="Trip Log">

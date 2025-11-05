@@ -105,6 +105,7 @@
                     <group>
                         <group string="Outlet Details">
                             <field name="outlet_lock_number"/>
+                            <field name="outlet_lock_number_prev" readonly="1" force_save="1"/>
                         </group>
                         <group string="First Chamber Details">
                             <field name="fc_capacity" required="1"/>
