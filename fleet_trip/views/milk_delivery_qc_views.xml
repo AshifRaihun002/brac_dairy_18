@@ -259,6 +259,8 @@
                 <field name="fat"/>
                 <field name="snf"/>
                 <field name="ph"/>
+                <field name="chemical_consumption" widget="boolean_toggle"/>
+                <field name="chemical_picking_state" optional="hide"/>
             </list>
         </field>
     </record>
@@ -269,9 +271,31 @@
         <field name="model">milk.delivery.qc</field>
         <field name="arch" type="xml">
             <form string="Quality Check Record" create="false" edit="false" delete="false">
+                <header>
+                    <field name="chemical_picking_state" invisible="1"/>
+                </header>
                 <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_chemical_picking"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-truck"
+                                invisible="not chemical_picking_id"
+                                help="View chemical consumption stock out">
+
+                            <div class="o_field_widget o_stat_info px-2 py-5">
+                                <span class="o_stat_text">Chemical Stock Out</span>
+                                <field name="chemical_picking_state" widget="label_selection" nolabel="1"
+                                       options="{'classes': {'draft': 'default', 'waiting': 'warning', 'confirmed': 'warning', 'assigned': 'success', 'done': 'success', 'cancel': 'danger'}}"/>
+
+
+                            </div>
+                            <field name="chemical_picking_id" invisible="1"/>
+                        </button>
+                    </div>
+
                     <div class="oe_title">
-                        <h1>
+                    <h1>
                             <field name="name" readonly="1"/>
                         </h1>
                     </div>
