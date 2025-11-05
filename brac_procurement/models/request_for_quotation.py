@@ -1045,7 +1045,6 @@ class RfqVendorAssignment(models.Model):
 
     def send_email(self):
         self.ensure_one()
-        self.rfq_id.vendor_assignment_id = self.vendor_id
 
         rfq = self.rfq_id.sudo()
         if not rfq.exists():
@@ -1056,15 +1055,6 @@ class RfqVendorAssignment(models.Model):
     def print_rfq(self):
         self.rfq_id.vendor_assignment_id = self.vendor_id
         return self.env.ref('brac_procurement.action_report_request_for_quotation_vendor').report_action(self)
-
-        # return {
-        #     'type': 'ir.actions.act_window',
-        #     'res_model': 'mail.compose.message',
-        #     'view_mode': 'form',
-        #     'target': 'new',
-        #     'context': compose_ctx,
-        # }
-
 
 
 class MailTemplate(models.Model):
