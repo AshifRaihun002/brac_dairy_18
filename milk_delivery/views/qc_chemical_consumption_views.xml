@@ -86,6 +86,11 @@
         </field>
     </record>
 
+    <menuitem id="milk_delivery_configuration"
+                name="Configuration"
+                parent="menu_milk_delivery_root"
+                sequence="100"/>
+
     <!-- Menu Item -->
     <menuitem id="menu_qc_chemical_consumption"
               name="QC Chemical Consumption"

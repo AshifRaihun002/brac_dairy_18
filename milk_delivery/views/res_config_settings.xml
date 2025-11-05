@@ -58,10 +58,6 @@
         <field name="context">{'module': 'milk_delivery', 'bin_size': False}</field>
     </record>
 
-    <menuitem id="milk_delivery_configuration"
-                name="Configuration"
-                parent="menu_milk_delivery_root"
-                sequence="100"/>
 
     <menuitem id="menu_milk_delivery_config"
               name="Settings"
