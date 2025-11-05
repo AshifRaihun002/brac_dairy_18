@@ -173,7 +173,7 @@
                                            decoration-success="status == 'adjusted'"/>
                                     <field name="is_hold" readonly="status == 'adjusted'"/>
                                     <field name="repayment_date" readonly="status == 'adjusted'"
-                                           invisible="not is_hold" required="is_hold"/>
+                                           invisible="not is_hold"/>
                                     <field name="staff_loan_installment_ho_move_id" readonly="1" force_save="1"
                                            optional="hide"/>
                                     <field name="staff_loan_installment_cc_move_id" readonly="1" force_save="1"

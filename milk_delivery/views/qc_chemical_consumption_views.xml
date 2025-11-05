@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <!-- List View -->
+    <record id="view_qc_chemical_consumption_list" model="ir.ui.view">
+        <field name="name">qc.chemical.consumption.list</field>
+        <field name="model">qc.chemical.consumption</field>
+        <field name="arch" type="xml">
+            <list string="QC Chemical Consumptions">
+                <field name="name"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Form View -->
+    <record id="view_qc_chemical_consumption_form" model="ir.ui.view">
+        <field name="name">qc.chemical.consumption.form</field>
+        <field name="model">qc.chemical.consumption</field>
+        <field name="arch" type="xml">
+            <form string="QC Chemical Consumption">
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="name" placeholder="e.g., Standard QC Protocol"/>
+                        </group>
+                        <group>
+                            <field name="company_id" options="{'no_create': True, 'no_edit': True}" groups="base.group_multi_company"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Chemical Consumption Lines" name="consumption_lines">
+                            <field name="consumption_line_ids">
+                                <list editable="bottom">
+                                    <field name="name" placeholder="Test Name (e.g., Fat Test, SNF Test)"/>
+                                    <field name="product_id" 
+                                           options="{'no_create': True, 'no_edit': True}"
+                                           domain="[('|'), ('is_chemical', '=', True), ('is_milk', '=', True)]"/>
+                                    <field name="quantity"/>
+                                    <field name="uom_id" readonly="1"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- Search View -->
+    <record id="view_qc_chemical_consumption_search" model="ir.ui.view">
+        <field name="name">qc.chemical.consumption.search</field>
+        <field name="model">qc.chemical.consumption</field>
+        <field name="arch" type="xml">
+            <search string="QC Chemical Consumption">
+                <field name="name"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <filter string="Active" name="active" domain="[('active', '=', True)]"/>
+                <filter string="Archived" name="inactive" domain="[('active', '=', False)]"/>
+                <group expand="0" string="Group By">
+                    <filter string="Company" name="company" context="{'group_by': 'company_id'}" groups="base.group_multi_company"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Action -->
+    <record id="action_qc_chemical_consumption" model="ir.actions.act_window">
+        <field name="name">QC Chemical Consumptions</field>
+        <field name="res_model">qc.chemical.consumption</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_active': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first QC Chemical Consumption
+            </p>
+            <p>
+                Define chemical consumption configurations for quality check tests.
+                Each configuration specifies which chemicals and quantities are consumed during QC tests.
+            </p>
+        </field>
+    </record>
+
+    <menuitem id="milk_delivery_configuration"
+                name="Configuration"
+                parent="menu_milk_delivery_root"
+                sequence="100"/>
+
+    <!-- Menu Item -->
+    <menuitem id="menu_qc_chemical_consumption"
+              name="QC Chemical Consumption"
+              action="action_qc_chemical_consumption"
+              parent="milk_delivery_configuration"
+              sequence="10"/>
+</odoo>

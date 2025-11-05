@@ -21,6 +21,11 @@
                         <field name="is_producer_service_product"/>
                         <label for="is_producer_service_product"/>
                     </span>
+
+                    <span class="d-inline-block">
+                        <field name="is_fuel"/>
+                        <label for="is_fuel"/>
+                    </span>
                 </xpath>
             </data>
         </field>

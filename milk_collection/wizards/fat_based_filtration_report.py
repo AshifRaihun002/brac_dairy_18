@@ -145,7 +145,14 @@ class FatBasedFiltrationReportWizard(models.TransientModel):
         sheet.set_row(row_index, 20)
         row_index += 1
 
-        # Write headers (Row 4)
+        # Write Fat Range (Row 4) - NEW
+        fat_range_text = f"Fat Range: {self.fat_from:.2f}% to {self.fat_to:.2f}%"
+        sheet.merge_range(row_index, 0, row_index, total_columns - 1,
+                         fat_range_text, date_range_format)
+        sheet.set_row(row_index, 20)
+        row_index += 1
+
+        # Write headers (Row 5)
         header_row = row_index
         for col, header in enumerate(headers):
             sheet.write(header_row, col, header, header_fmt)
@@ -285,7 +292,7 @@ class FatBasedFiltrationReportWizard(models.TransientModel):
         centered_style_subheading = styles['Normal']
         centered_style_subheading.alignment = 1
         centered_style_subheading.fontSize = 11
-        centered_style_subheading.spaceAfter = 20
+        centered_style_subheading.spaceAfter = 12
 
         # Add company name
         company_name = Paragraph(f"<b>{head_office.name or ''}</b>", centered_style_company)
@@ -303,6 +310,14 @@ class FatBasedFiltrationReportWizard(models.TransientModel):
         date_range = f"Date Range: {self.from_date.strftime('%d-%m-%Y')} to {self.to_date.strftime('%d-%m-%Y')}"
         date_paragraph = Paragraph(date_range, centered_style_subheading)
         elements.append(date_paragraph)
+
+        # Add fat range - NEW
+        fat_range = f"Fat Range: {self.fat_from:.2f}% to {self.fat_to:.2f}%"
+        fat_range_paragraph = Paragraph(fat_range, centered_style_subheading)
+        elements.append(fat_range_paragraph)
+
+        # Add some space before table
+        elements.append(Spacer(1, 8))
 
         # Prepare data for table
         data = []

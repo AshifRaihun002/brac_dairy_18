@@ -16,20 +16,37 @@
                     <group>
                         <group>
                             <field name="milk_transfer_id" readonly="1"/>
+                            <field name="chamber_fc_is_fully_loaded" invisible="1"/>
+                            <field name="chamber_mc_is_fully_loaded" invisible="1"/>
+                            <field name="chamber_rc_is_fully_loaded" invisible="1"/>
                         </group>
                     </group>
 
+                    <div class="alert alert-info" role="alert" invisible="not chamber_fc_is_fully_loaded and not chamber_mc_is_fully_loaded and not chamber_rc_is_fully_loaded">
+                        <strong>Note:</strong> Fully loaded chambers cannot be selected for QC.
+                        <ul>
+                            <li invisible="not chamber_fc_is_fully_loaded">FC Chamber is fully loaded</li>
+                            <li invisible="not chamber_mc_is_fully_loaded">MC Chamber is fully loaded</li>
+                            <li invisible="not chamber_rc_is_fully_loaded">RC Chamber is fully loaded</li>
+                        </ul>
+                    </div>
+
                     <group string="Select Chambers for QC">
                         <group>
-                            <field name="check_fc" string="✓ FC Chamber"/>
-                            <field name="check_mc" string="✓ MC Chamber"/>
-                            <field name="check_rc" string="✓ RC Chamber"/>
+                            <field name="check_fc" string="✓ FC Chamber" readonly="chamber_fc_is_fully_loaded"/>
+                            <field name="check_mc" string="✓ MC Chamber" readonly="chamber_mc_is_fully_loaded"/>
+                            <field name="check_rc" string="✓ RC Chamber" readonly="chamber_rc_is_fully_loaded"/>
                         </group>
                     </group>
+                    
+                    <field name="qc_chemical_consumption_id" invisible="1"/>
+                    <field name="chemical_consumption_line_ids" invisible="1"/>
 
                     <notebook>
                         <!-- FC Chamber QC -->
                         <page string="FC Chamber" invisible="check_fc == False">
+
+                            
                             <group string="A. Chamber Clean &amp; Custick">
                                 <group>
                                     <field name="fc_chamber_clean" widget="radio"/>
@@ -77,10 +94,26 @@
                                     <field name="fc_ph"/>
                                 </group>
                             </group>
+
+                            <group string="Chemical Consumption" invisible="not qc_chemical_consumption_id">
+                                <field name="fc_chemical_consumption" widget="boolean_toggle"/>
+                            </group>
+
+                            <group string="Chemical Consumption Details" invisible="fc_chemical_consumption == False or not qc_chemical_consumption_id">
+                                <field name="chemical_consumption_line_ids" nolabel="1">
+                                    <list string="Chemicals Used in FC QC">
+                                        <field name="name" string="Test Name"/>
+                                        <field name="product_id" string="Chemical Product"/>
+                                        <field name="quantity" string="Qty Per Test"/>
+                                        <field name="uom_id" string="UoM"/>
+                                    </list>
+                                </field>
+                            </group>
                         </page>
 
                         <!-- MC Chamber QC -->
                         <page string="MC Chamber" invisible="check_mc == False">
+
                             <group string="A. Chamber Clean &amp; Custick">
                                 <group>
                                     <field name="mc_chamber_clean" widget="radio"/>
@@ -128,10 +161,26 @@
                                     <field name="mc_ph"/>
                                 </group>
                             </group>
+
+                            <group string="Chemical Consumption" invisible="not qc_chemical_consumption_id">
+                                <field name="mc_chemical_consumption" widget="boolean_toggle"/>
+                            </group>
+
+                            <group string="Chemical Consumption Details" invisible="mc_chemical_consumption == False or not qc_chemical_consumption_id">
+                                <field name="chemical_consumption_line_ids" nolabel="1">
+                                    <list string="Chemicals Used in MC QC">
+                                        <field name="name" string="Test Name"/>
+                                        <field name="product_id" string="Chemical Product"/>
+                                        <field name="quantity" string="Qty Per Test"/>
+                                        <field name="uom_id" string="UoM"/>
+                                    </list>
+                                </field>
+                            </group>
                         </page>
 
                         <!-- RC Chamber QC -->
                         <page string="RC Chamber" invisible="check_rc == False">
+                            
                             <group string="A. Chamber Clean &amp; Custick">
                                 <group>
                                     <field name="rc_chamber_clean" widget="radio"/>
@@ -179,6 +228,21 @@
                                     <field name="rc_ph"/>
                                 </group>
                             </group>
+
+                            <group string="Chemical Consumption" invisible="not qc_chemical_consumption_id">
+                                <field name="rc_chemical_consumption" widget="boolean_toggle"/>
+                            </group>
+
+                            <group string="Chemical Consumption Details" invisible="rc_chemical_consumption == False or not qc_chemical_consumption_id">
+                                <field name="chemical_consumption_line_ids" nolabel="1">
+                                    <list string="Chemicals Used in RC QC">
+                                        <field name="name" string="Test Name"/>
+                                        <field name="product_id" string="Chemical Product"/>
+                                        <field name="quantity" string="Qty Per Test"/>
+                                        <field name="uom_id" string="UoM"/>
+                                    </list>
+                                </field>
+                            </group>
                         </page>
                     </notebook>
                 </sheet>
@@ -207,6 +271,8 @@
                 <field name="fat"/>
                 <field name="snf"/>
                 <field name="ph"/>
+                <field name="chemical_consumption" widget="boolean_toggle"/>
+                <field name="chemical_picking_state" optional="hide"/>
             </list>
         </field>
     </record>
@@ -217,9 +283,31 @@
         <field name="model">milk.delivery.qc</field>
         <field name="arch" type="xml">
             <form string="Quality Check Record" create="false" edit="false" delete="false">
+                <header>
+                    <field name="chemical_picking_state" invisible="1"/>
+                </header>
                 <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_chemical_picking"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-truck"
+                                invisible="not chemical_picking_id"
+                                help="View chemical consumption stock out">
+
+                            <div class="o_field_widget o_stat_info px-2 py-5">
+                                <span class="o_stat_text">Chemical Stock Out</span>
+                                <field name="chemical_picking_state" widget="label_selection" nolabel="1"
+                                       options="{'classes': {'draft': 'default', 'waiting': 'warning', 'confirmed': 'warning', 'assigned': 'success', 'done': 'success', 'cancel': 'danger'}}"/>
+
+
+                            </div>
+                            <field name="chemical_picking_id" invisible="1"/>
+                        </button>
+                    </div>
+
                     <div class="oe_title">
-                        <h1>
+                    <h1>
                             <field name="name" readonly="1"/>
                         </h1>
                     </div>
@@ -282,6 +370,28 @@
                             <field name="ph"/>
                         </group>
                     </group>
+
+                    <group string="Chemical Consumption">
+                        <group>
+                            <field name="chemical_consumption" widget="boolean_toggle"/>
+                            <field name="qc_chemical_consumption_id"
+                                   invisible="chemical_consumption == False"
+                                   options="{'no_create': True}"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page string="Chemical Consumption Details" invisible="chemical_consumption == False">
+                            <field name="chemical_consumption_line_ids">
+                                <list editable="bottom">
+                                    <field name="test_name"/>
+                                    <field name="product_id" options="{'no_create': True}"/>
+                                    <field name="quantity"/>
+                                    <field name="uom_id" readonly="1"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
                 </sheet>
             </form>
         </field>

@@ -94,8 +94,10 @@ class TripRequisitionLine(models.Model):
     trip_id = fields.Many2one('fleet.trip', string='Trip', readonly=True)
     requisition_id = fields.Many2one('milk.tanker.requisition', string='Requisition',
                                      )
-    company_id = fields.Many2one('res.company', string='Center', related='requisition_id.company_id', store=True)
-    route_id = fields.Many2one('fleet.route', string='Route', related='company_id.route_id', store=True)
+    company_id = fields.Many2one('res.company', string='Center')
+    region_id = fields.Many2one('region.region', string='Region', related='requisition_id.region_id')
+    area_id = fields.Many2one('area.area', string='Area', related='requisition_id.area_id')
+    route_id = fields.Many2one('fleet.route', string='Route', related='requisition_id.route_id', store=True)
     quantity = fields.Float(string='Quantity (Lts)', related='requisition_id.quantity')
     # area_id = fields.Many2one('res.company', string='Area', related='company_id.area_id')
     # region_id = fields.Many2one('res.company', string='Region', related='company_id.region_id')
@@ -106,15 +108,12 @@ class TransportRequisition(models.Model):
     _description = 'Transport Requisition'
 
     state = fields.Selection(selection_add=[('trip_created', 'Trip Created'), ('trip_confirmed', 'Trip Confirmed')])
-    trip_id = fields.Many2one('fleet.trip', string='Trip')
-    route_id = fields.Many2one('fleet.route', string='Route', related='company_id.base_route_id', store=True)
-    area_id = fields.Many2one('res.company', string='Area', related='company_id.area_id')
-    region_id = fields.Many2one('res.company', string='Region', related='company_id.region_id')
+
+    route_id = fields.Many2one('fleet.route', string='Route')
+    # area_id = fields.Many2one('res.company', string='Area', related='company_id.area_id')
+    # region_id = fields.Many2one('res.company', string='Region', related='company_id.region_id')
 
     tanker_allocated = fields.Boolean(string="Tanker Allocated", default=False)
-    tanker_id = fields.Many2one('fleet.vehicle', related='trip_id.vehicle_id', string="Tanker No")
-    driver_id = fields.Many2one('hr.employee', string="Driver", related='tanker_id.bdfp_driver_id', store=True)
-    driver_contact = fields.Char(string="Driver Contact", related='driver_id.phone', store=True)
 
     allowed_trip_ids = fields.Many2many('fleet.trip', string='Allowed Trips')
     visited_trip_ids = fields.Many2many('fleet.trip', 'req_visited_trip_rel', string='Visited Trips')
@@ -380,19 +379,129 @@ class FleetTrip(models.Model):
     _name = 'fleet.trip'
     _description = 'Fleet Trip'
     _order = 'id desc'
+
+    # CIP Related Fields
+    cip_count = fields.Integer('CIP Count', compute='_compute_cip_count')
+    last_cip_time = fields.Datetime('Last CIP Time', compute='_compute_last_cip_info', store=True)
+    last_cip_id = fields.Many2one('fleet.vehicle.cip', 'Last CIP', compute='_compute_last_cip_info', store=True)
+    time_since_last_cip = fields.Float('Hours Since Last CIP', compute='_compute_time_since_last_cip')
+    cip_status = fields.Selection([
+        ('clean', 'Clean'),
+        ('requires_sterilization', 'Requires Sterilization'),
+        ('requires_full_cip', 'Requires Full CIP'),
+        ('unknown', 'Unknown')
+    ], string='CIP Status', default='unknown', compute='_compute_cip_status', store=True)
+    cip_ids = fields.One2many('fleet.vehicle.cip', 'trip_id', 'CIP Records')
+
+    @api.depends('cip_ids')
+    def _compute_cip_count(self):
+        for trip in self:
+            trip.cip_count = len(trip.cip_ids)
+
+    @api.depends('cip_ids')
+    def _compute_last_cip_info(self):
+        for trip in self:
+            last_cip = self.env['fleet.vehicle.cip'].search([
+                ('trip_id', '=', trip.id)
+            ], order='create_date desc', limit=1)
+            trip.last_cip_id = last_cip.id if last_cip else False
+            trip.last_cip_time = last_cip.create_date if last_cip else False
+
+    @api.depends('last_cip_time')
+    def _compute_time_since_last_cip(self):
+        for trip in self:
+            if trip.last_cip_time:
+                delta = fields.Datetime.now() - fields.Datetime.from_string(trip.last_cip_time)
+                trip.time_since_last_cip = delta.total_seconds() / 3600  # Convert to hours
+            else:
+                trip.time_since_last_cip = 0.0
+
+    @api.depends('time_since_last_cip')
+    def _compute_cip_status(self):
+        for trip in self:
+            if trip.vehicle_id.fleet_body_type != 'tanker':
+                trip.cip_status = 'unknown'
+                continue
+                
+            if not trip.time_since_last_cip:
+                trip.cip_status = 'requires_full_cip'
+            elif trip.time_since_last_cip < 24:
+                trip.cip_status = 'clean'
+            elif trip.time_since_last_cip < 48:
+                trip.cip_status = 'requires_sterilization'
+            else:
+                trip.cip_status = 'requires_full_cip'
+
+    def action_view_cip_records(self):
+        self.ensure_one()
+        return {
+            'name': 'CIP Records',
+            'type': 'ir.actions.act_window',
+            'res_model': 'fleet.vehicle.cip',
+            'view_mode': 'tree,form',
+            'domain': [('trip_id', '=', self.id)],
+            'context': {
+                'default_trip_id': self.id,
+                'default_vehicle_id': self.vehicle_id.id,
+            }
+        }
+
+    def action_create_cip(self):
+        self.ensure_one()
+        return {
+            'name': 'Create CIP',
+            'type': 'ir.actions.act_window',
+            'res_model': 'fleet.vehicle.cip',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {
+                'default_vehicle_id': self.vehicle_id.id,
+                'default_trip_id': self.id,
+            }
+        }
+
+    def action_check_cip_status(self):
+        self.ensure_one()
+        self._compute_cip_status()
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {
+                'title': 'CIP Status',
+                'message': f'CIP Status: {dict(self._fields["cip_status"].selection).get(self.cip_status)}',
+                'sticky': False,
+                'type': 'info',
+            }
+        }
     _inherit = ['mail.thread', 'mail.activity.mixin']
     _rec_names_search = ['name', 'vehicle_id.name', 'vehicle_id.vehicle_code']
+    
+    # Computed fields
+    trip_count = fields.Integer(compute='_compute_trip_count', string='Trip Count')
+    trip_ids = fields.One2many('fleet.trip', 'vehicle_id', string='Trips', compute='_compute_trip_ids')
+    last_trip_time = fields.Datetime(string='Last Trip Time', compute='_compute_last_trip_info', store=True)
+    last_trip_id = fields.Many2one('fleet.trip', string='Last Trip', compute='_compute_last_trip_info', store=True)
+    time_since_last_trip = fields.Float(string='Time Since Last Trip', compute='_compute_last_trip_info', store=True)
+    trip_status = fields.Selection([
+        ('scheduled', 'Scheduled'),
+        ('active', 'Active'),
+        ('delayed', 'Delayed'),
+        ('overdue', 'Overdue'),
+        ('completed', 'Completed')
+    ], string='Trip Status', compute='_compute_trip_status', store=True)
     name = fields.Char(string='Trip ID', readonly=True, default='New', copy=False)
 
     # Improvised state machine to match the process description
 
     company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company)
     # --- Core Trip Information ---
+    trip_date = fields.Date('Trip Date', default=fields.Date.context_today, tracking=True,
+                          help="Date when the trip is scheduled or started")
     state = fields.Selection([
         ('draft', 'Draft'),
         ('confirmed', 'Confirmed'),
         ('at_factory', 'At Factory'),
-        ('in_progress', 'In Progress'),
+        ('in_progress', 'In Trip'),
         ('awaiting_gate_in', 'Awaiting for Gate In'),
         ('awaiting_gate_out', 'Awaiting for Gate Out'),
         ('awaiting_gross_weight', 'Awaiting for Gross Weight'),
@@ -421,12 +530,10 @@ class FleetTrip(models.Model):
         help="Technical field to view all requisitions linked through the trip lines."
     )
 
-    chilling_center_ids = fields.Many2many(
-        'res.company',
-        string='Chilling Center(s)',
-        compute='_compute_trip_locations',
-        store=True
-    )
+
+    allowed_area_ids = fields.Many2many(
+        'area.area',
+        string='Allowed Area(s)')
     route_ids = fields.Many2many(
         'fleet.route',
         string='Route(s)',
@@ -454,7 +561,6 @@ class FleetTrip(models.Model):
             # trip.trip_requisition_ids = trip.trip_requisition_ids.sorted(key=lambda req: req.trip_sequence).mapped('requisition_id')
             trip.requisition_ids = trip.trip_requisition_ids.sorted(key=lambda req: req.trip_sequence).mapped(
                 'requisition_id')
-
     @api.depends('trip_requisition_ids.trip_sequence', 'trip_requisition_ids.company_id',
                  'trip_requisition_ids.route_id')
     def _compute_trip_locations(self):
@@ -465,7 +571,7 @@ class FleetTrip(models.Model):
         for trip in self:
             reqs = trip.trip_requisition_ids.sorted(key=lambda req: req.trip_sequence)
             centers = reqs.filtered(lambda req: req.company_id.is_chilling_center == True).mapped('company_id')
-            trip.chilling_center_ids = [(6, 0, centers.ids)]
+            # trip.chilling_center_ids = [(6, 0, centers.ids)]
             trip.route_ids = [(6, 0, centers.mapped('route_id').ids)]
 
     vehicle_id = fields.Many2one('fleet.vehicle', string='Vehicle', tracking=True, )
@@ -633,8 +739,24 @@ class FleetTrip(models.Model):
             else:
                 trip.distance_covered_from_odometer = 0
 
+    distance_km = fields.Float('Distance (km)', tracking=True, digits=(12, 2),
+                             help="Total distance of the trip in kilometers")
     distance_covered = fields.Float(string='Distance Covered', help="Distance covered during the trip.", tracking=True,
-                                    default=lambda self: self.distance_covered_from_odometer)
+                                  default=lambda self: self.distance_covered_from_odometer)
+    duration = fields.Float('Duration (hours)', digits=(12, 2),
+                          help="Total duration of the trip in hours")
+    last_trip_time = fields.Datetime('Last Trip Time', readonly=True)
+    last_trip_id = fields.Many2one('fleet.trip', 'Last Trip', readonly=True)
+    time_since_last_trip = fields.Float('Time Since Last Trip (hours)', readonly=True)
+    trip_status = fields.Selection([
+        ('scheduled', 'Scheduled'),
+        ('active', 'Active'),
+        ('delayed', 'Delayed'),
+        ('overdue', 'Overdue'),
+        ('completed', 'Completed')
+    ], string='Trip Status', default='scheduled', tracking=True)
+    trip_count = fields.Integer('Trip Count', compute='_compute_trip_count')
+    trip_ids = fields.One2many('fleet.trip', 'last_trip_id', 'Trip History')
     fuel_consumption_ids = fields.One2many('fuel.consumption', 'trip_id', string='Fuel Consumption')
     fuel_consumption_count = fields.Integer(
         compute='_compute_fuel_consumption_count',
@@ -646,6 +768,11 @@ class FleetTrip(models.Model):
                                     store=True)
     helper_allowance = fields.Float(string='Helper Allowance (Tk)', compute="_compute_allowance", tracking=True,
                                     store=True)
+
+    @api.depends()
+    def _compute_trip_count(self):
+        for trip in self:
+            trip.trip_count = self.search_count([('last_trip_id', '=', trip.id)])
 
     @api.depends('allowance_id', 'distance_covered', 'state')
     def _compute_allowance(self):
@@ -1104,16 +1231,79 @@ class FleetTrip(models.Model):
     @api.depends('name', 'vehicle_id.name', 'vehicle_id.vehicle_code')
     def _compute_display_name(self):
         for record in self:
-            name_parts = [record.name or '']
-            if record.vehicle_id:
-                name_parts.append(f"({record.vehicle_id.name})-({record.vehicle_id.vehicle_code})")
-            record.display_name = ' '.join(name_parts)
-        # trips = super(FleetTrip, self).create(vals_list)
-        # return trips
-
-        # if vals.get('name', 'New') == 'New':
-        #     vals['name'] = self.env['ir.sequence'].next_by_code('fleet.trip') or 'New'
-        # return super(FleetTrip, self).create(vals)
+            record.display_name = record.name or 'New Trip'
+            
+    @api.depends('vehicle_id')
+    def _compute_trip_count(self):
+        """Compute the number of trips for each vehicle."""
+        for trip in self:
+            if trip.vehicle_id:
+                trip.trip_count = self.search_count([('vehicle_id', '=', trip.vehicle_id.id)])
+            else:
+                trip.trip_count = 0
+                
+    @api.depends('vehicle_id')
+    def _compute_trip_ids(self):
+        """Compute the list of trips for the current vehicle."""
+        for trip in self:
+            if trip.vehicle_id:
+                trip.trip_ids = self.search([('vehicle_id', '=', trip.vehicle_id.id)])
+            else:
+                trip.trip_ids = self.env['fleet.trip']  # Empty recordset
+                
+    @api.depends('vehicle_id', 'starting_date', 'ending_date')
+    def _compute_last_trip_info(self):
+        """Compute last trip information for the vehicle."""
+        for trip in self:
+            if not trip.vehicle_id:
+                trip.last_trip_time = False
+                trip.last_trip_id = False
+                trip.time_since_last_trip = 0.0
+                continue
+                
+            # Get the most recent completed trip for this vehicle
+            last_trip = self.search([
+                ('vehicle_id', '=', trip.vehicle_id.id),
+                ('state', '=', 'completed'),
+                ('id', '!=', trip.id or 0)  # Exclude current trip if it exists
+            ], order='ending_date desc', limit=1)
+            
+            if last_trip:
+                trip.last_trip_id = last_trip.id
+                trip.last_trip_time = last_trip.ending_date
+                if last_trip.ending_date:
+                    time_diff = fields.Datetime.now() - last_trip.ending_date
+                    trip.time_since_last_trip = time_diff.total_seconds() / 3600  # Convert to hours
+                else:
+                    trip.time_since_last_trip = 0.0
+            else:
+                trip.last_trip_time = False
+                trip.last_trip_id = False
+                trip.time_since_last_trip = 0.0
+    
+    @api.depends('starting_date', 'ending_date', 'state')
+    def _compute_trip_status(self):
+        """Compute the current status of the trip."""
+        now = fields.Datetime.now()
+        for trip in self:
+            if trip.state == 'completed':
+                trip.trip_status = 'completed'
+            elif trip.state == 'draft':
+                trip.trip_status = 'scheduled'
+            elif trip.starting_date and trip.ending_date:
+                if now < trip.starting_date:
+                    trip.trip_status = 'scheduled'
+                elif now > trip.ending_date:
+                    # If more than 2 hours overdue
+                    overdue_hours = (now - trip.ending_date).total_seconds() / 3600
+                    if overdue_hours > 2:
+                        trip.trip_status = 'overdue'
+                    else:
+                        trip.trip_status = 'delayed'
+                else:
+                    trip.trip_status = 'active'
+            else:
+                trip.trip_status = 'scheduled'  # Default status
 
     def action_open_extend_wizard(self):
         """
@@ -1131,6 +1321,85 @@ class FleetTrip(models.Model):
                 'default_trip_id': self.id,
             }
         }
+
+    def action_view_trip_records(self):
+        """
+        Action to view all trip records for the current vehicle.
+        """
+        self.ensure_one()
+        return {
+            'name': _('Trip Records'),
+            'type': 'ir.actions.act_window',
+            'res_model': 'fleet.trip',
+            'view_mode': 'tree,form',
+            'domain': [('vehicle_id', '=', self.vehicle_id.id)],
+            'context': {
+                'default_vehicle_id': self.vehicle_id.id,
+                'search_default_group_by_vehicle': False,
+            },
+        }
+
+    def action_create_trip(self):
+        """
+        Action to create a new trip for the current vehicle.
+        """
+        self.ensure_one()
+        return {
+            'name': _('Create Trip'),
+            'type': 'ir.actions.act_window',
+            'res_model': 'fleet.trip',
+            'view_mode': 'form',
+            'context': {
+                'default_vehicle_id': self.vehicle_id.id,
+                'default_driver_id': self.driver_id.id,
+                'default_helper_id': self.helper_id.id,
+                'default_start_location_id': self.ending_location_id.id or self.env.user.company_id.id,
+            },
+            'target': 'current',
+        }
+
+    def action_check_trip_status(self):
+        """
+        Action to check and update the trip status.
+        """
+        self.ensure_one()
+        now = fields.Datetime.now()
+        if self.ending_date and self.ending_date < now:
+            self.write({'trip_status': 'overdue'})
+            return {
+                'type': 'ir.actions.client',
+                'tag': 'display_notification',
+                'params': {
+                    'title': _('Trip Status'),
+                    'message': _('Trip is overdue!'),
+                    'type': 'warning',
+                    'sticky': False,
+                }
+            }
+        elif self.starting_date and self.starting_date > now:
+            self.write({'trip_status': 'scheduled'})
+            return {
+                'type': 'ir.actions.client',
+                'tag': 'display_notification',
+                'params': {
+                    'title': _('Trip Status'),
+                    'message': _('Trip is scheduled.'),
+                    'type': 'info',
+                    'sticky': False,
+                }
+            }
+        else:
+            self.write({'trip_status': 'active'})
+            return {
+                'type': 'ir.actions.client',
+                'tag': 'display_notification',
+                'params': {
+                    'title': _('Trip Status'),
+                    'message': _('Trip is active.'),
+                    'type': 'success',
+                    'sticky': False,
+                }
+            }
 
 
 class HrEmployee(models.Model):

@@ -1,6 +1,6 @@
 <odoo>
     <record id="action_fat_based_filtration_report_wizard" model="ir.actions.act_window">
-        <field name="name">Fat Based Filtration Report</field>
+        <field name="name">Fat, SNF, CLR Filtration Report</field>
         <field name="res_model">milk.collection.fat_based.report.wizard</field>
         <field name="view_mode">form</field>
         <field name="target">new</field>
