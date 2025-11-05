@@ -10,6 +10,23 @@ class MilkDeliveryQCWizard(models.TransientModel):
 
     milk_transfer_id = fields.Many2one('milk.transfer', string='Milk Transfer', required=True, ondelete='cascade')
     
+    # Chamber fully loaded status from milk transfer
+    chamber_fc_is_fully_loaded = fields.Boolean(
+        string='FC Chamber Fully Loaded',
+        related='milk_transfer_id.chamber_fc_is_fully_loaded',
+        readonly=True
+    )
+    chamber_mc_is_fully_loaded = fields.Boolean(
+        string='MC Chamber Fully Loaded',
+        related='milk_transfer_id.chamber_mc_is_fully_loaded',
+        readonly=True
+    )
+    chamber_rc_is_fully_loaded = fields.Boolean(
+        string='RC Chamber Fully Loaded',
+        related='milk_transfer_id.chamber_rc_is_fully_loaded',
+        readonly=True
+    )
+
     # Chemical Consumption Configuration
     qc_chemical_consumption_id = fields.Many2one(
         'qc.chemical.consumption',
@@ -275,6 +292,30 @@ class MilkDeliveryQCWizard(models.TransientModel):
     ], string='RC COB (Clot on Boiling)')
     rc_ph = fields.Float(string='RC pH', digits=(5, 2))
     
+    @api.onchange('check_fc')
+    def _onchange_check_fc(self):
+        """Auto-enable chemical consumption when FC chamber is checked"""
+        if self.check_fc:
+            self.fc_chemical_consumption = True
+        else:
+            self.fc_chemical_consumption = False
+
+    @api.onchange('check_mc')
+    def _onchange_check_mc(self):
+        """Auto-enable chemical consumption when MC chamber is checked"""
+        if self.check_mc:
+            self.mc_chemical_consumption = True
+        else:
+            self.mc_chemical_consumption = False
+
+    @api.onchange('check_rc')
+    def _onchange_check_rc(self):
+        """Auto-enable chemical consumption when RC chamber is checked"""
+        if self.check_rc:
+            self.rc_chemical_consumption = True
+        else:
+            self.rc_chemical_consumption = False
+
     # @api.onchange('check_fc', 'check_mc', 'check_rc')
     # def _onchange_chamber_check(self):
     #     """Validate at least one chamber is selected"""

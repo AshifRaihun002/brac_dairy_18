@@ -16,14 +16,26 @@
                     <group>
                         <group>
                             <field name="milk_transfer_id" readonly="1"/>
+                            <field name="chamber_fc_is_fully_loaded" invisible="1"/>
+                            <field name="chamber_mc_is_fully_loaded" invisible="1"/>
+                            <field name="chamber_rc_is_fully_loaded" invisible="1"/>
                         </group>
                     </group>
 
+                    <div class="alert alert-info" role="alert" invisible="not chamber_fc_is_fully_loaded and not chamber_mc_is_fully_loaded and not chamber_rc_is_fully_loaded">
+                        <strong>Note:</strong> Fully loaded chambers cannot be selected for QC.
+                        <ul>
+                            <li invisible="not chamber_fc_is_fully_loaded">FC Chamber is fully loaded</li>
+                            <li invisible="not chamber_mc_is_fully_loaded">MC Chamber is fully loaded</li>
+                            <li invisible="not chamber_rc_is_fully_loaded">RC Chamber is fully loaded</li>
+                        </ul>
+                    </div>
+
                     <group string="Select Chambers for QC">
                         <group>
-                            <field name="check_fc" string="✓ FC Chamber"/>
-                            <field name="check_mc" string="✓ MC Chamber"/>
-                            <field name="check_rc" string="✓ RC Chamber"/>
+                            <field name="check_fc" string="✓ FC Chamber" readonly="chamber_fc_is_fully_loaded"/>
+                            <field name="check_mc" string="✓ MC Chamber" readonly="chamber_mc_is_fully_loaded"/>
+                            <field name="check_rc" string="✓ RC Chamber" readonly="chamber_rc_is_fully_loaded"/>
                         </group>
                     </group>
                     

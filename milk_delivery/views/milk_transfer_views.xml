@@ -210,9 +210,9 @@
                     <group>
                         <group string="Milk Receiving Information" name="milk_receiving_info">
                             <field name="milk_receiving_date"/>
-                            <field name="morning_shift_qty_ltr"/>
-                            <field name="evening_shift_qty_ltr"/>
-                            <field name="previous_stock_ltr"/>
+                            <field name="morning_shift_qty_ltr" invisible="1"/>
+                            <field name="evening_shift_qty_ltr" invisible="1"/>
+                            <field name="previous_stock_ltr" string="Current Stock"/>
                             <field name="total_available_qty_ltr" string="Total Qty ltr"/>
 
                         </group>
