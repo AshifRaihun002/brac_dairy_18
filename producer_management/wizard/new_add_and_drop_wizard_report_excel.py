@@ -23,7 +23,9 @@ class NewAddAndDropoutReportWizard(models.TransientModel):
 
         domain = [
             ('registration_date', '>=', self.from_date),
-            ('registration_date', '<=', self.to_date)
+            ('registration_date', '<=', self.to_date),
+            ('state', '=', 'approved'),
+            ('partner_id.active_status', '=', 'active'),
         ]
         if self.region_ids:
             domain.append(('region_id', 'in', self.region_ids.ids))
@@ -32,18 +34,19 @@ class NewAddAndDropoutReportWizard(models.TransientModel):
         if self.chilling_center_ids:
             domain.append(('company_id', 'in', self.chilling_center_ids.ids))
 
-        producers = self.env['producer.registration'].search(domain)
+        producers = self.env['producer.registration'].sudo().search(domain)
 
         data = {}
-
         for rec in producers:
             region = rec.region_id.name or "Region"
             area = rec.area_id.name or "Area"
             cc = rec.company_id.name or "CC"
+            cc_code = rec.company_id.cc_code or ""
 
             data.setdefault(region, {})
             data[region].setdefault(area, {})
             data[region][area].setdefault(cc, {
+                'cc_code': cc_code,
                 'new_farmer': 0,
                 'new_society': 0,
                 'drop_farmer': 0,
@@ -58,19 +61,18 @@ class NewAddAndDropoutReportWizard(models.TransientModel):
 
             info = data[region][area][cc]
 
+            partner = rec.partner_id
+            if partner and partner.active_status == 'active' and rec.state == 'approved':
+                if rec.gender == 'male':
+                    info['male'] += 1
+                elif rec.gender == 'female':
+                    info['female'] += 1
+
             if rec.producer_type == 'farmer':
                 info['new_farmer'] += 1
-            else:
-                info['new_society'] += 1
-
-            if rec.gender == 'male':
-                info['male'] += 1
-            elif rec.gender == 'female':
-                info['female'] += 1
-
-            if rec.producer_type == 'farmer':
                 info['total_farmer'] += 1
             else:
+                info['new_society'] += 1
                 info['total_society'] += 1
 
         status_domain = [
@@ -81,7 +83,7 @@ class NewAddAndDropoutReportWizard(models.TransientModel):
         if self.chilling_center_ids:
             status_domain.append(('company_id', 'in', self.chilling_center_ids.ids))
 
-        status_changes = self.env['producer.status.change'].search(status_domain)
+        status_changes = self.env['producer.status.change'].sudo().search(status_domain)
 
         for sc in status_changes:
             partner = sc.producer_id
@@ -91,6 +93,7 @@ class NewAddAndDropoutReportWizard(models.TransientModel):
             region = partner.region_id.name or "Region"
             area = partner.area_id.name or "Area"
             cc = sc.company_id.name or "CC"
+            cc_code = sc.company_id.cc_code or ""
 
             producer_type = 'farmer'
             if partner.is_society_manager:
@@ -99,6 +102,7 @@ class NewAddAndDropoutReportWizard(models.TransientModel):
             data.setdefault(region, {})
             data[region].setdefault(area, {})
             data[region][area].setdefault(cc, {
+                'cc_code': cc_code,
                 'new_farmer': 0,
                 'new_society': 0,
                 'drop_farmer': 0,
@@ -136,30 +140,26 @@ class NewAddAndDropoutReportWizard(models.TransientModel):
         num_format = workbook.add_format({'border': 1, 'align': 'center', 'valign': 'vcenter'})
         total_format = workbook.add_format({'border': 1, 'align': 'center', 'bold': True, 'bg_color': '#EFEFEF'})
         merge_title = workbook.add_format({'bold': True, 'align': 'center', 'valign': 'vcenter', 'font_size': 14})
+        group_header_format = workbook.add_format({'align': 'center', 'valign': 'vcenter', 'bold': True})
 
         sheet.set_column('A:R', 15)
 
-        sheet.merge_range('A1:R1', 'BRAC Dairy and Food Project', merge_title)
-        # head_office = self.env['res.company'].sudo().search([
-        #     ('is_head_office', '=', True)
-        # ], limit=1)
-        #
-        # if not head_office:
-        #     raise UserError("No Head Office company found!")
-        #
-        # sheet.merge_range("A1:AI1", head_office.name or "", group_header_format)
-        #
-        # company_address_parts = [
-        #     head_office.street or "",
-        #     head_office.street2 or "",
-        #     head_office.city or "",
-        #     head_office.state_id.name or ""
-        # ]
-        # company_address = ", ".join([part for part in company_address_parts if part])
-        # sheet.merge_range("A2:AI2", company_address or "", group_header_format)
-        sheet.merge_range('A2:R2', f'New Add and Dropout Producer Report ({self.from_date} to {self.to_date})', merge_title)
+        head_office = self.env['res.company'].sudo().search([('is_head_office', '=', True)], limit=1)
+        if not head_office:
+            raise UserError("No Head Office company found!")
 
-        row = 3
+        sheet.merge_range("A1:R1", head_office.name or "", group_header_format)
+        company_address_parts = [
+            head_office.street or "",
+            head_office.street2 or "",
+            head_office.city or "",
+            head_office.state_id.name or ""
+        ]
+        company_address = ", ".join([part for part in company_address_parts if part])
+        sheet.merge_range("A2:R2", company_address or "", group_header_format)
+        sheet.merge_range('A3:R3', f'New Add and Dropout Producer Report ({self.from_date} to {self.to_date})', merge_title)
+
+        row = 4
         headers = [
             "Sl No", "Chilling Center", "CC Code",
             "New Add (Farmer)", "New Add (Society)", "Total",
@@ -177,14 +177,12 @@ class NewAddAndDropoutReportWizard(models.TransientModel):
         for region, areas in data.items():
             sheet.write(row, 0, f"Region: {region}", header_format)
             row += 1
-
-            region_totals = {k: 0 for k in next(iter(next(iter(areas.values())).values())).keys()}
+            region_totals = {k: 0 for k in next(iter(next(iter(areas.values())).values())).keys() if k != 'cc_code'}
 
             for area, ccs in areas.items():
                 sheet.write(row, 0, f"Area: {area}", text_format)
                 row += 1
-
-                area_totals = {k: 0 for k in next(iter(ccs.values())).keys()}
+                area_totals = {k: 0 for k in next(iter(ccs.values())).keys() if k != 'cc_code'}
 
                 for cc_name, info in ccs.items():
                     total_new = info['new_farmer'] + info['new_society']
@@ -195,7 +193,7 @@ class NewAddAndDropoutReportWizard(models.TransientModel):
 
                     sheet.write(row, 0, sl_no, num_format)
                     sheet.write(row, 1, cc_name, text_format)
-                    sheet.write(row, 2, '', text_format)
+                    sheet.write(row, 2, info['cc_code'], text_format)
                     sheet.write(row, 3, info['new_farmer'], num_format)
                     sheet.write(row, 4, info['new_society'], num_format)
                     sheet.write(row, 5, total_new, num_format)
@@ -212,9 +210,9 @@ class NewAddAndDropoutReportWizard(models.TransientModel):
                     sheet.write(row, 16, info['total_society'], num_format)
                     sheet.write(row, 17, total_producer, num_format)
 
-                    for k in info.keys():
-                        area_totals[k] += info[k]
-                        region_totals[k] += info[k]
+                    for k in area_totals.keys():
+                        area_totals[k] += info.get(k, 0)
+                        region_totals[k] += info.get(k, 0)
 
                     row += 1
                     sl_no += 1

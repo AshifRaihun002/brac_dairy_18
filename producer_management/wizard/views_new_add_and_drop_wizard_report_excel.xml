@@ -20,7 +20,7 @@
                                options="{'no_create': True, 'no_create_edit': True}"/>
                     </group>
                     <footer>
-                        <button string="Export Excel" type="object"
+                        <button string="Report Excel" type="object"
                                 name="action_export_excel" class="btn-primary"/>
                         <button string="Cancel" special="cancel" class="btn-secondary"/>
                     </footer>
