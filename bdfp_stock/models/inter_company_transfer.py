@@ -344,7 +344,7 @@ class InterCompanyTransferLine(models.Model):
     book_value = fields.Float(string='Book Value')
     asset_value = fields.Float(string='Asset Value')
     product_uom_id = fields.Many2one('uom.uom', string='UoM', related='product_id.uom_id', store=True)
-    quantity = fields.Float(string='Quantity', deafult=1)
+    quantity = fields.Float(string='Quantity', default=1)
     transfer_status = fields.Selection([('pending', 'Pending'), ('partial', 'Partially Transferred'),
                                         ('full', 'Fully Transferred')], string="Transfer Status", default='pending',
                                        compute='_compute_transfer_status', store=True)
