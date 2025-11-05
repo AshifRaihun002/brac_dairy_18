@@ -78,7 +78,7 @@
                     <button name="action_create_fuel_consumption" string="Create Fuel Consumption" type="object"
                             invisible="state not in  ('in_progress','awaiting_gate_in','awaiting_gross_weight','awaiting_qc')"
                             class="oe_highlight"/>
-                    <field name="state" widget="statusbar" statusbar_visible="draft,in_progress,finished"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,in_progress,awaiting_cip,finished"/>
                 </header>
                 <sheet>
 
