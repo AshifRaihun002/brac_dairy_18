@@ -275,16 +275,16 @@ class MilkDeliveryQCWizard(models.TransientModel):
     ], string='RC COB (Clot on Boiling)')
     rc_ph = fields.Float(string='RC pH', digits=(5, 2))
     
-    @api.onchange('check_fc', 'check_mc', 'check_rc')
-    def _onchange_chamber_check(self):
-        """Validate at least one chamber is selected"""
-        if not any([self.check_fc, self.check_mc, self.check_rc]):
-            return {
-                'warning': {
-                    'title': 'Warning',
-                    'message': 'Please select at least one chamber for quality check.'
-                }
-            }
+    # @api.onchange('check_fc', 'check_mc', 'check_rc')
+    # def _onchange_chamber_check(self):
+    #     """Validate at least one chamber is selected"""
+    #     if not any([self.check_fc, self.check_mc, self.check_rc]):
+    #         return {
+    #             'warning': {
+    #                 'title': 'Warning',
+    #                 'message': 'Please select at least one chamber for quality check.'
+    #             }
+    #         }
     
     def action_save_qc(self):
         """Save QC data and create QC record"""
