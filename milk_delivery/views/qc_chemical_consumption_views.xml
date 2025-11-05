@@ -39,7 +39,7 @@
                                     <field name="name" placeholder="Test Name (e.g., Fat Test, SNF Test)"/>
                                     <field name="product_id" 
                                            options="{'no_create': True, 'no_edit': True}"
-                                           domain="[('is_chemical', '=', True)]"/>
+                                           domain="[('|'), ('is_chemical', '=', True), ('is_milk', '=', True)]"/>
                                     <field name="quantity"/>
                                     <field name="uom_id" readonly="1"/>
                                 </list>
