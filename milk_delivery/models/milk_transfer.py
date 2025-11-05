@@ -83,6 +83,7 @@ class MilkTransfer(models.Model):
         ('invoiced', 'Fully Invoiced')
     ], string='Invoice Status', compute='_compute_invoice_status', store=True, readonly=True, copy=False, default='no')
 
+
     @api.depends('invoice_ids', 'invoice_ids.state')
     def _compute_invoice_count(self):
         """Compute the number of invoices linked to this transfer"""
@@ -460,20 +461,91 @@ class MilkTransfer(models.Model):
                 'target': 'current',
             }
 
+    region_id = fields.Many2one(
+        'region.region',
+        string="Region",
+        required=True,
+        tracking=True
+    )
+    area_id = fields.Many2one(
+        'area.area',
+        string="Area",
+        required=True,
+        domain="[('region_id', '=', region_id)]",
+        tracking=True
+    )
     chilling_center_id = fields.Many2one(
         'res.company',
         string="Chilling Center",
         required=True,
-        default=lambda self: self.env.company
+        # default=lambda self: self.env.company,
+        domain="[('area_id', '=', area_id), ('is_chilling_center', '=', True), ('id', 'in', allowed_company_ids)]"
     )
 
     warehouse_id = fields.Many2one('stock.warehouse', string="Source Warehouse",
                                    domain="[('company_id', '=', chilling_center_id)]", readonly=False,
                                    compute='_get_default_warehouse', store=True)
 
-    default_location_id = fields.Many2one('stock.location', string="Source Location",
-                                          compute='_compute_default_location', store=True)
+    default_location_id = fields.Many2one(
+        'stock.location',
+        string="Source Location",
+        domain="[('warehouse_id', '=', warehouse_id), ('usage', '=', 'internal')]",
+        compute='_compute_default_location',
+        store=True,
+        readonly=False
+    )
 
+    @api.onchange('region_id')
+    def _onchange_region_id(self):
+        """Reset area, chilling_center, warehouse, and location when region changes"""
+        if self.region_id:
+            # Reset area if it doesn't belong to the new region
+            if self.area_id and self.area_id.region_id != self.region_id:
+                self.area_id = False
+                self.chilling_center_id = False
+                self.warehouse_id = False
+                self.default_location_id = False
+        else:
+            self.area_id = False
+            self.chilling_center_id = False
+            self.warehouse_id = False
+            self.default_location_id = False
+
+    @api.onchange('area_id')
+    def _onchange_area_id(self):
+        """Reset chilling_center, warehouse, and location when area changes"""
+        if self.area_id:
+            # Reset chilling_center if it doesn't belong to the new area
+            if self.chilling_center_id and self.chilling_center_id.area_id != self.area_id:
+                self.chilling_center_id = False
+                self.warehouse_id = False
+                self.default_location_id = False
+        else:
+            self.chilling_center_id = False
+            self.warehouse_id = False
+            self.default_location_id = False
+
+    @api.onchange('chilling_center_id')
+    def _onchange_chilling_center_id(self):
+        """Reset warehouse and location when chilling_center changes"""
+        if self.chilling_center_id:
+            # Reset warehouse if it doesn't belong to the new chilling_center
+            if self.warehouse_id and self.warehouse_id.company_id != self.chilling_center_id:
+                self.warehouse_id = False
+                self.default_location_id = False
+        else:
+            self.warehouse_id = False
+            self.default_location_id = False
+
+    @api.onchange('warehouse_id')
+    def _onchange_warehouse_id(self):
+        """Reset location when warehouse changes"""
+        if self.warehouse_id:
+            # Reset location if it doesn't belong to the new warehouse
+            if self.default_location_id and self.default_location_id.warehouse_id != self.warehouse_id:
+                self.default_location_id = False
+        else:
+            self.default_location_id = False
     @api.depends('chilling_center_id')
     def _get_default_warehouse(self):
         """Get default warehouse for the current company"""

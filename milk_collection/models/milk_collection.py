@@ -550,47 +550,133 @@ class MilkCollection(models.Model):
         self.milk_collection_line_ids.sudo().write({'incentive_move_id': move.id})
 
     def action_export_excel(self):
+        # Get head office company
+        head_office = self.env['res.company'].sudo().search([
+            ('is_head_office', '=', True)
+        ], limit=1)
+
+        if not head_office:
+            raise UserError("No Head Office company found!")
+
         output = io.BytesIO()
         workbook = xlsxwriter.Workbook(output, {'in_memory': True})
         sheet = workbook.add_worksheet('Milk Collection Register')
 
         # Formats
-        group_header = workbook.add_format({'bold': True, 'align': 'center', 'valign': 'vcenter',
-                                            'border': 1, 'fg_color': '#D9E1F2', 'font_size': 12})
-        header_format = workbook.add_format({'bold': True, 'align': 'center', 'valign': 'vcenter',
-                                             'border': 1, 'text_wrap': True})
+        company_name_format = workbook.add_format({
+            'bold': True,
+            'font_size': 18,
+            'align': 'center',
+            'valign': 'vcenter',
+            'fg_color': '#D9E1F2',
+            'border': 1
+        })
+
+        company_address_format = workbook.add_format({
+            'font_size': 10,
+            'align': 'center',
+            'valign': 'vcenter',
+            'fg_color': '#E7E6E6',
+            'border': 1
+        })
+
+        title_format = workbook.add_format({
+            'bold': True,
+            'font_size': 16,
+            'align': 'center',
+            'valign': 'vcenter',
+            'fg_color': '#D9E1F2',
+            'border': 1
+        })
+
+        group_header = workbook.add_format({
+            'bold': True,
+            'align': 'center',
+            'valign': 'vcenter',
+            'border': 1,
+            'fg_color': '#E7E6E6',
+            'font_size': 11
+        })
+
+        header_format = workbook.add_format({
+            'bold': True,
+            'align': 'center',
+            'valign': 'vcenter',
+            'border': 1,
+            'text_wrap': True,
+            'bg_color': '#4F81BD',
+            'font_color': 'white'
+        })
+
         cell_format = workbook.add_format({'align': 'center', 'valign': 'vcenter', 'border': 1})
-
-        # Top Title
-        sheet.merge_range("A1:W1", "Daily Milk Collection Register", group_header)
-
-        rec = self[0] if self else None
-        sheet.merge_range("A2:H2",
-                          f"Chilling Center : {rec.chilling_center_id.name if rec and rec.chilling_center_id else ''}",
-                          group_header)
-        sheet.merge_range("I2:L2", f"Area : {rec.area_id.name or ''}", group_header)
-        sheet.merge_range("M2:Q2", f"Region : {rec.region_id.name or ''}", group_header)
-        sheet.merge_range("R2:U2", f"Day : {rec.date.strftime('%A') if rec.date else ''}", group_header)
-        sheet.merge_range("V2:W2", f"Date : {rec.date.strftime('%d-%m-%Y') if rec and rec.date else ''}", group_header)
-        sheet.merge_range("A3:H3", f"Shift : {rec.shift.title() if rec and rec.shift else ''}", group_header)
 
         # Column Headers
         headers = [
-            "Serial No.", "Producer Code", "Producer / Society Member Name", "Milk Quantity",
+            "Serial No.", "Producer Code", "Legacy ID", "Producer / Society Member Name", "Milk Quantity",
             "Fat (%)", "CLR", "SNF", "Rate Per Litre", "Total Amount",
             "Organoleptic", "Soda", "Formalin", "Salt", "Sugar", "H2O2",
             "BRM Reading", "Starch", "Urea", "Acidity", "Alcohol", "COB", "pH", "Comments"
         ]
-        for col, text in enumerate(headers):
-            sheet.write(4, col, text, header_format)
+        total_columns = len(headers)
 
-        # Data rows
-        row = 5
+        row_index = 0
+
+        # Write Company Name (Row 0)
+        sheet.merge_range(row_index, 0, row_index, total_columns - 1,
+                          head_office.name or '', company_name_format)
+        sheet.set_row(row_index, 30)
+        row_index += 1
+
+        # Write Company Address (Row 1)
+        company_address = head_office.street or ''
+        sheet.merge_range(row_index, 0, row_index, total_columns - 1,
+                          company_address, company_address_format)
+        sheet.set_row(row_index, 20)
+        row_index += 1
+
+        # Write Title (Row 2)
+        sheet.merge_range(row_index, 0, row_index, total_columns - 1,
+                          "Milk Collection register", title_format)
+        sheet.set_row(row_index, 25)
+        row_index += 1
+
+        # Record Information (Row 3)
+        rec = self[0] if self else None
+        sheet.merge_range(row_index, 0, row_index, 7,
+                          f"Chilling Center : {rec.chilling_center_id.name if rec and rec.chilling_center_id else ''}",
+                          group_header)
+        sheet.merge_range(row_index, 8, row_index, 11,
+                          f"Area : {rec.area_id.name or ''}", group_header)
+        sheet.merge_range(row_index, 12, row_index, 16,
+                          f"Region : {rec.region_id.name or ''}", group_header)
+        sheet.merge_range(row_index, 17, row_index, 20,
+                          f"Day : {rec.date.strftime('%A') if rec.date else ''}", group_header)
+        sheet.merge_range(row_index, 21, row_index, 23,
+                          f"Date : {rec.date.strftime('%d-%m-%Y') if rec and rec.date else ''}", group_header)
+        sheet.set_row(row_index, 20)
+        row_index += 1
+
+        # Shift Information (Row 4)
+        sheet.merge_range(row_index, 0, row_index, 7,
+                          f"Shift : {rec.shift.title() if rec and rec.shift else ''}", group_header)
+        sheet.set_row(row_index, 20)
+        row_index += 1
+
+        # Column Headers (Row 5)
+        header_row = row_index
+        for col, text in enumerate(headers):
+            sheet.write(header_row, col, text, header_format)
+        sheet.set_row(header_row, 30)
+        row_index += 1
+
+        # Data rows - Filter only lines with state 'complete'
+        row = row_index
         serial = 1
-        for line in rec.milk_collection_line_ids:
+        for line in rec.milk_collection_line_ids.filtered(lambda l: l.state == 'complete'):
             values = [
                 serial,
                 line.producer_code or "",
+                line.partner_id.chilling_center_producer_code or "",
                 line.partner_id.name or "",
                 line.quantity or 0,
                 line.fat or 0,
@@ -619,7 +705,7 @@ class MilkCollection(models.Model):
             row += 1
 
         # Adjust columns
-        sheet.set_column(0, len(headers), 18)
+        sheet.set_column(0, len(headers) - 1, 18)
 
         workbook.close()
         output.seek(0)

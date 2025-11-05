@@ -231,6 +231,13 @@ class FarmerBonusBatchLine(models.Model):
         readonly=True,
         help="Current approval stage."
     )
+    
+    is_final_approval_stage = fields.Boolean(
+        string="Is Final Approval Stage",
+        compute="_compute_is_final_approval_stage",
+        store=False,
+        help="True if this line is at the final approval stage"
+    )
 
     @api.depends('farmer_id')
     def _compute_farmer_bonus_stage(self):
@@ -246,6 +253,20 @@ class FarmerBonusBatchLine(models.Model):
                 rec.approval_stage_id = approval
             else:
                 rec.approval_stage_id = False
+    
+    @api.depends('approval_stage_id')
+    def _compute_is_final_approval_stage(self):
+        """Check if this line is at the final approval stage"""
+        for rec in self:
+            if rec.approval_stage_id:
+                # Check if there's a next stage
+                next_stage = self.env['approval.line'].search([
+                    ('approval_type', '=', 'farmer_bonus'),
+                    ('sequence', '>', rec.approval_stage_id.sequence)
+                ], order='sequence', limit=1)
+                rec.is_final_approval_stage = not bool(next_stage)
+            else:
+                rec.is_final_approval_stage = False
 
     @api.depends('bonus_ids')
     def _compute_bonus_info(self):

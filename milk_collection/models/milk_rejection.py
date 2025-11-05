@@ -12,6 +12,7 @@ class MilkRejection(models.Model):
     chilling_center_id = fields.Many2one('res.company', string="Chilling Center", required=True, tracking=True,
                                          domain=[('is_chilling_center', '=', True)],
                                          default=lambda self: self.env.company.id)
+    collection_point_id = fields.Many2one('stock.warehouse', string="Collection Point", tracking=True)
     area_id = fields.Many2one('area.area', string="Area", related='chilling_center_id.area_id', store=True)
     region_id = fields.Many2one('region.region', string="Region", related='area_id.region_id', store=True)
     shift = fields.Selection([('am', 'AM'), ('pm', 'PM')], string="Shift", tracking=True)
@@ -19,7 +20,14 @@ class MilkRejection(models.Model):
     clr = fields.Float(string="CLR (%)", tracking=True)
     quantity = fields.Float(string="Quantity", tracking=True)
     reason = fields.Selection([('adulteration', 'Adulteration'), ('temperature', 'Temperature'),
-                               ('acidity', 'Acidity'), ('others', 'Others')], string="Reason", tracking=True)
+                               ('acidity', 'Acidity Low'), ('bad_smell', 'Bad Smell'),
+                               ('soda', 'Soda (+Ve)'), ('formalin', 'Formalin (+Ve)'),
+                               ('salt', 'Salt (+Ve)'), ('sugar', 'Sugar (+Ve)'),
+                               ('hydrogen', 'Hydrogen Peroxide (+Ve)'), ('veg_fat', 'Vegetable Fat (+Ve)'),
+                               ('starch', 'Starch (+Ve)'), ('urea', 'Urea (+Ve)'),
+                               ('fat_below_standard', 'Fat Below Standard'), ('clr_below_standard', 'CLR Below Standard'),
+                               ('alcohol', 'Alcohol (+Ve)'), ('cob', 'Cob (+Ve)'),
+                               ('ph_not_standard', 'pH Not Standard'), ('others', 'Others')], string="Reason", tracking=True)
     producer_id = fields.Many2one('res.partner', string="Producer", tracking=True)
     producer_code = fields.Char(string="Producer Code", related='producer_id.producer_code', store=True)
     state = fields.Selection([('draft', 'Draft'), ('confirm', 'Confirm')], string="State", default='draft', tracking=True)

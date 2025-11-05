@@ -38,10 +38,9 @@
             action="user_role_hierarchy_action"
             sequence="2"
     />
-    <menuitem
-        id="menu_purchase_dashboard"
-        name="Dashboard"
-        parent="purchase.menu_purchase_root"
-        action="action_purchase_dashboard"
-        sequence="1"/>
+    <menuitem id="menu_purchase_dashboard"
+          name="Dashboard"
+          parent="purchase.menu_purchase_root"
+          action="action_purchase_dashboard"
+          sequence="1"/>
 </odoo>

@@ -152,12 +152,7 @@ class BonusPayment(models.Model):
         readonly=True,
     )
     
-    payment_method = fields.Selection(
-        selection=[('bank', 'Bank'), ('cash', 'Cash'), ('bkash', 'Bkash')],
-        string='Payment Method',
-        help="Method used for payment (e.g., Bank Transfer, Cash, Mobile Banking)"
-    )
-    
+
     # Reconciliation Status
     reconciled = fields.Boolean(
         string='Reconciled',

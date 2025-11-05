@@ -791,7 +791,7 @@ class PurchaseRequisition(models.Model):
     @api.depends('line_ids')
     def _compute_total_amount(self):
         for record in self:
-            total = sum(line.price_unit for line in record.line_ids)
+            total = sum(line.subtotal for line in record.line_ids)
             record.total_amount = total
 
     def keep_sendback_history(self, first_stage, note):
@@ -1098,7 +1098,7 @@ class PurchaseRequisition(models.Model):
             # Log to generic approval history
             record._log_history(
                 action_type='authorized',
-                stage_id=self.stage_id.id,
+                stage_id=record.stage_id.id,
                 to_stage_id=next_stage.id if next_stage else False,
                 note=_("Approved by %s") % self.env.user.name
             )
@@ -1112,9 +1112,9 @@ class PurchaseRequisition(models.Model):
 
                 # send mail to next approver
                 if next_stage.is_email_send:
-                    self.action_send_email(next_stage)
+                    record.action_send_email(next_stage)
                 if record.initiator and next_stage:
-                    self.action_send_email(next_stage, record.initiator)
+                    record.action_send_email(next_stage, record.initiator)
 
             elif next_stage and self.env.user not in next_stage.user_ids:
                 raise UserError("You are not allowed to approve this stage.")
@@ -1128,7 +1128,7 @@ class PurchaseRequisition(models.Model):
                 record.write({'state': 'done'})
                 record.line_ids.state = 'done'
                 if record.initiator and current_stage_sequence:
-                    self.with_context(state=record.state).action_send_email(record.stage_id, record.initiator)
+                    record.with_context(state=record.state).action_send_email(record.stage_id, record.initiator)
             else:
                 # If no next stage, raise an error (this should technically not happen)
                 raise ValidationError(_("No Approval Remaining"))
