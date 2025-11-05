@@ -420,12 +420,7 @@ class FleetTrip(models.Model):
         help="Technical field to view all requisitions linked through the trip lines."
     )
 
-    chilling_center_ids = fields.Many2many(
-        'res.company',
-        string='Chilling Center(s)',
-        compute='_compute_trip_locations',
-        store=True
-    )
+
     allowed_area_ids = fields.Many2many(
         'area.area',
         string='Allowed Area(s)')
@@ -466,7 +461,7 @@ class FleetTrip(models.Model):
         for trip in self:
             reqs = trip.trip_requisition_ids.sorted(key=lambda req: req.trip_sequence)
             centers = reqs.filtered(lambda req: req.company_id.is_chilling_center == True).mapped('company_id')
-            trip.chilling_center_ids = [(6, 0, centers.ids)]
+            # trip.chilling_center_ids = [(6, 0, centers.ids)]
             trip.route_ids = [(6, 0, centers.mapped('route_id').ids)]
 
     vehicle_id = fields.Many2one('fleet.vehicle', string='Vehicle', tracking=True, )

@@ -194,3 +194,14 @@ class DeliveryTrip(models.Model):
     _inherit = 'fleet.trip'
 
     milk_transfer_ids = fields.One2many('milk.transfer', 'trip_id', string='Milk Transfers')
+    chilling_center_ids = fields.Many2many(
+        'res.company',
+        string='Chilling Center(s)',
+        compute='_compute_trip_ccs',
+        store=True
+    )
+
+    @api.depends('milk_transfer_ids.chilling_center_id')
+    def _compute_trip_ccs(self):
+        for trip in self:
+            trip.chilling_center_ids = trip.milk_transfer_ids.mapped('chilling_center_id')
