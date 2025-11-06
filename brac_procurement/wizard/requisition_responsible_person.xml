@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_assign_responsible_person_wizard_form" model="ir.ui.view">
+        <field name="name">assign.responsible.person.wizard.form</field>
+        <field name="model">req.assigned.person</field>
+        <field name="arch" type="xml">
+            <form string="Assign Responsible Person">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="responsible_person" required="1"/>
+                        </group>
+                        <group>
+                            <field name="requisition_line_ids"
+                                   readonly="1"
+                                   nolabel="1"
+                                   colspan="2">
+                                <list>
+                                    <field name="serial_no"/>
+                                    <field name="product_id"/>
+                                    <field name="product_uom_qty"/>
+                                    <field name="responsible_person"/>
+                                </list>
+                            </field>
+                        </group>
+                    </group>
+                </sheet>
+                <footer>
+                    <button name="action_assign_person"
+                            string="Assign"
+                            type="object"
+                            class="btn-primary"/>
+                    <button string="Cancel"
+                            class="btn-secondary"
+                            special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <act_window
+            id="action_assign_responsible_person_wizard"
+            name="Assign Responsible Person"
+            res_model="req.assigned.person"
+            view_mode="form"
+            target="new"
+            context="{'default_requisition_line_ids': active_ids}"/>
+
+</odoo>

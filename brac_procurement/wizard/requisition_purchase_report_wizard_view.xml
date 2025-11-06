@@ -1,21 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <!-- Form view for the Purchase Order Report Wizard -->
-    <record id="view_day_book_purchase_report_form" model="ir.ui.view">
-        <field name="name">Day Book Purchase Report Wizard Form</field>
-        <field name="model">day.book.purchase.report.wizard</field>
+    <record id="requisition_purchase_report_form" model="ir.ui.view">
+        <field name="name">Requisition Purchase Report Wizard</field>
+        <field name="model">requisition.purchase.wizard</field>
         <field name="arch" type="xml">
-            <form string="Stock Pending Report Wizard">
+            <form>
                 <sheet>
                     <group>
                         <field name="start_date"/>
                         <field name="end_date"/>
-                        <field name="purchase_ids" widget="many2many_tags"/>
-                        <field name="vendor_ids" widget="many2many_tags"/>
+                        <field name="requisition_ids" widget="many2many_tags"/>
                         <field name="product_ids" widget="many2many_tags"/>
-                        <field name="store_type"/>
                         <field name="category_ids" widget="many2many_tags"/>
-                        <field name="procurement_method"/>
+                        <field name="store_type"/>
                     </group>
                 </sheet>
                 <footer>
@@ -26,14 +24,14 @@
         </field>
     </record>
     <!-- Action to open the wizard -->
-    <record id="action_day_book_purchase_report_wizard" model="ir.actions.act_window">
-        <field name="name">Day Book Purchase Report Wizard</field>
-        <field name="res_model">day.book.purchase.report.wizard</field>
+    <record id="action_requisition_purchase_report_wizard" model="ir.actions.act_window">
+        <field name="name">Requisition Purchase Report Wizard</field>
+        <field name="res_model">requisition.purchase.wizard</field>
         <field name="view_mode">form</field>
-        <field name="view_id" ref="view_day_book_purchase_report_form"/>
+        <field name="view_id" ref="requisition_purchase_report_form"/>
         <field name="target">new</field>
     </record>
     <!-- Menu item to access the wizard -->
-    <menuitem action="action_day_book_purchase_report_wizard" id="menu_day_book_purchase_report" name="Day Book Purchase Report "
-              parent="purchase.purchase_report_main" sequence="30"/>
+    <menuitem action="action_requisition_purchase_report_wizard" id="menu_day_book_purchase_report" name="Requisition Purchase Report"
+              parent="purchase.purchase_report_main" sequence="31"/>
 </odoo>

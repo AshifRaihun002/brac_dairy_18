@@ -591,6 +591,26 @@ class PurchaseRequisitionLine(models.Model):
             },
         }
 
+    def action_open_wizard_assigned_person(self):
+        active_ids = self.env.context.get('active_ids', [])
+
+        if not active_ids:
+            raise ValidationError(_("Please Select at list one requisition line."))
+
+        return {
+
+            'type': 'ir.actions.act_window',
+            'name': 'Assign Responsible Person',
+            'res_model': 'req.assigned.person',
+            'view_mode': 'form',
+            'view_id': self.env.ref('brac_procurement.view_assign_responsible_person_wizard_form').id,
+            'target': 'new',
+            'context':
+                {
+                    'default_requisition_line_ids': [(6, 0, active_ids)]
+                }
+        }
+
 
 class PurchaseRequisitionDeliverySchedule(models.Model):
     _name = 'purchase.requisition.delivery.schedule'
@@ -1055,28 +1075,17 @@ class PurchaseRequisition(models.Model):
             records.state = 'cancel'
 
     def approve_requisition(self):
-        invalid_records = []
-        for record in self:
-            if record.state != 'approval_pending':
-                invalid_records.append((record.name, record.state))
-
-        if invalid_records:
-            error_message = "The following records are not in 'approval_pending' state:\n"
-            for name, state in invalid_records:
-                error_message += f"- {name}: {state}\n"
-            error_message += "\nPlease select only records in 'approval_pending' state."
-            raise ValidationError(_(error_message))
 
         # Continue with other validations
         for record in self:
+            if record.state != 'approval_pending':
+                raise ValidationError(_(f"{record.name} you need to Select Approval Pending item."))
+            if record.approval_config_id.id != self[0].approval_config_id.id:
+                raise ValidationError(_(f"{record.name} you need to select same Approval TOA."))
+
             if not record.line_ids:
                 raise ValidationError(
                     _("No products added to the requisition %s. Please add products to proceed.") % record.name)
-            if not record.approval_config_id:
-                raise ValidationError(_("No Approval Data Added to Approval Config for requisition %s.") % record.name)
-
-            if not record.line_ids:
-                raise ValidationError(_("No products added to the requisition. Please add products to proceed."))
 
             # Validation: Check if the approval config exists based on approval_type and approval_subtype
             approval_config = record.approval_config_id

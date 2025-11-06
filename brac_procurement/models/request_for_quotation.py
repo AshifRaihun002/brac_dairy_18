@@ -182,7 +182,7 @@ class RequestForQuotation(models.Model):
         domain=lambda self: [('id', '=', self.env.company.id)],
         tracking=True
     )
-    res_person = fields.Many2one('hr.employee', string="Responsible Person")
+    res_person = fields.Many2one('hr.employee', string="Responsible Person", compute='_comp_res_person')
     vendor_assignment_ids = fields.One2many(
         comodel_name='rfq.vendor.assignment',
         inverse_name='rfq_id',
@@ -327,6 +327,18 @@ class RequestForQuotation(models.Model):
         for record in self:
             total = sum(line.subtotal for line in record.line_ids)
             record.total_amount = total
+    @api.depends('initiator')
+    def _comp_res_person(self):
+
+        for record in self:
+            if record.initiator:
+                employee = self.env['hr.employee'].search([
+                    ('user_id', '=', record.initiator.id)
+                ], limit=1)
+                record.res_person = employee.id
+            else:
+                record.res_person = False
+
 
     @api.depends('company_id', 'company_id.street', 'company_id.city', 'company_id.country_id')
     def _compute_opening_place(self):
@@ -671,6 +683,12 @@ class RequestForQuotation(models.Model):
 
     def approve_rfq(self):
         for record in self:
+            if record.state != 'approval_pending':
+                raise ValidationError(_(f"{record.name} you need to Select Approval Pending item."))
+
+            if record.approval_config_id.id != self[0].approval_config_id.id:
+                raise ValidationError(_(f"{record.name} you need to select same Approval TOA."))
+
             # Validation: Check if there are any product lines in the requisition
             if not record.line_ids:
                 raise ValidationError(_("No products added to the requisition. Please add products to proceed."))
@@ -1045,7 +1063,6 @@ class RfqVendorAssignment(models.Model):
 
     def send_email(self):
         self.ensure_one()
-        self.rfq_id.vendor_assignment_id = self.vendor_id
 
         rfq = self.rfq_id.sudo()
         if not rfq.exists():
@@ -1056,15 +1073,6 @@ class RfqVendorAssignment(models.Model):
     def print_rfq(self):
         self.rfq_id.vendor_assignment_id = self.vendor_id
         return self.env.ref('brac_procurement.action_report_request_for_quotation_vendor').report_action(self)
-
-        # return {
-        #     'type': 'ir.actions.act_window',
-        #     'res_model': 'mail.compose.message',
-        #     'view_mode': 'form',
-        #     'target': 'new',
-        #     'context': compose_ctx,
-        # }
-
 
 
 class MailTemplate(models.Model):

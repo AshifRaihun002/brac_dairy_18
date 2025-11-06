@@ -204,19 +204,18 @@
                                 </div>
                             </div>
 
+                            <t t-set="final_approved" t-value="o.final_approved()"/>
                             <div class="col-4">
-                                <t t-set="final_approved" t-value="o.final_approved()"/>
                                 <div>
-                                    <t t-esc="final_approved"/>
+                                    <t t-esc="final_approved.get('previous_stage_user', '')"/>
                                     <div style="border-bottom: 2px solid black; width:200px;"></div>
                                     Checked By
                                 </div>
                             </div>
 
                             <div class="col-4">
-                                <t t-set="final_approved" t-value="o.final_approved()"/>
                                 <div>
-                                    <t t-esc="final_approved"/>
+                                    <t t-esc="final_approved.get('final_approved_user', '')"/>
                                     <div style="border-bottom: 2px solid black; width:200px;"></div>
                                     Approved by
                                 </div>

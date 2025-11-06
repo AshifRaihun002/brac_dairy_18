@@ -2,7 +2,7 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 {
     'name': 'Brac Purchase Requisition',
-    'version': '18.0.1.5.12',
+    'version': '18.0.1.6.2',
 
     'category': 'Purchase',
     'summary': ' Purchase Requisition in Odoo 18',
@@ -34,8 +34,12 @@
         'wizard/stock_pending_report_wizard.xml',
         'wizard/purchase_order_gift_item_wizard.xml',
         'wizard/po_and_supplier_materials_received_info.xml',
+        'wizard/requisition_responsible_person.xml',
+        'wizard/requisition_purchase_report_wizard_view.xml',
+
         'data/purchase_requisition_seq.xml',
         'data/req_approval_process.xml',
+
         'report/purchase_order_bill_report.xml',
         'data/server_action.xml',
         'data/reorder_notification_email_template.xml',

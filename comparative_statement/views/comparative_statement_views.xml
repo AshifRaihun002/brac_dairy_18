@@ -152,11 +152,15 @@
         <field name="model">comparative.statement</field>
         <field name="arch" type="xml">
             <list decoration-muted="active == False">
+                <header>
+                    <button class="btn-primary" name="approve_cs" string="Bulk Approve" type="object"/>
+                </header>
                 <field name="name"/>
                 <field name="request_by_id"/>
                 <field name="date"/>
                 <field name="quotation_ids"/>
                 <field name="state"/>
+                <field name="approval_config_id"/>
                 <field name="active"/>
             </list>
         </field>
@@ -165,7 +169,7 @@
     <record id="comparative_statement_action" model="ir.actions.act_window">
         <field name="name">Comparative Statement</field>
         <field name="res_model">comparative.statement</field>
-        <field name="view_mode">list,form</field>
+        <field name="view_mode">list,form,graph,pivot</field>
         <field name="view_id" ref="view_comparative_statement_tree"/>
     </record>
     <!-- action menu for cs approve   -->

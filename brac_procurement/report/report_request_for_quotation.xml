@@ -167,7 +167,7 @@
                         <div class="row">
                             <div class="col-9">
 
-                                <strong>Rfq:</strong>
+                                <strong>RFQ:</strong>
                                 <t t-esc="o.name"/>
                                 <br/>
 
@@ -205,7 +205,7 @@
                                 </p>
                             </div>
                             <div class="col-3 text-right" style="font-size: 12px;">
-                                <span>REQ No:
+                                <span>PR No:
                                     <span t-field="o.req_ids"/>
                                 </span>
                                 <br/>
@@ -241,11 +241,11 @@
                                             </th>
                                             <th style="border: 1px solid #000; padding: 8px; text-align: left;">Unit
                                                 Price
-                                                (Insert Currency<br/>with VAT &amp; Tax)
+                                                (with VAT &amp; Tax)
                                             </th>
                                             <th style="border: 1px solid #000; padding: 8px; text-align: left;">Total
                                                 Price
-                                                (Insert Currency<br/>with VAT &amp; Tax)
+                                                (with VAT &amp; Tax)
                                             </th>
                                             <th style="border: 1px solid #000; padding: 8px; text-align:left;">
                                                 Remarks
