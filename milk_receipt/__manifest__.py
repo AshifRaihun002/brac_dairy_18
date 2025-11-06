@@ -31,7 +31,7 @@
         # Views (must be loaded before menu items that reference them)
         'views/silo_management_views.xml',
         'views/fleet_cip_views.xml',
-        'views/fleet_vehicle_cip_views.xml',
+        # 'views/fleet_vehicle_cip_views.xml',
         'views/tanker_entry_in_new.xml',
         'views/tanker_out_views.xml',
         'views/quality_check_custom_views.xml',
