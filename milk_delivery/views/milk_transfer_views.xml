@@ -57,8 +57,9 @@
                     </div>
 
                     <!-- Stock Transfer Information -->
-                    <div class="oe_button_box" name="button_box" invisible="picking_id == False">
-                        <button name="action_view_stock_transfer" type="object" class="oe_stat_button" icon="fa-truck">
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_stock_transfer" type="object" class="oe_stat_button" icon="fa-truck"
+                                invisible="picking_id == False">
                             <field name="overall_transfer_state" widget="statinfo" string="Stock Transfer"/>
                         </button>
                         <button name="action_view_pending_backorders" type="object" class="oe_stat_button"

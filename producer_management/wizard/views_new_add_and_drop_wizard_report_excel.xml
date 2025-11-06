@@ -10,16 +10,17 @@
                         <field name="to_date"/>
                     </group>
                     <group>
-                        <field name="region_ids" widget="many2many_tags"/>
+                        <field name="region_ids" widget="many2many_tags"
+                               options="{'no_create': True, 'no_create_edit': True}"/>
                         <field name="area_ids" widget="many2many_tags"
                                domain="[('region_id', 'in', region_ids)]"
-                               options="{'no_create': True}"/>
+                               options="{'no_create': True, 'no_create_edit': True}"/>
                         <field name="chilling_center_ids" widget="many2many_tags"
                                domain="[('area_id', 'in', area_ids), ('is_chilling_center', '=', True)]"
-                               options="{'no_create': True}"/>
+                               options="{'no_create': True, 'no_create_edit': True}"/>
                     </group>
                     <footer>
-                        <button string="Export Excel" type="object"
+                        <button string="Report Excel" type="object"
                                 name="action_export_excel" class="btn-primary"/>
                         <button string="Cancel" special="cancel" class="btn-secondary"/>
                     </footer>

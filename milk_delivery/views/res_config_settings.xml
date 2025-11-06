@@ -35,6 +35,15 @@
                                 <field name="active_qc_chemical_consumption_id" options="{'no_create': True}"/>
                             </div>
                         </setting>
+
+                        <setting string="Chemical Consumption Destination Location">
+                            <div class="text-muted content-group mt16">
+                                <span>Set the chemical consumption destination Location for quality checks</span>
+                            </div>
+                            <div class="content-group mt16">
+                                <field name="active_chemical_consumption_id" options="{'no_create': True}"/>
+                            </div>
+                        </setting>
                     </block>
                 </app>
             </xpath>
@@ -49,10 +58,6 @@
         <field name="context">{'module': 'milk_delivery', 'bin_size': False}</field>
     </record>
 
-    <menuitem id="milk_delivery_configuration"
-                name="Configuration"
-                parent="menu_milk_delivery_root"
-                sequence="100"/>
 
     <menuitem id="menu_milk_delivery_config"
               name="Settings"

@@ -9,7 +9,7 @@
     'author': "MISL",
 
     'category': 'Uncategorized',
-    'version': '18.0.0.22',
+    'version': '18.0.0.24',
     'license': 'LGPL-3',
 
     'depends': ['base', 'mail', 'portal', 'organizational_structure', 'producer_management', 'product', 'stock', 'bdfp_stock', 'nm_approval', 'account', 'account_accountant', 'sale', 'sale_stock'],
@@ -36,6 +36,8 @@
         'report/milk_collection_sheet_pdf_report.xml',
         'wizards/views_monthly_bonus_report_excel.xml',
         'wizards/day_wise_quantity_report.xml',
-        'wizards/views_category_wise_producer_registration_report.xml'
+        'wizards/views_category_wise_producer_registration_report.xml',
+        'wizards/day_wise_quantity_report.xml',
+        'wizards/milk_cleaning_report_wizard_view.xml'
     ],
 }

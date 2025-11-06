@@ -10,7 +10,7 @@
                             <field name="year"/>
                         </group>
                         <group>
-                            <field name="region_ids" widget="many2many_tags"/>
+                            <field name="region_ids" widget="many2many_tags"  options="{'no_create': True, 'no_create_edit': True}"/>
                             <field name="area_ids" widget="many2many_tags"
                                    domain="[('region_id', 'in', region_ids)]"
                                    options="{'no_create': True, 'no_create_edit': True}"/>
@@ -39,7 +39,7 @@
 
 
     <record id="action_milk_collection_avg_daily_report_wizard" model="ir.actions.act_window">
-        <field name="name">Milk Collection Avg Daily Report</field>
+        <field name="name">Average Daily Milk Collection Yearly Report</field>
         <field name="res_model">milk.collection.avg.daily.report.wizard</field>
         <field name="view_mode">form</field>
         <field name="target">new</field>

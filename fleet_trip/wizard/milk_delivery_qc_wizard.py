@@ -275,16 +275,16 @@ class MilkDeliveryQCWizard(models.TransientModel):
     ], string='RC COB (Clot on Boiling)')
     rc_ph = fields.Float(string='RC pH', digits=(5, 2))
     
-    @api.onchange('check_fc', 'check_mc', 'check_rc')
-    def _onchange_chamber_check(self):
-        """Validate at least one chamber is selected"""
-        if not any([self.check_fc, self.check_mc, self.check_rc]):
-            return {
-                'warning': {
-                    'title': 'Warning',
-                    'message': 'Please select at least one chamber for quality check.'
-                }
-            }
+    # @api.onchange('check_fc', 'check_mc', 'check_rc')
+    # def _onchange_chamber_check(self):
+    #     """Validate at least one chamber is selected"""
+    #     if not any([self.check_fc, self.check_mc, self.check_rc]):
+    #         return {
+    #             'warning': {
+    #                 'title': 'Warning',
+    #                 'message': 'Please select at least one chamber for quality check.'
+    #             }
+    #         }
     
     def action_save_qc(self):
         """Save QC data and create QC record"""
@@ -445,6 +445,19 @@ class MilkDeliveryQC(models.Model):
         string='Chemical Consumption Details'
     )
     
+    # Stock Picking for Chemical Consumption
+    chemical_picking_id = fields.Many2one(
+        'stock.picking',
+        string='Chemical Consumption Stock Out',
+        readonly=True,
+        help="Stock picking for chemical consumption"
+    )
+    chemical_picking_state = fields.Selection(
+        related='chemical_picking_id.state',
+        string='Chemical Stock Status',
+        readonly=True
+    )
+    
     # A. Chamber Clean & Custick
     chamber_clean = fields.Selection([
         ('ok', 'OK'),
@@ -526,6 +539,115 @@ class MilkDeliveryQC(models.Model):
                 record.name = f"{record.milk_transfer_id.name} - {chamber_name}"
             else:
                 record.name = 'New QC'
+    
+    @api.model_create_multi
+    def create(self, vals_list):
+        """Override create to auto-create chemical consumption stock picking"""
+        records = super().create(vals_list)
+        for record in records:
+            if record.chemical_consumption and record.chemical_consumption_line_ids:
+                record._create_chemical_stock_picking()
+        return records
+    
+    def _create_chemical_stock_picking(self):
+        """Create stock picking for chemical consumption"""
+        self.ensure_one()
+        
+        if self.chemical_picking_id:
+            return  # Picking already created
+        
+        if not self.chemical_consumption or not self.chemical_consumption_line_ids:
+            return  # No chemical consumption to process
+        
+        # Get company from milk transfer
+        company = self.milk_transfer_id.chilling_center_id or self.env.company
+        
+        # Get source location (where chemicals are stored)
+        source_location = self.milk_transfer_id.default_location_id
+        if not source_location:
+            # Fallback to default stock location
+            source_location = self.env['stock.location'].search([
+                ('usage', '=', 'internal'),
+                ('company_id', '=', company.id)
+            ], limit=1)
+        
+        if not source_location:
+            raise UserError("No source location found for chemical consumption. Please configure location in company settings.")
+        
+        # Get destination location (virtual location for consumption)
+        dest_location =  company.chemical_consumption_location_id
+        # if not dest_location:
+        #     # Fallback to creating/finding a virtual consumption location
+        #     dest_location = self.env['stock.location'].search([
+        #         ('usage', '=', 'production'),
+        #         ('company_id', 'in', [company.id, False])
+        #     ], limit=1)
+        
+        if not dest_location:
+            raise UserError("No virtual consumption location found. Please check your stock configuration.")
+        
+        # Get internal picking type
+        picking_type = self.env['stock.picking.type'].search([
+            ('code', '=', 'internal'),
+            ('company_id', '=', company.id)
+        ], limit=1)
+        
+        if not picking_type:
+            raise UserError("No internal transfer picking type found for chemical consumption.")
+        
+        # Create stock picking
+        picking_vals = {
+            'picking_type_id': picking_type.id,
+            'location_id': source_location.id,
+            'location_dest_id': dest_location.id,
+            'origin': f'QC Chemical Consumption - {self.name}',
+            'move_type': 'direct',
+            'company_id': company.id,
+        }
+        
+        picking = self.env['stock.picking'].create(picking_vals)
+        
+        # Create stock moves for each chemical consumed
+        for line in self.chemical_consumption_line_ids:
+            if line.quantity > 0:
+                move_vals = {
+                    'name': f'{line.test_name} - {line.product_id.name}',
+                    'product_id': line.product_id.id,
+                    'product_uom_qty': line.quantity,
+                    'product_uom': line.uom_id.id,
+                    'picking_id': picking.id,
+                    'location_id': source_location.id,
+                    'location_dest_id': dest_location.id,
+                    'company_id': company.id,
+                }
+                self.env['stock.move'].create(move_vals)
+        
+        # Link picking to QC record
+        self.chemical_picking_id = picking.id
+        
+        # Confirm and validate the picking automatically
+        picking.action_confirm()
+        picking.action_assign()
+        
+        # Auto-validate if all products are available
+        if picking.state == 'assigned':
+            picking.button_validate()
+    
+    def action_view_chemical_picking(self):
+        """View chemical consumption stock picking"""
+        self.ensure_one()
+        
+        if not self.chemical_picking_id:
+            raise UserError("No chemical consumption stock picking found for this QC record.")
+        
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Chemical Consumption Stock Out',
+            'res_model': 'stock.picking',
+            'res_id': self.chemical_picking_id.id,
+            'view_mode': 'form',
+            'target': 'current',
+        }
 
 
 class QCChemicalConsumptionDetail(models.Model):
