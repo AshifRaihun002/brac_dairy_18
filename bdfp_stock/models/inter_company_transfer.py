@@ -10,7 +10,7 @@ class InterCompanyTransfer(models.Model):
 
     name = fields.Char(string='Transfer No.', required=True, copy=False, readonly=True, default='New')
     date = fields.Date(string='Transfer Date', default=fields.Date.context_today, tracking=True)
-    state = fields.Selection([('draft', 'Draft'), ('confirm', 'Confirm'), ('done', 'Done'), ('cancel', 'Cancelled')],
+    state = fields.Selection([('draft', 'Draft'), ('confirm', 'Confirm'), ('sent', 'Sent'), ('done', 'Done'), ('cancel', 'Cancelled')],
                              default='draft', string="Status", tracking=True, copy=False)
     source_company_id = fields.Many2one('res.company', string='Source', default=lambda self: self.env.company, tracking=True)
     destination_company_id = fields.Many2one('res.company', string='Destination', tracking=True)
@@ -23,9 +23,12 @@ class InterCompanyTransfer(models.Model):
                                          domain="[('usage', '=', 'internal'), ('warehouse_id', '=', source_warehouse_id), ('company_id', '=', source_company_id)]")
     destination_location_id = fields.Many2one('stock.location', string='Destination Location', tracking=True,
                                               domain="[('usage', '=', 'internal'), ('warehouse_id', '=', destination_warehouse_id), ('company_id', '=', destination_company_id)]")
-    transfer_status = fields.Selection([('pending', 'Pending'), ('partial', 'Partially Transferred'),
+    transfer_status = fields.Selection([('pending', 'Pending'),
                                         ('full', 'Fully Transferred')], string="Transfer Status", default='pending',
                                        compute='_compute_transfer_status', store=True, tracking=True)
+    receiving_status = fields.Selection([('pending', 'Pending'), ('partial', 'Partially Received'),
+                                         ('full', 'Fully Received')], string="Receiving Status", default='pending',
+                                        compute='_compute_receiving_status', store=True, tracking=True)
     picking_ids = fields.One2many('stock.picking', 'inter_company_transfer_id', string='Transfers')
     picking_count = fields.Integer(string="Transfer Count", compute='_compute_picking_count', store=True)
     transfer_line_ids = fields.One2many('inter.company.transfer.line', 'transfer_id', string='Transfer Lines')
@@ -63,10 +66,19 @@ class InterCompanyTransfer(models.Model):
             if record.transfer_line_ids:
                 if all(line.transfer_status == 'full' for line in record.transfer_line_ids):
                     record.transfer_status = 'full'
-                elif any(line.transfer_status == 'partial' for line in record.transfer_line_ids):
-                    record.transfer_status = 'partial'
                 else:
                     record.transfer_status = 'pending'
+
+    @api.depends('transfer_line_ids.receiving_status')
+    def _compute_receiving_status(self):
+        for record in self:
+            if record.transfer_line_ids:
+                if all(line.receiving_status == 'full' for line in record.transfer_line_ids):
+                    record.receiving_status = 'full'
+                elif any(line.receiving_status == 'partial' for line in record.transfer_line_ids):
+                    record.receiving_status = 'partial'
+                else:
+                    record.receiving_status = 'pending'
 
     @api.depends('picking_ids')
     def _compute_picking_count(self):
@@ -103,61 +115,78 @@ class InterCompanyTransfer(models.Model):
                 raise UserError('You can not delete any Transfer which is not in draft state!')
         return super().unlink()
 
+    def button_send(self):
+        for record in self:
+            if record.state != 'confirm':
+                raise UserError("The transfer must be in 'Confirm' state to send a transfer!")
+
+            picking_type_out = self.env['stock.picking.type'].sudo().search([
+                ('code', '=', 'internal'),
+                ('warehouse_id', '=', self.source_warehouse_id.id)
+            ], limit=1)
+
+            if not picking_type_out:
+                raise UserError("Missing internal transfer type for the source warehouse!")
+
+            source_adjustment_location = self.source_company_id.inter_company_adjustment_location_id
+
+            if not source_adjustment_location:
+                raise UserError("Missing adjustment location for the source company!")
+
+            move_lines_out = []
+            for line in self.transfer_line_ids:
+                source_cost = line.product_id.with_company(self.source_company_id).standard_price
+                move_lines_out.append((0, 0, {
+                    'name': line.product_id.display_name,
+                    'product_id': line.product_id.id,
+                    'product_uom_qty': line.quantity,
+                    'price_unit': source_cost,
+                    'product_uom': line.product_uom_id.id,
+                    'location_id': self.source_location_id.id,
+                    'location_dest_id': source_adjustment_location.id,
+                    'inter_company_transfer_line_id': line.id,
+                    'company_id': self.source_company_id.id
+                }))
+
+            picking_out = self.env['stock.picking'].sudo().create({
+                'move_ids_without_package': move_lines_out,
+                'picking_type_id': picking_type_out.id,
+                'location_id': self.source_location_id.id,
+                'location_dest_id': source_adjustment_location.id,
+                'origin': self.name,
+                'scheduled_date': self.date,
+                'inter_company_transfer_id': self.id,
+                'company_id': self.source_company_id.id
+            })
+
+            picking_out.sudo().with_context(skip_backorder=True).button_validate()
+            self.state = 'sent'
+
+
     def button_validate_transfer(self):
         self.ensure_one()
 
         if not self.transfer_line_ids:
             raise UserError("No product lines to transfer. Please add products to proceed!")
 
-        if self.state != 'confirm':
+        if self.state != 'sent':
             raise UserError("The transfer must be in 'Confirm' state to create a transfer!")
-
-        picking_type_out = self.env['stock.picking.type'].sudo().search([
-            ('code', '=', 'internal'),
-            ('warehouse_id', '=', self.source_warehouse_id.id)
-        ], limit=1)
 
         picking_type_in = self.env['stock.picking.type'].sudo().search([
             ('code', '=', 'internal'),
             ('warehouse_id', '=', self.destination_warehouse_id.id)
         ], limit=1)
 
-        if not picking_type_out or not picking_type_in:
-            raise UserError("Missing internal transfer types for the source or destination warehouse!")
+        if not picking_type_in:
+            raise UserError("Missing internal transfer type for the destination warehouse!")
 
-        source_adjustment_location = self.source_company_id.inter_company_adjustment_location_id
         destination_adjustment_location = self.destination_company_id.inter_company_adjustment_location_id
 
-        if not source_adjustment_location or not destination_adjustment_location:
-            raise UserError("Missing adjustment locations for the source or destination company!")
+        if not destination_adjustment_location:
+            raise UserError("Missing adjustment locations for the destination company!")
 
-        move_lines_out = []
-        for line in self.transfer_line_ids:
-            source_cost = line.product_id.with_company(self.source_company_id).standard_price
-            move_lines_out.append((0, 0, {
-                'name': line.product_id.display_name,
-                'product_id': line.product_id.id,
-                'product_uom_qty': line.quantity,
-                'price_unit': source_cost,
-                'product_uom': line.product_uom_id.id,
-                'location_id': self.source_location_id.id,
-                'location_dest_id': source_adjustment_location.id,
-                'inter_company_transfer_line_id': line.id,
-                'company_id': self.source_company_id.id
-            }))
-
-        picking_out = self.env['stock.picking'].sudo().create({
-            'move_ids_without_package': move_lines_out,
-            'picking_type_id': picking_type_out.id,
-            'location_id': self.source_location_id.id,
-            'location_dest_id': source_adjustment_location.id,
-            'origin': self.name,
-            'scheduled_date': self.date,
-            'inter_company_transfer_id': self.id,
-            'company_id': self.source_company_id.id
-        })
-
-        picking_out.sudo().button_validate()
+        if any(line.received_quantity <= 0 for line in self.transfer_line_ids):
+            raise UserError("Received quantity cannot be zero for any product line!")
 
         move_lines_in = []
         for line in self.transfer_line_ids:
@@ -165,7 +194,7 @@ class InterCompanyTransfer(models.Model):
             move_lines_in.append((0, 0, {
                 'name': line.product_id.display_name,
                 'product_id': line.product_id.id,
-                'product_uom_qty': line.quantity,
+                'product_uom_qty': line.received_quantity,
                 'product_uom': line.product_uom_id.id,
                 'price_unit': source_cost,
                 'location_id': destination_adjustment_location.id,
@@ -185,15 +214,10 @@ class InterCompanyTransfer(models.Model):
             'company_id': self.destination_company_id.id
         })
 
-        picking_in.sudo().button_validate()
+        picking_in.sudo().with_context(skip_backorder=True).button_validate()
 
         self.state = 'done'
         self.post_ho_journal_entry() if not self.is_fixed_asset_transfer else self.post_asset_journal_entry()
-        self.message_post(
-            body=_("Two internal transfers (%s, %s) have been created for the transfer: %s → Adjustment → %s.") % (
-                picking_out.name, picking_in.name, self.source_warehouse_id.name, self.destination_warehouse_id.name
-            )
-        )
 
     def post_ho_journal_entry(self):
         self.ensure_one()
@@ -213,14 +237,14 @@ class InterCompanyTransfer(models.Model):
                 'company_id': ho.id,
                 'line_ids': [(0, 0, {
                     'name': line.product_id.display_name,
-                    'debit': (line.product_id.standard_price * line.quantity),
+                    'debit': (line.product_id.standard_price * line.received_quantity),
                     'credit': 0.0,
                     'account_id': self.destination_company_id.current_account_id.id,
                     'company_id': ho.id
                 }), (0, 0, {
                     'name': line.product_id.display_name,
                     'debit': 0.0,
-                    'credit': (line.product_id.standard_price * line.quantity),
+                    'credit': (line.product_id.standard_price * line.received_quantity),
                     'account_id': self.source_company_id.current_account_id.id  ,
                     'company_id': ho.id
                 })],
@@ -344,12 +368,14 @@ class InterCompanyTransferLine(models.Model):
     book_value = fields.Float(string='Book Value')
     asset_value = fields.Float(string='Asset Value')
     product_uom_id = fields.Many2one('uom.uom', string='UoM', related='product_id.uom_id', store=True)
-    quantity = fields.Float(string='Quantity', default=1)
-    transfer_status = fields.Selection([('pending', 'Pending'), ('partial', 'Partially Transferred'),
-                                        ('full', 'Fully Transferred')], string="Transfer Status", default='pending',
-                                       compute='_compute_transfer_status', store=True)
+    quantity = fields.Float(string='Transfer Quantity', default=1)
+    transfer_status = fields.Selection([('pending', 'Pending'), ('full', 'Fully Transferred')], string="Transfer Status",
+                                       default='pending', compute='_compute_transfer_status', store=True)
+    receiving_status = fields.Selection([('pending', 'Pending'), ('partial', 'Partially Received'),
+                                         ('full', 'Fully Received')], string="Receiving Status", default='pending',
+                                        compute='_compute_receiving_status', store=True)
     move_ids = fields.One2many('stock.move', 'inter_company_transfer_line_id', string='Moves')
-    received_quantity = fields.Float(string='Received Quantity', compute='_compute_received_quantity', store=True)
+    received_quantity = fields.Float(string='Received Quantity')
 
     @api.constrains('quantity')
     def _check_quantity(self):
@@ -363,30 +389,26 @@ class InterCompanyTransferLine(models.Model):
             line.book_value = line.asset_id.book_value
             line.asset_value = line.asset_id.original_value
 
-    @api.depends('move_ids.move_line_ids.quantity')
-    def _compute_received_quantity(self):
-        for line in self:
-            received_qty = 0.0
-            for move in line.move_ids:
-                if move.state == 'done':
-                    received_qty += sum(move_line.quantity for move_line in move.move_line_ids)
-
-            try:
-                line.received_quantity = received_qty / 2
-            except:
-                line.received_quantity = 0
-
-    @api.depends('quantity', 'received_quantity')
+    @api.depends('quantity', 'transfer_id.state')
     def _compute_transfer_status(self):
         for line in self:
             if line.quantity <= 0:
                 line.transfer_status = 'pending'
-            elif line.received_quantity >= line.quantity:
+            elif line.transfer_id.state in ('sent', 'done'):
                 line.transfer_status = 'full'
-            elif line.received_quantity > 0:
-                line.transfer_status = 'partial'
             else:
                 line.transfer_status = 'pending'
+
+
+    @api.depends('received_quantity', 'quantity', 'transfer_id.state')
+    def _compute_receiving_status(self):
+        for line in self:
+            if line.received_quantity >= line.quantity and line.transfer_id.state == 'done':
+                line.receiving_status = 'full'
+            elif line.received_quantity > 0 and line.received_quantity < line.quantity and line.transfer_id.state == 'done':
+                line.receiving_status = 'partial'
+            else:
+                line.receiving_status = 'pending'
 
 
 class AccountMove(models.Model):
