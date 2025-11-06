@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Inherit Fleet Trip Form View to add CIP information -->
+    <record id="view_fleet_trip_form_cip" model="ir.ui.view">
+        <field name="name">fleet.trip.form.cip</field>
+        <field name="model">fleet.trip</field>
+        <field name="inherit_id" ref="fleet_trip.view_fleet_trip_form"/>
+        <field name="arch" type="xml">
+            
+            <!-- Add CIP Smart Button -->
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_cip_records" type="object" class="oe_stat_button" icon="fa-tint" invisible="vehicle_id.fleet_body_type != 'tanker'">
+                    <field name="cip_count" widget="statinfo" string="CIP Records"/>
+                </button>
+                <button name="action_create_cip" type="object" class="oe_stat_button" icon="fa-shower" 
+                        invisible="vehicle_id.fleet_body_type != 'tanker' or state not in ('draft', 'confirmed')" 
+                        string="Create CIP"/>
+            </xpath>
+
+            <!-- Add CIP Information Tab -->
+            <xpath expr="//notebook/page[last()]" position="after">
+                <page string="CIP Information" name="cip_info" invisible="vehicle_id.fleet_body_type != 'tanker'">
+                    <group>
+                        <group string="Last CIP Details">
+                            <field name="last_cip_time" readonly="1"/>
+                            <field name="last_cip_id" readonly="1"/>
+                            <field name="time_since_last_cip" readonly="1" widget="float_time"/>
+                        </group>
+                        <group string="Current CIP Status">
+                            <field name="cip_status" readonly="1" widget="badge" 
+                                   decoration-success="cip_status == 'clean'" 
+                                   decoration-warning="cip_status == 'requires_sterilization'" 
+                                   decoration-danger="cip_status == 'requires_full_cip'" 
+                                   decoration-muted="cip_status == 'unknown'"/>
+                            <button name="action_check_cip_status" string="Check CIP Status" type="object" class="btn-primary"/>
+                        </group>
+                    </group>
+
+                    <group string="CIP Guidelines">
+                        <div style="padding: 15px; background-color: #f0f8ff; border: 1px solid #3498db; border-radius: 5px; margin: 10px 0;">
+                            <h4 style="color: #2c3e50; margin-top: 0;">Time-Based CIP Requirements:</h4>
+                            <ul style="list-style-type: none; padding-left: 0;">
+                                <li style="padding: 8px 0; border-bottom: 1px solid #ecf0f1;">
+                                    <strong style="color: #27ae60;">✓ Less than 24 hours:</strong> Vehicle is clean and available for dispatch
+                                </li>
+                                <li style="padding: 8px 0; border-bottom: 1px solid #ecf0f1;">
+                                    <strong style="color: #f39c12;">⚠ 24-48 hours:</strong> Sterilization required before dispatch
+                                </li>
+                                <li style="padding: 8px 0;">
+                                    <strong style="color: #e74c3c;">✗ More than 48 hours:</strong> Full CIP process required
+                                </li>
+                            </ul>
+                        </div>
+                    </group>
+
+                    <group string="All CIP Records">
+                        <field name="cip_ids" nolabel="1" mode="kanban" readonly="1">
+                            <kanban>
+                                <field name="name"/>
+                                <templates>
+                                    <t t-name="kanban-box">
+                                        <div class="oe_kanban_global_click">
+                                            <div class="o_kanban_record_top">
+                                                <div class="o_kanban_record_title">
+                                                    <field name="name"/>
+                                                </div>
+                                                <div class="o_kanban_record_bottom">
+                                                    <div>Status: <field name="state" widget="badge"/></div>
+                                                    <div>Date: <field name="cip_datetime"/></div>
+                                                    <div>Operator: <field name="cip_operator_id"/></div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </t>
+                                </templates>
+                            </kanban>
+                        </field>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Inherit Fleet Trip Search View to add CIP Filters -->
+    <record id="view_fleet_trip_search_cip" model="ir.ui.view">
+        <field name="name">fleet.trip.search.cip</field>
+        <field name="model">fleet.trip</field>
+        <field name="inherit_id" ref="fleet_trip.view_fleet_trip_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <separator/>
+                <filter string="Requires CIP" name="filter_requires_cip" domain="[('cip_status', 'in', ('requires_sterilization', 'requires_full_cip'))]"/>
+                <filter string="Clean" name="filter_clean" domain="[('cip_status', '=', 'clean')]"/>
+                <filter string="Tanker Trips" name="filter_tanker_trips" domain="[('vehicle_id.fleet_body_type', '=', 'tanker')]"/>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>

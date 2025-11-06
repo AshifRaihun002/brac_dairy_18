@@ -7,7 +7,7 @@
     'author': "MISL",
 
     'category': 'Uncategorized',
-    'version': '18.0.0.1.14',
+    'version': '18.0.0.1.19',
     'license': 'LGPL-3',
 
     'depends': ['base', 'contacts', 'nm_approval', 'organizational_structure', 'stock'],
@@ -24,9 +24,10 @@
         'views/producer_transfer_views.xml',
         'views/producer_status_change_views.xml',
         'views/model_farmer_views.xml',
+        'views/res_partner_view.xml',
         'views/action_menu_views.xml',
         'views/res_config_settings.xml',
-        'views/res_partner_view.xml',
+
         'wizard/send_back_wizard_view.xml',
         'wizard/views_new_add_and_drop_wizard_report_excel.xml'
     ],

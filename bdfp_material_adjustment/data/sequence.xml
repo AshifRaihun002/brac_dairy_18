@@ -7,5 +7,13 @@
         <field name="padding">6</field>
         <field name="company_id" eval="False"/>
     </record>
+
+     <record id="material_consumption_sequence" model="ir.sequence">
+        <field name="name">Material Consumption Sequence</field>
+        <field name="code">material.consumption</field>
+        <field name="prefix">MC-</field>
+        <field name="padding">6</field>
+        <field name="company_id" eval="False"/>
+    </record>
 </odoo>
 

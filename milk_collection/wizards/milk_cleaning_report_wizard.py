@@ -49,7 +49,7 @@ class MilkCleaningReportWizard(models.TransientModel):
             domain.append(('chilling_center_id', '=', self.chilling_center_id.id))
 
         # Search for records
-        records = self.env['milk.cleaning'].search(domain, order='date asc')
+        records = self.env['milk.cleaning'].sudo().search(domain, order='date asc')
 
         if not records:
             raise UserError(_("No records found for the selected criteria."))

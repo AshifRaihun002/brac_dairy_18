@@ -5,7 +5,7 @@
         <field name="name">milk.transfer.form</field>
         <field name="model">milk.transfer</field>
         <field name="arch" type="xml">
-            <form string="Milk Dispatch Challan" create="false" delete="false">
+            <form string="Milk Dispatch Challan">
                 <header>
                     <button name="action_create_stock_transfer" string="Create Stock Transfer" type="object"
                             class="oe_highlight" invisible="picking_id != False"/>
@@ -57,8 +57,9 @@
                     </div>
 
                     <!-- Stock Transfer Information -->
-                    <div class="oe_button_box" name="button_box" invisible="picking_id == False">
-                        <button name="action_view_stock_transfer" type="object" class="oe_stat_button" icon="fa-truck">
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_stock_transfer" type="object" class="oe_stat_button" icon="fa-truck"
+                                invisible="picking_id == False">
                             <field name="overall_transfer_state" widget="statinfo" string="Stock Transfer"/>
                         </button>
                         <button name="action_view_pending_backorders" type="object" class="oe_stat_button"
@@ -75,12 +76,13 @@
 
                     <group col="3">
                         <group string="Basic Information" name="basic_info">
+                            <field name="chilling_center_id" required="1" options="{'no_create': True}"/>
 <!--                                   domain="[('id', 'in', allowed_company_ids)]" readonly="1"-->
-                            <field name="region_id" options="{'no_create': True}" readonly='overall_transfer_state != "draft"'/>
-                            <field name="area_id" options="{'no_create': True}" readonly='overall_transfer_state != "draft"'/>
+                            <field name="region_id" options="{'no_create': True}" />
+                            <field name="area_id" options="{'no_create': True}" />
 <!--                            <field name="warehouse_id" required="1" options="{'no_create': True}" readonly='1'/>-->
 <!--                            <field name="default_location_id" options="{'no_create': True}"/>-->
-                            <field name="chilling_center_id" required="1" options="{'no_create': True}"/>
+
                             <field name="transfer_date" readonly='overall_transfer_state != "draft"'/>
                             <field name="warehouse_id" required="1" options="{'no_create': True}"/>
                             <field name="default_location_id" options="{'no_create': True}" required="1"/>
@@ -208,9 +210,9 @@
                     <group>
                         <group string="Milk Receiving Information" name="milk_receiving_info">
                             <field name="milk_receiving_date"/>
-                            <field name="morning_shift_qty_ltr"/>
-                            <field name="evening_shift_qty_ltr"/>
-                            <field name="previous_stock_ltr"/>
+                            <field name="morning_shift_qty_ltr" invisible="1"/>
+                            <field name="evening_shift_qty_ltr" invisible="1"/>
+                            <field name="previous_stock_ltr" string="Current Stock"/>
                             <field name="total_available_qty_ltr" string="Total Qty ltr"/>
 
                         </group>
@@ -343,7 +345,7 @@
         <field name="name">milk.transfer.list</field>
         <field name="model">milk.transfer</field>
         <field name="arch" type="xml">
-            <list string="Milk Delivery" create="false" edit="false" delete="false"
+            <list string="Milk Delivery"
                   decoration-danger="overall_transfer_state == 'cancel'"
                   decoration-success="overall_transfer_state == 'done'">
                 <header>

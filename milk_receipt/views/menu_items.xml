@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <!-- Main Menu -->
-    <menuitem id="menu_dairy_milk_receipt_root" name="Milk Receipt" sequence="10"
-              web_icon="milk_receipt,static/description/icon.png"/>
+
 
     <!-- Tanker Entry Menu -->
     <menuitem id="menu_tanker_entry" name="Entry/Exit" parent="milk_receipt.menu_dairy_milk_receipt_root"

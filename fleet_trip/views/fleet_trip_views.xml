@@ -78,7 +78,7 @@
                     <button name="action_create_fuel_consumption" string="Create Fuel Consumption" type="object"
                             invisible="state not in  ('in_progress','awaiting_gate_in','awaiting_gross_weight','awaiting_qc')"
                             class="oe_highlight"/>
-                    <field name="state" widget="statusbar" statusbar_visible="draft,in_progress,finished"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,in_progress,awaiting_cip,finished"/>
                 </header>
                 <sheet>
 
@@ -113,6 +113,7 @@
                                    readonly="state not in ['draft', 'confirmed']"/>
                             <field name="starting_date" string="Planned Start Time"/>
                             <field name="route_ids" widget="many2many_tags"/>
+                            <field name="allowed_area_ids" widget="many2many_tags" readonly="1"/>
                             <field name="subroute_id" readonly="1"/>
                             <field name="ending_date" string="Planned End Time"/>
                             <field name="starting_odometer" required="state in ['confirmed', 'awaiting_gate_out']"

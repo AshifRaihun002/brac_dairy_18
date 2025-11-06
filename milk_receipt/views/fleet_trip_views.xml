@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Inherit Fleet Trip Form View to add Trip information -->
+    <record id="view_fleet_trip_form_trip" model="ir.ui.view">
+        <field name="name">fleet.trip.form.trip</field>
+        <field name="model">fleet.trip</field>
+        <field name="inherit_id" ref="fleet_trip.view_fleet_trip_form"/>
+        <field name="arch" type="xml">
+            
+            <!-- Add Trip Smart Button -->
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_trip_records" type="object" class="oe_stat_button" icon="fa-road" invisible="trip_type != 'delivery'">
+                    <field name="trip_count" widget="statinfo" string="Trip Records"/>
+                </button>
+                <button name="action_create_trip" type="object" class="oe_stat_button" icon="fa-plus" invisible="trip_type != 'delivery' or state != 'draft'" string="Create Trip"/>
+            </xpath>
+
+            <!-- Add Trip Information Tab -->
+            <xpath expr="//notebook" position="inside">
+                <page string="Trip Information" name="trip_info" invisible="trip_type != 'delivery'">
+                    <group>
+                        <group string="Last Trip Details">
+                            <field name="last_trip_time" readonly="1"/>
+                            <field name="last_trip_id" readonly="1"/>
+                            <field name="time_since_last_trip" readonly="1" widget="float_time"/>
+                        </group>
+                        <group string="Current Trip Status">
+                            <field name="trip_status" readonly="1" widget="badge" 
+                                   decoration-success="trip_status == 'active'" 
+                                   decoration-warning="trip_status == 'delayed'" 
+                                   decoration-danger="trip_status == 'overdue'" 
+                                   decoration-muted="trip_status == 'scheduled'"/>
+                            <button name="action_check_trip_status" string="Check Trip Status" type="object" class="btn-primary"/>
+                        </group>
+                    </group>
+
+                    <group string="Trip Guidelines">
+                        <div style="padding: 15px; background-color: #f0f8ff; border: 1px solid #3498db; border-radius: 5px; margin: 10px 0;">
+                            <h4 style="color: #2c3e50; margin-top: 0;">Time-Based Trip Status:</h4>
+                            <ul style="list-style-type: none; padding-left: 0;">
+                                <li style="padding: 8px 0; border-bottom: 1px solid #ecf0f1;">
+                                    <strong style="color: #27ae60;">✓ On Time:</strong> Trip is progressing as scheduled
+                                </li>
+                                <li style="padding: 8px 0; border-bottom: 1px solid #ecf0f1;">
+                                    <strong style="color: #f39c12;">⚠ Delayed:</strong> Trip is behind schedule
+                                </li>
+                                <li style="padding: 8px 0;">
+                                    <strong style="color: #e74c3c;">✗ Overdue:</strong> Trip is significantly delayed
+                                </li>
+                            </ul>
+                        </div>
+                    </group>
+
+                    <group string="All Trip Records">
+                        <field name="trip_ids" nolabel="1" mode="list" readonly="1">
+                            <list string="Trip History" decoration-success="state=='done'" decoration-info="state=='draft'" decoration-warning="state=='in_progress'">
+                                <field name="name"/>
+                                <field name="trip_date"/>
+                                <field name="driver_id"/>
+                                <field name="vehicle_id"/>
+                                <field name="distance_km"/>
+                                <field name="duration"/>
+                                <field name="state" widget="badge"/>
+                            </list>
+                        </field>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Inherit Fleet Trip Tree View to add Status -->
+    <record id="view_fleet_trip_tree_trip" model="ir.ui.view">
+        <field name="name">fleet.trip.tree.trip</field>
+        <field name="model">fleet.trip</field>
+        <field name="inherit_id" ref="fleet_trip.view_fleet_trip_list"/>
+        <field name="arch" type="xml">
+            <xpath expr="//list" position="inside">
+                <field name="last_trip_time" optional="hide"/>
+                <field name="time_since_last_trip" optional="hide" widget="float_time"/>
+                <field name="trip_status" optional="show" widget="badge" 
+                       decoration-success="trip_status == 'active'" 
+                       decoration-warning="trip_status == 'delayed'" 
+                       decoration-danger="trip_status == 'overdue'" 
+                       decoration-muted="trip_status == 'scheduled'"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Inherit Fleet Trip Search View to add Trip Filters -->
+    <record id="view_fleet_trip_search_trip" model="ir.ui.view">
+        <field name="name">fleet.trip.search.trip</field>
+        <field name="model">fleet.trip</field>
+        <field name="inherit_id" ref="fleet_trip.view_fleet_trip_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <separator/>
+                <filter string="Scheduled" name="filter_scheduled" domain="[('trip_status', '=', 'scheduled')]"/>
+                <filter string="Active" name="filter_active" domain="[('trip_status', '=', 'active')]"/>
+                <filter string="Delayed" name="filter_delayed" domain="[('trip_status', '=', 'delayed')]"/>
+                <filter string="Overdue" name="filter_overdue" domain="[('trip_status', '=', 'overdue')]"/>
+                <separator/>
+                <filter string="Delivery Trips" name="filter_delivery_trips" domain="[('trip_type', '=', 'delivery')]"/>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>

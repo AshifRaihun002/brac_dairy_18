@@ -9,10 +9,10 @@ class CategoryWiseProducerReportWizard(models.TransientModel):
     to_date = fields.Date(string="To Date", required=True, default=fields.Date.context_today)
     region_id = fields.Many2one("region.region", string="Region")
     area_id = fields.Many2one("area.area", string="Area", domain="[('region_id','=',region_id)]")
-    chilling_center_id = fields.Many2one(
+    chilling_center_ids = fields.Many2many(
         "res.company",
         string="Chilling Center",
-        domain="[('is_chilling_center','=',True), ('area_id','=',area_id)]",
+        domain="[('is_chilling_center','=',True),('area_id','=',area_id)]"
     )
 
     def action_print_category_report(self):
@@ -28,14 +28,23 @@ class ReportCategoryWiseProducer(models.AbstractModel):
         wizard = self.env['category.wise.producer.report.wizard'].browse(docids)
         from_date, to_date = wizard.from_date, wizard.to_date
 
+        # Head office info
+        head_office = self.env['res.company'].search([('is_head_office', '=', True)], limit=1)
+        if not head_office:
+            head_office = self.env.company
+        head_office_data = {
+            'name': head_office.name or '',
+            'address': head_office.partner_id.contact_address or ''
+        }
+
         # Build domain for producer.registration
         domain = []
         if wizard.region_id:
             domain.append(('region_id', '=', wizard.region_id.id))
         if wizard.area_id:
             domain.append(('area_id', '=', wizard.area_id.id))
-        if wizard.chilling_center_id:
-            domain.append(('company_id', '=', wizard.chilling_center_id.id))
+        if wizard.chilling_center_ids:
+            domain.append(('company_id', 'in', wizard.chilling_center_ids.ids))
 
         producers = self.env['producer.registration'].search(domain, order='region_id,name')
 
@@ -62,16 +71,61 @@ class ReportCategoryWiseProducer(models.AbstractModel):
                 area_totals = defaultdict(int)
 
                 for cc_name, recs in ccs.items():
-                    cc_partners = partners.filtered(lambda p: p.company_id and p.company_id.name == cc_name)
+                    # Find chilling center record
+                    cc_company = recs[0].company_id if recs and recs[0].company_id else None
 
-                    # Counts and sums for CC
-                    new_farmer = sum(1 for r in recs if r.producer_type == 'farmer' and r.registration_date and from_date <= r.registration_date <= to_date)
-                    new_soc = sum(1 for r in recs if r.producer_type == 'sm' and r.registration_date and from_date <= r.registration_date <= to_date)
+                    # Get partners belonging to this CC
+                    cc_partners = self.env['res.partner'].search(
+                        [('company_id', '=', cc_company.id)]) if cc_company else self.env['res.partner']
 
-                    total_farmer_active = len(cc_partners.filtered(lambda p: p.is_farmer and p.active_status == 'active'))
-                    total_farmer_inactive = len(cc_partners.filtered(lambda p: p.is_farmer and p.active_status == 'inactive'))
-                    total_soc_active = len(cc_partners.filtered(lambda p: p.is_society_manager and p.active_status == 'active'))
-                    total_soc_inactive = len(cc_partners.filtered(lambda p: p.is_society_manager and p.active_status == 'inactive'))
+
+                    new_farmer = self.env['res.partner'].search_count([
+                        ('is_farmer', '=', True),
+                        ('company_id', '=', cc_company.id),
+                        ('registration_date', '>=', from_date),
+                        ('registration_date', '<=', to_date)
+                    ]) if cc_company else 0
+
+                    new_soc = self.env['res.partner'].search_count([
+                        ('is_society_manager', '=', True),
+                        ('company_id', '=', cc_company.id),
+                        ('registration_date', '>=', from_date),
+                        ('registration_date', '<=', to_date)
+                    ]) if cc_company else 0
+
+
+                    total_farmer_active = self.env['res.partner'].search_count([
+                        ('is_farmer', '=', True),
+                        ('company_id', '=', cc_company.id),
+                        ('registration_date', '>=', from_date),
+                        ('registration_date', '<=', to_date),
+                        ('active_status', '=', 'active')
+                    ]) if cc_company else 0
+
+                    total_farmer_inactive = self.env['res.partner'].search_count([
+                        ('is_farmer', '=', True),
+                        ('company_id', '=', cc_company.id),
+                        ('registration_date', '>=', from_date),
+                        ('registration_date', '<=', to_date),
+                        ('active_status', '=', 'inactive')
+                    ]) if cc_company else 0
+
+                    total_soc_active = self.env['res.partner'].search_count([
+                        ('is_society_manager', '=', True),
+                        ('company_id', '=', cc_company.id),
+                        ('registration_date', '>=', from_date),
+                        ('registration_date', '<=', to_date),
+                        ('active_status', '=', 'active')
+                    ]) if cc_company else 0
+
+                    total_soc_inactive = self.env['res.partner'].search_count([
+                        ('is_society_manager', '=', True),
+                        ('company_id', '=', cc_company.id),
+                        ('registration_date', '>=', from_date),
+                        ('registration_date', '<=', to_date),
+                        ('active_status', '=', 'inactive')
+                    ]) if cc_company else 0
+
 
                     milk_given_farmer = sum(
                         sum(p.milk_collection_line_ids.filtered(
@@ -89,10 +143,9 @@ class ReportCategoryWiseProducer(models.AbstractModel):
 
                     milk_given_total = milk_given_farmer + milk_given_sm
 
-                    # Add CC data
                     cc_data = {
                         'cc_name': cc_name,
-                        'cc_code': cc_name,
+                        'cc_code': cc_company.cc_code if cc_company and hasattr(cc_company, 'cc_code') else '',
                         'new_farmer': new_farmer,
                         'new_soc': new_soc,
                         'total_farmer_active': total_farmer_active,
@@ -104,13 +157,15 @@ class ReportCategoryWiseProducer(models.AbstractModel):
                         'milk_given_total': milk_given_total,
                     }
 
-                    # Update area totals
+                    # Totals aggregation
                     for key in ['new_farmer', 'new_soc', 'total_farmer_active', 'total_farmer_inactive',
-                                'total_soc_active', 'total_soc_inactive', 'milk_given_farmer', 'milk_given_sm', 'milk_given_total']:
+                                'total_soc_active', 'total_soc_inactive', 'milk_given_farmer', 'milk_given_sm',
+                                'milk_given_total']:
                         area_totals[key] += cc_data[key]
                         region_totals[key] += cc_data[key]
 
                     area_entry['centers'].append(cc_data)
+
 
                 # Attach area totals
                 area_entry['totals'] = dict(area_totals)
@@ -127,4 +182,5 @@ class ReportCategoryWiseProducer(models.AbstractModel):
             'data': result,
             'from_date': from_date,
             'to_date': to_date,
+            'head_office': head_office_data,
         }

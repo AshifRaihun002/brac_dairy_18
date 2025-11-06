@@ -20,7 +20,9 @@ class LoanModification(models.Model):
     employee_id = fields.Many2one('hr.employee', string='Staff', tracking=True)
     notes = fields.Html(string="Description")
     recompute_installments = fields.Boolean(string="Recompute Other Installments?", default=False)
-    state = fields.Selection([('draft', 'Draft'), ('confirm', 'Confirm'), ('hold', 'Hold'), ('transfer', 'Transfer'), ('cancel', 'Cancel')], default='draft', tracking=True)
+    hold_all_installments = fields.Boolean(string="Hold All Installments?", default=False)
+    state = fields.Selection([('draft', 'Draft'), ('confirm', 'Confirm'), ('hold', 'Hold'), ('transfer', 'Transfer'),
+                              ('received', 'Received'), ('cancel', 'Cancel')], default='draft', tracking=True)
     to_company_id = fields.Many2one('res.company', string='To Company', tracking=True)
     already_adjusted_amount = fields.Float(string="Already Adjusted Amount", compute="_compute_already_adjusted_amount", store=True)
     remaining_amount = fields.Float(string="Remaining Amount", compute="_compute_already_adjusted_amount", store=True)
@@ -79,15 +81,15 @@ class LoanModification(models.Model):
         if not self.installment_id:
             raise UserError(_("Please select an Installment to modify!"))
 
-        if not self.repayment_date:
-            raise UserError(_("Please set a Repayment Date!"))
-
         self.installment_id.sudo().write({
             'is_hold': True,
-            'repayment_date': self.repayment_date,
+            'repayment_date': self.repayment_date or False,
         })
 
         if self.recompute_installments:
+            if not self.repayment_date:
+                raise UserError(_("Please set a Repayment Date to recompute installments!"))
+
             other_installments = self.staff_loan_id.staff_installment_line_ids.filtered(
                 lambda l: l.due_date > self.installment_id.due_date and l.status == 'not_adjusted'
             ).sorted(key=lambda l: l.due_date)
@@ -96,6 +98,14 @@ class LoanModification(models.Model):
             for inst in other_installments:
                 new_due_date = new_due_date + relativedelta(months=1)
                 inst.sudo().write({'due_date': new_due_date})
+
+        if self.hold_all_installments:
+            other_installments = self.staff_loan_id.staff_installment_line_ids.filtered(
+                lambda l: l.due_date > self.installment_id.due_date and l.status == 'not_adjusted'
+            )
+
+            for inst in other_installments:
+                inst.sudo().write({'is_hold': True})
 
         self.state = 'hold'
         self.message_post(body=_(
@@ -187,6 +197,28 @@ class LoanModification(models.Model):
         })
         cc1_move.sudo().action_post()
 
+
+    def button_receive(self):
+        self.ensure_one()
+        head_office = self.env['res.company'].sudo().search([('is_head_office', '=', True)], limit=1)
+        if not head_office:
+            raise UserError(_("Head Office not found!"))
+        ho_current_account = head_office.current_account_id
+        if not ho_current_account:
+            raise UserError(_("Head Office Current Account not found!"))
+
+        cc1_current_account = self.company_id.current_account_id
+        cc2_current_account = self.to_company_id.current_account_id
+
+        cc2_loan_journal = self.to_company_id.loan_journal_id
+        ho_loan_journal = head_office.loan_journal_id
+
+        if not cc1_current_account or not cc2_current_account:
+            raise UserError(_("Current Accounts not found!"))
+
+        if not cc2_loan_journal or not ho_loan_journal:
+            raise UserError(_("Loan Journals not found for Head Office or Chilling Center!"))
+
         cc2_move = self.env['account.move'].sudo().create({
             'date': self.date,
             'journal_id': cc2_loan_journal.id,
@@ -224,7 +256,7 @@ class LoanModification(models.Model):
             'staff_loan_id': self.staff_loan_id.id,
             'line_ids': [
                 (0, 0, {
-                    'account_id': cc2_current_account.id,
+                    'account_id': cc1_current_account.id,
                     'company_id': head_office.id,
                     'debit': 0,
                     'credit': self.remaining_amount,
@@ -232,7 +264,7 @@ class LoanModification(models.Model):
                     'loan_modification_id': self.id,
                 }),
                 (0, 0, {
-                    'account_id': cc1_current_account.id,
+                    'account_id': cc2_current_account.id,
                     'company_id': head_office.id,
                     'debit': self.remaining_amount,
                     'credit': 0,
@@ -242,4 +274,6 @@ class LoanModification(models.Model):
             ],
         })
         ho_move.sudo().action_post()
+        self.state = 'received'
+        self.message_post(body=_("Loan %s received at %s." % (self.name, self.to_company_id.name)))
 

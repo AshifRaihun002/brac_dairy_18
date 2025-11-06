@@ -133,6 +133,7 @@ class FleetVehicle(models.Model):
     # idle_time_end = fields.Datetime(string='Idle Time End')
 
     outlet_lock_number = fields.Char(string='Outlet Lock Number')
+    outlet_lock_number_prev = fields.Char(string='Previous Outlet Lock Number')
 
 
     fc_capacity = fields.Float(string='First Chamber Capacity')
@@ -190,7 +191,7 @@ class FleetVehicle(models.Model):
     mc_previous_lock_number = fields.Char(string='Middle Chamber Previous Lock Number')
     rc_previous_lock_number = fields.Char(string='Rear Chamber Previous Lock Number')
 
-    @api.onchange('fc_current_lock_number','mc_current_lock_number','rc_current_lock_number')
+    @api.onchange('fc_current_lock_number','mc_current_lock_number','rc_current_lock_number','outlet_lock_number')
     def _onchange_current_lock_number(self):
         if self._origin.fc_current_lock_number:
             self.fc_previous_lock_number = self._origin.fc_current_lock_number
@@ -198,6 +199,8 @@ class FleetVehicle(models.Model):
             self.mc_previous_lock_number = self._origin.mc_current_lock_number
         if self._origin.rc_current_lock_number:
             self.rc_previous_lock_number = self._origin.rc_current_lock_number
+        if self._origin.outlet_lock_number:
+            self.outlet_lock_number_prev = self._origin.outlet_lock_number
 
     @api.depends('state')
     def _compute_idle_time(self):

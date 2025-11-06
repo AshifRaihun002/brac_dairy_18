@@ -1,17 +1,15 @@
 from odoo import models, fields, api, _
 from odoo.exceptions import UserError
 
+
 class CreateTripLines(models.TransientModel):
     _name = 'create.trip.lines'
     _description = 'Wizard to Create Multiple Trips from Requisitions'
 
     create_trips_wizard_id = fields.Many2one('create.trips.wizard', string='Wizard')
     vehicle_id = fields.Many2one('fleet.vehicle', string='Vehicle')
-    driver_id = fields.Many2one('hr.employee', string='Driver',domain=[('is_driver_helper', '=', True), ('driver_designation', '=', 'driver'),
-                                        ('driver_status', '=', 'available')])
-    helper_id = fields.Many2one('hr.employee', string='Helper',domain=[('is_driver_helper', '=', True), ('driver_designation', '=', 'helper'),
-                                        ('driver_status', '=', 'available')])
-
+    driver_id = fields.Many2one('hr.employee', string='Driver')
+    helper_id = fields.Many2one('hr.employee', string='Helper')
 
 
 class CreateTripsWizard(models.TransientModel):
@@ -23,17 +21,20 @@ class CreateTripsWizard(models.TransientModel):
 
     def action_create_trips(self):
         for wizard in self:
-            trips=[]
+            trips = []
+            area_ids = []
             for req in wizard.requisition_ids:
                 if req.state != 'approved':
                     raise UserError(_("Requisition %s is not in 'Approved' state.") % req.name)
-                req.allowed_trip_ids = [(5,0,0)]
+                req.allowed_trip_ids = [(5, 0, 0)]
+                area_ids.append(req.area_id.id)
 
             for trip_line in wizard.trip_lines_ids:
                 trip = self.env['fleet.trip'].create({
                     'vehicle_id': trip_line.vehicle_id.id,
                     'driver_id': trip_line.driver_id.id,
                     'helper_id': trip_line.helper_id.id,
+                    'allowed_area_ids': [(6, 0, area_ids)],
                 })
                 for requisition in wizard.requisition_ids:
                     requisition.allowed_trip_ids = [(4, trip.id)]
