@@ -49,7 +49,7 @@ class QCChemicalConsumptionLine(models.Model):
     product_id = fields.Many2one(
         'product.product',
         string="Chemical Product",
-        domain="[('is_chemical', '=', True)]",
+        domain="[('|'),('is_chemical', '=', True),('is_milk', '=', True)]",
         required=True
     )
     uom_id = fields.Many2one(

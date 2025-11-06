@@ -517,6 +517,24 @@ class LoanManagement(models.Model):
 
         return super().unlink()
 
+    def button_open_bulk_cash_recovery(self):
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Bulk Cash Recovery'),
+            'res_model': 'loan.bulk.cash.recovery.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {
+                'default_loan_id': self.id,
+                'default_chilling_center_id': self.chilling_center_id.id,
+                'default_date': fields.Date.context_today(self),
+                'default_partner_id': self.partner_id.id,
+                'default_journal_id': self.receiving_bank_journal_id.id,
+                'default_account_id': self.external_liability_account_id.id if self.loan_type == 'external' else self.loan_account_id.id
+            }
+        }
+
 
 class LoanInstallment(models.Model):
     _name = 'loan.installment'

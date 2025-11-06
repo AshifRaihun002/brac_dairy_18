@@ -10,12 +10,12 @@ class ResPartner(models.Model):
     _rec_names_search = ['complete_name', 'email', 'ref', 'vat', 'company_registry', "producer_code", "mobile", "chilling_center_producer_code"]
 
 
-    @api.depends('name', 'producer_code')
+    @api.depends('name', 'chilling_center_producer_code')
     def _compute_display_name(self):
         for record in self:
             name_parts = [record.name or '']
-            if record.producer_code:
-                name_parts.append(f"[{record.producer_code}]")
+            if record.chilling_center_producer_code:
+                name_parts.append(f"[{record.chilling_center_producer_code}]")
             record.display_name = ' '.join(name_parts)
 
     @api.depends('street', 'street2', 'city', 'state_id', 'zip', 'country_id', 'village', 'post_office', 'upazila_id', 'district_id', 'division_id')
@@ -129,6 +129,7 @@ class ResPartner(models.Model):
     nominee_name = fields.Char(string="Nominee Name", tracking=True)
     spouse_name = fields.Char(string="Spouse Name", tracking=True)
     collection_point_id =  fields.Many2one('stock.warehouse', string="Collection Point")
+    producer_transfer_line_ids = fields.One2many('producer.transfer.history', 'producer_id', string="Producer Transfer History")
 
     @api.depends_context('uid')
     def _compute_update_payment_info(self):
@@ -367,3 +368,18 @@ class StockWarehouse(models.Model):
             'context': {'create': False, 'delete': False},
             'target': 'current',
         }
+
+
+class ProducerTransferHistory(models.Model):
+    _name = 'producer.transfer.history'
+    _description = 'Producer Transfer History'
+
+    producer_id = fields.Many2one('res.partner', string='Producer')
+    transfer_date = fields.Date(string='Transfer Date')
+    source_company_id = fields.Many2one('res.company', string='Previous Chilling Center')
+    destination_company_id = fields.Many2one('res.company', string='New Chilling Center')
+    transfer_id = fields.Many2one('producer.transfer', string='Transfer Reference')
+    source_collection_point_id = fields.Many2one('stock.warehouse', string='Previous Collection Point')
+    destination_collection_point_id = fields.Many2one('stock.warehouse', string='New Collection Point')
+    previous_legacy_id = fields.Char(string='Previous Legacy ID')
+    new_legacy_id = fields.Char(string='New Legacy ID')

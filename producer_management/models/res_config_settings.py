@@ -26,3 +26,10 @@ class ResConfigSettings(models.TransientModel):
         default=30.0,
         help="Allowed number of days for society manager to update survey info."
     )
+
+    farmer_payable_account_id = fields.Many2one(
+        string="Farmer Payable Account",
+        comodel_name="account.account",
+        config_parameter='producer_management.farmer_payable_account_id',
+        help="Account to be used for farmer payments."
+    )

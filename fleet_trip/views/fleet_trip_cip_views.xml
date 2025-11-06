@@ -9,17 +9,17 @@
             
             <!-- Add CIP Smart Button -->
             <xpath expr="//div[@name='button_box']" position="inside">
-                <button name="action_view_cip_records" type="object" class="oe_stat_button" icon="fa-tint" invisible="vehicle_id.fleet_body_type != 'tanker'">
+                <button name="action_view_cip_records" type="object" class="oe_stat_button" icon="fa-tint" invisible="fleet_body_type != 'tanker'">
                     <field name="cip_count" widget="statinfo" string="CIP Records"/>
                 </button>
-                <button name="action_create_cip" type="object" class="oe_stat_button" icon="fa-shower" 
-                        invisible="vehicle_id.fleet_body_type != 'tanker' or state not in ('draft', 'confirmed')" 
+                <button name="action_create_cip" type="object" class="oe_stat_button" icon="fa-shower"
+                        invisible="fleet_body_type != 'tanker' or state not in ('draft', 'confirmed')"
                         string="Create CIP"/>
             </xpath>
 
             <!-- Add CIP Information Tab -->
             <xpath expr="//notebook/page[last()]" position="after">
-                <page string="CIP Information" name="cip_info" invisible="vehicle_id.fleet_body_type != 'tanker'">
+                <page string="CIP Information" name="cip_info" invisible="fleet_body_type  not in ['tanker']">
                     <group>
                         <group string="Last CIP Details">
                             <field name="last_cip_time" readonly="1"/>
@@ -27,10 +27,10 @@
                             <field name="time_since_last_cip" readonly="1" widget="float_time"/>
                         </group>
                         <group string="Current CIP Status">
-                            <field name="cip_status" readonly="1" widget="badge" 
-                                   decoration-success="cip_status == 'clean'" 
-                                   decoration-warning="cip_status == 'requires_sterilization'" 
-                                   decoration-danger="cip_status == 'requires_full_cip'" 
+                            <field name="cip_status" readonly="1" widget="badge"
+                                   decoration-success="cip_status == 'clean'"
+                                   decoration-warning="cip_status == 'requires_sterilization'"
+                                   decoration-danger="cip_status == 'requires_full_cip'"
                                    decoration-muted="cip_status == 'unknown'"/>
                             <button name="action_check_cip_status" string="Check CIP Status" type="object" class="btn-primary"/>
                         </group>
@@ -91,7 +91,7 @@
                 <separator/>
                 <filter string="Requires CIP" name="filter_requires_cip" domain="[('cip_status', 'in', ('requires_sterilization', 'requires_full_cip'))]"/>
                 <filter string="Clean" name="filter_clean" domain="[('cip_status', '=', 'clean')]"/>
-                <filter string="Tanker Trips" name="filter_tanker_trips" domain="[('vehicle_id.fleet_body_type', '=', 'tanker')]"/>
+                <filter string="Tanker Trips" name="filter_tanker_trips" domain="[('fleet_body_type', '=', 'tanker')]"/>
             </xpath>
         </field>
     </record>

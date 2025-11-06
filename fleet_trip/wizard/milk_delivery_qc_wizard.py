@@ -26,6 +26,21 @@ class MilkDeliveryQCWizard(models.TransientModel):
         related='milk_transfer_id.chamber_rc_is_fully_loaded',
         readonly=True
     )
+    chamber_fc_is_empty = fields.Boolean(
+        string='FC Chamber Empty',
+        related='milk_transfer_id.chamber_fc_is_empty',
+        readonly=True
+    )
+    chamber_mc_is_empty = fields.Boolean(
+        string='MC Chamber Empty',
+        related='milk_transfer_id.chamber_mc_is_empty', 
+        readonly=True
+    )
+    chamber_rc_is_empty = fields.Boolean(
+        string='RC Chamber Empty',
+        related='milk_transfer_id.chamber_rc_is_empty',
+        readonly=True
+    )
 
     # Chemical Consumption Configuration
     qc_chemical_consumption_id = fields.Many2one(
@@ -39,7 +54,7 @@ class MilkDeliveryQCWizard(models.TransientModel):
     chemical_consumption_line_ids = fields.One2many(
         related='qc_chemical_consumption_id.consumption_line_ids',
         string='Chemical Consumption Details',
-        readonly=True
+        readonly=0
     )
     
     # Chamber Selection
@@ -51,16 +66,19 @@ class MilkDeliveryQCWizard(models.TransientModel):
     fc_chemical_consumption = fields.Boolean(
         string='FC Chemical Consumption',
         default=False,
+        readonly=True,
         help="Enable to track chemical consumption for FC chamber"
     )
     mc_chemical_consumption = fields.Boolean(
         string='MC Chemical Consumption',
         default=False,
+        readonly=True,
         help="Enable to track chemical consumption for MC chamber"
     )
     rc_chemical_consumption = fields.Boolean(
         string='RC Chemical Consumption',
         default=False,
+        readonly=True,
         help="Enable to track chemical consumption for RC chamber"
     )
     
@@ -294,25 +312,28 @@ class MilkDeliveryQCWizard(models.TransientModel):
     
     @api.onchange('check_fc')
     def _onchange_check_fc(self):
-        """Auto-enable chemical consumption when FC chamber is checked"""
+        """Auto-enable chemical consumption when FC chamber is checked and not empty"""
         if self.check_fc:
-            self.fc_chemical_consumption = True
+            # Only enable chemical consumption if chamber is not empty
+            self.fc_chemical_consumption = not self.chamber_fc_is_empty
         else:
             self.fc_chemical_consumption = False
 
     @api.onchange('check_mc')
     def _onchange_check_mc(self):
-        """Auto-enable chemical consumption when MC chamber is checked"""
+        """Auto-enable chemical consumption when MC chamber is checked and not empty"""
         if self.check_mc:
-            self.mc_chemical_consumption = True
+            # Only enable chemical consumption if chamber is not empty
+            self.mc_chemical_consumption = not self.chamber_mc_is_empty
         else:
             self.mc_chemical_consumption = False
 
     @api.onchange('check_rc')
     def _onchange_check_rc(self):
-        """Auto-enable chemical consumption when RC chamber is checked"""
+        """Auto-enable chemical consumption when RC chamber is checked and not empty"""
         if self.check_rc:
-            self.rc_chemical_consumption = True
+            # Only enable chemical consumption if chamber is not empty
+            self.rc_chemical_consumption = not self.chamber_rc_is_empty
         else:
             self.rc_chemical_consumption = False
 

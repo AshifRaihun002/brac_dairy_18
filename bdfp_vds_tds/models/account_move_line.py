@@ -13,8 +13,14 @@ class AccountMoveLine(models.Model):
     vds_category_id = fields.Many2one('vds.tds.category', string='VDS Category')
     tds_category_id = fields.Many2one('vds.tds.category', string='TDS Category')
     tax_rate = fields.Float('Tax Rate', digits=(16, 2))
-    tax_amount = fields.Float('Tax Amount', digits=(16, 2), store=True, compute='_compute_tax_amount')
+    tax_amount = fields.Monetary('Tax Amount', digits=(16, 2), store=True, compute='_compute_tax_amount')
     rebate_applicable = fields.Boolean('Rebate Applicable')
+    vat_amount = fields.Monetary(string='VAT amount', compute='_compute_vat_amount', store=True)
+
+    @api.depends('price_subtotal', 'price_total')
+    def _compute_vat_amount(self):
+        for rec in self:
+            rec.vat_amount = rec.price_total - rec.price_subtotal
 
     @api.onchange('vds_category_id', 'rebate_applicable')
     def _onchange_tax_category(self):

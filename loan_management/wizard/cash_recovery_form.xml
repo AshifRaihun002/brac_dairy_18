@@ -26,5 +26,34 @@
             </form>
         </field>
     </record>
+
+    <record id="view_loan_bulk_cash_recovery_wizard_wizard" model="ir.ui.view">
+        <field name="name">loan.bulk.cash.recovery.wizard.form</field>
+        <field name="model">loan.bulk.cash.recovery.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Settle">
+                <group>
+                    <group>
+                        <field name="loan_id" readonly="1"/>
+                        <field name="chilling_center_id" readonly="1" force_save="1"/>
+                        <field name="partner_id" readonly="1" force_save="1"/>
+                        <field name="date"/>
+                        <field name="remarks" placeholder="Write a description..."/>
+                    </group>
+                    <group>
+                        <field name="journal_id" options="{'no_create': True, 'no_edit': True}" required="1"/>
+                        <field name="account_id" options="{'no_create': True, 'no_edit': True}"/>
+                        <field name="amount"/>
+                    </group>
+                </group>
+
+                <footer>
+                    <button string="Confirm" type="object" name="action_confirm" class="btn-info"
+                            confirm="Are you sure?"/>
+                    <button string="Cancel" class="btn-danger" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
 </odoo>
 
