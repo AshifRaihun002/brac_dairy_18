@@ -110,7 +110,7 @@
                                 <field force_save="1" name="procurement_method"
                                        readonly="state in ('done', 'closed', 'cancel')"/>
                                 <field name="company_id" readonly="1" force_save="1" options="{'no_create': True}"/>
-                                <field name="res_person"/>
+                                <field name="res_person" force_save="1" readonly="1"/>
                                 <field name="remarks" readonly="state in ('done', 'cancel', 'closed')"/>
                                 <field name="subject" readonly="state in ('done', 'cancel', 'closed')"/>
                                 <field name="body" readonly="state in ('done', 'cancel', 'closed')"/>

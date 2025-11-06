@@ -182,7 +182,7 @@ class RequestForQuotation(models.Model):
         domain=lambda self: [('id', '=', self.env.company.id)],
         tracking=True
     )
-    res_person = fields.Many2one('hr.employee', string="Responsible Person")
+    res_person = fields.Many2one('hr.employee', string="Responsible Person", compute='_comp_res_person')
     vendor_assignment_ids = fields.One2many(
         comodel_name='rfq.vendor.assignment',
         inverse_name='rfq_id',
@@ -327,6 +327,18 @@ class RequestForQuotation(models.Model):
         for record in self:
             total = sum(line.subtotal for line in record.line_ids)
             record.total_amount = total
+    @api.depends('initiator')
+    def _comp_res_person(self):
+
+        for record in self:
+            if record.initiator:
+                employee = self.env['hr.employee'].search([
+                    ('user_id', '=', record.initiator.id)
+                ], limit=1)
+                record.res_person = employee.id
+            else:
+                record.res_person = False
+
 
     @api.depends('company_id', 'company_id.street', 'company_id.city', 'company_id.country_id')
     def _compute_opening_place(self):
