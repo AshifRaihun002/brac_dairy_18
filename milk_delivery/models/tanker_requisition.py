@@ -39,7 +39,7 @@ class MilkTankerRequisition(models.Model):
     company_id = fields.Many2one(
         'res.company',
         string="Chilling Center",
-        required=True,
+        readonly=True,
         default=lambda self: self.env.company,
     )
 

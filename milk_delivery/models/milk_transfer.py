@@ -235,6 +235,22 @@ class MilkTransfer(models.Model):
         dest_location = self.chilling_center_id.milk_transit_location_id
         if not dest_location:
             raise UserError("Please configure Milk Transit Location in the company settings.")
+        #
+        # Ensure the destination location belongs to the same company or has no company
+        if dest_location.company_id and dest_location.company_id != self.chilling_center_id:
+            # Try to find a transit location that matches the company or has no company
+            dest_location = self.env['stock.location'].search([
+                ('usage', '=', 'transit'),
+                '|',
+                ('company_id', '=', self.chilling_center_id.id),
+                ('company_id', '=', False)
+            ], limit=1)
+
+            if not dest_location:
+                raise UserError(
+                    f"No suitable transit location found for company '{self.chilling_center_id.name}'. "
+                    f"Please configure a Milk Transit Location for this company or create a shared transit location."
+                )
 
         # Get internal transfer picking type for the warehouse
         picking_type = self.warehouse_id.int_type_id if self.warehouse_id else None
@@ -250,16 +266,18 @@ class MilkTransfer(models.Model):
         if not picking_type:
             raise UserError("No internal transfer picking type found. Please configure warehouse operations.")
 
-        # Create stock picking for internal transfer
+        # Create stock picking for internal transfer with proper company context
         picking_vals = {
             'picking_type_id': picking_type.id,
             'location_id': source_location.id,
             'location_dest_id': dest_location.id,
             'origin': self.name,
             'move_type': 'direct',
+            'company_id': self.chilling_center_id.id,
         }
 
-        picking = self.env['stock.picking'].create(picking_vals)
+        # Create picking with company context to ensure all related records use the same company
+        picking = self.env['stock.picking'].with_company(self.chilling_center_id.id).create(picking_vals)
 
         # Create stock move
         move_vals = {
@@ -271,9 +289,10 @@ class MilkTransfer(models.Model):
             'location_id': source_location.id,
             'location_dest_id': dest_location.id,
             'state': 'draft',
+            'company_id': self.chilling_center_id.id,
         }
 
-        self.env['stock.move'].create(move_vals)
+        self.env['stock.move'].with_company(self.chilling_center_id.id).create(move_vals)
 
         # Link the picking to milk transfer
         self.picking_id = picking.id
@@ -465,11 +484,13 @@ class MilkTransfer(models.Model):
         'region.region',
         string="Region",
         related='chilling_center_id.region_id',
+        store=True,
     )
     area_id = fields.Many2one(
         'area.area',
         string="Area",
         related='chilling_center_id.area_id',
+        store=True,
     )
     chilling_center_id = fields.Many2one(
         'res.company',

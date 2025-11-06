@@ -30,18 +30,24 @@ class MilkDeliveryChallan(models.Model):
                                                      compute='_compute_chamber_is_partially_loaded')
     chamber_fc_is_partially_loaded = fields.Boolean(string="Chamber FC Partially Loaded",
                                                     compute='_compute_chamber_is_partially_loaded')
+    chamber_fc_is_empty = fields.Boolean(string="Chamber FC Empty",
+                                         compute='_compute_chamber_is_partially_loaded')
     chamber_fc_is_fully_loaded = fields.Boolean(string="Chamber FC Fully Loaded",
                                                 compute='_compute_chamber_is_partially_loaded')
     chamber_mc_remaining_quantity_ltr = fields.Float(string="Chamber MC Remaining Quantity (ltr)",
                                                      compute='_compute_chamber_is_partially_loaded')
     chamber_mc_is_partially_loaded = fields.Boolean(string="Chamber MC Partially Loaded",
                                                     compute='_compute_chamber_is_partially_loaded')
+    chamber_mc_is_empty = fields.Boolean(string="Chamber MC Empty",
+                                            compute='_compute_chamber_is_partially_loaded')
     chamber_mc_is_fully_loaded = fields.Boolean(string="Chamber MC Fully Loaded",
                                                 compute='_compute_chamber_is_partially_loaded')
     chamber_rc_remaining_quantity_ltr = fields.Float(string="Chamber RC Remaining Quantity (ltr)",
                                                      compute='_compute_chamber_is_partially_loaded')
     chamber_rc_is_partially_loaded = fields.Boolean(string="Chamber RC Partially Loaded",
                                                     compute='_compute_chamber_is_partially_loaded')
+    chamber_rc_is_empty = fields.Boolean(string="Chamber RC Empty",
+                                         compute='_compute_chamber_is_partially_loaded')
     chamber_rc_is_fully_loaded = fields.Boolean(string="Chamber RC Fully Loaded",
                                                 compute='_compute_chamber_is_partially_loaded')
 
@@ -75,6 +81,10 @@ class MilkDeliveryChallan(models.Model):
             rec.chamber_mc_is_fully_loaded = rec.chamber_mc_quantity_ltr == rec.chamber_mc_remaining_quantity_ltr or rec.chamber_mc_remaining_quantity_ltr == 0
             rec.chamber_rc_is_partially_loaded = rec.chamber_rc_quantity_ltr < rec.chamber_rc_remaining_quantity_ltr
             rec.chamber_rc_is_fully_loaded = rec.chamber_rc_quantity_ltr == rec.chamber_rc_remaining_quantity_ltr or rec.chamber_rc_remaining_quantity_ltr == 0
+
+            rec.chamber_rc_is_empty = rec.chamber_rc_remaining_quantity_ltr == rec.tanker_id.rc_capacity
+            rec.chamber_mc_is_empty = rec.chamber_mc_remaining_quantity_ltr == rec.tanker_id.mc_capacity
+            rec.chamber_fc_is_empty = rec.chamber_fc_remaining_quantity_ltr == rec.tanker_id.fc_capacity
 
     @api.depends('tanker_id', 'tanker_id.fc_current_lock_number', 'tanker_id.mc_current_lock_number',
                  'tanker_id.rc_current_lock_number')
