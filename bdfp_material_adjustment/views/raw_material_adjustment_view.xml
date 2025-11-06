@@ -7,15 +7,21 @@
             <form duplicate="0">
                 <header>
                     <field name="is_adjusted" invisible="1"/>
+                    <field name="is_approved" invisible="1"/>
 
-                    <button name="button_confirm" invisible="state != 'draft'" type="object"
-                            string="Confirm" class="btn-outline-success"/>
+                    <button name="action_approve_stage" type="object" string="Approve"
+                            class="btn-success" invisible="is_approved == True"/>
+
+                    <button name="button_sent_back" type="object" string="Send Back" class="btn-info"
+                            invisible="is_approved == True"/>
 
                     <button name="button_adjustment_raw_material" string="Adjust" type="object" class="btn-success"
-                            invisible="state != 'confirm' or is_adjusted == True"/>
+                            invisible="state != 'approved' or is_adjusted == True"/>
 
                     <button name="button_cancel" string="Cancel" type="object" class="btn-danger"
-                            invisible="state == 'done'"/>
+                            invisible="state == 'approved'"/>
+
+                    <field name="approval_stage_id" widget="statusbar"/>
 
                     <field name="state" widget="statusbar"/>
                 </header>
@@ -60,6 +66,19 @@
                                 </list>
                             </field>
                         </page>
+
+                        <page name="approval_history" string="Approval History">
+                            <field name="approval_history_line_ids" readonly="1">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="date"/>
+                                    <field name="from_stage_id"/>
+                                    <field name="to_stage_id"/>
+                                    <field name="notes"/>
+                                    <field name="user_id"/>
+                                </list>
+                            </field>
+                        </page>
                     </notebook>
                 </sheet>
 
@@ -78,8 +97,9 @@
                 <field name="from_date"/>
                 <field name="to_date"/>
                 <field name="company_id"/>
-                <field name="state" widget="badge" decoration-success="state == 'approved'" decoration-info="state == 'approval_pending'"/>
                 <field name="is_adjusted" widget="boolean_toggle"/>
+                <field name="state" widget="badge" decoration-success="state == 'approved'"
+                       decoration-info="state == 'approval_pending'" decoration-danger="state == 'cancel'"/>
             </list>
         </field>
     </record>
