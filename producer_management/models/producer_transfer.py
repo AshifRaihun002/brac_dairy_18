@@ -5,7 +5,7 @@ from odoo.exceptions import UserError
 class ProducerTransfer(models.Model):
     _name = "producer.transfer"
     _description = "Producer Transfer"
-    _rec_name = "producer_id"
+    # _rec_name = "producer_id"
     _inherit = ["mail.thread", "mail.activity.mixin"]
 
     name = fields.Char(
@@ -178,14 +178,12 @@ class ProducerTransfer(models.Model):
             ], order='sequence', limit=1)
 
             if next_stage:
-                # Move to next stage
                 rec._log_approval_history(current_stage, next_stage)
                 rec.write({
                     'approval_stage_id': next_stage.id,
                     'state': 'confirmed'
                 })
             else:
-                # Final approval - complete the process
                 rec._log_approval_history(current_stage, None)
                 rec.write({
                     'is_approved': True,
@@ -296,6 +294,17 @@ class ProducerTransfer(models.Model):
                 'company_id': rec.new_collection_point_id.company_id.id,
                 'collection_point_id': rec.new_collection_point_id.id,
                 'chilling_center_producer_code': rec.new_legacy_id
+            })
+            self.env['producer.transfer.history'].sudo().create({
+                'producer_id': rec.producer_id.id,
+                'transfer_date': rec.transfer_date or fields.Date.context_today(self),
+                'source_company_id': rec.company_id.id,
+                'destination_company_id': rec.new_collection_point_id.company_id.id,
+                'source_collection_point_id': rec.current_collection_point_id.id or False,
+                'destination_collection_point_id': rec.new_collection_point_id.id,
+                'previous_legacy_id': rec.legacy_id or '',
+                'new_legacy_id': rec.new_legacy_id or '',
+                'transfer_id': rec.id
             })
             rec.state = "done"
             rec.message_post(

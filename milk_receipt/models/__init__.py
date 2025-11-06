@@ -7,5 +7,5 @@ from . import res_config
 from . import silo_management
 from . import unloading
 from . import fleet_cip
-from . import fleet_vehicle_cip
+# from . import fleet_vehicle_cip
 from . import factory_milk_price_chart

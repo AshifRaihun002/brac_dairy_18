@@ -575,6 +575,14 @@ class FleetTrip(models.Model):
             trip.route_ids = [(6, 0, centers.mapped('route_id').ids)]
 
     vehicle_id = fields.Many2one('fleet.vehicle', string='Vehicle', tracking=True, )
+    fleet_body_type = fields.Selection(
+        related='vehicle_id.fleet_body_type',
+        string='Vehicle Body Type',
+        store=True,
+        readonly=True,
+        tracking=True,
+        help="The body type of the vehicle"
+    )
 
     @api.constrains('vehicle_id')
     def _check_vehicle(self):

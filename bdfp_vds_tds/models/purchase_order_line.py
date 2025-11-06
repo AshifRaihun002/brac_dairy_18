@@ -5,6 +5,13 @@ from odoo.tools.float_utils import float_is_zero, float_repr, float_round, float
 class PurchaseOrderLine(models.Model):
     _inherit = 'purchase.order.line'
 
+    vat_and_ait = fields.Selection([('including_vat_tax', 'Including VAT and Tax'),
+                                    ('excluding_vat_tax', 'Excluding VAT and Tax'),
+                                    ('vat_exclude_tax_include', 'VAT Exclude Tax Included'),
+                                    ('vat_exempted_tax_include', 'VAT Exempted Tax Included'),
+                                    ('vat_include_tax_exempted', 'VAT Included Tax Exempted')],
+                                   default='including_vat_tax', string='VAT & AIT')
+
     vds_category_id = fields.Many2one('vds.tds.category', string='VDS Category')
     tds_category_id = fields.Many2one('vds.tds.category', string='TDS Category')
     tax_rate = fields.Float('Tax Rate', digits=(16, 2))

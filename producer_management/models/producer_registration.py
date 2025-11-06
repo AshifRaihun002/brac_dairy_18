@@ -297,6 +297,9 @@ class ProducerRegistration(models.Model):
             if rec.partner_id:
                 raise UserError(_("Producer already exists!"))
 
+            IrConfig = self.env['ir.config_parameter'].sudo()
+            payable_account_id = int(IrConfig.get_param('producer_management.farmer_payable_account_id', False))
+
             partner_vals = {
                 'name': rec.producer_name or '',
                 'company_id': rec.company_id.id or False,
@@ -338,6 +341,7 @@ class ProducerRegistration(models.Model):
                 'calf': rec.calf or 0,
                 'country_id': rec.country_id.id or False,
                 'collection_point_id': rec.collection_point_id.id or False,
+                'property_account_payable_id': payable_account_id or False,
             }
 
             partner = self.env['res.partner'].sudo().create(partner_vals)

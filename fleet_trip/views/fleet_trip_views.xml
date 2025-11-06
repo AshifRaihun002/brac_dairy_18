@@ -100,6 +100,7 @@
                         <group id="group_left">
                             <field name="vehicle_id" readonly="state != 'draft'" required="1"
                                    domain="[('state', '=', 'available')]"/>
+                            <field name="fleet_body_type"/>
                             <field name="driver_id"
                                    domain="[('driver_designation', '=', 'driver'), ('driver_status', '=', 'available')]"
                                    readonly="state != 'draft'" required="1"/>

@@ -96,6 +96,10 @@
                             class="btn-info" icon="fa-pencil-square-o"
                             confirm="Are you sure you want to generate installment?"/>
 
+                    <button name="button_open_bulk_cash_recovery" string="Settlement" type="object"
+                            class="btn-outline-success" icon="fa-money" confirm="Are you sure you want to settle?"
+                            invisible="not is_installment_generated"/>
+
                     <button name="button_cancel" type="object"
                             string="Cancel" class="btn-outline-danger" icon="fa-ban"
                             invisible="state in ('approve','cancel', 'disburse')"
