@@ -1,6 +1,6 @@
 {
     'name': 'Brac Voucher Management',
-    'version': '18.0.0.3',
+    'version': '18.0.0.4',
 
     'category': 'Account',
     'sequence': 1,
@@ -21,4 +21,5 @@
         'report/journal_voucher_report.xml',
     ],
     'application': True,
+    'license': 'LGPL-3',
 }
