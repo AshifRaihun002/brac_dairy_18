@@ -5,6 +5,17 @@ from odoo.exceptions import ValidationError
 class AccountMove(models.Model):
     _inherit = 'account.move'
 
+    total_tax = fields.Monetary('Total Tax', compute='_compute_total_tax', store=True)
+    total_vat = fields.Monetary('Total Vat', compute='_compute_total_vat', store=True)
+    price_subtotal_wo_tax = fields.Monetary('Price Without Tax', compute='_compute_total_tax', store=True)
+
+    @api.depends('invoice_line_ids.price_subtotal', 'invoice_line_ids.tax_amount', 'amount_untaxed')
+    def _compute_total_tax(self):
+        for move in self:
+            move.total_tax = sum(line.tax_amount for line in move.invoice_line_ids)
+            move.total_vat = sum(line.vat_amount for line in move.invoice_line_ids)
+            move.price_subtotal_wo_tax = move.amount_untaxed - move.total_tax
+
     def _prepare_product_base_line_for_taxes_computation(self, product_line):
         """ Convert an account.move.line having display_type='product' into a base line for the taxes computation.
 

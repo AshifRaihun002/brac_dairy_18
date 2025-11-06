@@ -25,6 +25,15 @@
             <xpath expr="//page/field[@name='order_line']/list/field[@name='price_subtotal']" position="after">
                 <field name="price_total" string="Total Amount(With Vat and Tax"/>
             </xpath>
+            <xpath expr="//group[hasclass('oe_subtotal_footer')]" position="replace">
+                <group class="oe_subtotal_footer">
+                    <field name="price_subtotal_wo_tax" readonly="1"/>
+                    <field name="total_tax" readonly="1"/>
+                    <field name="amount_tax" readonly="1" string="Total VAT"/>
+                    <field name="amount_total" readonly="1"/>
+                </group>
+
+            </xpath>
         </field>
     </record>
 </odoo>
