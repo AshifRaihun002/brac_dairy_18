@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_farmer_wise_monthly_due_wizard" model="ir.ui.view">
+        <field name="name">farmer.wise.monthly.due.wizard.form</field>
+        <field name="model">farmer.wise.monthly.due.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Farmer Wise Monthly Due Report" create="false" edit="false">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="from_date"/>
+                            <field name="to_date"/>
+                        </group>
+                        <group>
+                            <field name="farmer_ids" widget="many2many_tags"
+                                   options="{'no_create': True, 'no_create_edit': True}"/>
+                        </group>
+                    </group>
+                </sheet>
+                <footer>
+                    <button name="action_export_pdf"
+                            type="object"
+                            string="Export Excel"
+                            class="btn-primary"
+                            icon="fa-download"/>
+                    <button string="Cancel"
+                            class="btn-secondary"
+                            special="cancel"
+                            icon="fa-times"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_farmer_wise_monthly_due_wizard" model="ir.actions.act_window">
+        <field name="name">Farmer Wise Monthly Due Report</field>
+        <field name="res_model">farmer.wise.monthly.due.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <menuitem id="menu_farmer_wise_monthly_due_report"
+              name="Farmer Wise Monthly Due Report"
+              parent="menu_reporting"
+              action="action_farmer_wise_monthly_due_wizard"
+              sequence="26"/>
+</odoo>
