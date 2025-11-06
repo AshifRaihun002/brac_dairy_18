@@ -8,7 +8,8 @@
                     <h2>Farmer Loan Summary Report</h2>
                     <group col="2">
                         <field name="date"/>
-                        <field name="chilling_center_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                        <field name="chilling_center_ids" widget="many2many_tags"
+                               options="{'no_create': True, 'no_create_edit': True}"/>
                     </group>
                     <footer>
                         <button name="action_export_excel"
@@ -34,7 +35,7 @@
     </record>
 
     <menuitem id="menu_loan_farmer_summary"
-              name="Farmer Loan Summary"
+              name="Farmer Wise Loan Summary"
               parent="menu_reporting"
               action="action_loan_farmer_summary_wizard"
               sequence="10"/>
