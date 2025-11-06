@@ -591,6 +591,26 @@ class PurchaseRequisitionLine(models.Model):
             },
         }
 
+    def action_open_wizard_assigned_person(self):
+        active_ids = self.env.context.get('active_ids', [])
+
+        if not active_ids:
+            raise ValidationError(_("Please Select at list one requisition line."))
+
+        return {
+
+            'type': 'ir.actions.act_window',
+            'name': 'Assign Responsible Person',
+            'res_model': 'req.assigned.person',
+            'view_mode': 'form',
+            'view_id': self.env.ref('brac_procurement.view_assign_responsible_person_wizard_form').id,
+            'target': 'new',
+            'context':
+                {
+                    'default_requisition_line_ids': [(6, 0, active_ids)]
+                }
+        }
+
 
 class PurchaseRequisitionDeliverySchedule(models.Model):
     _name = 'purchase.requisition.delivery.schedule'

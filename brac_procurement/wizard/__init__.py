@@ -15,3 +15,4 @@ from . import replenishment_report_wizard
 from . import purcahse_order_gift_wizard
 
 from . import requisition_purchase_report_wizard
+from . import assigned_person_wizard

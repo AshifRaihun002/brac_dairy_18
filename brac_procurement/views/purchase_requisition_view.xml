@@ -43,6 +43,7 @@
                     <field name="concern_dept"/>
                     <field name="requisition_date"/>
                     <field name="state"/>
+                    <field name="total_amount"/>
                     <field name="approval_config_id"/>
                     <field name="stage_id"/>
                     <field name="is_review"/>
@@ -287,22 +288,27 @@
                     <header>
                         <button name="generate_procurement_process_line" type="object"
                                 string="Generate Procurement Process"/>
+                        <button name="action_open_wizard_assigned_person"
+                        type="object"
+                        string="Assign Responsible Person"
+                        class="btn-primary"/>
                     </header>
-                    <field name="requisition_id" string="Requisition" widget="many2one_clickable"/>
-                    <field name="serial_no" readonly="1" force_save="1"/>
-                    <field name="product_cat_id" readonly="1" force_save="1"/>
-                    <field name="product_id" widget="many2one_clickable"/>
-                    <field name="specification"/>
-                    <field name="uom_id"/>
-                    <field name="product_uom_qty"/>
-                    <field name="stock_qty"/>
-                    <field name="po_quantity" string="PO Quantity"/>
-                    <field name="po_rec_qty"/>
-                    <field name="price_unit"/>
+                    <field name="requisition_id" string="Requisition" widget="many2one_clickable" width="100px;"/>
+                    <field name="serial_no" readonly="1" force_save="1" width="120px;"/>
+                    <field name="product_cat_id" readonly="1" force_save="1" width="80px;"/>
+                    <field name="product_id" widget="many2one_clickable" width="130px;"/>
+                    <field name="specification" width="160px;"/>
+                    <field name="uom_id" width="40px;"/>
+                    <field name="product_uom_qty" width="60px;"/>
+                    <field name="stock_qty" width="50px;"/>
+                    <field name="po_quantity" string="PO Quantity" width="50px;"/>
+                    <field name="po_rec_qty" width="50px;"/>
+                    <field name="price_unit" width="60px;"/>
                     <field name="last_po_id" readonly="1" force_save="1" optional="hide"/>
-                    <field name="subtotal"/>
-                    <field name="state"/>
-                    <field name="stage_id"/>
+                    <field name="subtotal" width="50px;"/>
+                    <field name="state" widget="badge" width="50px;"/>
+                    <field name="responsible_person" width="80px"/>
+                    <field name="stage_id" width="40px;"/>
                     <field name="company_id" optional="hide"/>
                     <field name="concern_dept" readonly="1" force_save="1" optional="hide"/>
                     <field name="requesting_dept" readonly="1" force_save="1" optional="hide"/>

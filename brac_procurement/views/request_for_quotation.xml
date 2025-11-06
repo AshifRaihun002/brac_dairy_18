@@ -17,10 +17,42 @@
                     <field name="requisition_date"/>
                     <field name="state"/>
                     <field name="approval_config_id"/>
+                    <field name="total_amount"/>
                     <field name="technical_partner_id" required="1"/>
                     <field name="procurement_method"/>
                     <field name="company_id" widget="many2one"/>
                 </list>
+            </field>
+        </record>
+<!--        search view -->
+        <record id="view_rfq_process_search" model="ir.ui.view">
+            <field name="name">rfq.process.search</field>
+            <field name="model">request.for.quotation</field>
+            <field name="arch" type="xml">
+                <search string="Requisition Search">
+                    <field name="name"/>
+                    <field name="company_id"/>
+                    <field name="purchase_type"/>
+                    <field name="initiator"/>
+                    <field name="procurement_id"/>
+                    <field name="department_name"/>
+                    <field name="procurement_method"/>
+                    <field name="state"/>
+
+                    <filter name="procurement_quotation_method" string="Quotation Method"
+                            domain="[('procurement_method','=', 'quotation_method')]"/>
+                    <filter name="procurement_direct_method" string="Direct Purchase Method"
+                            domain="[('procurement_method','=', 'direct_purchase')]"/>
+                    <filter name="procurement_framework_method" string="Framework Purchase Method"
+                            domain="[('procurement_method','=', 'framework_purchase')]"/>
+                    <filter name="approved_requisition_state" string="Approved RFQ"
+                            domain="[('state', '=', 'done')]"/>
+                    <filter name="purchase_type_local" string="Local" domain="[('purchase_type', '=', 'local')]"/>
+                    <filter name="purchase_type_central" string="HO"
+                            domain="[('purchase_type', '=', 'central')]"/>
+                    <filter name="purchase_type_factory" string="Factory" domain="[('purchase_type', '=', 'factory')]"/>
+                    <filter string="Date" name="requisition_date" date="requisition_date"/>
+                </search>
             </field>
         </record>
         <!-- Form View -->
@@ -416,6 +448,7 @@
             <field name="name">Requests for Quotation</field>
             <field name="res_model">request.for.quotation</field>
             <field name="view_mode">list,form,graph,pivot</field>
+            <field name="search_view_id" ref="brac_procurement.view_rfq_process_search"/>
         </record>
         <record id="action_rfq_approval" model="ir.actions.act_window">
             <field name="name">RFQ Approval</field>
