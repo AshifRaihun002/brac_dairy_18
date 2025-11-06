@@ -2,7 +2,7 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 {
     'name': 'Brac Purchase Requisition',
-    'version': '18.0.1.5.9',
+    'version': '18.0.1.6.0',
 
     'category': 'Purchase',
     'summary': ' Purchase Requisition in Odoo 18',
