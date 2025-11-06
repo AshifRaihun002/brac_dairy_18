@@ -21,29 +21,85 @@ class NewAddAndDropoutReportWizard(models.TransientModel):
         if not self.from_date or not self.to_date:
             raise UserError(_("Please select From Date and To Date."))
 
-        new_domain = [
-            ('registration_date', '>=', self.from_date),
-            ('registration_date', '<=', self.to_date),
-            # ('state', '=', 'approved'),
-            ('partner_id.active_status', '=', 'active'),
-        ]
-        if self.region_ids:
-            new_domain.append(('region_id', 'in', self.region_ids.ids))
-        if self.area_ids:
-            new_domain.append(('area_id', 'in', self.area_ids.ids))
-        if self.chilling_center_ids:
-            new_domain.append(('company_id', 'in', self.chilling_center_ids.ids))
+        # new_domain = [
+        #     ('registration_date', '>=', self.from_date),
+        #     ('registration_date', '<=', self.to_date),
+        #     # ('state', '=', 'approved'),
+        #     # ('partner_id.active_status', '=', 'active'),
+        # ]
+        # if self.region_ids:
+        #     new_domain.append(('region_id', 'in', self.region_ids.ids))
+        # if self.area_ids:
+        #     new_domain.append(('area_id', 'in', self.area_ids.ids))
+        # if self.chilling_center_ids:
+        #     new_domain.append(('company_id', 'in', self.chilling_center_ids.ids))
+        #
+        # new_producers = self.env['producer.registration'].sudo().search(new_domain)
+        #
+        # # Data dictionary
+        # data = {}
+        #
+        # for rec in new_producers:
+        #     region = rec.region_id.name or "Region"
+        #     area = rec.area_id.name or "Area"
+        #     cc = rec.company_id.name or "CC"
+        #     cc_code = rec.company_id.cc_code or ""
+        #
+        #     data.setdefault(region, {})
+        #     data[region].setdefault(area, {})
+        #     data[region][area].setdefault(cc, {
+        #         'cc_code': cc_code,
+        #         'new_farmer': 0,
+        #         'new_society': 0,
+        #         'drop_farmer': 0,
+        #         'drop_society': 0,
+        #         'reopen_farmer': 0,
+        #         'reopen_society': 0,
+        #         'male': 0,
+        #         'female': 0,
+        #         'total_farmer': 0,
+        #         'total_society': 0,
+        #     })
+        #
+        #     info = data[region][area][cc]
+        #
+        #     # Count new farmers/society within registration date range
+        #     if rec.producer_type == 'farmer':
+        #         info['new_farmer'] += 1
+        #         info['total_farmer'] += 1
+        #     elif rec.producer_type == 'society':
+        #         info['new_society'] += 1
+        #         info['total_society'] += 1
+        #
+        #     # Gender count
+        #     if rec.gender == 'male':
+        #         info['male'] += 1
+        #     elif rec.gender == 'female':
+        #         info['female'] += 1
 
-        new_producers = self.env['producer.registration'].sudo().search(new_domain)
-
-        # Data dictionary
+        # Prepare data structure
         data = {}
 
-        for rec in new_producers:
-            region = rec.region_id.name or "Region"
-            area = rec.area_id.name or "Area"
-            cc = rec.company_id.name or "CC"
-            cc_code = rec.company_id.cc_code or ""
+        # ===== NEW ADD (Farmer & Society) =====
+        partner_domain = [
+            ('registration_date', '>=', self.from_date),
+            ('registration_date', '<=', self.to_date),
+            ('active_status', '=', 'active'),
+        ]
+        if self.chilling_center_ids:
+            partner_domain.append(('company_id', 'in', self.chilling_center_ids.ids))
+        if self.region_ids:
+            partner_domain.append(('region_id', 'in', self.region_ids.ids))
+        if self.area_ids:
+            partner_domain.append(('area_id', 'in', self.area_ids.ids))
+
+        partners = self.env['res.partner'].sudo().search(partner_domain)
+
+        for partner in partners:
+            region = partner.region_id.name or "Region"
+            area = partner.area_id.name or "Area"
+            cc = partner.company_id.name or "CC"
+            cc_code = partner.company_id.cc_code or ""
 
             data.setdefault(region, {})
             data[region].setdefault(area, {})
@@ -63,18 +119,18 @@ class NewAddAndDropoutReportWizard(models.TransientModel):
 
             info = data[region][area][cc]
 
-            # Count new farmers/society within registration date range
-            if rec.producer_type == 'farmer':
+            # --- Farmer or Society Count ---
+            if partner.is_farmer:
                 info['new_farmer'] += 1
                 info['total_farmer'] += 1
-            elif rec.producer_type == 'society':
+            elif partner.is_society_manager:
                 info['new_society'] += 1
                 info['total_society'] += 1
 
-            # Gender count
-            if rec.gender == 'male':
+            # --- Gender Count ---
+            if partner.gender == 'male':
                 info['male'] += 1
-            elif rec.gender == 'female':
+            elif partner.gender == 'female':
                 info['female'] += 1
 
         status_domain = [

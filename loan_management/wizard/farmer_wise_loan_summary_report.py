@@ -18,13 +18,14 @@ class LoanFarmerSummaryWizard(models.TransientModel):
         if not self.date:
             raise UserError(_("Please select a date."))
 
-        domain = [('state', 'in', ['approve', 'disburse'])]
+        # 🔹 Only include disbursed loans
+        domain = [('state', '=', 'disburse')]
         if self.chilling_center_ids:
             domain.append(('chilling_center_id', 'in', self.chilling_center_ids.ids))
 
         loans = self.env['loan.management'].search(domain)
         if not loans:
-            raise UserError(_("No loans found for the given filters."))
+            raise UserError(_("No disbursed loans found for the given filters."))
 
         output = io.BytesIO()
         workbook = xlsxwriter.Workbook(output, {'in_memory': True})
@@ -52,13 +53,17 @@ class LoanFarmerSummaryWizard(models.TransientModel):
             sheet.write('D4', cc_names)
 
         row = 6
-        headers = ['S.No', 'Farmer Code', 'Farmer Name', 'Principal Amount', 'Interest Amount', 'Recovery Amount', 'Remaining Amount']
+        headers = ['S.No', 'Farmer Code', 'Farmer Name', 'Principal Amount', 'Interest Amount', 'Recovery Amount',
+                   'Remaining Amount']
         for col, header_text in enumerate(headers):
             sheet.write(row, col, header_text, header)
         row += 1
 
         grouped_data = {}
         for loan in loans:
+            if loan.state != 'disburse':
+                continue
+
             key = (loan.chilling_center_id.id, loan.partner_id.id)
             if key not in grouped_data:
                 grouped_data[key] = {
@@ -80,7 +85,6 @@ class LoanFarmerSummaryWizard(models.TransientModel):
         serial = 1
 
         g_principal = g_interest = g_recovery = g_remaining = 0.0
-
         cc_principal = cc_interest = cc_recovery = cc_remaining = 0.0
 
         for (cc_id, partner_id), vals in sorted(grouped_data.items(), key=lambda x: x[1]['cc_name']):
@@ -92,10 +96,10 @@ class LoanFarmerSummaryWizard(models.TransientModel):
                     sheet.write(row, 5, cc_recovery, total_row)
                     sheet.write(row, 6, cc_remaining, total_row)
                     row += 2
-
                     cc_principal = cc_interest = cc_recovery = cc_remaining = 0.0
 
-                sheet.merge_range(row, 0, row, 6, f"CC Name: {vals['cc_name']}    |    CC Code: {vals['cc_code']}", cc_header)
+                sheet.merge_range(row, 0, row, 6, f"CC Name: {vals['cc_name']}    |    CC Code: {vals['cc_code']}",
+                                  cc_header)
                 row += 1
                 serial = 1
                 current_cc = vals['cc_name']

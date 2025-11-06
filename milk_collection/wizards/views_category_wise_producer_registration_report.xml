@@ -9,13 +9,12 @@
                 <group>
                     <field name="from_date"/>
                     <field name="to_date"/>
-                    <field name="region_id"
-                           options="{'no_create': True, 'no_create_edit': True}"/>
+                    <field name="region_id" options="{'no_create': True, 'no_create_edit': True}"/>
                     <field name="area_id" domain="[('region_id','=',region_id)]"
                            options="{'no_create': True, 'no_create_edit': True}"/>
-                    <field name="chilling_center_id"
-                           options="{'no_create': True, 'no_create_edit': True}"
-                           domain="[('is_chilling_center','=',True),('area_id','=',area_id)]"/>
+                    <field name="chilling_center_ids" widget="many2many_tags"
+                           domain="[('is_chilling_center','=',True),('area_id','=',area_id)]"
+                           options="{'no_create': True, 'no_create_edit': True}"/>
                 </group>
                 <footer>
                     <button string="Print" type="object" name="action_print_category_report" class="btn-primary"/>
@@ -43,10 +42,10 @@
     <record id="action_category_wise_producer_report" model="ir.actions.report">
         <field name="name">Category Wise Producer Registration</field>
         <field name="model">category.wise.producer.report.wizard</field>
-        <field name="report_type">qweb-html</field>
+        <field name="report_type">qweb-pdf</field>
         <field name="report_name">milk_collection.category_wise_producer_report_template</field>
         <field name="report_file">milk_collection.category_wise_producer_report_template</field>
-        <field name="print_report_name">'Category_Wise_Producer_Registration'</field>
+        <field name="print_report_name">'Producer Registration Report'</field>
     </record>
 
     <!-- QWeb Report Template -->
@@ -69,7 +68,7 @@
 
                     <div class="title">
                         <h1>BRAC DAIRY AND FOOD PROJECT</h1>
-                        <p>Head Office: BRAC Centre, 75 Mohakhali, Dhaka-1212, Bangladesh</p>
+                        <p>Head Office: <t t-esc="head_office.get('name','')"/> - <t t-esc="head_office.get('address','')"/></p>
                         <h2>Producer Registration Report</h2>
                         <p><strong>Period:</strong> <t t-esc="from_date"/> to <t t-esc="to_date"/></p>
                     </div>
