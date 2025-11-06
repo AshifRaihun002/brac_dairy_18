@@ -68,7 +68,7 @@
                                options="{'no_create': True, 'no_edit':True}"/>
                         <field name="payment_journal_id" required="voucher_type=='credit_voucher'"
                                options="{'no_create': True, 'no_edit':True}"
-                               readonly="state == 'posted'" string="Payment Journal"
+                               readonly="state == 'posted'" string="Payment Method"
                                domain="[('type', 'in', ('bank', 'cash')), ('company_id', '=', company_id)]"
                         />
                     </group>
@@ -80,7 +80,7 @@
                                domain="[('type', '=', 'general'), ('company_id', '=', company_id)]"/>
                         <field name="deb_payment_journal_id" required="voucher_type=='debit_voucher'"
                                options="{'no_create': True, 'no_edit':True}"
-                               readonly="state == 'posted'" string="Payment Journal"
+                               readonly="state == 'posted'" string="Payment Method"
                                domain="[('type', 'in', ('bank', 'cash')), ('company_id', '=', company_id)]"/>
                     </group>
 
