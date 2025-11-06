@@ -10,6 +10,9 @@ access_journal_voucher_user,access_journal_voucher_user,vourcher_entry.model_jou
 access_debit_voucher_manager,access_debit_voucher_user,vourcher_entry.model_debit_line_entry,base.group_user,1,1,1,1
 access_credit_voucher_manager,access_credit_voucher_manager,vourcher_entry.model_credit_line_entry,base.group_user,1,1,1,1
 
+vourcher_entry.access_voucher_approval_history,access_voucher_approval_history,vourcher_entry.model_voucher_approval_history,base.group_user,1,1,1,1
+vourcher_entry.access_sent_back_wizard_voucher,access_sent_back_wizard_voucher,vourcher_entry.model_sent_back_wizard_voucher,base.group_user,1,1,1,1
+
 
 
 

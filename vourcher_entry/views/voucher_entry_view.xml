@@ -1,15 +1,13 @@
 <odoo>
-    <!-- Voucher Entry Form View -->
     <record id="view_voucher_entry_form" model="ir.ui.view">
         <field name="name">voucher.entry.form</field>
         <field name="model">voucher.entry</field>
         <field name="arch" type="xml">
-            <form string="Voucher Entry">
+            <form string="Voucher Entry" duplicate="0">
                 <header>
                     <button name="confirm_voucher" string="Confirm" invisible="state in ('confirm', 'posted')"
                             type="object" class="oe_highlight"/>
-                    <!--                    <button string="Create Journal Entry" type="object" name="action_create_journal_entry"-->
-                    <!--                            state="draft" class="btn-primary" invisible="state in ('posted')"/>-->
+
                     <button string="Post" type="object" name="action_post"
                             invisible="1" class="btn-primary"/>
 
@@ -19,8 +17,29 @@
                     <button name="approve_voucher" type="object" string="Approve" class="oe_highlight"
                             invisible="state in ('posted','draft')"/>
 
+                    <button name="send_back_note" type="object" string="Send Back" class="oe_highlight"
+                            invisible="state in ('posted','draft')"/>
+
+                    <button name="%(action_report_transfer_voucher)d" class="oe_highlight"
+                        string="Print Transfer Voucher"
+                        type="action" invisible="voucher_type != 'transfer_voucher' or state !='posted'"/>
+
+                    <button name="%(action_report_journal_voucher)d" class="oe_highlight"
+                        string="Print Journal Voucher"
+                        type="action" invisible="voucher_type != 'journal_voucher' or state !='posted'"/>
+
+                    <button name="%(action_report_debit_voucher)d" class="oe_highlight"
+                        string="Print Debit Voucher"
+                        type="action" invisible="voucher_type != 'debit_voucher' or state !='posted'"/>
+
+                    <button name="%(action_report_credit_voucher)d"
+                        string="Print Credit Voucher" class="oe_highlight"
+                        type="action" invisible="voucher_type != 'credit_voucher' or state !='posted'"/>
+
                     <field name="state" widget="statusbar"
                            statusbar_visible="draft,confirm,posted" readonly="1"/>
+
+                    <field name="stage_id" domain="[('config_id.approval_type','=','voucher')]" widget="statusbar"/>
                 </header>
                 <sheet>
                     <group readonly="state == 'posted'">
@@ -105,6 +124,18 @@
                                 </list>
                             </field>
                         </page>
+
+                        <page string="Approval History">
+                            <field name="voucher_approval_history_ids" readonly="1" force_save="1">
+                                <list editable="bottom" create="false">
+                                    <field name="stage_id"/>
+                                    <field name="user_id"/>
+                                    <field name="action_type"/>
+                                    <field name="date"/>
+                                    <field name="note"/>
+                                </list>
+                            </field>
+                        </page>
                     </notebook>
                 </sheet>
 
@@ -117,7 +148,7 @@
         <field name="name">voucher.entry.tree</field>
         <field name="model">voucher.entry</field>
         <field name="arch" type="xml">
-            <list string="Voucher Entries">
+            <list string="Voucher Entries" duplicate="0">
                 <field name="name"/>
                 <field name="voucher_type"/>
                 <field name="date"/>
