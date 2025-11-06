@@ -1,6 +1,11 @@
 from odoo import models, fields, _
 from odoo.exceptions import UserError
-import io, base64, xlsxwriter
+from reportlab.lib.pagesizes import A4, landscape
+from reportlab.lib import colors
+from reportlab.lib.units import inch
+from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
+from reportlab.lib.styles import getSampleStyleSheet
+import io, base64
 
 
 class LoanFarmerSummaryWizard(models.TransientModel):
@@ -14,144 +19,170 @@ class LoanFarmerSummaryWizard(models.TransientModel):
         domain="[('is_chilling_center', '=', True)]",
     )
 
-    def action_export_excel(self):
+    def action_export_pdf(self):
         if not self.date:
             raise UserError(_("Please select a date."))
 
-        # 🔹 Only include disbursed loans
-        domain = [('state', '=', 'disburse')]
+        domain = ['|',
+                  ('state', '=', 'disburse'),
+                  ('state', '=', 'approve'),
+                  ('installment_start_date', '<=', self.date),
+                  ('loan_type', '=', 'external')]
         if self.chilling_center_ids:
             domain.append(('chilling_center_id', 'in', self.chilling_center_ids.ids))
 
         loans = self.env['loan.management'].search(domain)
         if not loans:
-            raise UserError(_("No disbursed loans found for the given filters."))
+            raise UserError(_("No loans found for the given filters."))
 
-        output = io.BytesIO()
-        workbook = xlsxwriter.Workbook(output, {'in_memory': True})
-        sheet = workbook.add_worksheet("Farmer Loan Summary")
+        # --- PDF Setup ---
+        buffer = io.BytesIO()
+        doc = SimpleDocTemplate(buffer, pagesize=landscape(A4), topMargin=40, bottomMargin=30, leftMargin=30, rightMargin=30)
+        elements = []
+        styles = getSampleStyleSheet()
+        title_style = styles['Heading2']
+        normal_style = styles['Normal']
 
-        title = workbook.add_format({'bold': True, 'align': 'center', 'font_size': 14})
-        header = workbook.add_format({'bold': True, 'bg_color': '#D9E1F2', 'border': 1, 'align': 'center'})
-        text = workbook.add_format({'border': 1, 'align': 'left'})
-        number = workbook.add_format({'border': 1, 'align': 'right'})
-        label = workbook.add_format({'bold': True, 'align': 'left'})
-        cc_header = workbook.add_format({'bold': True, 'bg_color': '#BDD7EE', 'border': 1, 'align': 'left'})
-        total_row = workbook.add_format({'bold': True, 'bg_color': '#FCE4D6', 'border': 1, 'align': 'right'})
-        grand_total_row = workbook.add_format({'bold': True, 'bg_color': '#C6EFCE', 'border': 1, 'align': 'right'})
+        # --- Head Office Info ---
+        head_office = self.env['res.company'].search([('is_head_office', '=', True)], limit=1)
+        ho_address = ''
+        if head_office:
+            ho_address = ', '.join(filter(None, [
+                head_office.street,
+                head_office.city,
+                head_office.state_id.name,
+                head_office.country_id.name
+            ]))
 
-        sheet.set_column('A:G', 20)
-
-        sheet.merge_range('A1:G1', 'BRAC Dairy & Food Project', title)
-        sheet.merge_range('A2:G2', 'Farmer-wise Loan Summary Report', title)
-        sheet.write('A4', 'As on Date:', label)
-        sheet.write('B4', str(self.date))
-
+        # --- Header Section ---
+        elements.append(Paragraph("<b>BRAC Dairy & Food Project</b>", title_style))
+        elements.append(Paragraph(f"Head Office: {ho_address}", normal_style))
+        elements.append(Paragraph("<b>Farmer-wise Loan Summary Report</b>", title_style))
+        elements.append(Paragraph(f"As on Date: {self.date}", normal_style))
         if self.chilling_center_ids:
             cc_names = ', '.join(self.chilling_center_ids.mapped('name'))
-            sheet.write('C4', 'Chilling Centers:', label)
-            sheet.write('D4', cc_names)
+            elements.append(Paragraph(f"Chilling Centers: {cc_names}", normal_style))
+        elements.append(Spacer(1, 12))
 
-        row = 6
-        headers = ['S.No', 'Farmer Code', 'Farmer Name', 'Principal Amount', 'Interest Amount', 'Recovery Amount',
-                   'Remaining Amount']
-        for col, header_text in enumerate(headers):
-            sheet.write(row, col, header_text, header)
-        row += 1
-
+        # --- Grouping Data ---
         grouped_data = {}
         for loan in loans:
-            if loan.state != 'disburse':
-                continue
-
-            key = (loan.chilling_center_id.id, loan.partner_id.id)
+            key = loan.chilling_center_id.id
             if key not in grouped_data:
                 grouped_data[key] = {
-                    'cc_name': loan.chilling_center_id.name,
-                    'cc_code': loan.chilling_center_id.cc_code,
-                    'farmer_code': loan.partner_id.ref,
-                    'farmer_name': loan.partner_id.name,
+                    'cc_name': loan.chilling_center_id.name or '',
+                    'cc_code': loan.chilling_center_id.cc_code or '',
+                    'loans': {}
+                }
+
+            partner = loan.partner_id
+            if partner.id not in grouped_data[key]['loans']:
+                grouped_data[key]['loans'][partner.id] = {
+                    'farmer_code': partner.producer_code or '',
+                    'legacy_id': partner.chilling_center_producer_code or '',
+                    'farmer_name': partner.display_name or '',
                     'principal': 0.0,
                     'interest': 0.0,
                     'recovery': 0.0,
+                    'remaining': 0.0,
                 }
 
-            grouped_data[key]['principal'] += loan.principle_amount or 0.0
-            grouped_data[key]['interest'] += loan.total_interest or 0.0
-            recovery = sum(loan.loan_installment_line_ids.filtered(lambda l: l.date <= self.date).mapped('amount'))
-            grouped_data[key]['recovery'] += recovery
+            # Sum by farmer
+            grouped_data[key]['loans'][partner.id]['principal'] += loan.principle_amount or 0.0
+            grouped_data[key]['loans'][partner.id]['interest'] += loan.total_interest or 0.0
+            grouped_data[key]['loans'][partner.id]['recovery'] += loan.total_adjusted_amount or 0.0
+            grouped_data[key]['loans'][partner.id]['remaining'] += loan.remaining_amount or 0.0
 
-        current_cc = None
-        serial = 1
+        # --- Build Report Table per CC ---
+        grand_principal = grand_interest = grand_recovery = grand_remaining = 0.0
 
-        g_principal = g_interest = g_recovery = g_remaining = 0.0
-        cc_principal = cc_interest = cc_recovery = cc_remaining = 0.0
+        for cc_id, data in grouped_data.items():
+            elements.append(Paragraph(
+                f"<b>CC Name:</b> {data['cc_name']} | <b>CC Code:</b> {data['cc_code']}",
+                styles['Heading4']
+            ))
+            elements.append(Spacer(1, 6))
 
-        for (cc_id, partner_id), vals in sorted(grouped_data.items(), key=lambda x: x[1]['cc_name']):
-            if vals['cc_name'] != current_cc:
-                if current_cc:
-                    sheet.write(row, 2, "Total", total_row)
-                    sheet.write(row, 3, cc_principal, total_row)
-                    sheet.write(row, 4, cc_interest, total_row)
-                    sheet.write(row, 5, cc_recovery, total_row)
-                    sheet.write(row, 6, cc_remaining, total_row)
-                    row += 2
-                    cc_principal = cc_interest = cc_recovery = cc_remaining = 0.0
+            # Adjusted column widths for better layout
+            col_widths = [40, 75, 80, 160, 85, 85, 90, 95]
 
-                sheet.merge_range(row, 0, row, 6, f"CC Name: {vals['cc_name']}    |    CC Code: {vals['cc_code']}",
-                                  cc_header)
-                row += 1
-                serial = 1
-                current_cc = vals['cc_name']
+            table_data = [[
+                'S.No', 'Legacy ID', 'Farmer Code', 'Farmer Name',
+                'Principal Amount', 'Interest Amount', 'Recovery Amount', 'Remaining Amount'
+            ]]
+            cc_principal = cc_interest = cc_recovery = cc_remaining = 0.0
 
-            remaining = (vals['principal'] + vals['interest']) - vals['recovery']
+            for idx, loan_data in enumerate(data['loans'].values(), start=1):
+                table_data.append([
+                    idx,
+                    loan_data['legacy_id'],
+                    loan_data['farmer_code'],
+                    loan_data['farmer_name'],
+                    f"{loan_data['principal']:.2f}",
+                    f"{loan_data['interest']:.2f}",
+                    f"{loan_data['recovery']:.2f}",
+                    f"{loan_data['remaining']:.2f}",
+                ])
+                cc_principal += loan_data['principal']
+                cc_interest += loan_data['interest']
+                cc_recovery += loan_data['recovery']
+                cc_remaining += loan_data['remaining']
 
-            sheet.write(row, 0, serial, number)
-            sheet.write(row, 1, vals['farmer_code'] or '', text)
-            sheet.write(row, 2, vals['farmer_name'] or '', text)
-            sheet.write(row, 3, vals['principal'], number)
-            sheet.write(row, 4, vals['interest'], number)
-            sheet.write(row, 5, vals['recovery'], number)
-            sheet.write(row, 6, remaining, number)
+            # Subtotal row
+            table_data.append(['', '', '', 'Subtotal',
+                               f"{cc_principal:.2f}",
+                               f"{cc_interest:.2f}",
+                               f"{cc_recovery:.2f}",
+                               f"{cc_remaining:.2f}"])
 
-            cc_principal += vals['principal']
-            cc_interest += vals['interest']
-            cc_recovery += vals['recovery']
-            cc_remaining += remaining
+            grand_principal += cc_principal
+            grand_interest += cc_interest
+            grand_recovery += cc_recovery
+            grand_remaining += cc_remaining
 
-            g_principal += vals['principal']
-            g_interest += vals['interest']
-            g_recovery += vals['recovery']
-            g_remaining += remaining
+            t = Table(table_data, colWidths=col_widths)
+            t.setStyle(TableStyle([
+                ('BACKGROUND', (0, 0), (-1, 0), colors.lightblue),
+                ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+                ('ALIGN', (4, 1), (-1, -1), 'RIGHT'),
+                ('ALIGN', (0, 0), (-1, 0), 'CENTER'),
+                ('GRID', (0, 0), (-1, -1), 0.5, colors.grey),
+                ('BACKGROUND', (0, -1), (-1, -1), colors.whitesmoke),
+                ('FONTNAME', (0, -1), (-1, -1), 'Helvetica-Bold'),
+                ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+            ]))
+            elements.append(t)
+            elements.append(Spacer(1, 12))
 
-            row += 1
-            serial += 1
+        # --- Grand Total ---
+        elements.append(Paragraph("<b>GRAND TOTAL</b>", styles['Heading4']))
+        total_table = Table([
+            ['Principal', 'Interest', 'Recovery', 'Remaining'],
+            [f"{grand_principal:.2f}",
+             f"{grand_interest:.2f}",
+             f"{grand_recovery:.2f}",
+             f"{grand_remaining:.2f}"]
+        ], colWidths=[120, 120, 120, 120])
+        total_table.setStyle(TableStyle([
+            ('BACKGROUND', (0, 0), (-1, 0), colors.lavender),
+            ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+            ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
+            ('GRID', (0, 0), (-1, -1), 0.5, colors.black),
+        ]))
+        elements.append(total_table)
 
-        if current_cc:
-            sheet.write(row, 2, "Total", total_row)
-            sheet.write(row, 3, cc_principal, total_row)
-            sheet.write(row, 4, cc_interest, total_row)
-            sheet.write(row, 5, cc_recovery, total_row)
-            sheet.write(row, 6, cc_remaining, total_row)
-            row += 2
-
-        sheet.merge_range(row, 0, row, 2, "GRAND TOTAL", grand_total_row)
-        sheet.write(row, 3, g_principal, grand_total_row)
-        sheet.write(row, 4, g_interest, grand_total_row)
-        sheet.write(row, 5, g_recovery, grand_total_row)
-        sheet.write(row, 6, g_remaining, grand_total_row)
-
-        workbook.close()
-        output.seek(0)
-        file_data = base64.b64encode(output.read())
+        # --- Generate PDF ---
+        doc.build(elements)
+        pdf = base64.b64encode(buffer.getvalue())
+        buffer.close()
 
         attachment = self.env['ir.attachment'].create({
-            'name': f'Farmer_Loan_Summary_{self.date}.xlsx',
+            'name': f'Farmer_Loan_Summary_{self.date}.pdf',
             'type': 'binary',
-            'datas': file_data,
+            'datas': pdf,
             'res_model': self._name,
             'res_id': self.id,
-            'mimetype': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'mimetype': 'application/pdf',
         })
 
         return {
