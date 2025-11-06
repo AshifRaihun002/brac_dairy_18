@@ -33,6 +33,9 @@
             <field name="model">brac.purchase.requisition</field>
             <field name="arch" type="xml">
                 <list string="Purchase Requisitions">
+                    <header>
+                        <button class="btn-primary" name="approve_requisition" string="Bulk Approve" type="object"/>
+                    </header>
                     <field name="name"/>
                     <field name="initiator"/>
                     <field name="purchase_type"/>
@@ -40,6 +43,7 @@
                     <field name="concern_dept"/>
                     <field name="requisition_date"/>
                     <field name="state"/>
+                    <field name="approval_config_id"/>
                     <field name="stage_id"/>
                     <field name="is_review"/>
                     <field name="action_type"/>
@@ -281,7 +285,8 @@
             <field name="arch" type="xml">
                 <list string="Purchase Requisition Lines" default_order="id desc">
                     <header>
-                        <button name="generate_procurement_process_line" type="object" string="Generate Procurement Process"/>
+                        <button name="generate_procurement_process_line" type="object"
+                                string="Generate Procurement Process"/>
                     </header>
                     <field name="requisition_id" string="Requisition" widget="many2one_clickable"/>
                     <field name="serial_no" readonly="1" force_save="1"/>
@@ -331,7 +336,7 @@
         <record id="action_purchase_requisition" model="ir.actions.act_window">
             <field name="name">Purchase Requisitions</field>
             <field name="res_model">brac.purchase.requisition</field>
-            <field name="view_mode">list,form</field>
+            <field name="view_mode">list,form,graph,pivot</field>
             <field name="search_view_id" ref="view_requisition_process_search"/>
         </record>
         <record id="action_req_approval" model="ir.actions.act_window">

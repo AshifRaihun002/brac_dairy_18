@@ -328,6 +328,12 @@ class ComparativeStatement(models.Model):
 
     def approve_cs(self):
         for record in self:
+            if record.state != 'approval_pending':
+                raise ValidationError(_(f"{record.name} you need to Select Approval Pending item."))
+
+            if record.approval_config_id.id != self[0].approval_config_id.id:
+                raise ValidationError(_(f"{record.name} you need to select same Approval TOA."))
+
             # Validation: Check if the approval config exists
             approval_config = record.approval_config_id
             if not approval_config:
@@ -424,13 +430,27 @@ class ComparativeStatement(models.Model):
 
     def final_approved(self):
         for rec in self:
-            final_approved = self.cs_approval_history_ids.search(
-                [
-                    ("action_type", "=", "authorized"),
-                    ('res_model', '=', self._name),
-                    ('company_id', '=', self.company_id.id)
+            ApprovalHistory = self.env['cs.approval.history'].sudo()
+
+            # Get the latest authorized record
+            final_approved = ApprovalHistory.search([
+                ("action_type", "=", "authorized"),
+                ('res_model', '=', rec._name),
+                ('company_id', '=', rec.company_id.id)
+            ], order="id desc", limit=1)
+
+            if final_approved:
+                # Get the previous record before final authorized
+                previous_stage = ApprovalHistory.search([
+                    ('res_model', '=', rec._name),
+                    ('company_id', '=', rec.company_id.id),
+                    ('id', '<', final_approved.id)
                 ], order="id desc", limit=1)
-            return final_approved.user_id.name
+
+                return {
+                    'final_approved_user': final_approved.user_id.name,
+                    'previous_stage_user': previous_stage.user_id.name,
+                }
 
     def additional_product_report_data(
             self, qo_line, product_name, vendor_name, vendor_totals, price_subtotal, addition_cost
@@ -466,9 +486,12 @@ class ComparativeStatement(models.Model):
         vendor_position = []
 
         for qo_id in self.quotation_order_ids.sorted(key=lambda q: q.price_total): # qo order ids
+            vendor_name = qo_id.vendor_id.name
+            cs_position = qo_id.cs_position
+            vendor_position.append(cs_position)
+
             for qo_line in qo_id.qo_vender_ids: #quotation line
                 product_name = qo_line.product_id.name
-                vendor_name = qo_id.vendor_id.name
                 # append vendor line
                 price_subtotal = (
                     qo_line.approve_qty * qo_line.price_unit
@@ -488,6 +511,7 @@ class ComparativeStatement(models.Model):
                 product_info = product_wise_data.setdefault(product_name, {
                     "product": product_name,
                     "product_qty": qo_line.product_qty,
+                    "las_po_price": qo_line.product_qty, # need work on it
                     "vendors": [],
                     "remarks": qo_line.remark,
                     "recomment_vendors": [],
@@ -504,11 +528,6 @@ class ComparativeStatement(models.Model):
                     product_info["recomment_vendors"].append(vendor_name)
 
                 vendor_totals[vendor_name] = vendor_totals.get(vendor_name, 0) + price_subtotal
-
-        for qo_id in self.quotation_order_ids.sorted(key=lambda q: q.price_total): # qo order ids
-            cs_position = qo_id.cs_position
-            vendor_name = qo_id.vendor_id.name
-            vendor_position.append(cs_position)
 
         for cs_product in self.awarded_history_ids:
             product_wise_data[cs_product.product_id.name]["approve"] = cs_product.product_id.name

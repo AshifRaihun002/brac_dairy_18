@@ -671,6 +671,12 @@ class RequestForQuotation(models.Model):
 
     def approve_rfq(self):
         for record in self:
+            if record.state != 'approval_pending':
+                raise ValidationError(_(f"{record.name} you need to Select Approval Pending item."))
+
+            if record.approval_config_id.id != self[0].approval_config_id.id:
+                raise ValidationError(_(f"{record.name} you need to select same Approval TOA."))
+
             # Validation: Check if there are any product lines in the requisition
             if not record.line_ids:
                 raise ValidationError(_("No products added to the requisition. Please add products to proceed."))
