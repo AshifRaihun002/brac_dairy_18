@@ -38,6 +38,17 @@
                                 <field name="update_info_days" class="oe_inline text-center ps-2 "/>
                             </div>
                         </setting>
+
+                        <setting string="Farmer Payable Account">
+                            <div class="text-muted content-group mt16">
+                                <span>Default payable account of Farmer</span>
+                            </div>
+                            <div class="content-group mt16">
+                                <label for="farmer_payable_account_id" string="Payable Account"/>
+                                <field name="farmer_payable_account_id" class="oe_inline text-center ps-2"
+                                       options="{'no_create': True, 'no_edit': True}"/>
+                            </div>
+                        </setting>
                     </block>
                 </app>
             </xpath>
