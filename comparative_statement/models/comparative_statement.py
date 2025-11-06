@@ -430,7 +430,7 @@ class ComparativeStatement(models.Model):
 
     def final_approved(self):
         for rec in self:
-            ApprovalHistory = self.env['cs.approval.history'].sudo()
+            ApprovalHistory = self.cs_approval_history_ids.sudo()
 
             # Get the latest authorized record
             final_approved = ApprovalHistory.search([
