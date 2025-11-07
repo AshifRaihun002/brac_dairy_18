@@ -289,6 +289,14 @@
                         invisible="milk_collection_count == 0">
                     <field name="milk_collection_count" widget="statinfo" string="Milk Collections"/>
                 </button>
+
+                <button name="action_view_producer_service"
+                        type="object"
+                        class="oe_stat_button"
+                        icon="fa-list"
+                        invisible="producer_service_count == 0">
+                    <field name="producer_service_count" widget="statinfo" string="Producer Services"/>
+                </button>
             </div>
         </field>
     </record>
