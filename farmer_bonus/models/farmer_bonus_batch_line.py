@@ -527,6 +527,19 @@ class FarmerBonusBatchLine(models.Model):
             }
         }
 
+    def action_view_batch_line(self):
+        """View detailed form of this batch line"""
+        self.ensure_one()
+
+        return {
+            'name': _('Farmer Bonus Batch Line - %s') % self.farmer_id.name,
+            'type': 'ir.actions.act_window',
+            'res_model': 'farmer.bonus.batch.line',
+            'view_mode': 'form',
+            'res_id': self.id,
+            'target': 'current',
+        }
+
     def action_view_unpaid_dues(self):
         """Action to view unpaid dues for this farmer"""
         self.ensure_one()

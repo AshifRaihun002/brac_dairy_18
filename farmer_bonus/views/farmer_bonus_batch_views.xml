@@ -11,7 +11,7 @@
                             class="oe_highlight" invisible="state != 'draft'"/>
                     <button string="Confirm All Bonuses" name="action_confirm_all_bonuses" type="object"
                             class="oe_highlight" invisible="state != 'processing'"/>
-                    
+
                     <!-- Batch Approval Buttons -->
                     <button string="Batch Approve Non-Eligible" name="action_batch_approve_non_eligible" type="object"
                             class="btn-success" icon="fa-check-circle"
@@ -27,7 +27,7 @@
                             invisible="state != 'confirmed' or not batch_approval_stage_id or all_non_eligible_approved"
                             confirm="Are you sure you want to send back batch approval to previous stage?"
                             help="Send back batch approval to previous stage for all lines at current stage"/>
-                    
+
                     <button string="Post Approved Bonuses" name="action_post_approved_bonuses" type="object"
                             class="oe_highlight" invisible="state != 'confirmed'"/>
 <!--                    <button string="Pay Posted Bonuses" name="action_pay_posted_bonuses" type="object"-->
@@ -190,7 +190,7 @@
                                             type="object" column_invisible="parent.state != 'confirmed'"
                                             class="btn-danger" icon="fa-times"
                                             invisible="non_eligible_amount == 0 or non_eligible_approved or not approval_stage_id or state in ['completed'] or is_final_approval_stage"/>
-                                    
+
                                     <button name="action_approve_non_eligible" string="Final Approve"
                                             type="object" column_invisible="parent.state != 'confirmed'"
                                             class="btn-success" icon="fa-check-circle"
@@ -207,9 +207,12 @@
                                     <field name="bonus_ids" column_invisible="1" force_save="1"/>
 
                                     <!-- Action buttons -->
-                                    <button name="action_view_bonuses" type="object"
-                                            string="View Bonuses" icon="fa-eye"
-                                            invisible="bonus_count == 0"/>
+<!--                                    <button name="action_view_bonuses" type="object"-->
+<!--                                            string="View Bonuses" icon="fa-eye"-->
+<!--                                            invisible="bonus_count == 0"/>-->
+
+                                    <button name="action_view_batch_line" type="object"
+                                            string="View Details" icon="fa-eye"/>
                                 </list>
                             </field>
                         </page>
