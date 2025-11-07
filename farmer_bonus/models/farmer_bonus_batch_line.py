@@ -147,6 +147,14 @@ class FarmerBonusBatchLine(models.Model):
         default=False,
         help="Approve to add non-eligible amount to paying amount"
     )
+    
+    # Flag to check if line has non-eligible bonuses
+    has_non_eligible = fields.Boolean(
+        string='Has Non-Eligible Bonuses',
+        compute='_compute_has_non_eligible',
+        store=True,
+        help="True if this line contains any non-eligible bonuses"
+    )
 
     # Amount Breakdown
     total_gross_bonus = fields.Monetary(
@@ -293,6 +301,12 @@ class FarmerBonusBatchLine(models.Model):
                     line.bonus_periods = ', '.join(sorted_periods[:3]) + f' (+{len(sorted_periods) - 3} more)'
             else:
                 line.bonus_periods = ''
+    
+    @api.depends('bonus_ids', 'bonus_ids.is_eligible')
+    def _compute_has_non_eligible(self):
+        """Check if line has any non-eligible bonuses"""
+        for line in self:
+            line.has_non_eligible = any(not bonus.is_eligible for bonus in line.bonus_ids)
 
     @api.depends('bonus_ids.gross_bonus', 'bonus_ids.net_bonus', 'bonus_ids.absence_deduction',
                  'bonus_ids.unpaid_dues_amount', 'bonus_ids.is_eligible', 'bonus_ids.amount_to_pay')
