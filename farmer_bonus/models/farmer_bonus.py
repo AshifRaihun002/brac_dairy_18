@@ -13,7 +13,7 @@ class FarmerBonus(models.Model):
 
     name = fields.Char(string='Sequence', required=True, default='New', readonly=True)
     farmer_id = fields.Many2one('res.partner', string='Farmer', required=True,
-                                domain=[('is_farmer', '=', True), ('is_society_manager','=', True), ('active_status', '=', 'active')])
+                                domain=[('|'), ('is_farmer', '=', True), ('is_society_manager','=', True), ('active_status', '=', 'active')])
     description = fields.Text(string='Description')
     start_date = fields.Date(string='Start Date', required=True)
     end_date = fields.Date(string='End Date', required=True)

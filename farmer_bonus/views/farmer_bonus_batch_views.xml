@@ -145,57 +145,68 @@
                                       editable="bottom"
                                       decoration-info="eligible_bonus_count > 0 and non_eligible_bonus_count == 0"
                                       decoration-warning="non_eligible_bonus_count > 0 and not non_eligible_approved"
-                                      decoration-success="non_eligible_approved">
+                                      decoration-success="non_eligible_approved or non_eligible_bonus_count == 0">
                                     <field name="sequence" widget="handle"/>
                                     <field name="farmer_id" readonly="1"
                                            options="{'no_create': True, 'no_create_edit': True}"/>
-                                    <field name="chilling_center_id" optional="show"/>
+                                    <field name="chilling_center_id" optional="hide"/>
                                     <field name="has_non_eligible" column_invisible="1"/>
+                                    <field name="can_edit_deduction_approval" column_invisible="1"/>
                                     <field name="total_gross_bonus" sum="Total Gross" optional="hide"
                                            widget="monetary" options="{'currency_field': 'currency_id'}"/>
                                     <field name="total_deductions" sum="Total Deductions" optional="hide"
-                                           widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                                           widget="monetary" options="{'currency_field': 'currency_id'}"
+                                           column_invisible="parent.generation_type == 'eligible'"/>
                                     <field name="total_net_bonus" sum="Total Net" optional="hide"
                                            widget="monetary" options="{'currency_field': 'currency_id'}"/>
                                     <field name="unpaid_dues_amount" string="Farmer Dues"
-                                           widget="monetary" options="{'currency_field': 'currency_id'}" optional="show"
-                                           readonly="1"/>
-                                    <field name="eligible_amount" sum="Total Eligible"
+                                           widget="monetary" options="{'currency_field': 'currency_id'}" optional="hide"
+                                           readonly="1" column_invisible="parent.generation_type == 'eligible'"/>
+                                    <field name="eligible_amount" sum="Total Eligible" optional="hide"
                                            widget="monetary" options="{'currency_field': 'currency_id'}"/>
-                                    <field name="original_non_eligible_amount" string="Non-Eligible amount"
-                                           widget="monetary" options="{'currency_field': 'currency_id'}" sum="Total Original Non-Eligible"
-                                           readonly="1" optional="show" column_invisible="not parent.has_non_eligible"/>
+                                    <field name="allow_deduction_payment" widget="boolean_toggle"
+                                           string="Allow Deduction Payment"
+                                           readonly="not can_edit_deduction_approval or state in ['posted', 'completed']"
+                                           help="Allow paying deductions through non-eligible amount (increases approval limit)"/>
+<!--                                                                               column_invisible="not parent.has_non_eligible"-->
+
+                                    <field name="original_non_eligible_amount" string="Non-Eligible Limit"
+                                           widget="monetary" options="{'currency_field': 'currency_id'}" sum="Total Non-Eligible Limit"
+                                           readonly="1" optional="show" column_invisible="not parent.has_non_eligible"
+                                           help="Maximum non-eligible amount that can be approved (includes deductions if allowed)"/>
                                     <field name="non_eligible_amount" sum="Total Non-Eligible" string="Payable Non-Eligible" readonly="False"
                                            widget="monetary" options="{'currency_field': 'currency_id'}"
                                            decoration-warning="non_eligible_amount > 0" column_invisible="not parent.has_non_eligible"/>
-                                    <field name="paying_amount" sum="Total Paying Amount"
+                                    <field name="paying_amount" sum="Total Paying Amount" optional="show"
                                            widget="monetary" options="{'currency_field': 'currency_id'}"
                                            decoration-bf="1"/>
-                                    <field name="paid_amount" sum="Total Paid"
+                                    <field name="paid_amount" sum="Total Paid" optional="show"
                                            widget="monetary" options="{'currency_field': 'currency_id'}"
                                            decoration-success="paid_amount > 0" readonly="1"/>
-                                    <field name="due_amount" sum="Total Due" string="Due Payment"
+                                    <field name="due_amount" sum="Total Due" string="Due Payment" optional="show"
                                            widget="monetary" options="{'currency_field': 'currency_id'}"
                                            decoration-danger="due_amount > 0" decoration-bf="1" readonly="1"/>
-                                    <field name="bonus_count" string="Total Bonuses"/>
-                                    <field name="eligible_bonus_count" string="Eligible" optional="show"/>
-                                    <field name="non_eligible_bonus_count" string="Non-Eligible" optional="show" column_invisible="not parent.has_non_eligible"/>
-                                    <field name="bonus_periods" string="Periods" optional="show"/>
+                                    <field name="bonus_count" string="Total Bonuses" optional="hide"/>
+                                    <field name="eligible_bonus_count" string="Eligible" optional="hide"
+                                           column_invisible="parent.generation_type == 'non_eligible'"/>
+                                    <field name="non_eligible_bonus_count" string="Non-Eligible" optional="hide"
+                                           column_invisible="not parent.has_non_eligible or parent.generation_type == 'eligible'"/>
+                                    <field name="bonus_periods" string="Periods" optional="hide"/>
                                     <field name="non_eligible_approved" widget="boolean_toggle"
                                            string="Approve Non-Eligible" column_invisible="1"
                                            readonly="state in ['posted', 'completed'] or non_eligible_amount == 0"/>
 
-                                    <button name="action_approve_non_eligible" string="Approve"
+                                    <button name="action_approve_non_eligible" string="" title="Approve Non-Eligible"
                                             type="object" column_invisible="parent.state != 'confirmed' or not parent.has_non_eligible"
                                             class="btn-primary" icon="fa-check"
                                             invisible="non_eligible_amount == 0 or non_eligible_approved or not approval_stage_id or state in ['completed'] or is_final_approval_stage"/>
 
-                                    <button name="action_reject_non_eligible" string="Reject"
+                                    <button name="action_reject_non_eligible" string="" title="Reject Non-Eligible"
                                             type="object" column_invisible="parent.state != 'confirmed' or not parent.has_non_eligible"
                                             class="btn-danger" icon="fa-times"
                                             invisible="non_eligible_amount == 0 or non_eligible_approved or not approval_stage_id or state in ['completed'] or is_final_approval_stage"/>
 
-                                    <button name="action_approve_non_eligible" string="Final Approve"
+                                    <button name="action_approve_non_eligible" string="Final" title="Final Approve Non-Eligible"
                                             type="object" column_invisible="parent.state != 'confirmed' or not parent.has_non_eligible"
                                             class="btn-success" icon="fa-check-circle"
                                             invisible="non_eligible_amount == 0 or non_eligible_approved or not approval_stage_id or state in ['completed'] or not is_final_approval_stage"/>

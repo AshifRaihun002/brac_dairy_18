@@ -641,12 +641,12 @@ class FarmerBonusBatch(models.Model):
         """Get active farmers from selected chilling centers"""
         self.ensure_one()
         
-        domain = [
-            ('is_farmer', '=', True),
+        domain = [('|'),
+            ('is_farmer', '=', True),('is_society_manager', '=', True),
             ('active_status', '=', 'active'),
             ('company_id', 'in', self.chilling_center_ids.ids)
         ]
-        
+        2,816.00
         farmers = self.env['res.partner'].search(domain)
         return farmers
 
