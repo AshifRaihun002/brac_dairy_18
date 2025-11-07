@@ -168,3 +168,51 @@ class ResPartner(models.Model):
     _inherit = 'res.partner'
 
     loan_account_id = fields.Many2one('account.account', string="Loan Account")
+
+
+class ProducerService(models.Model):
+    _name = 'producer.service'
+    _inherit = ['mail.thread', 'mail.activity.mixin']
+    _description = 'Producer Service'
+
+
+    name = fields.Char(string="Producer Service Reference", required=True, copy=False, readonly=True, default='New')
+    partner_id = fields.Many2one('res.partner', string="Farmer", tracking=True)
+    producer_code = fields.Char(string="Producer Code", tracking=True, related='partner_id.chilling_center_producer_code',
+                                store=True)
+    date = fields.Date(string="Date", tracking=True)
+    disease = fields.Char(string="Disease", tracking=True)
+    treatment = fields.Char(string="Treatment", tracking=True)
+    employee_id = fields.Many2one('hr.employee', string="Veterinary Surgeon", tracking=True)
+    warehouse_id = fields.Many2one('stock.warehouse', string="Collection Point", tracking=True,
+                                   domain=[('is_collection_point', '=', True)])
+    company_id = fields.Many2one('res.company', string="Chilling Center", tracking=True,
+                                         related='warehouse_id.company_id', store=True)
+    area_id = fields.Many2one('area.area', string="Area", tracking=True, related='company_id.area_id', store=True)
+    region_id = fields.Many2one('region.region', string="Region", tracking=True, related='area_id.region_id', store=True)
+    remarks = fields.Html(string="Remarks")
+    state = fields.Selection([('draft', 'Draft'), ('confirm', 'Confirmed')], string="Status", default='draft', tracking=True)
+
+    def button_confirm(self):
+        for rec in self:
+            if rec.state == 'draft':
+                rec.state = 'confirm'
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get('name', 'New') == 'New':
+                company_id = vals.get('company_id') or self.company_id.id
+                vals['name'] = self.env['ir.sequence'].with_company(company_id).next_by_code(
+                    'producer.service', ) or 'New'
+
+        return super(ProducerService, self).create(vals_list)
+
+    def unlink(self):
+        for rec in self:
+            if rec.state != 'draft':
+                raise UserError(_("Producer Service can only be deleted in draft state."))
+
+        return super(ProducerService, self).unlink()
+
+
