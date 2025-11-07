@@ -1,0 +1,113 @@
+<odoo>
+    <!-- Report Action -->
+    <record id="action_loan_recovery_report_pdf" model="ir.actions.report">
+        <field name="name">Farmer Loan Recovery Report</field>
+        <field name="model">loan.management</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">loan_management.loan_recovery_report_template</field>
+        <field name="report_file">loan_management.loan_recovery_report_template</field>
+        <field name="print_report_name">'LoanRecovery_' + object.partner_id.name</field>
+        <field name="binding_model_id" ref="model_loan_management"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <template id="loan_recovery_report_template">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="loan">
+                <div class="page">
+                    <style>
+                        body { font-size: 10px; line-height: 1.2; }
+                        table { border-collapse: collapse; width: 100%; font-size: 9px; margin-bottom:8px; table-layout: fixed; word-wrap: break-word; }
+                        th, td { border: 1px solid #000; padding: 3px; vertical-align: middle; }
+                        th { background-color: #d9d9d9; font-weight:bold; text-align:center; }
+                        td.numeric { text-align: right; }
+                        td.text { text-align: left; }
+                        .signature-box { font-size:9px; text-align:center; padding:10px; }
+                    </style>
+
+                    <!-- Header -->
+                    <div style="text-align:center; margin-bottom:5px;">
+                        <h3><strong>BRAC Dairy &amp; Food Project</strong></h3>
+                        <div style="font-size:11px;">
+                            Head Office: <t t-esc="loan.company_id.street or 'Brac at 66-66, Bir Uttam A. K Khandakar Road, Mohakhali, Dhaka-1212'"/>
+                            <br/>Phn: <t t-esc="loan.company_id.phone or '+88 02-9844180-5550'"/>
+                        </div>
+                        <h4><strong>Farmer Loan Recovery Report</strong></h4>
+                    </div>
+
+                    <!-- CC & Farmer Info -->
+                    <table style="margin-bottom:10px; font-size:10px; border:0px;">
+                        <tr>
+                            <td class="text"><strong>CC Name:</strong></td>
+                            <td class="text"><t t-esc="loan.chilling_center_id.name or ''"/></td>
+                            <td class="text"><strong>CC Code:</strong></td>
+                            <td class="text"><t t-esc="loan.cc_code or ''"/></td>
+                            <td class="text"><strong>Legacy ID:</strong></td>
+                            <td class="text"><t t-esc="loan.partner_id.chilling_center_producer_code"/></td>
+
+                        </tr>
+                        <tr>
+                            <td class="text"><strong>Farmer Code:</strong></td>
+                            <td class="text"><t t-esc="loan.partner_id.ref or loan.partner_id.id"/></td>
+                            <td class="text"><strong>Farmer Name:</strong></td>
+                            <td class="text"><t t-esc="loan.partner_id.name"/>
+<!--                                <t t-if="loan.partner_id.chilling_center_producer_code">-->
+<!--                                      | Legacy ID: <t t-esc="loan.partner_id.chilling_center_producer_code"/>-->
+<!--                                </t>-->
+                            </td>
+                        </tr>
+                    </table>
+
+                    <!-- Loan Details Table -->
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Loan Id</th>
+                                <th>Principal Amount</th>
+                                <th>Interest Amount</th>
+                                <th>Installment Amount</th>
+                                <th>No Of Installments</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="text"><t t-esc="loan.name"/></td>
+                                <td class="numeric"><t t-esc="loan.principle_amount or 0.0"/></td>
+                                <td class="numeric"><t t-esc="loan.total_interest or 0.0"/></td>
+                                <td class="numeric"><t t-esc="loan.installment_amount or 0.0"/></td>
+                                <td class="numeric"><t t-esc="loan.loan_period or 0"/></td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <!-- Recovery Details Table -->
+                    <table style="margin-top:10px;">
+                        <thead>
+                            <tr>
+                                <th style="width:45%;">Billing Date</th>
+                                <th style="width:45%;">Recovery Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-foreach="enumerate(loan.loan_installment_line_ids, start=1)" t-as="inst_tuple">
+                                <t t-set="index" t-value="inst_tuple[0]"/>
+                                <t t-set="inst" t-value="inst_tuple[1]"/>
+                                <tr>
+                                    <td>
+                                        <t t-esc="inst.date"/>
+                                    </td>
+                                    <td>
+                                        <t t-esc="inst.adjusted_amount"/>
+                                    </td>
+                                </tr>
+                            </t>
+
+
+                        </tbody>
+                    </table>
+
+                </div>
+            </t>
+        </t>
+    </template>
+</odoo>
