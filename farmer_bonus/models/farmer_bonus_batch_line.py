@@ -537,7 +537,7 @@ class FarmerBonusBatchLine(models.Model):
             'res_model': 'farmer.bonus.batch.line',
             'view_mode': 'form',
             'res_id': self.id,
-            'target': 'current',
+            'target': 'new',
         }
 
     def action_view_unpaid_dues(self):

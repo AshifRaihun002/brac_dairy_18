@@ -171,8 +171,8 @@ class FarmerBonus(models.Model):
     def _compute_total_holidays(self):
         for record in self:
             if record.start_date and record.end_date and record.chilling_center_id:
-                start_datetime = fields.Datetime.from_string(f"{record.start_date} 00:00:00")
-                end_datetime = fields.Datetime.from_string(f"{record.end_date} 23:59:59")
+                start_datetime = record.start_date
+                end_datetime = record.end_date
 
                 holidays = self.env['farmer.holiday'].search([
                     '|', ('company_id', '=', record.chilling_center_id.id),

@@ -83,7 +83,7 @@
                     <group>
                         <group string="Batch Configuration">
                             <field name="bonus_time_range_id"
-                                   options="{'no_create': True}"
+                                   options="{'no_create': True}" string="Bonus Period"
                                    readonly="state != 'draft'" domain="[('purpose', '=', 'bonus')]"/>
                             <field name="chilling_center_ids" widget="many2many_tags" domain="[('id', 'in', allowed_company_ids)]" options="{'no_create': True}"
                                    readonly="state != 'draft'"/>
@@ -371,7 +371,7 @@
 
                 <group expand="0" string="Group By">
                     <filter string="Status" name="group_state" context="{'group_by': 'state'}"/>
-                    <filter string="Time Range" name="group_time_range" context="{'group_by': 'bonus_time_range_id'}"/>
+                    <filter string="Bonus Period" name="group_time_range" context="{'group_by': 'bonus_time_range_id'}"/>
                     <filter string="Processed By" name="group_processed_by" context="{'group_by': 'processed_by'}"/>
                     <filter string="Company" name="group_company" context="{'group_by': 'company_id'}" groups="base.group_multi_company"/>
                     <filter string="Processed Date" name="group_processed_date" context="{'group_by': 'processed_date'}"/>
@@ -391,8 +391,8 @@
                 Create your first Bonus Batch
             </p>
             <p>
-                Create batches to generate farmer bonuses for multiple farmers across selected time ranges.
-                Bonuses are calculated monthly within the selected time range.
+                Create batches to generate farmer bonuses for multiple farmers across selected bonus period.
+                Bonuses are calculated monthly within the selected bonus period.
             </p>
         </field>
     </record>
