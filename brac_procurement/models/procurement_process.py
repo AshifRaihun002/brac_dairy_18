@@ -1,5 +1,7 @@
 from datetime import datetime
 
+from reportlab.lib.pagesizes import elevenSeventeen
+
 from odoo import api, fields, models, _
 from odoo.exceptions import ValidationError
 
@@ -1070,7 +1072,11 @@ class ProcurementProcess(models.Model):
             concern_departments = procurement.requisition_ids.mapped('concern_dept')
             if len(set(concern_departments)) > 1:
                 raise ValidationError(_("Multiple requisitions have different concern departments."))
-            # Create the RFQ record
+
+            requesting_department = procurement.requisition_ids.mapped('requesting_dept')
+            if len(set(requesting_department)) > 1:
+                raise ValidationError (_("Multiple Requisition have Different Concern Department"))
+
 
             rfq_name = self.env['ir.sequence'].next_by_code('request.for.quotation', datetime.today()) or '/'
             rfq = self.env['request.for.quotation'].create({
@@ -1081,6 +1087,8 @@ class ProcurementProcess(models.Model):
                 'req_ids': procurement.requisition_ids,
                 # 'purchase_type': procurement.requisition_ids.purchase_type ,
                 'purchase_type': purchase_types[0] if purchase_types else False,
+                'department_name': requesting_department[0].id if requesting_department else False,
+                'technical_partner_id': requesting_department.manager_id.id if requesting_department and requesting_department.manager_id else False,
                 'concern_dept': concern_departments[0].id if concern_departments else False,
                 'state': 'draft',  # Initial state of the RFQ
                 'procurement_method': procurement.procurement_method,  # Set the procurement method

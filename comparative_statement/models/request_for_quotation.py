@@ -15,6 +15,36 @@ class RFQOrders(models.Model):
     late_submission_log_ids = fields.One2many(
         'late.quotation.submission.log', 'rfq_id', string='Late Submission Logs'
     )
+    quotation_state = fields.Selection([
+
+            ('draft', 'Draft'),
+            ('confirm', 'Confirm'),
+            ('technical_evaluation', "Technical Evaluation"),
+            ('done', "Approved"),
+            ('cancel', 'Rejected'),
+        ], default='draft', string='Quotation Status', tracking=True, compute='_compute_quotation_state',
+        store=True,)
+
+    @api.depends('quotation_order_ids', 'quotation_order_ids.state')
+    def _compute_quotation_state(self):
+        # Define state priority (highest number = highest priority)
+        state_priority = {
+            'done': 5,  # Approved - Highest priority
+            'technical_evaluation': 4,  # Technical Evaluation
+            'confirm': 3,  # Confirm
+            'draft': 2,  # Draft
+            'cancel': 1  # Rejected - Lowest priority
+        }
+
+        for record in self:
+            if record.quotation_order_ids:
+                # Get all states from quotation orders
+                states = record.quotation_order_ids.mapped('state')
+
+                highest_priority_state = max(states, key=lambda state: state_priority.get(state, 0))
+                record.quotation_state = highest_priority_state
+            else:
+                record.quotation_state = 'draft'
 
     def close_quotation(self):
         self.ensure_one()

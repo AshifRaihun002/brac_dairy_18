@@ -777,25 +777,42 @@ class LetterOfCredit(models.Model):
 
             if po_partner:
                 vals = {
-                    # Remove or handle the stock location fields
+                    "name": f"{po_partner.name} #{self.lc_number}",
                     "property_product_pricelist": po_partner.property_product_pricelist.id if po_partner.property_product_pricelist else False,
                     "credit_limit": po_partner.credit_limit,
+                    "property_purchase_currency_id": self.currency_id.id,  # Use LC's currency for vendor
                     "total_due": po_partner.total_due,
                     "total_overdue": po_partner.total_overdue,
                     "user_id": po_partner.user_id.id if po_partner.user_id else False,
                     "trust": po_partner.trust,
                     "company_type": po_partner.company_type,
                 }
-                # Create the new partner first
-                new_partner = po_partner
-                # Then set the stock locations separately
-                if po_partner.property_stock_customer:
-                    new_partner.property_stock_customer = po_partner.property_stock_customer.id
-                if po_partner.property_stock_supplier:
-                    new_partner.property_stock_supplier = po_partner.property_stock_supplier.id
 
-                # po.partner_id = new_partner
-                po.picking_ids.write({"partner_id": new_partner.id})
+                # Create new partner with context to bypass constraints
+                new_partner = po_partner.with_context(creating_lc_partner=True).copy(vals)
+
+                # Update PO - set new partner and currency from LC
+                update_vals = {
+                    'partner_id': new_partner.id,
+                    'partner_id': new_partner.id
+                }
+
+                # Only update currency if this is a foreign purchase
+                if self.purchase_process == 'foreign_purchase':
+                    update_vals['currency_id'] = self.currency_id.id
+
+                po.write(update_vals)
+                po.picking_ids.write({'partner_id': new_partner.id})
+
+                # Set stock locations for new partner
+                if po_partner.property_stock_customer:
+                    new_partner.with_context(creating_lc_partner=True).write({
+                        'property_stock_customer': po_partner.property_stock_customer.id
+                    })
+                if po_partner.property_stock_supplier:
+                    new_partner.with_context(creating_lc_partner=True).write({
+                        'property_stock_supplier': po_partner.property_stock_supplier.id
+                    })
 
         keep_lc_offer = (
             self.env["ir.config_parameter"].sudo().get_param("brac_lc_process.keep_lc_offer")
@@ -816,7 +833,6 @@ class LetterOfCredit(models.Model):
                 )
 
         self.write({"state": "done"})
-
     @api.ondelete(at_uninstall=False)
     def _unlink_except_confirmed(self):
         for order in self:
