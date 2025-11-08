@@ -13,12 +13,12 @@
                     <field name="name"/>
                     <field name="initiator"/>
                     <field name="purchase_type"/>
-                    <field name="department_name"/>
+                    <field name="department_name" readonly="0" force_save="1"/>
                     <field name="requisition_date"/>
                     <field name="state"/>
                     <field name="approval_config_id"/>
                     <field name="total_amount"/>
-                    <field name="technical_partner_id" required="1"/>
+                    <field name="technical_partner_id" required="1" force_save="1"/>
                     <field name="procurement_method"/>
                     <field name="company_id" widget="many2one"/>
                 </list>
@@ -99,7 +99,7 @@
                                 <field invisible="1" name="is_review"/>
                                 <field force_save="1" name="purchase_type" readonly="true" widget="radio"/>
                                 <field invisible="1" name="is_user_approver"/>
-                                <field force_save="1" name="department_name" readonly="true"/>
+                                <field force_save="1" name="department_name" readonly="0"/>
                                 <field name="procurement_id" readonly="1"/>
                                 <field name="concern_dept"/>
                                 <field name="approval_config_id" readonly="state != 'draft'" required="1"/>
@@ -132,7 +132,8 @@
                                         <field force_save="1" name="product_id" readonly="0"
                                                options="{'no_create': True}"/>
                                         <field force_save="1" name="specification"
-                                               readonly="parent.state in ('done','close','cancel')"/>
+                                               readonly="not can_edit_specification"/>
+                                        <field name="can_edit_specification" force_save="1" readonly="1"/>
                                         <field force_save="1" name="product_uom_qty" readonly="0"
                                                options="{'no_create': True}"/>
                                         <field force_save="1" name="selected_qty" optional="hide" readonly="1"/>

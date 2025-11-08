@@ -18,6 +18,8 @@
             <field name="category_id" ref="base.module_category_inventory_purchase"/>
         </record>
 
+
+
         <record id="group_po_all_document" model="res.groups">
             <field name="name">See PO All Documents</field>
             <field name="category_id" ref="base.module_category_inventory_purchase"/>
@@ -155,6 +157,12 @@
             <field name="name">RFQ Management</field>
             <field name="category_id" ref="module_category_request_for_quotation"/>
             <field name="implied_ids" eval="[(4, ref('brac_procurement.group_rfq_user'))]"/>
+        </record>
+
+        <record id="group_rfq_line_edit_ho" model="res.groups">
+            <field name="name">RFQ HO-Edit-Specification</field>
+            <field name="category_id" ref="module_category_request_for_quotation"/>
+            <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
         </record>
 
         <record id="module_category_framework_purchase" model="ir.module.category">

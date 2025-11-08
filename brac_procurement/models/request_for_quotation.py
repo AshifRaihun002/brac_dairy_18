@@ -2,7 +2,6 @@ import re
 from urllib import parse
 from datetime import datetime, timedelta, date
 from markupsafe import Markup
-
 from odoo.api import readonly
 from odoo.http import request
 from odoo import api, fields, models, _
@@ -46,6 +45,31 @@ class RequestForQuotationLine(models.Model):
         comodel_name='request.for.quotation.delivery.schedule', inverse_name='rfq_line_id', string='Delivery schedule'
     )
     lead_time = fields.Integer(string="Lead Time (Days)")
+
+    can_edit_specification = fields.Boolean(
+        string="Can Edit Specification",
+        compute='_compute_can_edit_specification',
+        store=False
+    )
+
+    @api.depends('rfq_id.state', 'rfq_id.procurement_id')
+    def _compute_can_edit_specification(self):
+        for line in self:
+            # Check if user has the specific group
+            has_special_group = self.env.user.has_group('brac_procurement.group_rfq_line_edit_ho')
+
+            has_base_group = self.env.user.has_group('brac_procurement.group_rfq_request')
+
+            # Check if procurement_id exists
+            procurement_exists = bool(line.rfq_id.procurement_id)
+
+            # Check RFQ state conditions
+            state_ok = line.rfq_id.state not in ('done', 'close', 'cancel')
+
+            if procurement_exists:
+                line.can_edit_specification = has_special_group and state_ok
+            else:
+                line.can_edit_specification = has_base_group and state_ok
 
     @api.depends('pp_line_id', 'price_unit', 'product_uom_qty')
     def _compute_subtotal(self):
@@ -148,7 +172,7 @@ class RequestForQuotation(models.Model):
     concern_dept = fields.Many2one('hr.department', string='Concern Department', readonly=False,
                                    domain="[('is_procurement', '=', True)]")
     department_name = fields.Many2one(
-        'hr.department', string='Department', default=lambda self: self.env.user.department_id.id
+        'hr.department', string='Requesting Department', tracking=True,
     )
 
     requisition_date = fields.Date(string='Reqeust For Quotation Date', required=True, help='Requisition Date.', default=lambda self: fields.Date.today())
@@ -256,7 +280,7 @@ class RequestForQuotation(models.Model):
         tracking=True,
         default=lambda self: datetime.today() + timedelta(days=7)
     )
-    tender_opening_date = fields.Datetime(string='Quotation Opening Date', tracking=True, default=lambda self: datetime.today() + timedelta(days=7))
+    tender_opening_date = fields.Date(string='Quotation Opening Date', tracking=True, default=lambda self: datetime.today() + timedelta(days=7))
     offer_validity_date = fields.Integer(string='Offer Validity Days', default=1)
     submission_place = fields.Char(
         string='Quotation Submission Place', default="BRAC at 66, Bir Uttom A K Khandorkar Road, Mohakhalid Dhaka 1212"
@@ -322,6 +346,12 @@ class RequestForQuotation(models.Model):
     )
     total_amount = fields.Float(string="Total Amount", compute='_compute_total_amount', store=True)
 
+    @api.onchange('tender_submission_date')
+    def _onchange_tender_submission_date(self):
+        for rec in self:
+            if rec.tender_submission_date:
+                rec.tender_opening_date = rec.tender_submission_date
+
     @api.depends('line_ids')
     def _compute_total_amount(self):
         for record in self:
@@ -366,6 +396,14 @@ class RequestForQuotation(models.Model):
             record.late_submission_count = self.env['late.quotation.submission.log'].search_count([
                 ('rfq_id', '=', record.id)
             ])
+
+    @api.onchange('department_name')
+    def _onchange_department_name(self):
+        for record in self:
+            if record.department_name and record.department_name.manager_id:
+                record.technical_partner_id = record.department_name.manager_id.id
+            else:
+                record.technical_partner_id = False
 
     def action_view_late_submissions(self):
         self.ensure_one()
