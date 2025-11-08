@@ -7,17 +7,20 @@
         <field name="arch" type="xml">
             <xpath expr="//button[@name='action_approval_cancel']" position="after">
                 <button string="Submit Quotation" name="submit_quotation" type="object" class="oe_highlight btn-success"
-                        invisible="state not in ('done')" groups="brac_procurement.group_rfq_management,base.group_erp_manager"/>
+                        invisible="state not in ('done')"
+                        groups="brac_procurement.group_rfq_management,base.group_erp_manager"/>
 
 
                 <button string="Generate CS" name="generate_cs" type="object" class="oe_highlight btn-info"
 
-                        groups="comparative_statement.group_cs_request,base.group_erp_manager" invisible="state in ('draft','cancel','approval_pending')"/>
+                        groups="comparative_statement.group_cs_request,base.group_erp_manager"
+                        invisible="state in ('draft','cancel','approval_pending')"/>
                 <button string="Close RFQ" name="close_quotation" type="object" class="oe_highlight btn-info"
                         invisible="state not in ('done')" groups="brac_procurement.group_rfq_manager"/>
             </xpath>
             <xpath expr="//field[@name='res_person']" position="after">
                 <field name="cs_ids" widget="many2many_tags" invisible="1"/>
+                <field name="quotation_state" readonly="1" force_save="1"/>
                 <field name="quotation_order_ids" widget="many2many_tags" invisible="1"/>
             </xpath>
             <xpath expr="//notebook" position="inside">
@@ -57,6 +60,17 @@
                     </button>
                 </div>
             </xpath>
+        </field>
+    </record>
+    <record id="view_request_for_quotation_tree_enhanced" model="ir.ui.view">
+        <field name="name">request.for.quotation.tree.enhanced</field>
+        <field name="model">request.for.quotation</field>
+        <field name="inherit_id" ref="brac_procurement.view_request_for_quotation_tree"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='total_amount']" position="after">
+                <field name="quotation_state" readonly="1" force_save="1"/>
+            </xpath>
+
         </field>
     </record>
 </odoo>
