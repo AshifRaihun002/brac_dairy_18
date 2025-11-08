@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="view_producer_service_search" model="ir.ui.view">
+        <field name="name">producer.service.search</field>
+        <field name="model">producer.service</field>
+        <field name="arch" type="xml">
+            <search string="Producer Service">
+                <field name="name" string="Reference"/>
+                <field name="date"/>
+                <field name="warehouse_id"/>
+                <field name="company_id"/>
+                <field name="area_id"/>
+                <field name="region_id"/>
+                <field name="partner_id"/>
+                <field name="producer_code"/>
+                <field name="disease"/>
+                <field name="treatment"/>
+                <filter string="Draft" name="filter_draft" domain="[('state', '=', 'draft')]"
+                        help="Show Draft Records"/>
+                <filter string="Confirmed" name="filter_confirm" domain="[('state', '=', 'confirm')]"
+                        help="Show Confirmed Records"/>
+                <group expand="0" string="Group By">
+                    <filter string="Collection Point" name="warehouse" context="{'group_by': 'warehouse_id'}"/>
+                    <filter string="Company" name="company" context="{'group_by': 'company_id'}"/>
+                    <filter string="Area" name="area" context="{'group_by': 'area_id'}"/>
+                    <filter string="Region" name="region" context="{'group_by': 'region_id'}"/>
+                    <filter string="Producer" name="producer" context="{'group_by': 'partner_id'}"/>
+                    <filter string="State" name="state" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+
+    <record id="view_producer_service_list" model="ir.ui.view">
+        <field name="name">producer.service.list</field>
+        <field name="model">producer.service</field>
+        <field name="arch" type="xml">
+            <list decoration-info="state == 'draft'" decoration-success="state == 'confirm'" duplicate="false">
+                <field name="name"/>
+                <field name="date"/>
+                <field name="warehouse_id"/>
+                <field name="company_id"/>
+                <field name="area_id"/>
+                <field name="region_id"/>
+                <field name="partner_id"/>
+                <field name="producer_code"/>
+                <field name="disease"/>
+                <field name="treatment"/>
+                <field name="state" widget="badge" decoration-info="state == 'draft'"
+                       decoration-success="state == 'confirm'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_producer_service_form" model="ir.ui.view">
+        <field name="name">producer.service.form</field>
+        <field name="model">producer.service</field>
+        <field name="arch" type="xml">
+            <form string="Producer Service" duplicate="false">
+                <header>
+                    <button name="button_confirm" string="Confirm" type="object"
+                            class="btn-outline-success" icon="fa-check"
+                            invisible="state != 'draft'" confirm="Are you sure want to confirm?"/>
+
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <label for="name">Producer Service Reference</label>
+                        <h1>
+                            <field name="name"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group string="Producer Details">
+                            <field name="warehouse_id" options="{'no_create': True, 'no_edit': True}" required="1"
+                                   readonly="state == 'confirm'"/>
+                            <field name="partner_id" options="{'no_create': True, 'no_edit': True}" required="1"
+                                   readonly="state == 'confirm'" domain="[('collection_point_id', '=', warehouse_id)]"/>
+                            <field name="producer_code"/>
+                            <field name="company_id"/>
+                            <field name="area_id"/>
+                            <field name="region_id"/>
+                        </group>
+
+                        <group string="Disease Details">
+                            <field name="date" readonly="state == 'confirm'"/>
+                            <field name="disease" readonly="state == 'confirm'"/>
+                            <field name="treatment" readonly="state == 'confirm'"/>
+                            <field name="employee_id" readonly="state == 'confirm'"
+                                   options="{'no_create': True, 'no_edit': True}"/>
+                            <field name="remarks" readonly="state == 'confirm'"/>
+                        </group>
+                    </group>
+                </sheet>
+
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_producer_service" model="ir.actions.act_window">
+        <field name="name">Producer Service</field>
+        <field name="res_model">producer.service</field>
+        <field name="view_mode">list,form,graph,pivot</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first Producer Service
+            </p>
+        </field>
+    </record>
+
+    <menuitem id="menu_main_producer_service"
+              name="Producer Service"
+              parent="producer_management.menu_form_root"
+              action="action_producer_service"
+              sequence="50"/>
+</odoo>

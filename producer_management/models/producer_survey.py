@@ -39,7 +39,7 @@ class ProducerSurvey(models.Model):
     total_calf = fields.Integer(string="Total Calf", compute='_compute_total_summary', store=True)
     total_total_cattle = fields.Integer(string="Total Cattle", compute='_compute_total_summary', store=True)
     total_milking_cow = fields.Integer(string="Total Milking Cow", compute='_compute_total_summary', store=True)
-    update_survey = fields.Boolean(string="Update Survey", default=False, compute='_compute_update_survey', store=True)
+    update_survey = fields.Boolean(string="Update Survey", default=True, compute='_compute_update_survey', store=False)
 
     last_update_date = fields.Datetime(string="Last Update", default=fields.Datetime.now, tracking=True)
 

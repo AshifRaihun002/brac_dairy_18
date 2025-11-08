@@ -105,6 +105,12 @@ class CpWiseMilkCollectionReportWizard(models.TransientModel):
 
         # Write Company Address (Row 1)
         company_address = head_office.street or ''
+        if head_office.city:
+            company_address += ', ' + head_office.city
+        if head_office.state_id:
+            company_address += ', ' + head_office.state_id.name
+        if head_office.zip:
+            company_address += ' - ' + head_office.zip
         sheet.merge_range(row_index, 0, row_index, total_columns - 1,
                          company_address, company_address_format)
         sheet.set_row(row_index, 20)

@@ -24,19 +24,13 @@ class FarmerHoliday(models.Model):
 
     @api.model
     def _default_date_from(self):
-        """Return UTC string for midnight in the user's timezone (so it displays as 00:00 in the user's tz)."""
-        user_tz = pytz.timezone(self.env.user.tz or 'UTC')
-        today = fields.Date.context_today(self)
-        # create a localized midnight in user's timezone
-        dt_local = user_tz.localize(datetime(today.year, today.month, today.day, 0, 0, 0))
-        # convert to UTC and return a naive UTC datetime string (Odoo stores datetimes in UTC)
-        dt_utc = dt_local.astimezone(pytz.UTC).replace(tzinfo=None)
-        return fields.Datetime.to_string(dt_utc)
+        """Return default date (in user's timezone) for Date fields."""
+        return fields.Date.context_today(self)
 
-    date_from = fields.Datetime(
-        string='Start Date', required=True, tracking=True, 
+    date_from = fields.Date(
+        string='Start Date', required=True, tracking=True, default=_default_date_from,
     )
-    date_to = fields.Datetime(
+    date_to = fields.Date(
         string='End Date', required=True, tracking=True,
     )
 

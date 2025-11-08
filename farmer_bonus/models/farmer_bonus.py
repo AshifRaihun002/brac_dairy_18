@@ -13,7 +13,7 @@ class FarmerBonus(models.Model):
 
     name = fields.Char(string='Sequence', required=True, default='New', readonly=True)
     farmer_id = fields.Many2one('res.partner', string='Farmer', required=True,
-                                domain=[('is_farmer', '=', True), ('is_society_manager','=', True), ('active_status', '=', 'active')])
+                                domain=[('|'), ('is_farmer', '=', True), ('is_society_manager','=', True), ('active_status', '=', 'active')])
     description = fields.Text(string='Description')
     start_date = fields.Date(string='Start Date', required=True)
     end_date = fields.Date(string='End Date', required=True)
@@ -171,8 +171,8 @@ class FarmerBonus(models.Model):
     def _compute_total_holidays(self):
         for record in self:
             if record.start_date and record.end_date and record.chilling_center_id:
-                start_datetime = fields.Datetime.from_string(f"{record.start_date} 00:00:00")
-                end_datetime = fields.Datetime.from_string(f"{record.end_date} 23:59:59")
+                start_datetime = record.start_date
+                end_datetime = record.end_date
 
                 holidays = self.env['farmer.holiday'].search([
                     '|', ('company_id', '=', record.chilling_center_id.id),

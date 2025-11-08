@@ -25,7 +25,7 @@ class FarmerBonusBatchLine(models.Model):
 
     sequence = fields.Integer(
         string='Sequence',
-        default=10,
+        default=1,
         help="Sequence for ordering batch lines"
     )
 
@@ -146,6 +146,29 @@ class FarmerBonusBatchLine(models.Model):
         string='Approve Non-Eligible Amount',
         default=False,
         help="Approve to add non-eligible amount to paying amount"
+    )
+    
+    # Allow deduction payment through non-eligible amount
+    allow_deduction_payment = fields.Boolean(
+        string='Allow Deduction Payment',
+        default=False,
+        groups='farmer_bonus.group_bonus_deduction_approver',
+        help="Allow paying total deductions through non-eligible amount. Restricted to authorized users."
+    )
+    
+    # Check if current user can edit deduction approval
+    can_edit_deduction_approval = fields.Boolean(
+        string='Can Edit Deduction Approval',
+        compute='_compute_can_edit_deduction_approval',
+        help="True if current user has permission to edit deduction approval"
+    )
+    
+    # Flag to check if line has non-eligible bonuses
+    has_non_eligible = fields.Boolean(
+        string='Has Non-Eligible Bonuses',
+        compute='_compute_has_non_eligible',
+        store=True,
+        help="True if this line contains any non-eligible bonuses"
     )
 
     # Amount Breakdown
@@ -293,9 +316,21 @@ class FarmerBonusBatchLine(models.Model):
                     line.bonus_periods = ', '.join(sorted_periods[:3]) + f' (+{len(sorted_periods) - 3} more)'
             else:
                 line.bonus_periods = ''
+    
+    @api.depends('bonus_ids', 'bonus_ids.is_eligible')
+    def _compute_has_non_eligible(self):
+        """Check if line has any non-eligible bonuses"""
+        for line in self:
+            line.has_non_eligible = any(not bonus.is_eligible for bonus in line.bonus_ids)
+    
+    def _compute_can_edit_deduction_approval(self):
+        """Check if current user can edit deduction approval"""
+        for line in self:
+            line.can_edit_deduction_approval = self.env.user.has_group('farmer_bonus.group_bonus_deduction_approver')
 
     @api.depends('bonus_ids.gross_bonus', 'bonus_ids.net_bonus', 'bonus_ids.absence_deduction',
-                 'bonus_ids.unpaid_dues_amount', 'bonus_ids.is_eligible', 'bonus_ids.amount_to_pay')
+                 'bonus_ids.unpaid_dues_amount', 'bonus_ids.is_eligible', 'bonus_ids.amount_to_pay',
+                 'allow_deduction_payment')
     def _compute_amounts(self):
         """Compute bonus amount totals"""
         for line in self:
@@ -310,15 +345,20 @@ class FarmerBonusBatchLine(models.Model):
             # Calculate total deductions (absence + unpaid dues)
             absence_deductions = sum(bonuses.mapped('absence_deduction'))
             unpaid_dues = sum(bonuses.mapped('unpaid_dues_amount'))
-            line.total_deductions = absence_deductions + unpaid_dues
+            # line.total_deductions = absence_deductions + unpaid_dues
+            line.total_deductions = absence_deductions
 
             # Calculate eligible amount (use pre_due_bonus instead of amount_to_pay)
             # This gives us the amount before dues deduction
             line.eligible_amount = sum(eligible_bonuses.mapped('pre_due_bonus'))
 
             # Store original non-eligible amount for validation reference
+            # If deduction payment is allowed, add total deductions to the limit
             original_amount = sum(non_eligible_bonuses.mapped('amount_to_pay'))
-            line.original_non_eligible_amount = original_amount
+            if line.allow_deduction_payment:
+                line.original_non_eligible_amount = original_amount + line.total_deductions
+            else:
+                line.original_non_eligible_amount = original_amount
 
             # Set non_eligible_amount to original if not manually set or if bonuses changed
             if not line.non_eligible_amount or line.non_eligible_amount == 0:
@@ -525,6 +565,19 @@ class FarmerBonusBatchLine(models.Model):
             'context': {
                 'default_batch_id': self.batch_id.id,
             }
+        }
+
+    def action_view_batch_line(self):
+        """View detailed form of this batch line"""
+        self.ensure_one()
+
+        return {
+            'name': _('Farmer Bonus Batch Line - %s') % self.farmer_id.name,
+            'type': 'ir.actions.act_window',
+            'res_model': 'farmer.bonus.batch.line',
+            'view_mode': 'form',
+            'res_id': self.id,
+            'target': 'new',
         }
 
     def action_view_unpaid_dues(self):

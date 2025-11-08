@@ -11,23 +11,23 @@
                             class="oe_highlight" invisible="state != 'draft'"/>
                     <button string="Confirm All Bonuses" name="action_confirm_all_bonuses" type="object"
                             class="oe_highlight" invisible="state != 'processing'"/>
-                    
+
                     <!-- Batch Approval Buttons -->
                     <button string="Batch Approve Non-Eligible" name="action_batch_approve_non_eligible" type="object"
                             class="btn-success" icon="fa-check-circle"
-                            invisible="state != 'confirmed' or pending_approval_count == 0 or all_non_eligible_approved"
+                            invisible="state != 'confirmed' or pending_approval_count == 0 or all_non_eligible_approved or not has_non_eligible"
                             help="Approve non-eligible amounts for all batch lines at current approval stage"/>
                     <button string="Batch Reject Non-Eligible" name="action_batch_reject_non_eligible" type="object"
                             class="btn-danger" icon="fa-times-circle"
-                            invisible="state != 'confirmed' or not batch_approval_stage_id or all_non_eligible_approved"
+                            invisible="state != 'confirmed' or not batch_approval_stage_id or all_non_eligible_approved or not has_non_eligible"
                             confirm="Are you sure you want to reject non-eligible amounts for all batch lines at current stage?"
                             help="Reject non-eligible amounts for all batch lines at current approval stage"/>
                     <button string="Send Back" name="action_send_back_batch_approval" type="object"
                             class="btn-warning" icon="fa-arrow-left"
-                            invisible="state != 'confirmed' or not batch_approval_stage_id or all_non_eligible_approved"
+                            invisible="state != 'confirmed' or not batch_approval_stage_id or all_non_eligible_approved or not has_non_eligible"
                             confirm="Are you sure you want to send back batch approval to previous stage?"
                             help="Send back batch approval to previous stage for all lines at current stage"/>
-                    
+
                     <button string="Post Approved Bonuses" name="action_post_approved_bonuses" type="object"
                             class="oe_highlight" invisible="state != 'confirmed'"/>
 <!--                    <button string="Pay Posted Bonuses" name="action_pay_posted_bonuses" type="object"-->
@@ -83,15 +83,18 @@
                     <group>
                         <group string="Batch Configuration">
                             <field name="bonus_time_range_id"
-                                   options="{'no_create': True}"
+                                   options="{'no_create': True}" string="Bonus Period"
                                    readonly="state != 'draft'" domain="[('purpose', '=', 'bonus')]"/>
+                            <field name="generation_type" widget="radio"
+                                   readonly="state != 'draft'"/>
                             <field name="chilling_center_ids" widget="many2many_tags" domain="[('id', 'in', allowed_company_ids)]" options="{'no_create': True}"
                                    readonly="state != 'draft'"/>
                             <field name="company_id" groups="base.group_multi_company" readonly="1"/>
                             <field name="active" invisible="1"/>
                             <field name="all_non_eligible_approved" invisible="1"/>
+                            <field name="has_non_eligible" invisible="1"/>
                         </group>
-                        <group string="Batch Approval Status" invisible="state not in ['confirmed', 'posted']">
+                        <group string="Batch Approval Status" invisible="state not in ['confirmed', 'posted'] or not has_non_eligible">
                             <field name="batch_approval_stage_id" readonly="1"
                                    widget="badge" decoration-info="1"/>
                             <field name="pending_approval_count" readonly="1"
@@ -142,64 +145,77 @@
                                       editable="bottom"
                                       decoration-info="eligible_bonus_count > 0 and non_eligible_bonus_count == 0"
                                       decoration-warning="non_eligible_bonus_count > 0 and not non_eligible_approved"
-                                      decoration-success="non_eligible_approved">
+                                      decoration-success="non_eligible_approved or non_eligible_bonus_count == 0">
                                     <field name="sequence" widget="handle"/>
                                     <field name="farmer_id" readonly="1"
                                            options="{'no_create': True, 'no_create_edit': True}"/>
-                                    <field name="chilling_center_id" optional="show"/>
+                                    <field name="chilling_center_id" optional="hide"/>
+                                    <field name="has_non_eligible" column_invisible="1"/>
+                                    <field name="can_edit_deduction_approval" column_invisible="1"/>
                                     <field name="total_gross_bonus" sum="Total Gross" optional="hide"
                                            widget="monetary" options="{'currency_field': 'currency_id'}"/>
                                     <field name="total_deductions" sum="Total Deductions" optional="hide"
-                                           widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                                           widget="monetary" options="{'currency_field': 'currency_id'}"
+                                           column_invisible="parent.generation_type == 'eligible'"/>
                                     <field name="total_net_bonus" sum="Total Net" optional="hide"
                                            widget="monetary" options="{'currency_field': 'currency_id'}"/>
                                     <field name="unpaid_dues_amount" string="Farmer Dues"
-                                           widget="monetary" options="{'currency_field': 'currency_id'}" optional="show"
-                                           readonly="1"/>
-                                    <field name="eligible_amount" sum="Total Eligible"
+                                           widget="monetary" options="{'currency_field': 'currency_id'}" optional="hide"
+                                           readonly="1" column_invisible="parent.generation_type == 'eligible'"/>
+                                    <field name="eligible_amount" sum="Total Eligible" optional="hide"
                                            widget="monetary" options="{'currency_field': 'currency_id'}"/>
-                                    <field name="original_non_eligible_amount" string="Non-Eligible amount"
-                                           widget="monetary" options="{'currency_field': 'currency_id'}" sum="Total Original Non-Eligible"
-                                           readonly="1" optional="show"/>
+                                    <field name="allow_deduction_payment" widget="boolean_toggle"
+                                           string="Allow Deduction Payment"
+                                           readonly="not can_edit_deduction_approval or state in ['posted', 'completed']"
+                                           help="Allow paying deductions through non-eligible amount (increases approval limit)"/>
+<!--                                                                               column_invisible="not parent.has_non_eligible"-->
+
+                                    <field name="original_non_eligible_amount" string="Non-Eligible Limit"
+                                           widget="monetary" options="{'currency_field': 'currency_id'}" sum="Total Non-Eligible Limit"
+                                           readonly="1" optional="show" column_invisible="not parent.has_non_eligible"
+                                           help="Maximum non-eligible amount that can be approved (includes deductions if allowed)"/>
                                     <field name="non_eligible_amount" sum="Total Non-Eligible" string="Payable Non-Eligible" readonly="False"
                                            widget="monetary" options="{'currency_field': 'currency_id'}"
-                                           decoration-warning="non_eligible_amount > 0"/>
-                                    <field name="paying_amount" sum="Total Paying Amount"
+                                           decoration-warning="non_eligible_amount > 0" column_invisible="not parent.has_non_eligible"/>
+                                    <field name="paying_amount" sum="Total Paying Amount" optional="show"
                                            widget="monetary" options="{'currency_field': 'currency_id'}"
                                            decoration-bf="1"/>
-                                    <field name="paid_amount" sum="Total Paid"
+                                    <field name="paid_amount" sum="Total Paid" optional="show"
                                            widget="monetary" options="{'currency_field': 'currency_id'}"
                                            decoration-success="paid_amount > 0" readonly="1"/>
-                                    <field name="due_amount" sum="Total Due" string="Due Payment"
+                                    <field name="due_amount" sum="Total Due" string="Due Payment" optional="show"
                                            widget="monetary" options="{'currency_field': 'currency_id'}"
                                            decoration-danger="due_amount > 0" decoration-bf="1" readonly="1"/>
-                                    <field name="bonus_count" string="Total Bonuses"/>
-                                    <field name="eligible_bonus_count" string="Eligible" optional="show"/>
-                                    <field name="non_eligible_bonus_count" string="Non-Eligible" optional="show"/>
-                                    <field name="bonus_periods" string="Periods" optional="show"/>
+                                    <field name="bonus_count" string="Total Bonuses" optional="hide"/>
+                                    <field name="eligible_bonus_count" string="Eligible" optional="hide"
+                                           column_invisible="parent.generation_type == 'non_eligible'"/>
+                                    <field name="non_eligible_bonus_count" string="Non-Eligible" optional="hide"
+                                           column_invisible="not parent.has_non_eligible or parent.generation_type == 'eligible'"/>
+                                    <field name="bonus_periods" string="Periods" optional="hide"/>
                                     <field name="non_eligible_approved" widget="boolean_toggle"
                                            string="Approve Non-Eligible" column_invisible="1"
                                            readonly="state in ['posted', 'completed'] or non_eligible_amount == 0"/>
 
-                                    <button name="action_approve_non_eligible" string="Approve"
-                                            type="object" column_invisible="parent.state != 'confirmed'"
+                                    <button name="action_approve_non_eligible" string="" title="Approve Non-Eligible"
+                                            type="object" column_invisible="parent.state != 'confirmed' or not parent.has_non_eligible"
                                             class="btn-primary" icon="fa-check"
                                             invisible="non_eligible_amount == 0 or non_eligible_approved or not approval_stage_id or state in ['completed'] or is_final_approval_stage"/>
 
-                                    <button name="action_reject_non_eligible" string="Reject"
-                                            type="object" column_invisible="parent.state != 'confirmed'"
+                                    <button name="action_reject_non_eligible" string="" title="Reject Non-Eligible"
+                                            type="object" column_invisible="parent.state != 'confirmed' or not parent.has_non_eligible"
                                             class="btn-danger" icon="fa-times"
                                             invisible="non_eligible_amount == 0 or non_eligible_approved or not approval_stage_id or state in ['completed'] or is_final_approval_stage"/>
-                                    
-                                    <button name="action_approve_non_eligible" string="Final Approve"
-                                            type="object" column_invisible="parent.state != 'confirmed'"
+
+                                    <button name="action_approve_non_eligible" string="Final" title="Final Approve Non-Eligible"
+                                            type="object" column_invisible="parent.state != 'confirmed' or not parent.has_non_eligible"
                                             class="btn-success" icon="fa-check-circle"
                                             invisible="non_eligible_amount == 0 or non_eligible_approved or not approval_stage_id or state in ['completed'] or not is_final_approval_stage"/>
 
                                     <field name="approval_stage_id" widget="badge" optional="show"
                                            decoration-info="state == 'confirmed'"
                                            decoration-success="state == 'posted'"
-                                           domain="[('company_id', '=', chilling_center_id)]"/>
+                                           domain="[('company_id', '=', chilling_center_id)]"
+                                           column_invisible="not parent.has_non_eligible"/>
                                     <field name="is_final_approval_stage" column_invisible="1"/>
                                     <field name="currency_id" column_invisible="1"/>
                                     <field name="move_id" readonly="1" optional="hide"/>
@@ -207,9 +223,12 @@
                                     <field name="bonus_ids" column_invisible="1" force_save="1"/>
 
                                     <!-- Action buttons -->
-                                    <button name="action_view_bonuses" type="object"
-                                            string="View Bonuses" icon="fa-eye"
-                                            invisible="bonus_count == 0"/>
+<!--                                    <button name="action_view_bonuses" type="object"-->
+<!--                                            string="View Bonuses" icon="fa-eye"-->
+<!--                                            invisible="bonus_count == 0"/>-->
+
+                                    <button name="action_view_batch_line" type="object"
+                                            string="View Details" icon="fa-eye"/>
                                 </list>
                             </field>
                         </page>
@@ -368,7 +387,7 @@
 
                 <group expand="0" string="Group By">
                     <filter string="Status" name="group_state" context="{'group_by': 'state'}"/>
-                    <filter string="Time Range" name="group_time_range" context="{'group_by': 'bonus_time_range_id'}"/>
+                    <filter string="Bonus Period" name="group_time_range" context="{'group_by': 'bonus_time_range_id'}"/>
                     <filter string="Processed By" name="group_processed_by" context="{'group_by': 'processed_by'}"/>
                     <filter string="Company" name="group_company" context="{'group_by': 'company_id'}" groups="base.group_multi_company"/>
                     <filter string="Processed Date" name="group_processed_date" context="{'group_by': 'processed_date'}"/>
@@ -388,8 +407,8 @@
                 Create your first Bonus Batch
             </p>
             <p>
-                Create batches to generate farmer bonuses for multiple farmers across selected time ranges.
-                Bonuses are calculated monthly within the selected time range.
+                Create batches to generate farmer bonuses for multiple farmers across selected bonus period.
+                Bonuses are calculated monthly within the selected bonus period.
             </p>
         </field>
     </record>

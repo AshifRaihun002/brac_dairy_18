@@ -927,6 +927,24 @@ class ResPartner(models.Model):
 
     milk_collection_line_ids = fields.One2many('milk.collection.line', 'partner_id', string="Milk Collection Lines")
     milk_collection_count = fields.Integer(string="Milk Collection Count", compute='_compute_milk_collection_count', store=True)
+    producer_service_ids = fields.One2many('producer.service', 'partner_id', string="Producer Services")
+    producer_service_count = fields.Integer(string="Producer Service Count", compute='_compute_producer_service_count', store=True)
+
+    @api.depends('producer_service_ids')
+    def _compute_producer_service_count(self):
+        for partner in self:
+            partner.producer_service_count = len(partner.producer_service_ids) if partner.producer_service_ids else 0
+
+    def action_view_producer_service(self):
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Producer Services',
+            'res_model': 'producer.service',
+            'view_mode': 'list,form',
+            'domain': [('id', 'in', self.producer_service_ids.ids)],
+            'context': {'create': False, 'delete': False},
+        }
 
     @api.depends('milk_collection_line_ids')
     def _compute_milk_collection_count(self):

@@ -33,6 +33,14 @@ class FarmerBonusBatch(models.Model):
     bonus_time_range_id = fields.Many2one('bonus.time.range', string='Bonus Time Range', 
                                          required=True, tracking=True)
     
+    # Batch Generation Type
+    generation_type = fields.Selection([
+        ('all', 'All Bonuses (Eligible + Non-Eligible)'),
+        ('eligible', 'Eligible Bonuses Only'),
+        ('non_eligible', 'Non-Eligible Bonuses Only')
+    ], string='Generation Type', default='all', required=True, tracking=True,
+       help="Select which type of bonuses to generate in this batch")
+    
     # Company/Chilling Center Selection
     chilling_center_ids = fields.Many2many('res.company', string='Chilling Centers',
                                           help="Select chilling centers to generate bonuses for")
@@ -124,6 +132,14 @@ class FarmerBonusBatch(models.Model):
         store=True,
         help="True if all batch lines with non-eligible amounts are fully approved"
     )
+    
+    # Flag to check if batch has non-eligible bonuses
+    has_non_eligible = fields.Boolean(
+        string='Has Non-Eligible Bonuses',
+        compute='_compute_has_non_eligible',
+        store=True,
+        help="True if batch contains any non-eligible bonuses"
+    )
 
     @api.depends('name', 'bonus_time_range_id', 'state')
     def _compute_display_name(self):
@@ -170,6 +186,12 @@ class FarmerBonusBatch(models.Model):
                 
                 # Hide buttons only if NO pending lines exist (all are either approved or rejected)
                 record.all_non_eligible_approved = len(pending_lines) == 0
+    
+    @api.depends('bonus_ids', 'bonus_ids.is_eligible')
+    def _compute_has_non_eligible(self):
+        """Check if batch has any non-eligible bonuses"""
+        for record in self:
+            record.has_non_eligible = any(not bonus.is_eligible for bonus in record.bonus_ids)
 
     @api.depends('bonus_ids', 'bonus_ids.is_eligible', 'bonus_ids.net_bonus', 'bonus_ids.gross_bonus', 'bonus_ids.amount_to_pay', 'bonus_ids.state', 'batch_line_ids.move_id')
     def _compute_statistics(self):
@@ -321,6 +343,8 @@ class FarmerBonusBatch(models.Model):
             total_bonuses_created = 0
             farmers_with_collections_count = 0
             farmers_skipped = 0
+            eligible_bonuses_created = 0
+            non_eligible_bonuses_created = 0
 
             # Generate bonuses for each farmer and each month
             for farmer in farmers:
@@ -357,9 +381,31 @@ class FarmerBonusBatch(models.Model):
                         }
 
                         bonus = self.env['farmer.bonus'].create(bonus_data)
-                        farmer_bonuses_created += 1
-                        total_bonuses_created += 1
-                        farmer_has_any_collection = True
+                        
+                        # Filter based on generation type
+                        should_keep = False
+                        if self.generation_type == 'all':
+                            should_keep = True
+                        elif self.generation_type == 'eligible' and bonus.is_eligible:
+                            should_keep = True
+                            eligible_bonuses_created += 1
+                        elif self.generation_type == 'non_eligible' and not bonus.is_eligible:
+                            should_keep = True
+                            non_eligible_bonuses_created += 1
+                        
+                        if should_keep:
+                            if self.generation_type == 'all':
+                                if bonus.is_eligible:
+                                    eligible_bonuses_created += 1
+                                else:
+                                    non_eligible_bonuses_created += 1
+                            farmer_bonuses_created += 1
+                            total_bonuses_created += 1
+                            farmer_has_any_collection = True
+                        else:
+                            # Delete bonus if it doesn't match filter
+                            bonus.unlink()
+                            farmer_bonuses_skipped += 1
 
                 # Track farmers with and without collections
                 if farmer_has_any_collection:
@@ -367,17 +413,20 @@ class FarmerBonusBatch(models.Model):
                     if farmer_bonuses_created > 0:
                         processing_notes.append(f"Generated {farmer_bonuses_created} bonuses for {farmer.name}")
                     if farmer_bonuses_skipped > 0:
-                        processing_notes.append(f"  ({farmer_bonuses_skipped} bonuses skipped as they already exist)")
+                        processing_notes.append(f"  ({farmer_bonuses_skipped} bonuses skipped - already exist or filtered by generation type)")
                 else:
                     farmers_skipped += 1
                     if farmer_bonuses_skipped == 0:
                         processing_notes.append(f"Skipped {farmer.name} (no collections in any period)")
                     else:
-                        processing_notes.append(f"Skipped {farmer.name} ({farmer_bonuses_skipped} bonuses already exist, no new collections)")
+                        processing_notes.append(f"Skipped {farmer.name} ({farmer_bonuses_skipped} bonuses already exist or filtered, no new collections)")
 
             # Update processing notes and move to confirmed state
             final_notes = f"Batch processed successfully.\n"
+            final_notes += f"Generation Type: {dict(self._fields['generation_type'].selection).get(self.generation_type)}\n"
             final_notes += f"Total bonuses created: {total_bonuses_created}\n"
+            final_notes += f"  - Eligible bonuses: {eligible_bonuses_created}\n"
+            final_notes += f"  - Non-eligible bonuses: {non_eligible_bonuses_created}\n"
             final_notes += f"Monthly periods: {len(monthly_periods)}\n"
             final_notes += f"Total farmers processed: {len(farmers)}\n"
             final_notes += f"Farmers with collections: {farmers_with_collections_count}\n"
@@ -390,8 +439,9 @@ class FarmerBonusBatch(models.Model):
             })
             
             # Post message in chatter
+            generation_type_label = dict(self._fields['generation_type'].selection).get(self.generation_type)
             self.message_post(
-                body=f"Batch processing completed. Generated {total_bonuses_created} bonuses for {farmers_with_collections_count} farmers (out of {len(farmers)} total farmers) across {len(monthly_periods)} monthly periods. {farmers_skipped} farmers were skipped due to no collections. All bonuses created in draft state.",
+                body=f"Batch processing completed ({generation_type_label}). Generated {total_bonuses_created} bonuses ({eligible_bonuses_created} eligible, {non_eligible_bonuses_created} non-eligible) for {farmers_with_collections_count} farmers (out of {len(farmers)} total farmers) across {len(monthly_periods)} monthly periods. {farmers_skipped} farmers were skipped due to no collections. All bonuses created in draft state.",
                 message_type='notification'
             )
             
@@ -591,12 +641,12 @@ class FarmerBonusBatch(models.Model):
         """Get active farmers from selected chilling centers"""
         self.ensure_one()
         
-        domain = [
-            ('is_farmer', '=', True),
+        domain = [('|'),
+            ('is_farmer', '=', True),('is_society_manager', '=', True),
             ('active_status', '=', 'active'),
             ('company_id', 'in', self.chilling_center_ids.ids)
         ]
-        
+        2,816.00
         farmers = self.env['res.partner'].search(domain)
         return farmers
 
