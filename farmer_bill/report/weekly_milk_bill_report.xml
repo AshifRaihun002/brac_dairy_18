@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <record id="action_farmer_bill_report" model="ir.actions.report">
-        <field name="name">Farmer Bill Report</field>
+        <field name="name">Weekly Milk Bill Report</field>
         <field name="model">farmer.bill</field>
         <field name="report_type">qweb-html</field>
         <field name="report_name">farmer_bill.farmer_bill_template</field>
@@ -30,7 +30,7 @@
                             <br/>
                             Phn: +88 02-9844180-5550
                         </div>
-                        <h4><strong>Farmer Bill Report</strong></h4>
+                        <h4><strong>Weekly Milk Bill Report</strong></h4>
                     </div>
 
                     <table style="margin-bottom:10px; font-size:10px; border:0px;">
@@ -41,8 +41,14 @@
                             <td><span t-field="o.date"/></td>
                         </tr>
                         <tr>
+                            <td><strong>Time Range:</strong></td>
+                            <td colspan="3">
+                                <t t-esc="o.date_start.strftime('%d %B %Y') + ' to ' + o.date_end.strftime('%d %B %Y') if o.date_start and o.date_end else ''"/>
+                            </td>
+                        </tr>
+                        <tr>
                             <td><strong>Chilling Center(s):</strong></td>
-                            <td>
+                            <td colspan="3">
                                 <t t-esc="', '.join(list(set([line.chilling_center_id.name for line in o.farmer_bill_line_ids if line.chilling_center_id])))"/>
                             </td>
                         </tr>
@@ -53,7 +59,9 @@
                             <tr class="table-header">
                                 <th>S.No</th>
                                 <th>Code</th>
+                                <th>Legacy ID</th>
                                 <th>Name</th>
+                                <th>Collection Point</th>
                                 <th>Category</th>
                                 <th>Milk Quantity</th>
                                 <th>Commission</th>
@@ -71,7 +79,9 @@
                                 <tr>
                                     <td><t t-esc="counter"/></td>
                                     <td><span t-field="line.producer_code"/></td>
+                                    <td><t t-esc="line.producer_id.chilling_center_producer_code or ''"/></td>
                                     <td><span t-field="line.producer_id.name"/></td>
+                                    <td><t t-esc="line.producer_id.collection_point_id.name or ''"/></td>
 
                                     <!-- Category logic -->
                                     <td>
@@ -98,7 +108,7 @@
                         </tbody>
                         <tfoot>
                             <tr class="table-header">
-                                <td colspan="4">Total</td>
+                                <td colspan="6">Total</td>
                                 <td><t t-esc="'%.2f' % sum(line.total_milk_qty for line in o.farmer_bill_line_ids)"/></td>
                                 <td><t t-esc="'%.2f' % sum(line.commission_addition for line in o.farmer_bill_line_ids)"/></td>
                                 <td><t t-esc="'%.2f' % sum(line.carrying_cost_addition for line in o.farmer_bill_line_ids)"/></td>

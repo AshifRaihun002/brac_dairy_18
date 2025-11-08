@@ -5,14 +5,13 @@
         <field name="arch" type="xml">
             <form string="Monthly Addition Deduction Report">
                 <sheet>
-                    <!-- Group fields in 2 columns for neat layout -->
-                    <group col="2" >
+                    <group col="2">
                         <field name="from_date"/>
                         <field name="to_date"/>
-                        <field name="chilling_center_id"/>
+                        <!-- Chilling Center: No create/edit -->
+                        <field name="chilling_center_id" options="{'no_create': True, 'no_edit': True}"/>
                     </group>
 
-                    <!-- Footer buttons -->
                     <footer>
                         <button string="Export Excel" type="object"
                                 name="action_export_excel" class="btn-primary"/>
