@@ -72,7 +72,7 @@
                             <field name="is_mc_unloaded"/>
                             <field name="is_rc_filled"/>
                             <field name="is_rc_unloaded"/>
-                            <field name="is_partial_unload"/>
+                            <field name="is_partial_unload" force_save="1"/>
                             <field name="is_fully_unload"/>
                         </group>
                         <group string="Qc">
@@ -129,6 +129,7 @@
                             <field name="compartment_fc"/>
                             <field name="compartment_mc"/>
                             <field name="compartment_rc"/>
+                            <field name="is_weighted" readonly="1"/>
                         </group>
                         <group>
                             <field name="silo_id" options="{'no_create': True}"/>
@@ -143,7 +144,8 @@
                 </sheet>
                 <footer>
                     <button name="action_confirm_unloading" string="Confirm" type="object"
-                            class="oe_highlight" confirm="Are you sure you want to confirm this unloading?" invisible="state != 'draft'"/>
+                            class="oe_highlight" confirm="Are you sure you want to confirm this unloading?"
+                            invisible="state != 'draft'"/>
 
                 </footer>
                 <chatter/>
@@ -167,27 +169,71 @@
             </search>
         </field>
     </record>
+
+
+    <record id="view_tare_weight_management_form_unloading_inherit" model="ir.ui.view">
+        <field name="name">tare.weight.management.form.unloading.inherit</field>
+        <field name="model">tare.weight.management</field>
+        <field name="inherit_id" ref="view_tare_weight_management_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='weight_time']" position="after">
+                <field name="unloading_id" readonly="1"/>
+                <field name="is_partial_unloading" readonly="1"/>
+            </xpath>
+            <xpath expr="//sheet" position="inside">
+                <notebook>
+                    <page string="Unloading Line">
+                        <field name="milk_unloading_line_ids" readonly="1">
+                            <list>
+                                <!-- This uses the list view defined above -->
+                                <!--                                        <field name="weight_type" readonly="1"/>-->
+
+                                <field name="weight_management_id"/>
+                                <field name="compartment_fc"/>
+                                <field name="compartment_mc"/>
+                                <field name="compartment_rc"/>
+                                <field name="silo_id"/>
+                            </list>
+                            <!--                                    <form>-->
+                            <!--                                        &lt;!&ndash; This uses the form view defined above &ndash;&gt;-->
+                            <!--                                        <group>-->
+                            <!--                                            &lt;!&ndash;                                            <field name="weight_type" readonly="1"/>&ndash;&gt;-->
+                            <!--                                            <field name="weight_kgs"/>-->
+                            <!--                                            <field name="weight_time"/>-->
+                            <!--                                            <field name="capture_method"/>-->
+                            <!--                                            <field name="iot_device_id"/>-->
+                            <!--                                        </group>-->
+                            <!--                                    </form>-->
+                        </field>
+                    </page>
+                </notebook>
+            </xpath>
+        </field>
+    </record>
     <record id="view_unloading_qc_line_list" model="ir.ui.view">
         <field name="name">unloading.qc.line.list</field>
-        <field name="model">unloading.qc.line</field>
+        <field name="model">unloading.adjusted.values</field>
         <field name="arch" type="xml">
             <list string="Unloading QC Lines" decoration-muted="name == 'New'">
                 <field name="name"/>
+                <field name="compartment_fc" readonly="1"/>
+                <field name="compartment_mc" readonly="1"/>
+                <field name="compartment_rc" readonly="1"/>
                 <field name="unloading_id"/>
                 <field name="silo_id"/>
-                <field name="weight_kg" sum="Total Weight (Kg)"/>
-                <field name="weight_ltr" sum="Total Weight (Ltr)"/>
+                <field name="weight" sum="CC Total Weight (Kg)"/>
+                <field name="weight_ltr" sum="CC Total Weight (Ltr)"/>
+                <field name="adjusted_factory_weight" sum="Factory Total Weight (Kg)"/>
+                <field name="adjusted_factory_weight_lts" sum="Factory Total Weight (Ltr)"/>
                 <field name="factory_fat_percent" avg="Avg. Factory Fat"/>
-                <field name="cc_fat_percent" avg="Avg. CC Fat"/>
                 <field name="factory_snf_percent" avg="Avg. Factory SNF"/>
-                <field name="cc_snf_percent" avg="Avg. CC SNF"/>
             </list>
         </field>
     </record>
 
     <record id="view_unloading_qc_line_form" model="ir.ui.view">
         <field name="name">unloading.qc.line.form</field>
-        <field name="model">unloading.qc.line</field>
+        <field name="model">unloading.adjusted.values</field>
         <field name="arch" type="xml">
             <form string="Unloading QC Report">
                 <sheet>
@@ -199,24 +245,23 @@
 
                     <group>
                         <group>
+                            <field name="compartment_fc" readonly="1"/>
+                            <field name="compartment_mc" readonly="1"/>
+                            <field name="compartment_rc" readonly="1"/>
                             <field name="unloading_id"/>
                             <field name="silo_id"/>
-                            <field name="weight_kg"/>
+                            <field name="weight"/>
                             <field name="weight_ltr"/>
+                            <field name="adjusted_factory_weight"/>
+                            <field name="adjusted_factory_weight_lts"/>
                         </group>
                         <group>
                             <field name="factory_fat_percent"/>
-                            <field name="cc_fat_percent"/>
                             <field name="factory_fat"/>
-                            <field name="cc_fat"/>
                             <field name="factory_snf_percent"/>
-                            <field name="cc_snf_percent"/>
                             <field name="factory_clr_percent"/>
-                            <field name="cc_clr_percent"/>
                             <field name="factory_acidity"/>
-                            <field name="cc_acidity"/>
                             <field name="factory_temp"/>
-                            <field name="cc_temp"/>
 
                         </group>
                     </group>
@@ -229,7 +274,7 @@
 
     <record id="action_unloading_qc_line" model="ir.actions.act_window">
         <field name="name">Unloading QC Report</field>
-        <field name="res_model">unloading.qc.line</field>
+        <field name="res_model">unloading.adjusted.values</field>
         <field name="view_mode">list,form</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">

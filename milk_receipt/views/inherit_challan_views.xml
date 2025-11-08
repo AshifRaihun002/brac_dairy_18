@@ -10,6 +10,7 @@
                     <page name="Factory Qc Values">
                         <field mode="list" name="factory_qc_line_ids" readonly="1">
                             <list>
+                                <field name="chamber"/>
                                 <field name="milk_vol"/>
                                 <field name="fat_cc_percent"/>
                                 <field name="clr_cc"/>

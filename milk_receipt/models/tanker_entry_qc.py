@@ -38,8 +38,8 @@ class InheritMilkTransfer(models.Model):
         if clr > 0 or fat > 0:
             safe_clr = max(0.0, clr)
             safe_fat = max(0.0, fat)
-            # SNF = (CLR / 4) + (FAT * 0.2) + 0.7
-            return (safe_clr / 4.0) + (safe_fat * 0.2) + 0.7
+            # SNF = (CLR / 4) + (FAT /5) + 0.14
+            return (safe_clr / 4.0) + (safe_fat * 0.2) + 0.14
         return 0.0
 
     # --- Completed Compute Method ---
@@ -98,6 +98,12 @@ class MilkChallanFactoryQc(models.Model):
 
     # --- Challan Identification ---
     name = fields.Char(string='Factory QC', default='New', copy=False)
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get('name', 'New') == 'New':
+                vals['name'] = self.env['ir.sequence'].next_by_code('milk.challan.factory.qc.seq') or 'New'
+        return super(MilkChallanFactoryQc, self).create(vals_list)
     challan_id = fields.Many2one('milk.transfer', string='Challan ID', )
     qc_id = fields.Many2one('milk.qc.check', string='Quality Check')
     chamber = fields.Selection([
