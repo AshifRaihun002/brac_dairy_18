@@ -30,7 +30,8 @@ class FleetDriverDetailedReportWizard(models.TransientModel):
         """Prepares trip data and passes it as raw data to the XLSX report action."""
 
         # Build the domain for filtering trips
-        domain = ['|','&', ('driver_designation', '=', 'driver'),('driver_designation', '=', 'helper'), ('driver_status', '=', 'available')]
+        domain = ['|','&', ('driver_designation', '=', 'driver'),('driver_designation', '=', 'helper'),
+                  ('is_driver_helper', '=', True), ('driver_status', '=', 'available')]
         # if self.date_from:
         #     domain.append(('starting_date', '>=', self.date_from))
         # if self.date_to:
