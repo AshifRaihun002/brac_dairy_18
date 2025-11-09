@@ -633,7 +633,7 @@ class InheritTareWeightManagement(models.Model):
                 # Add the command to create a new record
                 # (0, 0, vals) is the Odoo command to create and link a new record
                 vals_list.append((0, 0, vals))
-                milk_unloading_line_id.silo_id._calculate_current_qc()
+                # milk_unloading_line_id.silo_id._calculate_current_qc()
                 milk_unloading_line_id.silo_id.current_quantity += comp.get('adjusted_qty') * 1.027
             if vals_list:
                 # This command will delete all existing lines and add the new ones.

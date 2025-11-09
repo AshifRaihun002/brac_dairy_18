@@ -19,6 +19,13 @@ class ResCompanyInherit(models.Model):
         string="Active QC Chemical Consumption",
         help="Active chemical consumption configuration for quality check"
     )
+    
+    addition_1 = fields.Float(
+        string="Additional Price (Per Ltr)",
+        digits=(12, 2),
+        default=0.0,
+        help="Additional amount to be added per liter in invoice calculation"
+    )
 
 
 class ResConfigSettings(models.TransientModel):
@@ -41,4 +48,12 @@ class ResConfigSettings(models.TransientModel):
         readonly=False,
         domain="[('company_id', '=', company_id)]",
         help="Active chemical consumption configuration for quality check"
+    )
+    
+    addition_1 = fields.Float(
+        string="Additional Price (Per Ltr)",
+        digits=(12, 2),
+        help="Additional amount to be added per liter in invoice calculation",
+        related='company_id.addition_1',
+        readonly=False
     )

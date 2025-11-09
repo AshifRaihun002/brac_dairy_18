@@ -15,7 +15,7 @@ Long description of module's purpose
     # Check https://github.com/odoo/odoo/blob/15.0/odoo/addons/base/data/ir_module_category_data.xml
     # for the full list
     'category': 'Uncategorized',
-    'version': '18.0.2.4',
+    'version': '18.0.2.6',
     'license': 'LGPL-3',
     'depends': ['base', 'fleet_management', 'milk_delivery', 'report_xlsx'],
 
@@ -38,6 +38,7 @@ Long description of module's purpose
         'wizard/trip_summary_report_wizard_views.xml',
         'views/milk_delivery_qc_views.xml',
         'views/inherit_milk_transfer_qc_views.xml',
+        'wizard/dispatch_challan_summary_report_view.xml'
 
     ],
     # only loaded in demonstration mode

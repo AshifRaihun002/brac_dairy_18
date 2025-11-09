@@ -243,8 +243,7 @@ class ReceiveSummary(models.Model):
                     rec.move_id.picked = True
                 else:
                     rec.move_id.picked = False
-            # for line in rec.receive_summary_ids:
-            #     if line.received_qty == line.approved_qty + line.fail_qty:
+
             if rec.picking_id.qc_state == 'qc_pending':
                 if any(line.received_qty != line.approved_qty + line.fail_qty or line.received_qty == 0 for line in
                        rec.picking_id.receive_summary_ids):

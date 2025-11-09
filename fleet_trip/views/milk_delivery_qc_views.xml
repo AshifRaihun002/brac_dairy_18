@@ -51,8 +51,12 @@
                         </group>
                     </group>
                     
+                    <!-- Hidden fields to ensure they're always loaded -->
                     <field name="qc_chemical_consumption_id" invisible="1"/>
                     <field name="chemical_consumption_line_ids" invisible="1"/>
+                    <field name="fc_chemical_consumption" invisible="1"/>
+                    <field name="mc_chemical_consumption" invisible="1"/>
+                    <field name="rc_chemical_consumption" invisible="1"/>
 
                     <notebook>
                         <!-- FC Chamber QC -->
@@ -108,7 +112,7 @@
                             </group>
 
                             <group string="Chemical Consumption" invisible="not qc_chemical_consumption_id">
-                                <field name="fc_chemical_consumption" widget="boolean_toggle"/>
+                                <field name="fc_chemical_consumption" widget="boolean_toggle" readonly="1" force_save="1"/>
                             </group>
 
                             <group string="Chemical Consumption Details" invisible="fc_chemical_consumption == False or not qc_chemical_consumption_id">
@@ -175,7 +179,7 @@
                             </group>
 
                             <group string="Chemical Consumption" invisible="not qc_chemical_consumption_id">
-                                <field name="mc_chemical_consumption" widget="boolean_toggle"/>
+                                <field name="mc_chemical_consumption" widget="boolean_toggle" readonly="1" force_save="1"/>
                             </group>
 
                             <group string="Chemical Consumption Details" invisible="mc_chemical_consumption == False or not qc_chemical_consumption_id">
@@ -242,7 +246,7 @@
                             </group>
 
                             <group string="Chemical Consumption" invisible="not qc_chemical_consumption_id">
-                                <field name="rc_chemical_consumption" widget="boolean_toggle"/>
+                                <field name="rc_chemical_consumption" widget="boolean_toggle" readonly="1" force_save="1"/>
                             </group>
 
                             <group string="Chemical Consumption Details" invisible="rc_chemical_consumption == False or not qc_chemical_consumption_id">
