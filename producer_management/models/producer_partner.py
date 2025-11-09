@@ -224,6 +224,7 @@ class ResPartner(models.Model):
         workbook = xlsxwriter.Workbook(output, {'in_memory': True})
         sheet = workbook.add_worksheet('Producer Report')
 
+        # === Formats ===
         group_header_format = workbook.add_format({
             'bold': True, 'align': 'center', 'valign': 'vcenter',
             'border': 1, 'fg_color': '#D9E1F2'
@@ -234,6 +235,25 @@ class ResPartner(models.Model):
         })
         cell_format = workbook.add_format({'align': 'center', 'valign': 'vcenter', 'border': 1})
 
+        # === Group header colors ===
+        cattle_color = workbook.add_format({
+            'bold': True, 'align': 'center', 'valign': 'vcenter',
+            'border': 1, 'fg_color': '#FFE699'
+        })  # Yellow
+        mobile_color = workbook.add_format({
+            'bold': True, 'align': 'center', 'valign': 'vcenter',
+            'border': 1, 'fg_color': '#F4CCCC'
+        })  # Pink
+        bank_color = workbook.add_format({
+            'bold': True, 'align': 'center', 'valign': 'vcenter',
+            'border': 1, 'fg_color': '#FFF2CC'
+        })  # Cream
+        status_color = workbook.add_format({
+            'bold': True, 'align': 'center', 'valign': 'vcenter',
+            'border': 1, 'fg_color': '#D9EAD3'
+        })  # Green
+
+        # === Head office info ===
         head_office = self.env['res.company'].sudo().search([
             ('is_head_office', '=', True)
         ], limit=1)
@@ -247,22 +267,39 @@ class ResPartner(models.Model):
         ])), group_header_format)
         sheet.merge_range("A3:AP3", "Producer Information Report", group_header_format)
 
-        # === Headers (added 7 new ones at end) ===
+        # === Column headers ===
         headers = [
-            "Producer Code","CC Name", "CC Code", "CP Name",  "Legacy ID", "Name", "Society/Farmer", "Region", "Area",
-            "District", "Division", "Upazila", "Chilling Center",
+            "Producer Code", "CC Name", "CC Code", "CP Name", "Legacy ID", "Name", "Society/Farmer",
+            "Region", "Area", "District", "Division", "Upazila", "Chilling Center",
             "Village", "Post Office", "Mobile Number", "NID", "Nationality",
             "Father/Husband", "Gender", "Marital Status", "DOB", "Blood Group", "Religion", "Nominee",
+
+            # Cattle Info
             "Cross", "Local Cows", "Heifer", "Calf", "Total Cows",
+
+            # Mobile Banking
             "Bkash No", "Bkash Holder", "Bkash Attachment",
+
+            # Bank Info
             "Account No", "Account Holder", "Bank", "Branch", "Routing No",
+
+            # Status Info
             "Registration Date", "Status", "Reopen Date", "Remarks"
         ]
 
-        for col, text in enumerate(headers):
-            sheet.write(3, col, text, sub_header_format)
+        # === Group headers (Row 4) ===
+        sheet.merge_range("A4:Y4", "", group_header_format)
+        sheet.merge_range("Z4:AD4", "CATTLE INFORMATION", cattle_color)
+        sheet.merge_range("AE4:AG4", "MOBILE BANKING", mobile_color)
+        sheet.merge_range("AH4:AL4", "BANK INFORMATION", bank_color)
+        sheet.merge_range("AM4:AP4", "STATUS INFORMATION", status_color)
 
-        row = 4
+        # === Sub headers (Row 5) ===
+        for col, text in enumerate(headers):
+            sheet.write(4, col, text, sub_header_format)
+
+        # === Data (starts from row 6) ===
+        row = 5
         for partner in self:
             status_change = self.env['producer.status.change'].sudo().search(
                 [('producer_id', '=', partner.id)],
@@ -307,6 +344,7 @@ class ResPartner(models.Model):
                 partner.bkash_account_number or "",
                 partner.bkash_account_holder_name or "",
                 "Yes" if partner.bkash_attachment else "No",
+
                 partner.account_number or "",
                 partner.account_holder_name or "",
                 partner.bank_id.name or "",
@@ -317,14 +355,18 @@ class ResPartner(models.Model):
                 dict(partner._fields['active_status'].selection).get(partner.active_status, "") or "",
                 status_change.effective_date.strftime(
                     "%Y-%m-%d") if status_change and status_change.effective_date else "",
-                ""  # Remarks (blank for user entry)
+                ""
             ]
 
             for col, val in enumerate(values):
                 sheet.write(row, col, val, cell_format)
             row += 1
 
+        # === Formatting ===
         sheet.set_column(0, len(headers), 18)
+        sheet.freeze_panes(5, 0)  # Freeze headers
+
+        # === Save and Download ===
         workbook.close()
         output.seek(0)
         file_data = output.read()
@@ -338,6 +380,7 @@ class ResPartner(models.Model):
             'res_id': self[0].id if self else False,
             'mimetype': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
         })
+
         return {
             'type': 'ir.actions.act_url',
             'url': f'/web/content/{attachment.id}?download=true',
