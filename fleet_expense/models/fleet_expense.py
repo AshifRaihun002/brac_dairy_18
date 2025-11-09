@@ -499,6 +499,17 @@ class HrExpense(models.Model):
         related='sheet_id.expense_category_type',
 
     )
+    payment_mode = fields.Selection(
+        selection=[
+            ('company_account', "Company"),
+            ('own_account', "Employee (to reimburse)")
+
+        ],
+        string="Paid By",
+        default='company_account',
+        required=True,
+        tracking=True,
+    )
 
     # @api.constrains('sheet_id', 'expense_category_type')
     # def _check_sheet_expense_type(self):

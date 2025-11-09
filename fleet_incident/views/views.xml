@@ -27,6 +27,7 @@
                             type="object"
                             class="oe_highlight" invisible="state not in ('in_progress','awaiting_gate_in') or severity != 'critical'"/>
                     <button name="action_start_progress" string="Start Progress" type="object" invisible="state != 'reported'"/>
+                    <button name="action_soft_resolve" string="Resolve Progress" type="object" invisible="state != 'in_progress' or severity == 'critical'"/>
                     <field name="state" widget="statusbar" statusbar_visible="reported,in_progress,resolved"/>
                 </header>
                 <sheet>

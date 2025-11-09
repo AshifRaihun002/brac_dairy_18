@@ -37,7 +37,7 @@
                     </page>
                 </xpath>
                 <xpath expr="//header" position="inside">
-                    <button name="action_compute_factory_qc" string="Calculate Factory Qc" type="object" class="oe_highlight"/>
+                    <button name="action_compute_factory_qc" string="Calculate Factory Qc" type="object" class="oe_highlight" invisible="1"/>
                 </xpath>
             </field>
         </record>

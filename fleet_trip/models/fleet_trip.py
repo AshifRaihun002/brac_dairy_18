@@ -107,6 +107,16 @@ class TransportRequisition(models.Model):
     _inherit = 'milk.tanker.requisition'
     _description = 'Transport Requisition'
 
+    _rec_names_search = ['name', 'route_id.code']
+
+    @api.depends('name', 'route_id.code')
+    def _compute_display_name(self):
+        for record in self:
+            name_parts = [record.name or '']
+            if record.route_id.code:
+                name_parts.append(f"[{record.route_id.code}]")
+            record.display_name = ' '.join(name_parts)
+
     state = fields.Selection(selection_add=[('trip_created', 'Trip Created'), ('trip_confirmed', 'Trip Confirmed')])
 
     route_id = fields.Many2one('fleet.route', string='Route')
@@ -365,7 +375,12 @@ class FuelConsumptionLine(models.Model):
 
     fuel_consumption_id = fields.Many2one('fuel.consumption', string='Fuel Consumption', ondelete='cascade')
     fuel_pump_id = fields.Many2one('fuel.pump', string='Fuel Pump')
-    fuel_pump_location = fields.Char(string='Fuel Pump Location', related='fuel_pump_id.location')
+    fuel_pump_location = fields.Char(string='Fuel Pump Location', related='fuel_pump_id.location', store=True,readonly=False)
+
+    # @api.depends('fuel_pump_id')
+    # def _compute_fuel_pump_location(self):
+    #     for rec in self:
+    #         rec.fuel_pump_location = rec.fuel_pump_id.location if rec.fuel_pump_id else ''
 
     consumption_type = fields.Selection([
         ('credit', 'Credit'),
@@ -530,6 +545,11 @@ class FleetTrip(models.Model):
         help="Technical field to view all requisitions linked through the trip lines."
     )
 
+    related_requisition_ids = fields.Many2many(
+        'milk.tanker.requisition','related_requisition_id_rels',
+        string='Related Requisitions',
+        help="Technical field to view all requisitions linked through the trip lines."
+    )
 
     allowed_area_ids = fields.Many2many(
         'area.area',
