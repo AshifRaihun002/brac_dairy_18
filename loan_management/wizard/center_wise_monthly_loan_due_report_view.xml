@@ -4,7 +4,7 @@
         <field name="name">center.wise.monthly.loan.due.wizard.form</field>
         <field name="model">center.wise.monthly.loan.due.wizard</field>
         <field name="arch" type="xml">
-            <form string="Center Wise Monthly Loan Due Report" create="false" edit="false">
+            <form string="CC wise monthly loan due report  " create="false" edit="false">
                 <sheet>
                     <group>
                         <group>
@@ -33,14 +33,14 @@
     </record>
 
     <record id="action_center_wise_monthly_loan_due_wizard" model="ir.actions.act_window">
-        <field name="name">Center Wise Monthly Loan Due Report</field>
+        <field name="name">CC wise monthly loan due report  </field>
         <field name="res_model">center.wise.monthly.loan.due.wizard</field>
         <field name="view_mode">form</field>
         <field name="target">new</field>
     </record>
 
     <menuitem id="menu_center_wise_monthly_loan_due_report"
-              name="Center Wise Monthly Loan Due Report"
+              name="CC wise monthly loan due report  "
               parent="menu_reporting"
               action="action_center_wise_monthly_loan_due_wizard"
               sequence="25"/>
