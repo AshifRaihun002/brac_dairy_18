@@ -39,6 +39,10 @@
         <field name="view_mode">form</field>
         <field name="target">new</field>
     </record>
+    <menuitem id="menu_reporting"
+              name="Reporting"
+              parent="menu_loan_root"
+              sequence="60"/>
 
     <menuitem id="menu_cc_wise_loan_summary"
               name="CC Wise Loan Summary Report"
