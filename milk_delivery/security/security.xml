@@ -48,5 +48,15 @@
             <field name="perm_unlink" eval="True"/>
         </record>
 
+        <record id="see_chilling_center_parameters" model="res.groups">
+            <field name="name">See Chilling Center Parameters</field>
+        </record>
+
+        <!-- Make sure system admin automatically has it -->
+        <record id="base.group_system" model="res.groups">
+            <field name="implied_ids" eval="[(4, ref('milk_delivery.see_chilling_center_parameters'))]"/>
+        </record>
+
+
     </data>
 </odoo>
