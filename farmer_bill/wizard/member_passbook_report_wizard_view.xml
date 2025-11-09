@@ -1,0 +1,56 @@
+<odoo>
+    <!-- Action -->
+    <record id="action_milk_bill_report_wizard" model="ir.actions.act_window">
+        <field name="name">Milk bill report</field>
+        <field name="res_model">milk.bill.report.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <!-- Form View -->
+    <record id="view_milk_bill_report_wizard_form" model="ir.ui.view">
+        <field name="name">milk.bill.report.wizard.form</field>
+        <field name="model">milk.bill.report.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Milk bill report">
+                <group>
+                    <group>
+                        <field name="from_date"/>
+                        <field name="to_date"/>
+                    </group>
+                    <group>
+                        <field name="region_ids" widget="many2many_tags"
+                               options="{'no_create': True, 'no_create_edit': True}"/>
+                        <field name="area_ids"
+                               widget="many2many_tags"
+                               domain="[('region_id','in', region_ids)]"
+                               options="{'no_create': True, 'no_create_edit': True}"/>
+                        <!-- Remove widget="many2many_tags" from cc_ids and keep it as simple Many2one -->
+                        <field name="cc_ids"
+                               domain="[('area_id','in', area_ids)]"
+                               options="{'no_create': True, 'no_create_edit': True}"/>
+                        <field name="collection_point_ids"
+                               widget="many2many_tags"
+                               domain="[('company_id','=', cc_ids)]"
+                               options="{'no_create': True, 'no_create_edit': True}"/>
+                    </group>
+                </group>
+
+                <footer>
+                    <button name="action_generate_report"
+                            string="Export PDF"
+                            type="object"
+                            class="btn-primary"
+                            icon="fa-file-pdf-o"/>
+                    <button string="Cancel"
+                            class="btn-secondary"
+                            special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Menu -->
+    <menuitem id="menu_milk_bill_report" name="Milk bill report" parent="menu_reporting"
+              action="action_milk_bill_report_wizard" sequence="16"/>
+</odoo>
