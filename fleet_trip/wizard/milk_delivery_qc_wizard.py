@@ -54,7 +54,7 @@ class MilkDeliveryQCWizard(models.TransientModel):
     chemical_consumption_line_ids = fields.One2many(
         related='qc_chemical_consumption_id.consumption_line_ids',
         string='Chemical Consumption Details',
-        readonly=0
+        readonly=False
     )
     
     # Chamber Selection
