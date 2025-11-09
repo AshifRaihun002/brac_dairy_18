@@ -44,6 +44,18 @@
                                 <field name="chemical_consumption_location_id" options="{'no_create': True}"/>
                             </div>
                         </setting>
+                        <setting string="Additional Price (Per Ltr)">
+                            <div class="text-muted content-group mt16">
+                                <span>Additional amount to be added per liter in invoice calculation</span>
+                            </div>
+                            <div class="content-group mt16">
+                                <field name="addition_1"/>
+                                <span class="text-muted">This amount will be added to the invoice for each liter of
+                                    milk.</span>
+                            </div>
+                        </setting>
+
+
                     </block>
                 </app>
             </xpath>
