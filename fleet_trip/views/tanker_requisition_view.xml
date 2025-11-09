@@ -41,6 +41,9 @@
                 <field name="route_id"/>
                 <field name="create_date"/>
             </xpath>
+            <xpath expr="//field[@name='state']" position="after">
+                <field name="remarks"/>
+            </xpath>
             <xpath expr="//list" position="inside">
                 <header>
                     <button name="action_create_trip_from_selection" string="Create Trip" type="object"
@@ -91,7 +94,7 @@
         <field name="name">Milk Tanker Requisitions</field>
         <field name="res_model">milk.tanker.requisition</field>
         <field name="view_mode">list,form</field>
-        <field name="domain">[('state', '=', 'approved')]</field>
+        <field name="domain">[('state', 'in', ['approved','trip_created','trip_confirmed','trip_started'])]</field>
         <field name="context">{'create': False}</field>
     </record>
 

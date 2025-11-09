@@ -7,7 +7,7 @@
         <field name="inherit_id" ref="hr.view_employee_form"/>
         <field name="arch" type="xml">
             <xpath expr="//field[@name='job_title']" position="after">
-                <field name="pin_no" placeholder="Pin No."/>
+                <field name="pin" placeholder="Pin Code." readonly="1"/>
                 <field name="nickname" placeholder="Nickname"/>
             </xpath>
             <xpath expr="//field[@name='job_title']" position="attributes">

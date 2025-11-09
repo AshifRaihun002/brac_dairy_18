@@ -308,6 +308,12 @@ class FleetTripIncident(models.Model):
         for record in self:
             record.write({'state': 'in_progress'})
 
+    def action_soft_resolve(self):
+        """
+        Sets the incident status to 'Resolved'.
+        """
+        for record in self:
+            record.write({'state': 'resolved'})
 
     def action_resolve_incident_wizard(self):
         """
