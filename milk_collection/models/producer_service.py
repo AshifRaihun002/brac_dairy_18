@@ -10,7 +10,11 @@ class SaleOrder(models.Model):
     _inherit = 'sale.order'
 
     is_producer_service = fields.Boolean(string='Producer Service Sale', default=False)
-    producer_service_type = fields.Selection([('cash', 'Cash'), ('loan', 'Loan')], string='Service Type', tracking=True)
+    producer_service_type = fields.Selection([('cash', 'Cash'), ('loan', 'Can Loan'), ('passbook', 'Passbook Sale'),
+                                              ('cattle_feed', 'Cattle Feed'), ('vaccine', 'Vaccine'),
+                                              ('milk_procurement_products', 'Milk Procurement Products'),
+                                              ('deworming', 'Deworming'), ('ai', 'AI'), ('medicine', 'Medicine')],
+                                               string='Service Type', tracking=True)
     total_month = fields.Integer(string='Total Month', tracking=True, default=1)
     is_installment_generated = fields.Boolean(string='Installment Generated', default=False)
     installment_ids = fields.One2many('producer.service.installment', 'sale_order_id', string='Installments')
@@ -48,6 +52,7 @@ class SaleOrder(models.Model):
                 'partner_id': self.partner_id.id,
                 'date': current_date,
                 'amount': amount,
+                'remaining_amount': amount,
                 'status': 'not_adjusted',
             })
 
@@ -123,15 +128,33 @@ class ProducerServiceInstallment(models.Model):
 
     sale_order_id = fields.Many2one('sale.order', string="Sale Order")
     partner_id = fields.Many2one('res.partner', string="Farmer", related='sale_order_id.partner_id', store=True)
-    amount = fields.Float(string="Amount")
+    amount = fields.Float(string="Amount", default=0.0)
+    adjusted_amount = fields.Float(string="Adjusted Amount", default=0.0)
+    remaining_amount = fields.Float(string="Remaining Amount", default=0.0, compute='_compute_remaining_amount', store=True)
     date = fields.Date(string="Date")
-    status = fields.Selection([('adjusted', 'Adjusted'), ('not_adjusted', 'Not Adjusted')], string='Status',
-                              default='not_adjusted')
+    status = fields.Selection([('adjusted', 'Adjusted'), ('partially_adjusted', 'Partially Adjusted'),
+                               ('not_adjusted', 'Not Adjusted')], string='Status', default='not_adjusted',
+                              compute='_compute_status', store=True)
     chilling_center_id = fields.Many2one('res.company', string="Chilling Center", related='sale_order_id.company_id',
                                          store=True)
     producer_service_type = fields.Selection(related='sale_order_id.producer_service_type', store=True)
     account_move_id = fields.Many2one('account.move', string="Account Move") # inverse field of one2many in invoice
     adjustment_move_id = fields.Many2one('account.move', string="Adjustment Journal Entry")
+
+    @api.depends('amount', 'adjusted_amount')
+    def _compute_remaining_amount(self):
+        for line in self:
+            line.remaining_amount = line.amount - line.adjusted_amount
+
+    @api.depends('adjusted_amount', 'amount')
+    def _compute_status(self):
+        for installment in self:
+            if installment.adjusted_amount == installment.amount:
+                installment.status = 'adjusted'
+            elif installment.adjusted_amount > 0:
+                installment.status = 'partially_adjusted'
+            else:
+                installment.status = 'not_adjusted'
 
 
 class AccountMove(models.Model):

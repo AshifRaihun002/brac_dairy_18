@@ -23,6 +23,8 @@
                             <field name="partner_id"/>
                             <field name="date"/>
                             <field name="amount"/>
+                            <field name="adjusted_amount"/>
+                            <field name="remaining_amount"/>
                             <field name="status" widget="badge" decoration-success="status == 'adjusted'"
                                    decoration-info="status == 'not_adjusted'"/>
                             <field name="chilling_center_id" optional="hide"/>
@@ -57,6 +59,8 @@
                             <field name="partner_id"/>
                             <field name="date"/>
                             <field name="amount"/>
+                            <field name="adjusted_amount"/>
+                            <field name="remaining_amount"/>
                             <field name="status" widget="badge" decoration-success="status == 'adjusted'"
                                    decoration-info="status == 'not_adjusted'"/>
                             <field name="chilling_center_id" optional="hide"/>
