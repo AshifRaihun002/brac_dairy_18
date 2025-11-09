@@ -26,34 +26,35 @@ class MonthlyAdditionDeductionReportWizard(models.TransientModel):
         return 'Other'
 
     def action_export_excel(self):
-        """Generate Excel report"""
+        """Generate Monthly Addition and Deduction Excel report"""
         if not self.from_date or not self.to_date:
             raise UserError(_("Please select From Date and To Date."))
 
+        # Fetch confirmed milk collection lines in the date range
         domain = [
-            ('date', '>=', self.from_date),
-            ('date', '<=', self.to_date),
-            ('state', '=', 'confirmed')
+            ('collection_date', '>=', self.from_date),
+            ('collection_date', '<=', self.to_date),
+            ('state', '=', 'complete')
         ]
         if self.chilling_center_id:
             domain.append(('chilling_center_id', '=', self.chilling_center_id.id))
 
-        records = self.env['additional.addition.deduction'].search(domain)
-        if not records:
-            raise UserError(_("No Addition/Deduction records found for the selected criteria."))
+        lines = self.env['milk.collection.line'].search(domain)
+        if not lines:
+            raise UserError(_("No milk collection records found for the selected criteria."))
 
-        # Get dynamic head office info
+        # Head office info
         company = self.env.company
         head_office_address = f"{company.name}, {company.street or ''}, {company.city or ''}"
         if company.phone:
             head_office_address += f" | Phn: {company.phone}"
 
-        # ====== Excel Setup ======
+        # Excel setup
         output = io.BytesIO()
         workbook = xlsxwriter.Workbook(output, {'in_memory': True})
         sheet = workbook.add_worksheet("Addition Deduction Report")
 
-        # ====== Styles ======
+        # Styles
         title_format = workbook.add_format({'bold': True, 'font_size': 14, 'align': 'center'})
         subheader_format = workbook.add_format({'italic': True, 'font_size': 10, 'align': 'center'})
         header_format = workbook.add_format({'bold': True, 'bg_color': '#D3D3D3',
@@ -64,30 +65,22 @@ class MonthlyAdditionDeductionReportWizard(models.TransientModel):
         alt_number_format = workbook.add_format({'border': 1, 'align': 'right', 'bg_color': '#F9F9F9'})
         total_format = workbook.add_format({'bold': True, 'border': 1, 'bg_color': '#E2EFDA', 'align': 'right'})
 
-        # ====== Column widths ======
-        sheet.set_column('A:A', 20)
-        sheet.set_column('B:B', 20)
-        sheet.set_column('C:C', 20)
-        sheet.set_column('D:D', 25)
-        sheet.set_column('E:E', 25)
-        sheet.set_column('F:F', 15)
-        sheet.set_column('G:G', 15)
-        sheet.set_column('H:H', 15)
-        sheet.set_column('I:I', 25)  # Remarks
+        # Column widths
+        sheet.set_column('A:I', 20)
 
-        # ====== Report Header ======
+        # Header
         sheet.merge_range('A1:I1', "BRAC Dairy & Food Project", title_format)
         sheet.merge_range('A2:I2', head_office_address, subheader_format)
         sheet.merge_range('A3:I3', "Monthly Addition and Deduction Report", title_format)
         sheet.merge_range('A4:I4',
-                          f"Date Range: {self.from_date.strftime('%d %B %Y')} to {self.to_date.strftime('%d %B %Y')}",
+                          f"Date Range: {self.from_date.strftime('%d %b %Y')} to {self.to_date.strftime('%d %b %Y')}",
                           subheader_format)
         if self.chilling_center_id:
             sheet.merge_range('A5:I5', f"Chilling Center: {self.chilling_center_id.name}", subheader_format)
 
         row = 7
 
-        # ====== Table Headers ======
+        # Table headers
         headers = [
             "CC Name", "Producer Code", "Legacy ID", "Producer Name",
             "Collection Point", "Category", "Adjustment Type",
@@ -96,35 +89,47 @@ class MonthlyAdditionDeductionReportWizard(models.TransientModel):
         for col, h in enumerate(headers):
             sheet.write(row, col, h, header_format)
 
-        # ====== Data Rows ======
         row += 1
         total_addition = 0.0
         total_deduction = 0.0
 
-        for rec in records:
-            producer = rec.producer_id
+        # Data rows
+        for line in lines:
+            producer = line.partner_id
             category = self._get_category(producer)
-            addition_amt = rec.amount if rec.type == 'addition' else 0.0
-            deduction_amt = rec.amount if rec.type == 'deduction' else 0.0
+            carrying_amt = line.carrying_amount
+            commission_amt = line.commission_amount
+
+            # Determine which adjustment applies
+            if carrying_amt > 0:
+                adj_type = "Carrying Cost"
+                addition_amt = carrying_amt
+            elif commission_amt > 0:
+                adj_type = "Commission"
+                addition_amt = commission_amt
+            else:
+                adj_type = ""
+                addition_amt = 0.0
+
+            deduction_amt = 0.0  # (you can extend logic if deductions exist)
             total_addition += addition_amt
             total_deduction += deduction_amt
 
-            # Alternate row color
             fmt_txt = alt_text_format if row % 2 == 0 else text_format
             fmt_num = alt_number_format if row % 2 == 0 else number_format
 
-            sheet.write(row, 0, rec.chilling_center_id.name or '', fmt_txt)
-            sheet.write(row, 1, rec.producer_code or '', fmt_txt)
-            sheet.write(row, 2, producer.chilling_center_producer_code or '', fmt_txt)  # Legacy ID
+            sheet.write(row, 0, line.chilling_center_id.name or '', fmt_txt)
+            sheet.write(row, 1, line.producer_code or '', fmt_txt)
+            sheet.write(row, 2, producer.chilling_center_producer_code or '', fmt_txt)
             sheet.write(row, 3, producer.name or '', fmt_txt)
-            sheet.write(row, 4, producer.collection_point_id.name or '', fmt_txt)       # Collection Point
+            sheet.write(row, 4, line.warehouse_id.name or '', fmt_txt)
             sheet.write(row, 5, category, fmt_txt)
-            sheet.write(row, 6, rec.addition_type if rec.type == 'addition' else rec.deduction_type or '', fmt_txt)
+            sheet.write(row, 6, adj_type, fmt_txt)
             sheet.write(row, 7, addition_amt, fmt_num)
             sheet.write(row, 8, deduction_amt, fmt_num)
             row += 1
 
-        # ====== Totals ======
+        # Totals
         sheet.write(row, 6, "Grand Total", total_format)
         sheet.write(row, 7, total_addition, total_format)
         sheet.write(row, 8, total_deduction, total_format)
@@ -134,7 +139,7 @@ class MonthlyAdditionDeductionReportWizard(models.TransientModel):
         file_data = base64.b64encode(output.read())
 
         attachment = self.env['ir.attachment'].create({
-            'name': f'Addition_Deduction_Report_{self.from_date}_{self.to_date}.xlsx',
+            'name': f'Monthly_Addition_Deduction_Report_{self.from_date}_{self.to_date}.xlsx',
             'type': 'binary',
             'datas': file_data,
             'res_model': self._name,
