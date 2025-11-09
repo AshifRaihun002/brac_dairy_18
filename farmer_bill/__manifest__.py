@@ -9,7 +9,7 @@
     'author': "MISL",
 
     'category': 'Uncategorized',
-    'version': '18.0.0.16',
+    'version': '18.0.0.18',
     'license': 'LGPL-3',
 
     'depends': ['base', 'mail', 'milk_collection', 'organizational_structure', 'loan_management', 'producer_management',
@@ -24,7 +24,6 @@
         'views/farmer_loan_service_others_view.xml',
         'wizard/views_farmer_bill_add_deduct_wizard_excel.xml',
         # 'wizard/views_farmer_bill_report_wizard_pdf.xml',
-        'report/weekly_milk_bill_report.xml'
         'report/weekly_milk_bill_report.xml',
         'wizard/member_passbook_report_wizard_view.xml'
     ],
