@@ -3,7 +3,7 @@
     <record id="action_farmer_bill_report" model="ir.actions.report">
         <field name="name">Weekly Milk Bill Report</field>
         <field name="model">farmer.bill</field>
-        <field name="report_type">qweb-html</field>
+        <field name="report_type">qweb-pdf</field>
         <field name="report_name">farmer_bill.farmer_bill_template</field>
         <field name="report_file">farmer_bill.farmer_bill_template</field>
         <field name="print_report_name">'Farmer Bill - %s' % (object.name)</field>
