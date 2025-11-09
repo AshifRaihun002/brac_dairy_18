@@ -224,6 +224,7 @@ class ResPartner(models.Model):
         workbook = xlsxwriter.Workbook(output, {'in_memory': True})
         sheet = workbook.add_worksheet('Producer Report')
 
+        # === Formats ===
         group_header_format = workbook.add_format({
             'bold': True, 'align': 'center', 'valign': 'vcenter',
             'border': 1, 'fg_color': '#D9E1F2'
@@ -233,50 +234,84 @@ class ResPartner(models.Model):
             'border': 1, 'text_wrap': True
         })
         cell_format = workbook.add_format({'align': 'center', 'valign': 'vcenter', 'border': 1})
+
+        # === Group header colors ===
+        cattle_color = workbook.add_format({
+            'bold': True, 'align': 'center', 'valign': 'vcenter',
+            'border': 1, 'fg_color': '#FFE699'
+        })  # Yellow
+        mobile_color = workbook.add_format({
+            'bold': True, 'align': 'center', 'valign': 'vcenter',
+            'border': 1, 'fg_color': '#F4CCCC'
+        })  # Pink
+        bank_color = workbook.add_format({
+            'bold': True, 'align': 'center', 'valign': 'vcenter',
+            'border': 1, 'fg_color': '#FFF2CC'
+        })  # Cream
+        status_color = workbook.add_format({
+            'bold': True, 'align': 'center', 'valign': 'vcenter',
+            'border': 1, 'fg_color': '#D9EAD3'
+        })  # Green
+
+        # === Head office info ===
         head_office = self.env['res.company'].sudo().search([
             ('is_head_office', '=', True)
         ], limit=1)
-
         if not head_office:
             raise UserError("No Head Office company found!")
 
-        sheet.merge_range("A1:AI1", head_office.name or "", group_header_format)
+        sheet.merge_range("A1:AP1", head_office.name or "", group_header_format)
+        sheet.merge_range("A2:AP2", ", ".join(filter(None, [
+            head_office.street, head_office.street2, head_office.city,
+            head_office.state_id.name if head_office.state_id else ""
+        ])), group_header_format)
+        sheet.merge_range("A3:AP3", "Producer Information Report", group_header_format)
 
-        company_address_parts = [
-            head_office.street or "",
-            head_office.street2 or "",
-            head_office.city or "",
-            head_office.state_id.name or ""
-        ]
-        company_address = ", ".join([part for part in company_address_parts if part])
-        sheet.merge_range("A2:AI2", company_address or "", group_header_format)
-
-        sheet.merge_range("A3:AI3", "Producer Information Report", group_header_format)
-        sheet.merge_range("A5:J5", "General Information", group_header_format)
-        sheet.merge_range("K5:O5", "Address Information", group_header_format)
-        sheet.merge_range("P5:U5", "Personal Information", group_header_format)
-        sheet.merge_range("V5:Z5", "Cattle Information", group_header_format)
-        sheet.merge_range("AA5:AC5", "Mobile Banking", group_header_format)
-        sheet.merge_range("AD5:AI5", "Bank Information", group_header_format)
+        # === Column headers ===
         headers = [
-            "Producer Code",
-            "Legacy ID",
-            "Name", "Society/Farmer", "Region", "Area",
-            "District", "Division", "Upazila", "Chilling Center",
+            "Producer Code", "CC Name", "CC Code", "CP Name", "Legacy ID", "Name", "Society/Farmer",
+            "Region", "Area", "District", "Division", "Upazila", "Chilling Center",
             "Village", "Post Office", "Mobile Number", "NID", "Nationality",
             "Father/Husband", "Gender", "Marital Status", "DOB", "Blood Group", "Religion", "Nominee",
+
+            # Cattle Info
             "Cross", "Local Cows", "Heifer", "Calf", "Total Cows",
+
+            # Mobile Banking
             "Bkash No", "Bkash Holder", "Bkash Attachment",
-            "Account No", "Account Holder", "Bank", "Branch", "Routing No"
+
+            # Bank Info
+            "Account No", "Account Holder", "Bank", "Branch", "Routing No",
+
+            # Status Info
+            "Registration Date", "Status", "Reopen Date", "Remarks"
         ]
 
-        for col, text in enumerate(headers):
-            sheet.write(6, col, text, sub_header_format)
+        # === Group headers (Row 4) ===
+        sheet.merge_range("A4:Y4", "", group_header_format)
+        sheet.merge_range("Z4:AD4", "CATTLE INFORMATION", cattle_color)
+        sheet.merge_range("AE4:AG4", "MOBILE BANKING", mobile_color)
+        sheet.merge_range("AH4:AL4", "BANK INFORMATION", bank_color)
+        sheet.merge_range("AM4:AP4", "STATUS INFORMATION", status_color)
 
-        row = 7
+        # === Sub headers (Row 5) ===
+        for col, text in enumerate(headers):
+            sheet.write(4, col, text, sub_header_format)
+
+        # === Data (starts from row 6) ===
+        row = 5
         for partner in self:
+            status_change = self.env['producer.status.change'].sudo().search(
+                [('producer_id', '=', partner.id)],
+                order='create_date desc',
+                limit=1
+            )
+
             values = [
                 partner.producer_code or "",
+                status_change.company_id.name if status_change else "",
+                status_change.company_code if status_change else "",
+                partner.collection_point_id.name or "",
                 partner.chilling_center_producer_code or "",
                 partner.name or "",
                 "Farmer" if partner.is_farmer else "Society Manager" if partner.is_society_manager else "",
@@ -292,7 +327,6 @@ class ResPartner(models.Model):
                 partner.mobile_number or partner.mobile or "",
                 partner.nid_number or "",
                 dict(partner._fields['nationality'].selection).get(partner.nationality, ""),
-
                 partner.father_husband_name or "",
                 dict(partner._fields['gender'].selection).get(partner.gender, ""),
                 dict(partner._fields['marital_status'].selection).get(partner.marital_status, ""),
@@ -316,20 +350,28 @@ class ResPartner(models.Model):
                 partner.bank_id.name or "",
                 partner.branch_id.name or "",
                 partner.routing_number or "",
+
+                partner.registration_date.strftime("%Y-%m-%d") if partner.registration_date else "",
+                dict(partner._fields['active_status'].selection).get(partner.active_status, "") or "",
+                status_change.effective_date.strftime(
+                    "%Y-%m-%d") if status_change and status_change.effective_date else "",
+                ""
             ]
+
             for col, val in enumerate(values):
                 sheet.write(row, col, val, cell_format)
             row += 1
 
+        # === Formatting ===
         sheet.set_column(0, len(headers), 18)
+        sheet.freeze_panes(5, 0)  # Freeze headers
 
-        # === Close Workbook ===
+        # === Save and Download ===
         workbook.close()
         output.seek(0)
         file_data = output.read()
         output.close()
 
-        # === Create Attachment ===
         attachment = self.env['ir.attachment'].create({
             'name': 'producer_information_report.xlsx',
             'type': 'binary',
