@@ -442,7 +442,7 @@
             </p>
         </field>
     </record>
-    
+
     <record id="view_trip_allowance_form" model="ir.ui.view">
         <field name="name">trip.allowance.form</field>
         <field name="model">trip.allowance</field>
@@ -518,7 +518,7 @@
             </p>
         </field>
     </record>
-    
+
     <!-- Menu Item -->
     <!-- This assumes you have a top-level menu from the standard Fleet module. -->
     <!-- You can change the 'parent' to match your application's menu structure. -->
