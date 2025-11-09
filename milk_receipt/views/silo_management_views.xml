@@ -67,6 +67,7 @@
                             <field name="capacity_kgs"/>
                         </group>
                         <group>
+                            <field name="previous_quantity" readonly="1"/>
                             <field name="current_quantity"/>
                             <field name="available_space_kgs" readonly="1"/>
                         </group>

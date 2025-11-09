@@ -90,7 +90,7 @@
                                                    decoration-success="rc_result == 'pass'"
                                                    decoration-danger="rc_result == 'fail'"/>
                                             <button name="confirm_rc_qc" string="Confirm RC QC" type="object"
-                                                    invisible="not rc_adjusted or not trip_id or state not in ('draft','in_progress') "/>
+                                                    invisible="rc_adjusted or not trip_id or state not in ('draft','in_progress') "/>
                                         </group>
                                     </group>
                                 </group>
@@ -143,6 +143,7 @@
                             <page name="Factory Qc Values">
                                 <field mode="list" name="factory_qc_line_ids" readonly="1">
                                     <list>
+                                        <field name="chamber"/>
                                         <field name="milk_vol"/>
                                         <field name="fat_cc_percent"/>
                                         <field name="clr_cc"/>

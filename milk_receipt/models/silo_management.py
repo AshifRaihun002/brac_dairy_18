@@ -2,6 +2,8 @@
 
 from odoo import models, fields, api, _
 from odoo.exceptions import ValidationError
+
+
 class InheritStockLocation(models.Model):
     _inherit = 'stock.location'
 
@@ -38,6 +40,17 @@ class SiloManagement(models.Model):
         tracking=True,
         help="Current quantity of milk in the silo in kilograms"
     )
+    previous_quantity = fields.Float(
+        string='Previous Quantity (Kgs)',
+        default=0.0,
+        tracking=True,
+        help="Previous quantity of milk in the silo in kilograms"
+    )
+
+    @api.onchange('current_quantity')
+    def _onchange_current_silo_qty(self):
+        if self._origin.current_quantity:
+            self.previous_quantity = self._origin.current_quantity
     location_id = fields.Many2one(
         'stock.location',
         string='Location',
@@ -79,29 +92,6 @@ class SiloManagement(models.Model):
         compute='_compute_current_quality_id',
         store=True,
         help="The single, active quality record for this silo."
-    )
-
-    # --- Computed fields for easy access on the silo ---
-
-    current_fat_percent = fields.Float(
-        related='current_quality_id.fat_percent',
-        string='Current FAT %',
-        readonly=True
-    )
-    current_snf_percent = fields.Float(
-        related='current_quality_id.snf_percent',
-        string='Current SNF %',
-        readonly=True
-    )
-    current_clr = fields.Float(
-        related='current_quality_id.clr',
-        string='Current CLR',
-        readonly=True
-    )
-    current_acidity = fields.Float(
-        related='current_quality_id.acidity_percent',
-        string='Current Acidity %',
-        readonly=True
     )
 
     @api.depends('quality_ids')

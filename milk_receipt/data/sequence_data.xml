@@ -77,6 +77,13 @@
             <field name="padding">4</field>
             <field name="company_id" eval="False"/>
         </record>
+        <record id="seq_milk_qc_check_challan" model="ir.sequence">
+            <field name="name">Challan QC Check Sequence</field>
+            <field name="code">milk.challan.factory.qc.seq</field>
+            <field name="prefix">CH-QC/%(year)s/%(month)s/</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
     </data>
     <data noupdate="0">
         <!-- Define the sequence for quality.check.custom -->
