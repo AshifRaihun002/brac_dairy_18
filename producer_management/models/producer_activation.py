@@ -315,13 +315,12 @@ class ProducerStatusChange(models.Model):
             else:
                 record.producer_type = False
 
-    @api.depends("company_id", "operation_type")
+    @api.depends("operation_type")
     def _compute_approval_stage(self):
         for rec in self:
-            if rec.env.company.id and rec.operation_type:
-                first_stage = self.env["approval.line"].search([
+            if rec.operation_type:
+                first_stage = self.env["approval.line"].sudo().search([
                     ("approval_type", "=", rec.operation_type),
-                    ("company_id", "=", rec.env.company.id),
                 ], order="sequence asc", limit=1)
                 rec.approval_stage_id = first_stage
             else:
@@ -383,7 +382,6 @@ class ProducerStatusChange(models.Model):
             # Find next stage
             next_stage = rec.env["approval.line"].search([
                 ("approval_type", "=", rec.operation_type),
-                ("company_id", "=", rec.env.company.id),
                 ("sequence", ">", current_stage.sequence)
             ], order="sequence", limit=1)
 
@@ -447,7 +445,6 @@ class ProducerStatusChange(models.Model):
             # Find previous stage
             previous_stage = rec.env['approval.line'].sudo().search([
                 ('approval_type', '=', rec.operation_type),
-                ('company_id', '=', rec.env.company.id),
                 ('sequence', '<', current_stage.sequence)
             ], order='sequence desc', limit=1)
 
