@@ -39,6 +39,7 @@
         'wizards/day_wise_quantity_report.xml',
         'wizards/views_category_wise_producer_registration_report.xml',
         'wizards/day_wise_quantity_report.xml',
-        'wizards/milk_cleaning_report_wizard_view.xml'
+        'wizards/milk_cleaning_report_wizard_view.xml',
+        'wizards/region_wise_report_wizard_view.xml'
     ],
 }
