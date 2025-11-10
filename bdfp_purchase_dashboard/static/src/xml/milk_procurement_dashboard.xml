@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<templates>
+    <t t-name="bdfp_milk_procurement.UserRoleDashboard">
+        <div class="row main-section" style="margin: 20px auto; max-width: 1800px; padding: 20px; overflow-y: auto; height: calc(100vh - 100px);">
+
+            <!-- Single Statistics Card with All User Information -->
+            <div class="col-12" style="padding-bottom: 20px;">
+                <div class="oh-card" style="box-shadow: 0 8px 16px rgba(0,0,0,0.15); padding: 30px; border-radius: 12px; background: white;">
+                    <h2 style="text-align: center; margin-bottom: 25px; color: #333; font-weight: bold;">
+                        <i class="fa fa-users" style="margin-right: 10px; color: #667eea;"></i>
+                        User Statistics Overview
+                    </h2>
+
+                    <div class="row">
+                        <!-- Farmers Section -->
+                        <div class="col-md-4" style="padding: 15px;">
+                            <div style="border-left: 4px solid #28a745; padding-left: 20px; background: #f8f9fa; padding: 20px; border-radius: 8px;">
+                                <h4 style="color: #28a745; margin-bottom: 15px; font-weight: bold;">
+                                    <i class="fa fa-users"></i> Farmers
+                                </h4>
+                                <div class="row text-center">
+                                    <div class="col-4">
+                                        <div style="font-size: 32px; font-weight: bold; color: #28a745;">
+                                            <span id="farmer_active">0</span>
+                                        </div>
+                                        <div style="font-size: 12px; color: #666; margin-top: 5px;">Active</div>
+                                    </div>
+                                    <div class="col-4">
+                                        <div style="font-size: 32px; font-weight: bold; color: #dc3545;">
+                                            <span id="farmer_inactive">0</span>
+                                        </div>
+                                        <div style="font-size: 12px; color: #666; margin-top: 5px;">Inactive</div>
+                                    </div>
+                                    <div class="col-4">
+                                        <div style="font-size: 32px; font-weight: bold; color: #333;">
+                                            <span id="farmer_total">0</span>
+                                        </div>
+                                        <div style="font-size: 12px; color: #666; margin-top: 5px;">Total</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Society Managers Section -->
+                        <div class="col-md-4" style="padding: 15px;">
+                            <div style="border-left: 4px solid #ffc107; padding-left: 20px; background: #f8f9fa; padding: 20px; border-radius: 8px;">
+                                <h4 style="color: #ffc107; margin-bottom: 15px; font-weight: bold;">
+                                    <i class="fa fa-user-tie"></i> Society Managers
+                                </h4>
+                                <div class="row text-center">
+                                    <div class="col-4">
+                                        <div style="font-size: 32px; font-weight: bold; color: #28a745;">
+                                            <span id="society_active">0</span>
+                                        </div>
+                                        <div style="font-size: 12px; color: #666; margin-top: 5px;">Active</div>
+                                    </div>
+                                    <div class="col-4">
+                                        <div style="font-size: 32px; font-weight: bold; color: #dc3545;">
+                                            <span id="society_inactive">0</span>
+                                        </div>
+                                        <div style="font-size: 12px; color: #666; margin-top: 5px;">Inactive</div>
+                                    </div>
+                                    <div class="col-4">
+                                        <div style="font-size: 32px; font-weight: bold; color: #333;">
+                                            <span id="society_total">0</span>
+                                        </div>
+                                        <div style="font-size: 12px; color: #666; margin-top: 5px;">Total</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Model Farmers Section -->
+                        <div class="col-md-4" style="padding: 15px;">
+                            <div style="border-left: 4px solid #bf80ff; padding-left: 20px; background: #f8f9fa; padding: 20px; border-radius: 8px;">
+                                <h4 style="color: #bf80ff; margin-bottom: 15px; font-weight: bold;">
+                                    <i class="fa fa-star"></i> Model Farmers
+                                </h4>
+                                <div class="row text-center">
+                                    <div class="col-4">
+                                        <div style="font-size: 32px; font-weight: bold; color: #28a745;">
+                                            <span id="model_active">0</span>
+                                        </div>
+                                        <div style="font-size: 12px; color: #666; margin-top: 5px;">Active</div>
+                                    </div>
+                                    <div class="col-4">
+                                        <div style="font-size: 32px; font-weight: bold; color: #dc3545;">
+                                            <span id="model_inactive">0</span>
+                                        </div>
+                                        <div style="font-size: 12px; color: #666; margin-top: 5px;">Inactive</div>
+                                    </div>
+                                    <div class="col-4">
+                                        <div style="font-size: 32px; font-weight: bold; color: #333;">
+                                            <span id="model_total">0</span>
+                                        </div>
+                                        <div style="font-size: 12px; color: #666; margin-top: 5px;">Total</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Section in One Card -->
+            <div class="col-12" style="padding-bottom: 30px;">
+                <div class="oh-card" style="box-shadow: 0 8px 16px rgba(0,0,0,0.15); padding: 25px; border-radius: 12px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+
+                    <div class="row">
+                        <!-- Pie Chart Section -->
+                        <div class="col-md-6" style="padding: 10px;">
+                            <div style="background: white; border-radius: 8px; padding: 20px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);">
+                                <h3 style="text-align: center; margin-bottom: 15px; color: #667eea; font-weight: bold; font-size: 18px;">
+                                    <i class="fa fa-chart-pie" style="margin-right: 10px;"></i>
+                                    Active Users Distribution
+                                </h3>
+                                <div style="height: 300px; position: relative;">
+                                    <canvas id="pieChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Bar Chart Section -->
+                        <div class="col-md-6" style="padding: 10px;">
+                            <div style="background: white; border-radius: 8px; padding: 20px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);">
+                                <!-- Filter Controls -->
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px;">
+                                    <h3 style="margin: 0; color: #667eea; font-weight: bold; font-size: 18px;">
+                                        <i class="fa fa-chart-bar" style="margin-right: 10px;"></i>
+                                        Milk Collection
+                                    </h3>
+                                    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                                        <select t-on-change="onFilterChange" class="form-control" style="width: 120px; padding: 5px 10px; font-size: 14px;">
+                                            <option value="daily">Today</option>
+                                            <option value="weekly">Weekly</option>
+                                            <option value="monthly">Monthly</option>
+                                            <option value="yearly">Yearly</option>
+                                        </select>
+                                        <select t-on-change="onLocationFilterChange" name="region_filter" class="form-control" style="width: 140px; padding: 5px 10px; font-size: 14px;">
+                                            <option value="">All Regions</option>
+                                            <t t-foreach="state.regions" t-as="region" t-key="region.id">
+                                                <option t-att-value="region.id" t-esc="region.name"/>
+                                            </t>
+                                        </select>
+                                        <select t-on-change="onLocationFilterChange" name="area_filter" class="form-control" style="width: 140px; padding: 5px 10px; font-size: 14px;">
+                                            <option value="">All Areas</option>
+                                            <t t-foreach="state.areas" t-as="area" t-key="area.id">
+                                                <option t-att-value="area.id" t-esc="area.name"/>
+                                            </t>
+                                        </select>
+                                        <select t-on-change="onLocationFilterChange" name="chilling_center_filter" class="form-control" style="width: 160px; padding: 5px 10px; font-size: 14px;">
+                                            <option value="">All Chilling Centers</option>
+                                            <t t-foreach="state.chilling_centers" t-as="cc" t-key="cc.id">
+                                                <option t-att-value="cc.id" t-esc="cc.name"/>
+                                            </t>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div style="height: 280px; position: relative;">
+                                    <canvas id="barChart"></canvas>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+    </t>
+</templates>
