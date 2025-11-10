@@ -260,17 +260,17 @@ class ResPartner(models.Model):
         if not head_office:
             raise UserError("No Head Office company found!")
 
-        sheet.merge_range("A1:AP1", head_office.name or "", group_header_format)
-        sheet.merge_range("A2:AP2", ", ".join(filter(None, [
+        sheet.merge_range("A1:AO1", head_office.name or "", group_header_format)
+        sheet.merge_range("A2:AO2", ", ".join(filter(None, [
             head_office.street, head_office.street2, head_office.city,
             head_office.state_id.name if head_office.state_id else ""
         ])), group_header_format)
-        sheet.merge_range("A3:AP3", "Producer Information Report", group_header_format)
+        sheet.merge_range("A3:AO3", "Producer Information Report", group_header_format)
 
         # === Column headers ===
         headers = [
             "Producer Code", "CC Name", "CC Code", "CP Name", "Legacy ID", "Name", "Society/Farmer",
-            "Region", "Area", "District", "Division", "Upazila", "Chilling Center",
+            "Region", "Area", "District", "Division", "Upazila",
             "Village", "Post Office", "Mobile Number", "NID", "Nationality",
             "Father/Husband", "Gender", "Marital Status", "DOB", "Blood Group", "Religion", "Nominee",
 
@@ -288,11 +288,11 @@ class ResPartner(models.Model):
         ]
 
         # === Group headers (Row 4) ===
-        sheet.merge_range("A4:Y4", "", group_header_format)
-        sheet.merge_range("Z4:AD4", "CATTLE INFORMATION", cattle_color)
-        sheet.merge_range("AE4:AG4", "MOBILE BANKING", mobile_color)
-        sheet.merge_range("AH4:AL4", "BANK INFORMATION", bank_color)
-        sheet.merge_range("AM4:AP4", "STATUS INFORMATION", status_color)
+        sheet.merge_range("A4:X4", "", group_header_format)
+        sheet.merge_range("Y4:AC4", "CATTLE INFORMATION", cattle_color)
+        sheet.merge_range("AD4:AF4", "MOBILE BANKING", mobile_color)
+        sheet.merge_range("AG4:AK4", "BANK INFORMATION", bank_color)
+        sheet.merge_range("AL4:AO4", "STATUS INFORMATION", status_color)
 
         # === Sub headers (Row 5) ===
         for col, text in enumerate(headers):
@@ -309,8 +309,10 @@ class ResPartner(models.Model):
 
             values = [
                 partner.producer_code or "",
-                status_change.company_id.name if status_change else "",
-                status_change.company_code if status_change else "",
+                partner.company_id.name or "",
+                partner.company_id.cc_code or "",
+                # status_change.company_id.name if status_change else "",
+                # status_change.company_code if status_change else "",
                 partner.collection_point_id.name or "",
                 partner.chilling_center_producer_code or "",
                 partner.name or "",
@@ -320,7 +322,7 @@ class ResPartner(models.Model):
                 partner.district_id.name or "",
                 partner.division_id.name or "",
                 partner.upazila_id.name or "",
-                partner.company_id.name or "",
+                # partner.company_id.name or "",
 
                 partner.village or "",
                 partner.post_office or "",
@@ -355,7 +357,7 @@ class ResPartner(models.Model):
                 dict(partner._fields['active_status'].selection).get(partner.active_status, "") or "",
                 status_change.effective_date.strftime(
                     "%Y-%m-%d") if status_change and status_change.effective_date else "",
-                ""
+                partner.registration_id.remarks or "",
             ]
 
             for col, val in enumerate(values):

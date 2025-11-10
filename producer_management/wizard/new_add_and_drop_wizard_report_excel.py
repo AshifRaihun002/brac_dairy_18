@@ -83,8 +83,8 @@ class NewAddAndDropoutReportWizard(models.TransientModel):
         # ===== NEW ADD (Farmer & Society) =====
         partner_domain = [
             ('registration_date', '>=', self.from_date),
-            ('registration_date', '<=', self.to_date),
-            ('active_status', '=', 'active'),
+            ('registration_date', '<=', self.to_date)
+            # ('active_status', '=', 'active'),
         ]
         if self.chilling_center_ids:
             partner_domain.append(('company_id', 'in', self.chilling_center_ids.ids))
@@ -216,7 +216,7 @@ class NewAddAndDropoutReportWizard(models.TransientModel):
         ]
         address = ", ".join([p for p in address_parts if p])
         sheet.merge_range("A2:R2", address or "", group_header_format)
-        sheet.merge_range('A3:R3', f'New Add and Dropout Producer Report ({self.from_date} to {self.to_date})', merge_title)
+        sheet.merge_range('A3:R3', f'New Add and Dropout Report ({self.from_date} to {self.to_date})', merge_title)
 
         row = 4
         headers = [
