@@ -35,4 +35,40 @@
             sequence="2"
     />
 
+    <menuitem id="organizational_structure.menu_organizational_structure_root"
+              name="Organizational Structure"
+              sequence="3"
+              parent="bdfp_milk_procurement.menu_milk_procurement_root"
+              groups="organizational_structure.group_organizational_structure"/>
+
+    <menuitem id="producer_management.menu_form_root"
+              name="Producer Management"
+              parent="bdfp_milk_procurement.menu_milk_procurement_root"
+              sequence="4"
+    />
+
+    <menuitem id="milk_collection.menu_milk_collection_root"
+              name="Milk Collection"
+              parent="bdfp_milk_procurement.menu_milk_procurement_root"
+              sequence="5"
+    />
+
+    <menuitem id="milk_delivery.menu_milk_delivery_root"
+              name="Milk Delivery"
+              parent="bdfp_milk_procurement.menu_milk_procurement_root"
+              sequence="6"
+    />
+
+    <menuitem id="farmer_bonus.farmer_bonus_main_menu"
+              name="Farmer Bonus"
+              parent="bdfp_milk_procurement.menu_milk_procurement_root"
+              sequence="7"
+    />
+
+    <menuitem id="farmer_bill.menu_farmer_billing_root"
+              name="Farmer Billing"
+              parent="bdfp_milk_procurement.menu_milk_procurement_root"
+              sequence="8"
+    />
+
 </odoo>
