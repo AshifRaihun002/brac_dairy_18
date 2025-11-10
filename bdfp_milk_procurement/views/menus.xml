@@ -71,4 +71,28 @@
               sequence="8"
     />
 
+    <menuitem id="farmer_loan_management_menu"
+              name="Farmer Loans"
+              parent="bdfp_milk_procurement.menu_milk_procurement_root"
+              sequence="9"
+    />
+
+    <menuitem id="loan_management.menu_loan_management_external"
+              name="External Loan"
+              parent="bdfp_milk_procurement.farmer_loan_management_menu"
+              action="loan_management.action_loan_management_external"
+              sequence="10"/>
+
+    <menuitem id="loan_management.menu_loan_management_internal"
+              name="Internal Loan"
+              parent="bdfp_milk_procurement.farmer_loan_management_menu"
+              action="loan_management.action_loan_management_internal"
+              sequence="20"/>
+
+    <menuitem id="loan_management.menu_reporting"
+              name="Reporting"
+              parent="bdfp_milk_procurement.farmer_loan_management_menu"
+              sequence="60"/>
+
+
 </odoo>

@@ -231,9 +231,13 @@
         </field>
     </record>
 
+    <menuitem id="menu_staff_loan_root"
+              name="Staff Loan"
+              web_icon="loan_management,static/description/icon.png"/>
+
     <menuitem id="menu_staff_loan"
               name="Staff Loans"
-              parent="menu_loan_root"
+              parent="loan_management.menu_staff_loan_root"
               action="action_staff_loan"
               sequence="30"/>
 </odoo>

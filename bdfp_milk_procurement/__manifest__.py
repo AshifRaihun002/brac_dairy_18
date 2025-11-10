@@ -7,9 +7,9 @@
     'author': 'Asadullah Al Noman',
     'maintainer': 'MISL',
     'category': 'Uncategorized',
-    'version': '18.0.0.7',
+    'version': '18.0.0.8',
     'license': 'LGPL-3',
-    "depends": ["base", "mail", 'milk_collection', 'purchase', 'producer_management', 'organizational_structure', 'milk_delivery', 'farmer_bonus', 'farmer_bill'],
+    "depends": ["base", "mail", 'milk_collection', 'purchase', 'producer_management', 'organizational_structure', 'milk_delivery', 'farmer_bonus', 'farmer_bill', 'loan_management'],
     "data": [
         "views/menus.xml"
     ],
