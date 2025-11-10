@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 
-from odoo import api, fields, models
-from odoo.exceptions import UserError
+from odoo import api, fields, models, _
+from odoo.exceptions import UserError, ValidationError
 from datetime import timedelta
 
 
@@ -304,7 +304,10 @@ class FarmerBonus(models.Model):
             if record.absent_days > 0 and record.deduction_percentage_on_absence > 0:
                 # Deduct percentage for each absent day
                 deduction_rate = (record.deduction_percentage_on_absence / 100) * record.absent_days
-                record.absence_deduction = record.gross_bonus * deduction_rate
+                calculated_deduction = record.gross_bonus * deduction_rate
+                
+                # Ensure deduction doesn't exceed gross bonus
+                record.absence_deduction = min(calculated_deduction, record.gross_bonus)
             else:
                 record.absence_deduction = 0.0
 
@@ -345,6 +348,26 @@ class FarmerBonus(models.Model):
                 record.month_name = record.start_date.strftime('%b')
             else:
                 record.month_name = ''
+    
+    @api.constrains('absence_deduction', 'dues_deduction', 'gross_bonus')
+    def _check_total_deductions(self):
+        """Ensure total deductions don't exceed gross bonus"""
+        for record in self:
+            if record.gross_bonus > 0:
+                total_deductions = record.absence_deduction + record.dues_deduction
+                if total_deductions > record.gross_bonus:
+                    raise ValidationError(_(
+                        'Total deductions (%s %s) cannot exceed gross bonus (%s %s) for farmer %s. '
+                        'Absence deduction: %s, Dues deduction: %s'
+                    ) % (
+                        f'{total_deductions:,.2f}',
+                        record.currency_id.symbol or '',
+                        f'{record.gross_bonus:,.2f}',
+                        record.currency_id.symbol or '',
+                        record.farmer_id.name,
+                        f'{record.absence_deduction:,.2f}',
+                        f'{record.dues_deduction:,.2f}'
+                    ))
 
     @api.model_create_multi
     def create(self, vals_list):

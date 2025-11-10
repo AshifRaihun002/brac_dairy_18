@@ -157,6 +157,20 @@
                                     <field name="total_deductions" sum="Total Deductions" optional="hide"
                                            widget="monetary" options="{'currency_field': 'currency_id'}"
                                            column_invisible="parent.generation_type == 'eligible'"/>
+                                    
+                                    <!-- Button to allow deduction payment (restricted to authorized users) -->
+                                    <button name="action_allow_deduction_payment" string="" 
+                                            title="Allow Deduction Payment (Click to toggle)" type="object"
+                                            class="btn-success" icon="fa-check-circle"
+                                            column_invisible="parent.state not in ['confirmed', 'posted', 'completed'] or parent.generation_type == 'eligible'"
+                                            invisible="not can_edit_deduction_approval or total_deductions == 0 or not allow_deduction_payment"/>
+                                    
+                                    <button name="action_allow_deduction_payment" string="" 
+                                            title="Deduction Payment Not Allowed (Click to allow)" type="object"
+                                            class="btn-warning" icon="fa-shield"
+                                            column_invisible="parent.state not in ['confirmed', 'posted', 'completed'] or parent.generation_type == 'eligible'"
+                                            invisible="not can_edit_deduction_approval or total_deductions == 0 or allow_deduction_payment"/>
+                                    
                                     <field name="total_net_bonus" sum="Total Net" optional="hide"
                                            widget="monetary" options="{'currency_field': 'currency_id'}"/>
                                     <field name="unpaid_dues_amount" string="Farmer Dues"
@@ -164,16 +178,12 @@
                                            readonly="1" column_invisible="parent.generation_type == 'eligible'"/>
                                     <field name="eligible_amount" sum="Total Eligible" optional="hide"
                                            widget="monetary" options="{'currency_field': 'currency_id'}"/>
-                                    <field name="allow_deduction_payment" widget="boolean_toggle"
-                                           string="Allow Deduction Payment"
-                                           readonly="not can_edit_deduction_approval or state in ['posted', 'completed']"
-                                           help="Allow paying deductions through non-eligible amount (increases approval limit)"/>
+                                    <field name="allow_deduction_payment" column_invisible="1"/>
 <!--                                                                               column_invisible="not parent.has_non_eligible"-->
 
                                     <field name="original_non_eligible_amount" string="Non-Eligible Limit"
                                            widget="monetary" options="{'currency_field': 'currency_id'}" sum="Total Non-Eligible Limit"
-                                           readonly="1" optional="show" column_invisible="not parent.has_non_eligible"
-                                           help="Maximum non-eligible amount that can be approved (includes deductions if allowed)"/>
+                                           readonly="1" optional="show" column_invisible="not parent.has_non_eligible"/>
                                     <field name="non_eligible_amount" sum="Total Non-Eligible" string="Payable Non-Eligible" readonly="False"
                                            widget="monetary" options="{'currency_field': 'currency_id'}"
                                            decoration-warning="non_eligible_amount > 0" column_invisible="not parent.has_non_eligible"/>

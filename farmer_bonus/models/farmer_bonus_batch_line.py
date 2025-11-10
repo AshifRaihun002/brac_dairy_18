@@ -153,7 +153,7 @@ class FarmerBonusBatchLine(models.Model):
         string='Allow Deduction Payment',
         default=False,
         groups='farmer_bonus.group_bonus_deduction_approver',
-        help="Allow paying total deductions through non-eligible amount. Restricted to authorized users."
+        help="Allow paying total deductions through non-eligible amount. Restricted to authorized users. Only available after batch confirmation."
     )
     
     # Check if current user can edit deduction approval
@@ -262,10 +262,12 @@ class FarmerBonusBatchLine(models.Model):
         help="True if this line is at the final approval stage"
     )
 
-    @api.depends('farmer_id')
+    @api.depends('farmer_id', 'non_eligible_amount', 'non_eligible_approved')
     def _compute_farmer_bonus_stage(self):
+        """Set approval stage when non_eligible_amount > 0 and not yet approved"""
         for rec in self:
-            if rec.non_eligible_amount != 0 and not rec.non_eligible_approved:
+            # Set approval stage if there's non-eligible amount that needs approval
+            if rec.non_eligible_amount > 0 and not rec.non_eligible_approved:
                 approval = self.env['approval.line'].search(
                     [
                         ('approval_type', '=', 'farmer_bonus'),
@@ -330,7 +332,7 @@ class FarmerBonusBatchLine(models.Model):
 
     @api.depends('bonus_ids.gross_bonus', 'bonus_ids.net_bonus', 'bonus_ids.absence_deduction',
                  'bonus_ids.unpaid_dues_amount', 'bonus_ids.is_eligible', 'bonus_ids.amount_to_pay',
-                 'allow_deduction_payment')
+                 'allow_deduction_payment', 'total_deductions')
     def _compute_amounts(self):
         """Compute bonus amount totals"""
         for line in self:
@@ -352,9 +354,11 @@ class FarmerBonusBatchLine(models.Model):
             # This gives us the amount before dues deduction
             line.eligible_amount = sum(eligible_bonuses.mapped('pre_due_bonus'))
 
+            # Calculate base non-eligible amount
+            original_amount = sum(non_eligible_bonuses.mapped('amount_to_pay'))
+
             # Store original non-eligible amount for validation reference
             # If deduction payment is allowed, add total deductions to the limit
-            original_amount = sum(non_eligible_bonuses.mapped('amount_to_pay'))
             if line.allow_deduction_payment:
                 line.original_non_eligible_amount = original_amount + line.total_deductions
             else:
@@ -506,6 +510,28 @@ class FarmerBonusBatchLine(models.Model):
                     record.currency_id.symbol or ''
                 ))
 
+    @api.depends('allow_deduction_payment')
+    def _onchange_allow_deduction_payment(self):
+        """Immediately recalculate original_non_eligible_amount when allow_deduction_payment changes"""
+        if self.bonus_ids:
+            # Recalculate base non-eligible amount
+            non_eligible_bonuses = self.bonus_ids.filtered(lambda b: not b.is_eligible)
+            original_amount = sum(non_eligible_bonuses.mapped('amount_to_pay'))
+
+            # Update original_non_eligible_amount based on allow_deduction_payment
+            if self.allow_deduction_payment:
+                # Add deductions to the limit
+                self.original_non_eligible_amount = original_amount + self.total_deductions
+
+            else:
+                # Remove deductions from the limit
+                self.original_non_eligible_amount = original_amount
+
+                # Check if current non_eligible_amount exceeds new limit
+                if self.non_eligible_amount > self.original_non_eligible_amount:
+                    self.non_eligible_amount = self.original_non_eligible_amount
+
+
     @api.onchange('non_eligible_amount')
     def _onchange_non_eligible_amount(self):
         """Validate non-eligible amount changes and provide user feedback"""
@@ -535,6 +561,12 @@ class FarmerBonusBatchLine(models.Model):
                     )
                 }
             }
+        
+        # Trigger approval stage computation when non_eligible_amount changes from 0 to > 0
+        # This ensures approval stage is set even when initially there was no non-eligible amount
+        if self.non_eligible_amount > 0 and not self.non_eligible_approved:
+            # Force recompute approval stage
+            self._compute_farmer_bonus_stage()
 
         # If amount was reduced and approval was granted, provide info (but don't reset)
         if self.non_eligible_approved and self.non_eligible_amount < self.original_non_eligible_amount:
@@ -831,6 +863,24 @@ class FarmerBonusBatchLine(models.Model):
                     'type': 'warning',
                 }
             }
+    
+    def action_allow_deduction_payment(self):
+        """Allow deduction payment through non-eligible amount (restricted to authorized users)"""
+        self.ensure_one()
+        
+        # Check user permission
+        if not self.env.user.has_group('farmer_bonus.group_bonus_deduction_approver'):
+            raise UserError(_('You do not have permission to allow deduction payment. '
+                            'Please contact your system administrator.'))
+        
+        # Toggle the allow_deduction_payment flag
+        self.allow_deduction_payment = not self.allow_deduction_payment
+        
+        # Log the action
+        action_text = 'enabled' if self.allow_deduction_payment else 'disabled'
+        self.message_post(
+            body=_("Deduction payment %s by %s") % (action_text, self.env.user.name)
+        )
 
     def action_reset_to_draft(self):
         """Reset batch line to draft state and reverse dues payment"""
