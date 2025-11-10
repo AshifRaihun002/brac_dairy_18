@@ -38,6 +38,11 @@ class FarmerBonusBatchLine(models.Model):
         help="Farmer receiving the bonus payment"
     )
 
+    farmer_code = fields.Char(
+        related='farmer_id.producer_code',
+        string='Farmer Code',
+    )
+
     # Chilling Center
     chilling_center_id = fields.Many2one(
         'res.company',
@@ -140,6 +145,26 @@ class FarmerBonusBatchLine(models.Model):
         currency_field='currency_id',
         help="Sum of non-eligible bonus amounts (requires manual approval). Can be adjusted but cannot exceed original amount."
     )
+
+    remarks = fields.Char(
+        string='Remarks',
+        help="Remarks for the non-eligible amount"
+    )
+
+    difference_from_net = fields.Monetary(
+        string='Difference from Net Amount',
+        currency_field='currency_id',
+        compute='_compute_difference_from_net',
+        store=True,
+        readonly=True,
+        help="Difference between net bonus amounts - non-eligible amount")
+
+    @api.depends('original_non_eligible_amount', 'non_eligible_amount')
+    def _compute_difference_from_net(self):
+        """Compute the difference between non-eligible amount and net amount"""
+        for line in self:
+            line.difference_from_net = line.original_non_eligible_amount - line.non_eligible_amount
+
 
     # Approval for non-eligible amount
     non_eligible_approved = fields.Boolean(
