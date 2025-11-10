@@ -20,11 +20,12 @@
                         <!-- Report Table -->
                         <t t-foreach="report_data.get('report_data', [])" t-as="rec">
                             <div style="margin-top:20px;">
-                                <h4>
+                                <h5>
                                     Vehicle: <t t-esc="rec.get('vehicle_name', 'N/A')"/> |
                                     Driver: <t t-esc="rec.get('driver_name', 'N/A')"/> |
-                                    Fuel Type: <t t-esc="rec.get('fuel_type', 'N/A')"/>
-                                </h4>
+                                    PIN: <t t-esc="rec.get('pin', 'N/A')"/> |
+                                    Fuel Type: <t t-esc="rec.get('fuel_type', 'N/A')"/> 
+                                </h5>
 
                                 <table class="table table-sm table-bordered" style="width:100%; font-size:13px;">
                                     <thead>
@@ -35,6 +36,7 @@
                                             <th>Fuel Type</th>
                                             <th>Credit Fuel</th>
                                             <th>Cash Fuel</th>
+                                            <th>UOM</th>
                                             <th>Total</th>
                                         </tr>
                                     </thead>
@@ -47,11 +49,12 @@
                                                 <td><t t-esc="line.get('fuel_type', '').capitalize()"/></td>
                                                 <td class="text-right"><t t-esc="'%.2f' % line.get('credit_fuel', 0.0)"/></td>
                                                 <td class="text-right"><t t-esc="'%.2f' % line.get('cash_fuel', 0.0)"/></td>
+                                                <td>LITER</td>
                                                 <td class="text-right"><t t-esc="'%.2f' % line.get('total_amount', 0.0)"/></td>
                                             </tr>
                                         </t>
                                         <tr>
-                                            <td colspan="6" style="text-align:right;"><b>Total:</b></td>
+                                            <td colspan="7" style="text-align:right;"><b>Total:</b></td>
                                             <td class="text-right"><b><t t-esc="'%.2f' % rec.get('total_qty', 0.0)"/></b></td>
                                         </tr>
                                     </tbody>

@@ -32,10 +32,11 @@ class FleetDriverDetailedReportWizard(models.TransientModel):
         # Build the domain for filtering trips
         domain = ['|','&', ('driver_designation', '=', 'driver'),('driver_designation', '=', 'helper'),
                   ('is_driver_helper', '=', True), ('driver_status', '=', 'available')]
-        # if self.date_from:
-        #     domain.append(('starting_date', '>=', self.date_from))
-        # if self.date_to:
-        #     domain.append(('ending_date', '<=', self.date_to))
+
+        if self.date_from:
+            domain.append(('join_date', '>=', self.date_from))
+        if self.date_to:
+            domain.append(('join_date', '<=', self.date_to))
 
         if self.vehicle_id:
             domain.append(('driver_trip_ids.vehicle_id', 'in', [self.vehicle_id.id]))
