@@ -17,48 +17,22 @@
                                    options="{'no_create': True, 'no_open': True}"/>
                             <field name="chilling_center_ids" 
                                    widget="many2many_tags"
-                                   placeholder="All Chilling Centers (Leave empty for all)"
                                    options="{'no_create': True, 'no_open': True}"/>
                         </group>
                         <group string="Period Selection">
-                            <field name="bonus_time_range_id" 
+                            <field name="bonus_time_range_id" domain="[('purpose', '=', 'bonus')]"
                                    placeholder="Select Bonus Period..."
                                    options="{'no_create': True, 'no_open': True}"/>
                         </group>
                     </group>
-                    <group>
+                    <!-- <group>
                         <group string="Report Options">
                             <field name="include_inactive_farmers"/>
                             <field name="group_by_cp" readonly="1"/>
                             <field name="show_month_details" readonly="1"/>
                         </group>
-                    </group>
-                    <notebook>
-                        <page string="Help">
-                            <group>
-                                <div class="oe_grey">
-                                    <h3>Report Description</h3>
-                                    <p>This report generates a comparison of farmer bonus data across multiple months.</p>
-                                    <h4>Report Features:</h4>
-                                    <ul>
-                                        <li>Data organized by Collection Point (CP/Warehouse)</li>
-                                        <li>Month-by-month milk collection for each farmer</li>
-                                        <li>Month-to-month percentage change calculations</li>
-                                        <li>Bonus eligibility status</li>
-                                        <li>Detailed bonus breakdown (gross, deductions, net)</li>
-                                    </ul>
-                                    <h4>How to use:</h4>
-                                    <ol>
-                                        <li>Select a <b>Region</b> (required)</li>
-                                        <li>Optionally narrow down by <b>Area</b></li>
-                                        <li>Optionally select specific <b>Chilling Centers</b></li>
-                                        <li>Select the <b>Bonus Period</b> you want to analyze</li>
-                                        <li>Click <b>Generate Report</b></li>
-                                    </ol>
-                                </div>
-                            </group>
-                        </page>
-                    </notebook>
+                    </group> -->
+                    
                 </sheet>
                 <footer>
                     <button name="action_generate_report" 

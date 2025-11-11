@@ -95,6 +95,18 @@ class FarmerBonusBatchLine(models.Model):
         help="Bonus records this line covers"
     )
 
+    # All bonuses from the period (for display in non-eligible batches)
+    all_period_bonus_ids = fields.Many2many(
+        'farmer.bonus',
+        'batch_line_all_bonus_rel',
+        'line_id',
+        'bonus_id',
+        string='All Period Bonuses',
+        compute='_compute_all_period_bonuses',
+        store=False,
+        help="All bonuses for this farmer in the batch period (both eligible and non-eligible)"
+    )
+
     # Computed Fields
     bonus_count = fields.Integer(
         string='Number of Bonuses',
@@ -361,7 +373,27 @@ class FarmerBonusBatchLine(models.Model):
             # Sum all absence deductions from the period
             line.period_total_deductions = sum(all_period_bonuses.mapped('absence_deduction'))
     
-    @api.depends('bonus_ids', 'bonus_ids.is_eligible', 'total_deductions', 'period_total_deductions', 
+    @api.depends('farmer_id', 'batch_id', 'batch_id.bonus_time_range_id')
+    def _compute_all_period_bonuses(self):
+        """Fetch all bonuses for this farmer in the batch period for display purposes"""
+        for line in self:
+            if not line.farmer_id or not line.batch_id or not line.batch_id.bonus_time_range_id:
+                line.all_period_bonus_ids = False
+                continue
+
+            time_range = line.batch_id.bonus_time_range_id
+
+            # Search for ALL bonuses for this farmer in the period
+            all_bonuses = self.env['farmer.bonus'].search([
+                ('farmer_id', '=', line.farmer_id.id),
+                ('start_date', '>=', time_range.date_start),
+                ('end_date', '<=', time_range.date_end),
+                ('state', '!=', 'cancelled'),
+            ], order='start_date asc')
+
+            line.all_period_bonus_ids = all_bonuses
+
+    @api.depends('bonus_ids', 'bonus_ids.is_eligible', 'total_deductions', 'period_total_deductions',
                  'batch_id.generation_type', 'farmer_id')
     def _compute_has_non_eligible(self):
         """Check if line has any non-eligible bonuses or has deductions
