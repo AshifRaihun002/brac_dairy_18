@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="milk_procurement_category" model="ir.module.category">
+        <field name="name">Milk Procurement</field>
+    </record>
+
+    <record id="milk_procurement_group" model="res.groups">
+        <field name="name">Milk Procurement</field>
+        <field name="category_id" ref="milk_procurement_category"/>
+    </record>
+</odoo>

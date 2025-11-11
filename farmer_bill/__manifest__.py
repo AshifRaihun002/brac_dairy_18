@@ -17,6 +17,7 @@
 
     'data': [
         'security/ir.model.access.csv',
+        'security/security_groups.xml',
         'data/sequence.xml',
         'views/farmer_bill_view.xml',
         'views/res_config_settings.xml',

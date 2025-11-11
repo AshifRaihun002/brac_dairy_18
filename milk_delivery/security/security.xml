@@ -3,7 +3,7 @@
     <data noupdate="1">
 
         <record id="category_requisition_group" model="ir.module.category">
-            <field name="name">Requisition</field>
+            <field name="name">Milk Delivery</field>
             <field name="sequence" eval="10"/>
         </record>
         
@@ -19,6 +19,11 @@
             <field name="category_id" ref="milk_delivery.category_requisition_group"/>
             <field name="implied_ids" eval="[(4, ref('group_requisition_user'))]"/>
             <field name="comment">Users can view and manage all requisitions</field>
+        </record>
+
+        <record id="group_milk_delivery_configuration" model="res.groups">
+            <field name="name">Configuration</field>
+            <field name="category_id" ref="milk_delivery.category_requisition_group"/>
         </record>
 
 

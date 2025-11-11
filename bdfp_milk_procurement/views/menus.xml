@@ -15,6 +15,7 @@
             id="menu_milk_procurement_root"
             name="Milk Procurement"
             web_icon="milk_collection,static/description/icon.png"
+            groups="bdfp_milk_procurement.milk_procurement_group"
             sequence="10"
     />
 
@@ -44,18 +45,21 @@
     <menuitem id="producer_management.menu_form_root"
               name="Producer Management"
               parent="bdfp_milk_procurement.menu_milk_procurement_root"
+              groups="producer_management.producer_management_group"
               sequence="4"
     />
 
     <menuitem id="milk_collection.menu_milk_collection_root"
               name="Milk Collection"
               parent="bdfp_milk_procurement.menu_milk_procurement_root"
+              groups="milk_collection.group_milk_collection"
               sequence="5"
     />
 
     <menuitem id="milk_delivery.menu_milk_delivery_root"
               name="Milk Delivery"
               parent="bdfp_milk_procurement.menu_milk_procurement_root"
+              groups="milk_delivery.group_requisition_user"
               sequence="6"
     />
 
@@ -68,12 +72,14 @@
     <menuitem id="farmer_bill.menu_farmer_billing_root"
               name="Farmer Billing"
               parent="bdfp_milk_procurement.menu_milk_procurement_root"
+              groups="farmer_bill.farmer_bill_group"
               sequence="8"
     />
 
     <menuitem id="farmer_loan_management_menu"
               name="Farmer Loans"
               parent="bdfp_milk_procurement.menu_milk_procurement_root"
+              groups="loan_management.group_farmer_loan"
               sequence="9"
     />
 

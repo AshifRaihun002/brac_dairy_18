@@ -89,6 +89,7 @@
     <menuitem id="milk_delivery_configuration"
                 name="Configuration"
                 parent="menu_milk_delivery_root"
+                groups="milk_delivery.group_milk_delivery_configuration"
                 sequence="100"/>
 
     <!-- Menu Item -->

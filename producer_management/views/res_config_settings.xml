@@ -66,12 +66,13 @@
     <menuitem id="producer_management_configuration_menu"
                 name="Configuration"
                 parent="menu_form_root"
+                groups="producer_management.producer_management_configuration"
                 sequence="100"/>
 
     <menuitem id="menu_producer_management_config"
               name="Settings"
               parent="producer_management_configuration_menu"
               action="producer_management_config_settings_action"
-              groups="base.group_system"
+              groups="producer_management.producer_management_configuration"
               sequence="100"/>
 </odoo>

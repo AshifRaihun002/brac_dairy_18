@@ -671,6 +671,7 @@
               name="Time Range"
               parent="menu_farmer_billing_root"
               action="action_bonus_time_range_farmer"
+              groups="farmer_bill.farmer_bill_configuration_group"
               sequence="20"/>
 
 </odoo>
