@@ -240,33 +240,34 @@
                     <table style="margin-bottom: 10px;">
                         <tbody>
                             <tr style="font-weight: bold; background-color: #d0d0d0;">
-                                <td colspan="4" class="text-right" style="padding-right: 5px;">GRAND TOTAL</td>
+                                <!-- Match the column structure of the main table -->
+                                <td colspan="4" class="text-right" style="padding-right: 5px; width: 24%;">GRAND TOTAL</td>
 
                                 <!-- Month-wise totals for grand total (Ltr only) -->
                                 <t t-foreach="months" t-as="month">
                                     <t t-set="month_idx" t-value="month_index"/>
                                     <t t-set="grand_month_ltr" t-value="sum([f.get('months_data', [])[month_idx].get('ltr', 0) if month_idx &lt; len(f.get('months_data', [])) else 0 for f in farmers])"/>
-                                    <td class="text-right">
+                                    <td class="text-right" style="width: 4%;">
                                         <t t-esc="'{:.2f}'.format(grand_month_ltr)"/>
                                     </td>
                                 </t>
 
-                                <td class="text-right">
+                                <td class="text-right" style="width: 5%;">
                                     <t t-esc="'{:.1f}'.format(summary.get('total_collection', 0))"/>
                                 </td>
-                                <td class="text-right">
+                                <td class="text-right" style="width: 6%;">
                                     <t t-esc="'{:,.0f}'.format(summary.get('total_gross_bonus', 0))"/>
                                 </td>
-                                <td class="text-right">
+                                <td class="text-right" style="width: 5%;">
                                     <t t-esc="'{:,.0f}'.format(sum([f.get('eligible_paid', 0) for f in farmers]))"/>
                                 </td>
-                                <td class="text-right">
+                                <td class="text-right" style="width: 5%;">
                                     <t t-esc="'{:,.0f}'.format(sum([f.get('non_eligible_paid', 0) for f in farmers]))"/>
                                 </td>
-                                <td class="text-right">
+                                <td class="text-right" style="width: 6%;">
                                     <t t-esc="'{:,.0f}'.format(summary.get('total_paid', 0))"/>
                                 </td>
-                                <td class="text-right">
+                                <td class="text-right" style="width: 6%;">
                                     <t t-esc="'{:,.0f}'.format(summary.get('total_excess', 0))"/>
                                 </td>
                             </tr>

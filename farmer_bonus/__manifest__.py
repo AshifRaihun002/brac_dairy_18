@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Farmer Bonus',
-    'version': '18.0.0.1.5',
+    'version': '18.0.0.1.6',
     'summary': 'Manage and automate farmer bonus allocation and reporting for dairy collection centers',
     'description': '''
         Farmer Bonus module helps dairy cooperatives and collection centers manage bonus schemes for milk producers.
