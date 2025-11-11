@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Bonus Comparison Report Wizard Form View -->
+    <record id="view_bonus_compare_report_wizard_form" model="ir.ui.view">
+        <field name="name">bonus.compare.report.wizard.form</field>
+        <field name="model">bonus.compare.report.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Bonus Comparison Report">
+                <sheet>
+                    <group>
+                        <group string="Location Selection">
+                            <field name="region_id" 
+                                   placeholder="Select Region..."
+                                   options="{'no_create': True, 'no_open': True}"/>
+                            <field name="area_id" 
+                                   placeholder="All Areas (Leave empty for all)"
+                                   options="{'no_create': True, 'no_open': True}"/>
+                            <field name="chilling_center_ids" 
+                                   widget="many2many_tags"
+                                   options="{'no_create': True, 'no_open': True}"/>
+                        </group>
+                        <group string="Period Selection">
+                            <field name="bonus_time_range_id" domain="[('purpose', '=', 'bonus')]"
+                                   placeholder="Select Bonus Period..."
+                                   options="{'no_create': True, 'no_open': True}"/>
+                        </group>
+                    </group>
+                    <!-- <group>
+                        <group string="Report Options">
+                            <field name="include_inactive_farmers"/>
+                            <field name="group_by_cp" readonly="1"/>
+                            <field name="show_month_details" readonly="1"/>
+                        </group>
+                    </group> -->
+                    
+                </sheet>
+                <footer>
+                    <button name="action_generate_report" 
+                            string="Generate Report" 
+                            type="object" 
+                            class="btn-primary"/>
+                    <button name="action_generate_preview" 
+                            string="Preview Data (Debug)" 
+                            type="object" 
+                            class="btn-secondary"
+                            groups="base.group_no_one"/>
+                    <button string="Cancel" 
+                            class="btn-secondary" 
+                            special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <!-- Wizard Action -->
+    <record id="action_bonus_compare_report_wizard" model="ir.actions.act_window">
+        <field name="name">Bonus Comparison Report</field>
+        <field name="res_model">bonus.compare.report.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="binding_model_id" ref="farmer_bonus.model_farmer_bonus"/>
+        <field name="binding_view_types">form,list</field>
+    </record>
+    <!-- Menu Item -->
+    <menuitem id="menu_bonus_compare_report_wizard"
+              name="Bonus Comparison Report"
+              parent="farmer_bonus.menu_bonus_master_roll_reporting_root"
+              action="action_bonus_compare_report_wizard"
+              sequence="20"/>
+</odoo>

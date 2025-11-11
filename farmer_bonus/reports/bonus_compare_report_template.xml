@@ -1,0 +1,299 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="paperformat_bonus_landscape" model="report.paperformat">
+        <field name="name">bonus landscape report</field>
+        <field name="default" eval="True" />
+        <field name="format">A4</field>
+        <field name="page_height">0</field>
+        <field name="page_width">0</field>
+        <field name="orientation">Landscape</field>
+        <field name="margin_top">40</field>
+        <field name="margin_bottom">20</field>
+        <field name="margin_left">5</field>
+        <field name="margin_right">5</field>
+        <field name="header_line" eval="False" />
+        <field name="header_spacing">35</field>
+        <field name="dpi">90</field>
+    </record>
+
+    <!-- Report Definition -->
+    <record id="action_bonus_compare_report" model="ir.actions.report">
+        <field name="name">Bonus Comparison Report</field>
+        <field name="model">bonus.compare.report.wizard</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">farmer_bonus.bonus_compare_report_template</field>
+        <field name="report_file">farmer_bonus.bonus_compare_report_template</field>
+        <field name="binding_model_id" ref="model_bonus_compare_report_wizard"/>
+        <field name="paperformat_id" ref="farmer_bonus.paperformat_bonus_landscape"/>
+        <field name="binding_type">report</field>
+    </record>
+
+    <!-- QWEB Template - Landscape Layout with Percentage Comparisons -->
+    <template id="bonus_compare_report_template">
+        <t t-call="web.html_container">
+            <t t-call="web.basic_layout">
+                <div class="header">
+                    <div class="text-center" style="margin-bottom: 5px;">
+                        <h4 style="margin: 0; font-size: 13px; font-weight: bold;">BRAC Dairy&amp;Food Project.</h4>
+                        <p style="margin: 0; font-size: 10px;">Head Office:Brac at 66 - 66, Bir Uttam A. K Khandakar Road, Mohakhali,Dhaka-1212,Phn:+88 02-9844180-5550.</p>
+                        <h5 style="margin: 2px 0 0 0; font-size: 11px; font-weight: bold;">BONUS REPORT</h5>
+                    </div>
+                </div>
+
+                <div class="page" style="font-size: 9px;">
+                    <style>
+                        @page {
+                            size: A4 landscape;
+                            margin: 5mm 5mm;
+                        }
+                        .page {
+                            font-family: 'Courier New', monospace;
+                        }
+                        table {
+                            width: 100%;
+                            border-collapse: collapse;
+                            font-size: 9px;
+                        }
+                        th, td {
+                            border: 1px solid #000;
+                            padding: 2px 3px;
+                            text-align: center;
+                        }
+                        th {
+                            background-color: #fff;
+                            font-weight: bold;
+                        }
+                        .text-left { text-align: left !important; }
+                        .text-right { text-align: right !important; }
+                        .text-center { text-align: center !important; }
+                        .signature-section {
+                            margin-top: 30px;
+                            page-break-inside: avoid;
+                        }
+                        .signature-line {
+                            border-top: 1px solid #000;
+                            width: 200px;
+                            margin: 50px auto 5px auto;
+                        }
+                    </style>
+
+                    <!-- Report Info Header -->
+                    <div style="margin-bottom: 5px; font-size: 8px;">
+                        <strong>CC Code: <t t-esc="header.get('chilling_centers', '')"/></strong>
+                        <span style="margin-left: 20px;"><strong>CC Name: <t t-esc="header.get('area', '')"/></strong></span>
+                        <span style="margin-left: 20px;"><strong>Date From: <t t-esc="header.get('period_start', '')"/> To:<t t-esc="header.get('period_end', '')"/></strong></span>
+                    </div>
+
+                    <!-- Data by Collection Point -->
+                    <t t-foreach="cp_data.items()" t-as="cp_item">
+                        <t t-set="cp_code" t-value="cp_item[0]"/>
+                        <t t-set="cp_info" t-value="cp_item[1]"/>
+
+                        <!-- Farmers Table -->
+                        <table style="margin-bottom: 10px;">
+                            <thead>
+                                <tr>
+                                    <th rowspan="3" style="width: 3%;">S.NO</th>
+                                    <th rowspan="3" style="width: 15%;">NAME OF THE<br/>FARMER</th>
+                                    <th rowspan="3" style="width: 5%;">MEMBER<br/>CODE</th>
+                                    <th t-att-colspan="len(header.get('months', []))" style="width: 28%;">TOTAL QUNATITY OF MILK</th>
+                                    <th colspan="6" style="width: 36%;">COMPARE</th>
+                                    <th rowspan="3" style="width: 5%;">REMARKS</th>
+                                </tr>
+                                <tr>
+                                    <!-- Month Headers -->
+                                    <t t-foreach="header.get('months', [])" t-as="month">
+                                        <th><t t-esc="month"/></th>
+                                    </t>
+                                    <!-- Comparison Headers -->
+                                    <th colspan="2">PREVIOUS MONTH TO 1ST</th>
+                                    <th colspan="2">1ST TO 2ND MONTH</th>
+                                    <th colspan="2">2ND TO 3RD MONTH</th>
+                                </tr>
+                                <tr>
+                                    <!-- Empty row for month columns (merged in row above) -->
+                                    <t t-foreach="header.get('months', [])" t-as="month">
+                                        <th style="width: 6%;"></th>
+                                    </t>
+                                    <!-- Sub-headers for comparisons -->
+                                    <th style="width: 5%;">PERCENTAGE</th>
+                                    <th style="width: 4%;">NO OF DAYS<br/>MILK POURED</th>
+                                    <th style="width: 5%;">PERCENTAGE</th>
+                                    <th style="width: 4%;">NO OF DAYS<br/>MILK POURED</th>
+                                    <th style="width: 5%;">PERCENTAGE</th>
+                                    <th style="width: 4%;">NO OF DAYS<br/>MILK POURED</th>
+                                </tr>
+                                <tr style="background-color: #f0f0f0;">
+                                    <td t-att-colspan="3 + len(header.get('months', [])) + 6 + 1" class="text-left" style="font-weight: bold; padding-left: 5px;">
+                                        CP: <t t-esc="cp_info.get('code', '')"/> (<t t-esc="cp_info.get('name', '')"/>)
+                                    </td>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-foreach="cp_info.get('farmers', [])" t-as="farmer">
+                                    <t t-set="months_list" t-value="header.get('months', [])"/>
+                                    <tr>
+                                        <!-- S.NO -->
+                                        <td><t t-esc="farmer_index + 1"/></td>
+
+                                        <!-- Farmer Name -->
+                                        <td class="text-left" style="padding-left: 3px;"><t t-esc="farmer.get('name', '')"/></td>
+
+                                        <!-- Member Code -->
+                                        <td><t t-esc="farmer.get('code', '')"/></td>
+
+                                        <!-- Monthly Collections -->
+                                        <t t-foreach="months_list" t-as="month">
+                                            <t t-set="collection" t-value="farmer.get('monthly_collections', {}).get(month, 0)"/>
+                                            <td class="text-right">
+                                                <t t-if="collection &gt; 0">
+                                                    <t t-esc="'{:.1f}'.format(collection)"/>
+                                                </t>
+                                            </td>
+                                        </t>
+
+                                        <!-- Comparison 1: Previous Month to 1st -->
+                                        <t t-if="len(months_list) &gt;= 2">
+                                            <t t-set="prev_collection" t-value="farmer.get('monthly_collections', {}).get(months_list[0], 0)"/>
+                                            <t t-set="first_collection" t-value="farmer.get('monthly_collections', {}).get(months_list[1], 0)"/>
+
+                                            <!-- Percentage -->
+                                            <td class="text-right">
+                                                <t t-if="prev_collection &gt; 0">
+                                                    <t t-set="pct_change_1" t-value="(first_collection - prev_collection) / prev_collection * 100"/>
+                                                    <t t-esc="'{:.2f}'.format(pct_change_1)"/>
+                                                </t>
+                                            </td>
+                                            <!-- Days -->
+                                            <td>
+                                                <t t-foreach="farmer.get('bonuses', [])" t-as="bonus">
+                                                    <t t-if="bonus.get('month') == months_list[1]">
+                                                        <t t-if="bonus.get('days_poured', 0) &gt; 0">
+                                                            <t t-esc="bonus.get('days_poured')"/>
+                                                        </t>
+                                                    </t>
+                                                </t>
+                                            </td>
+                                        </t>
+                                        <t t-else="">
+                                            <td></td>
+                                            <td></td>
+                                        </t>
+
+                                        <!-- Comparison 2: 1st to 2nd -->
+                                        <t t-if="len(months_list) &gt;= 3">
+                                            <t t-set="first_collection" t-value="farmer.get('monthly_collections', {}).get(months_list[1], 0)"/>
+                                            <t t-set="second_collection" t-value="farmer.get('monthly_collections', {}).get(months_list[2], 0)"/>
+
+                                            <!-- Percentage -->
+                                            <td class="text-right">
+                                                <t t-if="first_collection &gt; 0">
+                                                    <t t-set="pct_change_2" t-value="(second_collection - first_collection) / first_collection * 100"/>
+                                                    <t t-esc="'{:.2f}'.format(pct_change_2)"/>
+                                                </t>
+                                            </td>
+                                            <!-- Days -->
+                                            <td>
+                                                <t t-foreach="farmer.get('bonuses', [])" t-as="bonus">
+                                                    <t t-if="bonus.get('month') == months_list[2]">
+                                                        <t t-if="bonus.get('days_poured', 0) &gt; 0">
+                                                            <t t-esc="bonus.get('days_poured')"/>
+                                                        </t>
+                                                    </t>
+                                                </t>
+                                            </td>
+                                        </t>
+                                        <t t-else="">
+                                            <td></td>
+                                            <td></td>
+                                        </t>
+
+                                        <!-- Comparison 3: 2nd to 3rd -->
+                                        <t t-if="len(months_list) &gt;= 4">
+                                            <t t-set="second_collection" t-value="farmer.get('monthly_collections', {}).get(months_list[2], 0)"/>
+                                            <t t-set="third_collection" t-value="farmer.get('monthly_collections', {}).get(months_list[3], 0)"/>
+
+                                            <!-- Percentage -->
+                                            <td class="text-right">
+                                                <t t-if="second_collection &gt; 0">
+                                                    <t t-set="pct_change_3" t-value="(third_collection - second_collection) / second_collection * 100"/>
+                                                    <t t-esc="'{:.2f}'.format(pct_change_3)"/>
+                                                </t>
+                                            </td>
+                                            <!-- Days -->
+                                            <td>
+                                                <t t-foreach="farmer.get('bonuses', [])" t-as="bonus">
+                                                    <t t-if="bonus.get('month') == months_list[3]">
+                                                        <t t-if="bonus.get('days_poured', 0) &gt; 0">
+                                                            <t t-esc="bonus.get('days_poured')"/>
+                                                        </t>
+                                                    </t>
+                                                </t>
+                                            </td>
+                                        </t>
+                                        <t t-else="">
+                                            <td></td>
+                                            <td></td>
+                                        </t>
+
+                                        <!-- Remarks -->
+                                        <td></td>
+                                    </tr>
+                                </t>
+
+                                <!-- Quantity Total Row -->
+                                <tr style="font-weight: bold; background-color: #f0f0f0;">
+                                    <td colspan="3" class="text-right" style="padding-right: 5px;">QUANTITY TOTAL</td>
+                                    <t t-foreach="header.get('months', [])" t-as="month">
+                                        <t t-set="month_total" t-value="sum([f.get('monthly_collections', {}).get(month, 0) for f in cp_info.get('farmers', [])])"/>
+                                        <td class="text-right">
+                                            <t t-if="month_total &gt; 0">
+                                                <t t-esc="'{:.1f}'.format(month_total)"/>
+                                            </t>
+                                        </td>
+                                    </t>
+                                    <td colspan="7"></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </t>
+
+                    <!-- Signature Section -->
+                    <div class="signature-section">
+                        <table class="table table-borderless" style="border: none; margin-top: 40px;">
+                            <tr style="border: none;">
+                                <td style="border: none; width: 33%; text-align: center; vertical-align: bottom;">
+                                    <div class="signature-line"></div>
+                                    <div style="margin-top: 5px; font-weight: bold;">Chilling Center Incharge</div>
+                                </td>
+                                <td style="border: none; width: 34%;"></td>
+                                <td style="border: none; width: 33%; text-align: center; vertical-align: bottom;">
+                                    <div class="signature-line"></div>
+                                    <div style="margin-top: 5px; font-weight: bold;">Accounts</div>
+                                </td>
+                            </tr>
+                        </table>
+
+                        <table class="table table-borderless" style="border: none; margin-top: 40px;">
+                            <tr style="border: none;">
+                                <td style="border: none; width: 33%; text-align: center; vertical-align: bottom;">
+                                    <div class="signature-line"></div>
+                                    <div style="margin-top: 5px; font-weight: bold;">Area Manager</div>
+                                </td>
+                                <td style="border: none; width: 34%;"></td>
+                                <td style="border: none; width: 33%; text-align: center; vertical-align: bottom;">
+                                    <div class="signature-line"></div>
+                                    <div style="margin-top: 5px; font-weight: bold;">Region Manager</div>
+                                </td>
+                            </tr>
+                        </table>
+
+                        <div style="text-align: center; margin-top: 30px; font-size: 9px; font-style: italic;">
+                            *This is System generated report
+                        </div>
+                    </div>
+                </div>
+            </t>
+        </t>
+    </template>
+</odoo>

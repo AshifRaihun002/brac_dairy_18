@@ -32,7 +32,7 @@ class InheritMilkTransfer(models.Model):
     def _calculate_snf(self, clr, fat):
         """
         Calculates Solids-Not-Fat (SNF) using a standard formula.
-        Formula: SNF % = (CLR / 4) + (FAT % * 0.2) + 0.7
+        Formula: SNF % = (CLR / 4) + (FAT % * 0.2) + 0.14
         (This is a common variant of Richmond's formula. Adjust if your dairy uses a different standard.)
         """
         if clr > 0 or fat > 0:

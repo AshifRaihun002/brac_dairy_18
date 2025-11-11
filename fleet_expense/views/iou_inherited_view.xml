@@ -1,6 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <data>
+        <record id="view_return_iou_wizard_form" model="ir.ui.view">
+            <field name="name">return.iou.wizard.form</field>
+            <field name="model">return.iou.wizard</field>
+            <field name="arch" type="xml">
+                <form string="Return IOU">
+                    <group>
+                        <field name="iou_id" readonly="1" required="1"/>
+                        <field name="date" required="1"/>
+                        <field name="return_journal_id"/>
+                        <field name="reason"/>
+                    </group>
+                    <footer>
+                        <button name="action_return" string="Return IOU" type="object" class="btn-primary"/>
+                        <button string="Cancel" class="btn-secondary" special="cancel"/>
+                    </footer>
+                </form>
+            </field>
+        </record>
         <record id="view_iou_request_form_inherit_fleet" model="ir.ui.view">
             <field name="name">iou.request.form.inherit.fleet</field>
             <field name="model">iou.request</field>
@@ -26,13 +44,12 @@
                            class="oe_subtotal_footer_separator"/>
                 </xpath>
                 <xpath expr="//header" position="inside">
-                    <button name="action_return_remainig_amount" string="Return Remaining Amount" type="object"
-                            invisible="state in ['draft','pending_approval','cancelled','approved'] or iou_remaining_amount == 0"/>
+                    <button name="action_open_return_wizard" string="Return Remaining Amount" type="object"
+                            invisible="state  not in ('disbursed') or related_return_journal_entry_id"/>
                 </xpath>
                 <xpath expr="//field[@name='related_journal_entry_id']" position="after">
                     <field name="related_return_journal_entry_id" readonly="1"/>
                 </xpath>
-
 
 
                 <xpath expr="//notebook" position="inside">

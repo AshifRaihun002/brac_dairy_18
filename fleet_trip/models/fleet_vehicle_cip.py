@@ -67,7 +67,7 @@ class FleetVehicleCIP(models.Model):
         string='Checklist Items'
     )
 
-    @api.model
+    @api.model_create_multi
     def create(self, vals):
         if vals.get('name', _('New')) == _('New'):
             vals['name'] = self.env['ir.sequence'].next_by_code('fleet.vehicle.cip') or _('New')

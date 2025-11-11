@@ -25,6 +25,19 @@ class IOUAdjustment(models.Model):
     reason = fields.Text(string='Reason')
 
 
+class ReturnIOUWizard(models.TransientModel):
+    _name = 'return.iou.wizard'
+    _description = 'Return IOU Wizard'
+
+    iou_id = fields.Many2one('iou.request', string='IOU Request', required=True)
+    reason = fields.Text(string='Reason')
+    date = fields.Date(string='Date', default=fields.Date.context_today, required=True)
+    return_journal_id = fields.Many2one('account.journal', string='Return Journal',
+                                        domain="[('type', 'in', ('bank', 'cash'))]", tracking=True)
+    def action_return(self):
+        for record in self:
+            record.iou_id.action_return_remainig_amount(record.return_journal_id)
+
 class FleetIOU(models.Model):
     """ Inherits the IOU model for Fleet workflow. """
     _inherit = 'iou.request'
@@ -59,24 +72,28 @@ class FleetIOU(models.Model):
     returned_amount = fields.Float(string='Returned Amount', default=0.0)
     related_return_journal_entry_id = fields.Many2one('account.move', string='Return Journal Entry',
                                                       copy=False)
+    return_journal_id = fields.Many2one('account.journal', string='Return Journal',
+                                        domain="[('type', 'in', ('bank', 'cash'))]", tracking=True)
 
     @api.depends('settled_expense_sheet_ids')
     def _compute_expense_sheet_count(self):
         for record in self:
             record.expense_sheet_count = len(record.settled_expense_sheet_ids.ids)
 
-    def _create_reverse_journal_entry(self):
+    def _create_reverse_journal_entry(self, journal_id):
         self.ensure_one()
+        if not journal_id:
+            journal_id = self.payment_journal_id
         self.returned_amount = self.iou_remaining_amount
         move_vals = {
             'ref': self.name,
-            'journal_id': self.payment_journal_id.id,
+            'journal_id': journal_id.id,
             'date': fields.Date.context_today(self),
             'line_ids': [
                 (0, 0, {'name': f'IOU Return for {self.employee_id.name}', 'account_id': self.iou_account_id.id,
                         'credit': self.returned_amount, 'debit': 0.0}),
                 (0, 0, {'name': f'IOU Return for {self.employee_id.name}',
-                        'account_id': self.payment_journal_id.default_account_id.id, 'credit': 0.0,
+                        'account_id': journal_id.default_account_id.id, 'credit': 0.0,
                         'debit': self.returned_amount}),
             ],
         }
@@ -84,12 +101,24 @@ class FleetIOU(models.Model):
         move.action_post()
         return move
 
-    def action_return_remainig_amount(self):
+    def action_open_return_wizard(self):
         self.ensure_one()
-        if not self.iou_account_id or not self.payment_journal_id:
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Return IOU'),
+            'res_model': 'return.iou.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {
+                'default_iou_id': self.id,
+            },
+        }
+    def action_return_remainig_amount(self,journal_id):
+        self.ensure_one()
+        if not self.iou_account_id or not journal_id:
             raise UserError(_('Please select the IOU Advance Account and Payment Journal.'))
 
-        journal_entry = self._create_reverse_journal_entry()
+        journal_entry = self._create_reverse_journal_entry(journal_id)
         self.write({
             'disbursement_date': fields.Date.context_today(self),
             'related_return_journal_entry_id': journal_entry.id,
@@ -271,7 +300,7 @@ class HrExpenseSheet(models.Model):
                         elif amount_to_settle_iou < iou.iou_remaining_amount:
                             iou_adjustment_vals = self._create_iou_adjustment_vals(iou, amount_to_settle_iou,
                                                                                    f'Settling expense {sheet.name}')
-                            if amount_to_settle_iou!=0:
+                            if amount_to_settle_iou != 0:
                                 self.env['iou.adjustment'].sudo().create(iou_adjustment_vals)
                             amount_to_settle_iou = 0
                         else:
@@ -306,7 +335,6 @@ class HrExpenseSheet(models.Model):
         return res
 
 
-
 class TripExpenseHead(models.Model):
     """
     Main model to group expense heads under a single trip template/category.
@@ -327,6 +355,7 @@ class TripExpenseHead(models.Model):
             if record.is_default:
                 if self.search_count([('is_default', '=', True), ('id', '!=', record.id)]) > 0:
                     raise ValidationError(_("Only one trip expense head can be set as default."))
+
     description = fields.Text(
         string='Description',
         help="A brief explanation of what this expense group is for."
@@ -396,7 +425,6 @@ class TripExpenseHeadLine(models.Model):
     )
 
     sequence = fields.Integer(string='Sequence', default=10)
-
 
 
 class FleetTrip(models.Model):

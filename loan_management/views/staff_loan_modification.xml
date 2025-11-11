@@ -116,6 +116,7 @@
               name="Loan Modifications"
               parent="loan_management.menu_staff_loan_root"
               action="action_staff_loan_modification"
+              groups="loan_management.staff_loan_modification"
               sequence="40"/>
 
 </odoo>

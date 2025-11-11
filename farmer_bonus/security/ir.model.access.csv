@@ -8,4 +8,5 @@ access_bonus_time_range_user,access.bonus.time.range.user,model_bonus_time_range
 access_farmer_due_user,access.farmer.due.user,model_farmer_due,base.group_user,1,1,1,1
 farmer_bonus.access_bonus_master_roll_wizard,access_bonus_master_roll_wizard,farmer_bonus.model_bonus_master_roll_wizard,base.group_user,1,1,1,1
 access_monthly_bonus_report_wizard,access_monthly_bonus_report_wizard,model_monthly_bonus_report_wizard,,1,1,1,1
+farmer_bonus.access_bonus_compare_report_wizard,access_bonus_compare_report_wizard,farmer_bonus.model_bonus_compare_report_wizard,base.group_user,1,1,1,1
 
