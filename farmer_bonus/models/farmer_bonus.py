@@ -100,6 +100,8 @@ class FarmerBonus(models.Model):
     # Month Name (for display)
     month_name = fields.Char(string='Month', compute='_compute_month_name', store=True,
                             help="Short month name (e.g., Jan, Feb)")
+    previous_month_name = fields.Char(string="Previous Month Name", compute='_compute_month_name', store=False,
+                                      help="Short name of the previous month")
 
     # farmer related fields
     farmer_code = fields.Char(string='Farmer Code', related='farmer_id.producer_code', readonly=True)
@@ -346,8 +348,12 @@ class FarmerBonus(models.Model):
         for record in self:
             if record.start_date:
                 record.month_name = record.start_date.strftime('%b')
+                previous_month = (record.start_date.replace(day=1) - timedelta(days=1))
+                record.previous_month_name = previous_month.strftime('%b')
             else:
                 record.month_name = ''
+                record.previous_month_name = ''
+                
     
     @api.constrains('absence_deduction', 'dues_deduction', 'gross_bonus')
     def _check_total_deductions(self):
