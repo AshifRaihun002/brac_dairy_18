@@ -10,11 +10,13 @@ class DriverActivityLogXlsx(models.AbstractModel):
     def generate_xlsx_report(self, workbook, data, objs):
         sheet = workbook.add_worksheet("Driver Activity Log")
         bold = workbook.add_format({'bold': True, 'bg_color': 'cyan'})
+        title_act = workbook.add_format({'bold': True, 'bg_color': 'cyan', 'align': 'center', 'valign': 'vcenter'})
 
-        sheet.write(0, 0, 'Driver Activity Log', bold)
+        # sheet.write(0, 0, 'Driver Activity Log', bold)
         sheet.write(1, 0, f"Start Date: {datetime.today().strftime('%m/%d/%Y')}")
-
         headers = ['S.L', 'PIN', 'Driver Name', 'Activity Date', 'Activity Type', 'Helper', 'Issued By', 'Remarks']
+        sheet.merge_range(0, 0, 0, len(headers), 'Driver Activity Log', title_act)
+
         for col, header in enumerate(headers):
             sheet.write(3, col, header, bold)
 

@@ -6,9 +6,13 @@
         <field name="arch" type="xml">
             <form>
                 <header>
-
+                    <button name="action_confirm" string="Confirm" type="object" class="oe_highlight"
+                            invisible="state not in ['draft']" groups="account.group_account_invoice"/>
+                    <button name="action_approve_manager" string="Approve by Manager" type="object" class="oe_highlight"
+                            invisible="state not in ['pending_approval_manager']"
+                            groups="account.group_account_invoice"/>
                     <button name="action_approve" string="Approve" type="object" class="oe_highlight"
-                            invisible="state not in ['pending_approval','draft']" groups="account.group_account_invoice"/>
+                            invisible="state not in ['pending_approval_acc']" groups="account.group_account_invoice"/>
                     <button name="action_disburse" string="Disburse" type="object" class="oe_highlight"
                             invisible="state != 'approved'" groups="account.group_account_invoice"/>
                     <button name="action_cancel" string="Cancel" type="object"
@@ -27,8 +31,11 @@
                     </div>
                     <group>
                         <group>
-                            <field name="employee_id"/>
+                            <!--                            <field name="employee_id" readonly="state not in ('draft','pending_approval_manager','pending_approval_acc')"/>-->
+                            <field name="employee_id" readonly="state not in ('draft')"/>
                             <field name="department_id"/>
+                            <field name="supervisor_id"/>
+                            <field name="dep_head_id"/>
                             <field name="request_date"/>
                         </group>
                         <group>
@@ -37,9 +44,11 @@
                             <!--                                <field name="approved_by_id"/>-->
                             <field name="iou_account_id" readonly="state != 'approved'"/>
                             <field name="payment_journal_id"
+                                   invisible="state not in ('approved','pending_approval_acc','disbursed')"
                                    readonly="state != 'approved'"/>
                             <field name="requested_amount" readonly="state != 'draft'"/>
-                            <field name="disbursement_date" required="state == 'approved'"/>
+                            <field name="disbursement_date" invisible="state not in ('approved','disbursed')"
+                                   required="state == 'approved'"/>
                             <field name="related_journal_entry_id" readonly="1"/>
 
                         </group>

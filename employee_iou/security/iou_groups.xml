@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<odoo>
+    <data noupdate="0">
+        <record id="category_iou_management" model="ir.module.category">
+            <field name="name">IOU Management</field>
+        </record>
+    </data>
+</odoo>

@@ -10,6 +10,21 @@ class HrEmployee(models.Model):
     iou_account_id = fields.Many2one('account.account', string='IOU Account')
 
 
+class ReturnWizard(models.TransientModel):
+    _name = 'return.wizard'
+    _description = 'Return Wizard'
+
+    iou_request_id = fields.Many2one('iou.request', string='IOU Request')
+    return_amount = fields.Float(string='Return Amount')
+    return_journal_id = fields.Many2one('account.journal', domain="[('type', 'in', ('bank', 'cash'))]",
+                                        string='Return Journal')
+    return_date = fields.Date(string='Return Date', default=fields.Date.context_today)
+
+    def action_return(self):
+        for record in self:
+            record.iou_request_id.write({'state': 'return'})
+
+
 class AdvanceReason(models.Model):
     """
     This model stores the configurable reasons for an advance.
@@ -54,9 +69,16 @@ class IouRequest(models.Model):
     # ], string='Reason for Advance', tracking=True)
 
     reason_for_advance = fields.Many2one('advance.reason', string='Reason for Advance', tracking=True)
-
+    supervisor_id = fields.Many2one('hr.employee', string='Supervisor', tracking=True,related='employee_id.parent_id',store=True)
+    dep_head_id = fields.Many2one('hr.employee', string='Department Head', tracking=True,related='employee_id.department_id.manager_id',store=True)
     description = fields.Text(string='Description')
     requested_amount = fields.Float(string='Requested Amount', tracking=True)
+
+    @api.constrains('requested_amount')
+    def _check_requested_amount(self):
+        for record in self:
+            if record.requested_amount <= 0:
+                raise ValidationError(_("Requested Amount must be greater than zero."))
 
     # line_ids = fields.One2many(
     #     # MODIFIED: Renamed relation
@@ -66,14 +88,15 @@ class IouRequest(models.Model):
     #     states={'pending_approval': [('readonly', True)], 'approved': [('readonly', True)],
     #             'disbursed': [('readonly', True)], 'settled': [('readonly', True)], 'cancelled': [('readonly', True)]}
     # )
-    approved_by_id = fields.Many2one('res.users', string='Approved By', copy=False)
+    approved_by_id = fields.Many2one('res.users', string='Approved By',tracking=True, copy=False)
     disbursement_date = fields.Date(string='Disbursement Date', copy=False)
-    related_journal_entry_id = fields.Many2one('account.move', string='Related Journal Entry',
+    related_journal_entry_id = fields.Many2one('account.move', string='Disbursed Journal Entry',
                                                copy=False)
 
     state = fields.Selection([
         ('draft', 'Draft'),
-        ('pending_approval', 'Pending Approval'),
+        ('pending_approval_manager', 'Pending Approval For Manager'),
+        ('pending_approval_acc', 'Pending Approval For Accounts'),
         ('approved', 'Approved'),
         ('disbursed', 'Disbursed'),
         ('settled', 'Settled'),
@@ -105,7 +128,6 @@ class IouRequest(models.Model):
 
         return super().create(vals_list)
 
-
     # def action_submit_for_approval(self):
     #     self.ensure_one()
     #     if not self.line_ids:
@@ -114,8 +136,17 @@ class IouRequest(models.Model):
     #         raise ValidationError(_('Total Requested Amount must be greater than zero.'))
     #     self.write({'state': 'pending_approval'})
 
+    def action_confirm(self):
+        self.write({'state': 'pending_approval_manager'})
+
     def action_approve(self):
         self.write({'state': 'approved', 'approved_by_id': self.env.user.id})
+
+    def action_approve_manager(self):
+        self.write({'state': 'pending_approval_acc', 'approved_by_id': self.env.user.id})
+
+    # def action_approve_acc(self):
+    #     self.write({'state': 'approved_acc', 'approved_by_id': self.env.user.id})
 
     def action_disburse(self):
         self.ensure_one()
@@ -148,9 +179,6 @@ class IouRequest(models.Model):
         move.action_post()
         return move
 
-
-
-
     def action_settle(self):
         self.write({'state': 'settled'})
 
@@ -159,8 +187,6 @@ class IouRequest(models.Model):
 
     def action_reset_to_draft(self):
         self.write({'state': 'draft'})
-
-
 
 #
 # class IouRequestLine(models.Model):
