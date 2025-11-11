@@ -446,7 +446,8 @@ class InheritMilkTransfer(models.Model):
     factory_fc_qty_kg = fields.Float(string="Factory FC Qty (Kg)")
     factory_mc_qty_kg = fields.Float(string="Factory MC Qty (Kg)")
     factory_rc_qty_kg = fields.Float(string="Factory RC Qty (Kg)")
-    factory_qty_ltr = fields.Float(compute='_compute_factory_qty_ltr')
+    factory_qty_ltr = fields.Float()
+    # factory_qty_ltr = fields.Float(compute='_compute_factory_qty_ltr')
     factory_qty_kg = fields.Float(compute='_compute_factory_qty_kg')
 
     @api.depends('factory_fc_qty_kg', 'factory_mc_qty_kg', 'factory_rc_qty_kg')
@@ -454,14 +455,14 @@ class InheritMilkTransfer(models.Model):
         for rec in self:
             rec.factory_qty_kg = rec.factory_fc_qty_kg + rec.factory_mc_qty_kg + rec.factory_rc_qty_kg
 
-    @api.depends('factory_qty_kg', 'chilling_center_id.litre_to_kg_factor')
-    def _compute_factory_qty_ltr(self):
-        for record in self:
-            if record.factory_qty_ltr and record.chilling_center_id:
-                factor = record.chilling_center_id.litre_to_kg_factor or 1.027
-                record.factory_qty_kg = record.factory_qty_ltr / factor
-            else:
-                record.factory_qty_kg = 0.0
+    # @api.depends('factory_qty_kg', 'chilling_center_id.litre_to_kg_factor')
+    # def _compute_factory_qty_ltr(self):
+    #     for record in self:
+    #         if record.factory_qty_ltr and record.chilling_center_id:
+    #             factor = record.chilling_center_id.litre_to_kg_factor or 1.027
+    #             record.factory_qty_kg = record.factory_qty_ltr / factor
+    #         else:
+    #             record.factory_qty_kg = 0.0
 
 
 class InheritTareWeightManagement(models.Model):

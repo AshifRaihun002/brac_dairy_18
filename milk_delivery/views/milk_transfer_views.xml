@@ -161,10 +161,10 @@
                                     <th>Value</th>
                                 </tr>
                                 <tr>
-                                    <td><field name="alc_cob_chilling" readonly='overall_transfer_state != "draft"'/></td>
-                                    <td><field name="clr_chilling" readonly='overall_transfer_state != "draft"'/></td>
-                                    <td><field name="acidity_chilling" readonly='overall_transfer_state != "draft"'/></td>
-                                    <td><field name="fat_chilling_percent" readonly='overall_transfer_state != "draft"'/></td>
+                                    <td><field name="alc_cob_chilling" required="1" readonly='overall_transfer_state != "draft"'/></td>
+                                    <td><field name="clr_chilling" required="1" readonly='overall_transfer_state != "draft"'/></td>
+                                    <td><field name="acidity_chilling" required="1" readonly='overall_transfer_state != "draft"'/></td>
+                                    <td><field name="fat_chilling_percent" required="1" readonly='overall_transfer_state != "draft"'/></td>
                                     <td><field name="fat_chilling"/></td>
                                     <td><field name="snf_chilling_percent"/></td>
                                     <td><field name="snf_chilling"/></td>

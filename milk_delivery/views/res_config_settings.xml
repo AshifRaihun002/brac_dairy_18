@@ -17,16 +17,6 @@
                                 <field name="milk_transit_location_id" options="{'no_create': True}"/>
                             </div>
                         </setting>
-                        <setting string="Litre to Kilogram Conversion Factor">
-                            <div class="text-muted content-group mt16">
-                                <span>Conversion factor to convert litres to kilograms</span>
-                                <br/>
-                                <span>Formula: kg = litres × factor</span>
-                            </div>
-                            <div class="content-group mt16">
-                                <field name="litre_to_kg_factor" widget="float" readonly="False"/>
-                            </div>
-                        </setting>
                         <setting string="QC Chemical Consumption">
                             <div class="text-muted content-group mt16">
                                 <span>Set the active chemical consumption configuration for quality checks</span>

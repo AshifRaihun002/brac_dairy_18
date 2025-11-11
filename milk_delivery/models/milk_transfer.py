@@ -201,7 +201,9 @@ class MilkTransfer(models.Model):
             + (self.chamber_mc_quantity_ltr or 0)
             + (self.chamber_rc_quantity_ltr or 0)
         )
-        total_quantity_in_kg = total_quantity * (self.chilling_center_id.litre_to_kg_factor or 1.027)
+        # Convert liters to kg using CLR-based formula: ltr_qty * ((clr/1000) + 1)
+        clr = self.clr_chilling or 0
+        total_quantity_in_kg = total_quantity * ((clr / 1000) + 1)
 
         if total_quantity <= 0:
             raise UserError("Please enter chamber quantities before creating stock transfer.")
@@ -216,16 +218,9 @@ class MilkTransfer(models.Model):
             raise UserError(
                 "Milk product not found. Please create a milk product with default code 'MILK' or name containing 'milk'.")
 
-        # Determine which UOM to use and the quantity
-        kg_uom = self.env.ref('uom.product_uom_kgm', raise_if_not_found=False)
-        if kg_uom and milk_product.uom_id and milk_product.uom_id.id == kg_uom.id:
-            # Product is measured in kg → use kg quantity
-            move_qty = total_quantity_in_kg
-            move_uom = kg_uom.id
-        else:
-            # Product is measured in litre → use litre quantity
-            move_qty = total_quantity
-            move_uom = milk_product.uom_id.id if milk_product.uom_id else False
+        # Always use litre quantity for transfer
+        move_qty = total_quantity
+        move_uom = milk_product.uom_id.id if milk_product.uom_id else False
 
         # Get source and destination locations
         source_location = self.default_location_id if self.warehouse_id else None
@@ -729,13 +724,12 @@ class MilkTransfer(models.Model):
     chilling_center_qty_kg = fields.Float(string="Chilling Center Qty (Kg)", compute='_compute_chilling_center_qty_kg',
                                           store=True)
 
-    @api.depends('chilling_center_qty_ltr', 'chilling_center_id.litre_to_kg_factor')
+    @api.depends('chilling_center_qty_ltr', 'clr_chilling')
     def _compute_chilling_center_qty_kg(self):
-        """Compute kg from liters using company's conversion factor"""
+        """Compute kg from liters using CLR-based formula: ltr_qty * ((clr/1000) + 1)"""
         for record in self:
-            if record.chilling_center_qty_ltr and record.chilling_center_id:
-                factor = record.chilling_center_id.litre_to_kg_factor or 1.027
-                record.chilling_center_qty_kg = record.chilling_center_qty_ltr * factor
+            if record.chilling_center_qty_ltr and record.clr_chilling:
+                record.chilling_center_qty_kg = record.chilling_center_qty_ltr * ((record.clr_chilling / 1000) + 1)
             else:
                 record.chilling_center_qty_kg = 0.0
 
@@ -759,10 +753,10 @@ class MilkTransfer(models.Model):
     previous_stock_kg = fields.Float(string="Previous Stock (Kg)", compute='_compute_previous_stock_kg', store=False)
 
 
-    @api.depends('default_location_id', 'chilling_center_id.litre_to_kg_factor', 'overall_transfer_state')
+    @api.depends('default_location_id', 'clr_chilling', 'overall_transfer_state')
     def _compute_previous_stock_kg(self):
         """Compute previous stock (in Kg) of the milk product in the default location.
-        Also compute previous_stock_ltr by converting kg -> litres using chilling_center.litre_to_kg_factor.
+        Also compute previous_stock_ltr by converting kg -> litres using CLR-based formula.
         This field updates dynamically until the transfer is in 'done' state.
         """
         milk_product = self.env['product.product'].sudo().search([('is_milk', '=', True)], limit=1)
@@ -770,7 +764,8 @@ class MilkTransfer(models.Model):
             # If transfer is done, keep the stored closing stock values
             if record.overall_transfer_state == 'done' and record.closing_stock_ltr:
                 # Use closing stock as previous stock when done
-                record.previous_stock_kg = record.closing_stock_ltr * (record.chilling_center_id.litre_to_kg_factor or 1.027)
+                clr = record.clr_chilling or 0
+                record.previous_stock_kg = record.closing_stock_ltr * ((clr / 1000) + 1)
                 record.previous_stock_ltr = record.closing_stock_ltr
                 continue
 
@@ -787,9 +782,9 @@ class MilkTransfer(models.Model):
             qty_ltr = sum(quants.mapped('quantity')) or 0.0
             record.previous_stock_ltr = qty_ltr
 
-            # Convert kg -> litres using company's litre_to_kg_factor (1 L -> X kg).
-            factor = record.chilling_center_id.litre_to_kg_factor or 1.027
-            record.previous_stock_kg = qty_ltr * factor if factor else 0.0
+            # Convert ltr -> kg using CLR-based formula: ltr_qty * ((clr/1000) + 1)
+            clr = record.clr_chilling or 0
+            record.previous_stock_kg = qty_ltr * ((clr / 1000) + 1)
 
     previous_stock_ltr = fields.Float(string="Previous Stock (ltr)", readonly=True,
                                       compute='_compute_previous_stock_kg', store=False)
