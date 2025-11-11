@@ -94,7 +94,7 @@ class FarmerBonusBatchLine(models.Model):
         string='Related Bonuses',
         help="Bonus records this line covers"
     )
-
+    
     # All bonuses from the period (for display in non-eligible batches)
     all_period_bonus_ids = fields.Many2many(
         'farmer.bonus',
@@ -380,9 +380,9 @@ class FarmerBonusBatchLine(models.Model):
             if not line.farmer_id or not line.batch_id or not line.batch_id.bonus_time_range_id:
                 line.all_period_bonus_ids = False
                 continue
-
+            
             time_range = line.batch_id.bonus_time_range_id
-
+            
             # Search for ALL bonuses for this farmer in the period
             all_bonuses = self.env['farmer.bonus'].search([
                 ('farmer_id', '=', line.farmer_id.id),
@@ -390,10 +390,10 @@ class FarmerBonusBatchLine(models.Model):
                 ('end_date', '<=', time_range.date_end),
                 ('state', '!=', 'cancelled'),
             ], order='start_date asc')
-
+            
             line.all_period_bonus_ids = all_bonuses
-
-    @api.depends('bonus_ids', 'bonus_ids.is_eligible', 'total_deductions', 'period_total_deductions',
+    
+    @api.depends('bonus_ids', 'bonus_ids.is_eligible', 'total_deductions', 'period_total_deductions', 
                  'batch_id.generation_type', 'farmer_id')
     def _compute_has_non_eligible(self):
         """Check if line has any non-eligible bonuses or has deductions
