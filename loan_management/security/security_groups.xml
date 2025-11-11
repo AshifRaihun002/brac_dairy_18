@@ -1,5 +1,14 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <odoo>
+    <record id="farmer_loan_category" model="ir.module.category">
+        <field name="name">Farmer Loan</field>
+    </record>
+
+    <record id="group_farmer_loan" model="res.groups">
+        <field name="name">Farmer Loan</field>
+        <field name="category_id" ref="loan_management.farmer_loan_category"/>
+    </record>
+
     <record id="category_staff_loan" model="ir.module.category">
         <field name="name">Staff Loan</field>
     </record>

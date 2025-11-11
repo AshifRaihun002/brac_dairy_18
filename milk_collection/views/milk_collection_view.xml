@@ -328,12 +328,14 @@
               name="Milk Collection"
               parent="milk_collection.menu_milk_collection"
               action="action_milk_collection"
+              groups="milk_collection.group_milk_collection"
               sequence="20"/>
 
     <menuitem id="menu_total_milk_collection"
               name="Total Milk Collection"
               parent="milk_collection.menu_milk_collection"
               action="action_total_milk_collection"
+              groups="milk_collection.group_milk_collection"
               sequence="30"/>
 
 
