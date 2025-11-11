@@ -46,6 +46,9 @@ class StaffLoan(models.Model):
     ho_company_id = fields.Many2one('res.company', string='Head Office', default=_get_default_ho_company)
     is_installment_generated = fields.Boolean(string="Is Installment Generated", default=False)
 
+    loan_type_id = fields.Many2one('staff.loan.type', string="Loan Type", tracking=True)
+    expense_account_id = fields.Many2one('account.account', string="Expense Account", tracking=True, domain="[('company_ids', 'in', chilling_center_id)]")
+
     @api.depends('name', 'employee_id')
     def _compute_display_name(self):
         for rec in self:
@@ -79,12 +82,12 @@ class StaffLoan(models.Model):
             'context': {'create': False, 'delete': False, 'edit': False}
         }
 
-    @api.depends('staff_installment_line_ids.installment', 'staff_installment_line_ids.status', 'total_amount')
+    @api.depends('staff_installment_line_ids.installment', 'staff_installment_line_ids.status', 'total_amount', 'total_interest')
     def _compute_already_adjusted_amount(self):
         for rec in self:
             rec.already_adjusted_amount = sum([line.installment for line in rec.staff_installment_line_ids if
                                                line.status == 'adjusted']) if rec.staff_installment_line_ids else 0
-            rec.remaining_amount = rec.total_amount - rec.already_adjusted_amount if rec.total_amount else 0
+            rec.remaining_amount = rec.total_amount + rec.total_interest - rec.already_adjusted_amount if rec.total_amount else 0
 
 
 
@@ -156,8 +159,8 @@ class StaffLoan(models.Model):
         if self.total_amount == 0:
             raise UserError(_('Total Amount to Pay must be greater than 0!'))
 
-        if not self.journal_id or not self.advance_account_id:
-            raise UserError(_('Please select a Journal and Advance Account!'))
+        if not self.journal_id or not self.advance_account_id or not self.expense_account_id:
+            raise UserError(_('Please select a Journal, Advance Account and Expense Account!'))
 
         if not self.disbursement_date:
             raise UserError(_('Please select the Disbursement Date!'))
@@ -267,6 +270,12 @@ class StaffLoan(models.Model):
         self.staff_installment_line_ids = lines
         self.is_installment_generated = True
 
+    def unlink(self):
+        for rec in self:
+            if rec.state not in ('draft', 'cancel'):
+                raise UserError(_('Loan can only be deleted in draft and cancel stage!'))
+        return super(StaffLoan, self).unlink()
+
 
 class StaffLoanInstallmentLine(models.Model):
     _name = 'staff.loan.installment.line'
@@ -366,7 +375,7 @@ class StaffLoanInstallmentLine(models.Model):
                         'staff_loan_installment_id': due_line.id,
                     }),
                     (0, 0, {
-                        'account_id': due_line.staff_loan_id.journal_id.default_account_id.id,
+                        'account_id': due_line.staff_loan_id.expense_account_id.id,
                         'company_id': due_line.chilling_center_id.id,
                         'debit': (due_line.installment + due_line.interest),
                         'credit': 0,
@@ -450,3 +459,10 @@ class HrEmployee(models.Model):
             'domain': [('employee_id', '=', self.id)],
             'context': {'create': False, 'delete': False, 'edit': False},
         }
+
+
+class StaffLoanType(models.Model):
+    _name = 'staff.loan.type'
+    _description = 'Staff Loan Type'
+
+    name = fields.Char(string='Type', required=True)

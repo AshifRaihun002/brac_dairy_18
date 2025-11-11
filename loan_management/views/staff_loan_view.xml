@@ -7,9 +7,10 @@
             <list string="Staff Loans"
                   decoration-success="is_closed and state == 'disburse'"
                   decoration-info="state == 'disburse' and not is_closed"
-                  decoration-danger="state == 'cancel'">
+                  decoration-danger="state == 'cancel'" duplicate="false">
                 <field name="name"/>
                 <field name="date"/>
+                <field name="loan_type_id"/>
                 <field name="employee_id"/>
                 <field name="principle_amount" sum="Total Principle"/>
                 <field name="opening_amount"/>
@@ -31,7 +32,7 @@
         <field name="name">installment.list</field>
         <field name="model">staff.loan.installment.line</field>
         <field name="arch" type="xml">
-            <list string="Installments">
+            <list string="Installments" duplicate="false">
                 <field name="name"/>
                 <field name="staff_loan_id"/>
                 <field name="due_date"/>
@@ -56,13 +57,16 @@
                 <field name="employee_id"/>
                 <field name="chilling_center_id"/>
                 <field name="state"/>
+                <field name="loan_type_id"/>
+                <separator/>
                 <filter name="filter_confirm" string="Confirmed" domain="[('state','=','confirm')]"/>
                 <filter name="filter_disburse" string="Disbursed" domain="[('state','=','disburse')]"/>
                 <filter name="filter_closed" string="Closed" domain="[('is_closed','=',True)]"/>
                 <separator/>
-                <filter string="Group by Staff" name="group_employee" context="{'group_by':'employee_id'}"/>
-                <filter string="Group by State" name="group_state" context="{'group_by':'state'}"/>
-                <filter string="Group by Chilling Center" name="group_cc" context="{'group_by':'chilling_center_id'}"/>
+                <filter string="Staff" name="group_employee" context="{'group_by':'employee_id'}"/>
+                <filter string="Status" name="group_state" context="{'group_by':'state'}"/>
+                <filter string="Chilling Center" name="group_cc" context="{'group_by':'chilling_center_id'}"/>
+                <filter string="Loan Type" name="group_type" context="{'group_by':'loan_type_id'}"/>
             </search>
         </field>
     </record>
@@ -71,7 +75,7 @@
         <field name="name">staff.loan.form</field>
         <field name="model">staff.loan</field>
         <field name="arch" type="xml">
-            <form string="Staff Loan">
+            <form string="Staff Loan" duplicate="false">
                 <header>
                     <button name="action_confirm" string="Confirm" type="object"
                             class="btn-outline-info" icon="fa-check-circle"
@@ -121,6 +125,8 @@
                     <group>
                         <group string="Loan Information">
                             <field name="date" required="1" readonly="state in ('disburse', 'cancel')"/>
+                            <field name="loan_type_id" required="1" readonly="state in ('disburse', 'cancel')"
+                                   options="{'no_create': True, 'no_edit': True}"/>
                             <field name="employee_id" required="1" domain="[('company_id', '=', chilling_center_id)]"
                                    options="{'no_create': True, 'no_edit': True}" readonly="state in ('disburse', 'cancel')"/>
                             <field name="principle_amount" required="1" readonly="state in ('disburse', 'cancel')"/>
@@ -147,6 +153,7 @@
                             <field name="journal_id" options="{'no_create': True, 'no_edit': True}" readonly="state in ('disburse', 'cancel')"/>
                             <field name="interest_account_id" options="{'no_create': True, 'no_edit': True}" readonly="state in ('disburse', 'cancel')"/>
                             <field name="advance_account_id" options="{'no_create': True, 'no_edit': True}" readonly="state in ('disburse', 'cancel')"/>
+                            <field name="expense_account_id" options="{'no_create': True, 'no_edit': True}" readonly="state in ('disburse', 'cancel')"/>
                             <field name="disbursement_move_id" options="{'no_create': True, 'no_edit': True}"
                                    readonly="1" force_save="1" invisible="disbursement_move_id == False"/>
                         </group>
@@ -191,32 +198,42 @@
         </field>
     </record>
 
-    <record id="hr_employee_staff_loan" model="ir.ui.view">
-        <field name="name">hr.employee.staff.loan</field>
-        <field name="model">hr.employee</field>
-        <field name="inherit_id" ref="hr.view_employee_form"/>
-        <field name="arch" type="xml">
-            <xpath expr="//div[@name='button_box']" position="inside">
-                <button name="action_view_staff_loan" class="oe_stat_button" icon="fa-money" type="object"
-                        invisible="staff_loan_count == 0">
-                    <div class="o_field_widget o_stat_info">
-                        <span class="o_stat_value">
-                            <field name="staff_loan_count"/>
-                        </span>
-                        <span class="o_stat_text">Loans</span>
-                    </div>
-                </button>
+<!--    <record id="hr_employee_staff_loan" model="ir.ui.view">-->
+<!--        <field name="name">hr.employee.staff.loan</field>-->
+<!--        <field name="model">hr.employee</field>-->
+<!--        <field name="inherit_id" ref="hr.view_employee_form"/>-->
+<!--        <field name="arch" type="xml">-->
+<!--            <xpath expr="//div[@name='button_box']" position="inside">-->
+<!--                <button name="action_view_staff_loan" class="oe_stat_button" icon="fa-money" type="object"-->
+<!--                        invisible="staff_loan_count == 0">-->
+<!--                    <div class="o_field_widget o_stat_info">-->
+<!--                        <span class="o_stat_value">-->
+<!--                            <field name="staff_loan_count"/>-->
+<!--                        </span>-->
+<!--                        <span class="o_stat_text">Loans</span>-->
+<!--                    </div>-->
+<!--                </button>-->
 
-                <button name="action_view_staff_loan_installment" class="oe_stat_button" icon="fa-lit-ol" type="object"
-                        invisible="installment_count == 0">
-                    <div class="o_field_widget o_stat_info">
-                        <span class="o_stat_value">
-                            <field name="installment_count"/>
-                        </span>
-                        <span class="o_stat_text">Loans</span>
-                    </div>
-                </button>
-            </xpath>
+<!--                <button name="action_view_staff_loan_installment" class="oe_stat_button" icon="fa-lit-ol" type="object"-->
+<!--                        invisible="installment_count == 0">-->
+<!--                    <div class="o_field_widget o_stat_info">-->
+<!--                        <span class="o_stat_value">-->
+<!--                            <field name="installment_count"/>-->
+<!--                        </span>-->
+<!--                        <span class="o_stat_text">Loans</span>-->
+<!--                    </div>-->
+<!--                </button>-->
+<!--            </xpath>-->
+<!--        </field>-->
+<!--    </record>-->
+
+    <record id="view_staff_loan_type" model="ir.ui.view">
+        <field name="name">staff.loan.type.list</field>
+        <field name="model">staff.loan.type</field>
+        <field name="arch" type="xml">
+            <list string="Loan Type" editable="bottom" delete="false">
+                <field name="name"/>
+            </list>
         </field>
     </record>
 
@@ -231,13 +248,39 @@
         </field>
     </record>
 
+    <record id="action_staff_loan_type" model="ir.actions.act_window">
+        <field name="name">Staff Loan Type</field>
+        <field name="res_model">staff.loan.type</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first Staff Loan Type
+            </p>
+        </field>
+    </record>
+
     <menuitem id="menu_staff_loan_root"
               name="Staff Loan"
+              groups="loan_management.group_staff_loan"
               web_icon="loan_management,static/description/icon.png"/>
 
     <menuitem id="menu_staff_loan"
               name="Staff Loans"
               parent="loan_management.menu_staff_loan_root"
               action="action_staff_loan"
+              groups="loan_management.group_staff_loan"
               sequence="30"/>
+
+    <menuitem id="menu_staff_configuration"
+              name="Configuration"
+              parent="loan_management.menu_staff_loan_root"
+              groups="loan_management.staff_loan_configuration"
+              sequence="40"/>
+
+    <menuitem id="menu_staff_loan_type"
+              name="Loan Types"
+              parent="loan_management.menu_staff_configuration"
+              action="action_staff_loan_type"
+              groups="loan_management.staff_loan_configuration"
+              sequence="10"/>
 </odoo>
