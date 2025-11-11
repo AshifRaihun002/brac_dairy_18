@@ -3,7 +3,7 @@
     'name': 'Report Header',
     'summary': 'Report Header',
     'description': 'Report Header',
-    'version': '18.0.1.0.3',
+    'version': '18.0.1.0.4',
     'category': 'Purchase',
     'author': 'Mehedi Khan',
     'maintainer': 'Mehedi Khan',
