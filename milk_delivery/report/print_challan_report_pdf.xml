@@ -27,12 +27,36 @@
                     </style>
 
                     <div style="text-align:center; margin-bottom:5px;">
-                        <h3>
-                            <strong>BRAC Dairy &amp; Food Project</strong>
-                        </h3>
+                        <t t-set="head_office"
+                           t-value="request.env['res.company'].sudo().search([('is_head_office','=',True)], limit=1)"/>
+                        <t t-if="head_office">
+                            <div style="font-size:10px; line-height:1.3;">
+                                <strong t-esc="head_office.name"/>
+                            </div>
+                            <div style="font-size:9px;">
+                                <t t-if="head_office.street">
+                                    <t t-esc="head_office.street"/>
+                                </t>
+                                <t t-if="head_office.street2">,
+                                    <t t-esc="head_office.street2"/>
+                                </t>
+                                <t t-if="head_office.city">,
+                                    <t t-esc="head_office.city"/>
+                                </t>
+                                <t t-if="head_office.state_id">,
+                                    <t t-esc="head_office.state_id.name"/>
+                                </t>
+                            </div>
+                        </t>
+                        <t t-else="">
+                            <div style="font-size:9px;">
+                                <em>No Head Office company found!</em>
+                            </div>
+                        </t>
                         <h4>
                             <strong>Milk Dispatch Challan</strong>
                         </h4>
+
                         <div style="text-align:right; font-size:9px;">F.MPR-10<br/>Rev.-01
                         </div>
                     </div>
@@ -63,7 +87,7 @@
                                 <strong>Driver Name:</strong>
                             </td>
                             <td>
-<!--                                <span t-field="o.driver_id.name"/>-->
+                                <!--                                <span t-field="o.driver_id.name"/>-->
                             </td>
                         </tr>
                         <tr>
@@ -307,27 +331,27 @@
                                     </thead>
                                     <tbody>
                                         <tr>
-                                            <td >Received Lock</td>
+                                            <td>Received Lock</td>
                                             <td>
-<!--                                                <span t-field="o.chamber_fc_received_lock_no"/>-->
+                                                <span t-field="o.chamber_fc_received_lock_no"/>
                                             </td>
                                             <td>
-<!--                                                <span t-field="o.chamber_mc_received_lock_no"/>-->
+                                                <span t-field="o.chamber_mc_received_lock_no"/>
                                             </td>
                                             <td>
-<!--                                                <span t-field="o.chamber_rc_received_lock_no"/>-->
+                                                <span t-field="o.chamber_rc_received_lock_no"/>
                                             </td>
                                         </tr>
                                         <tr>
                                             <td>Send Lock</td>
                                             <td>
-<!--                                                <span t-field="o.chamber_fc_sended_lock_no"/>-->
+                                                <span t-field="o.chamber_fc_sended_lock_no"/>
                                             </td>
                                             <td>
-<!--                                                <span t-field="o.chamber_mc_sended_lock_no"/>-->
+                                                <span t-field="o.chamber_mc_sended_lock_no"/>
                                             </td>
                                             <td>
-<!--                                                <span t-field="o.chamber_rc_sended_lock_no"/>-->
+                                                <span t-field="o.chamber_rc_sended_lock_no"/>
                                             </td>
                                         </tr>
                                     </tbody>
@@ -364,18 +388,18 @@
                                 <p>Designation: ....................</p>
                                 <p>Date: ....................</p>
                             </td>
-                            <td class="signature-box">
-                                <p>Production Department</p>
-                                <p>Signature: ..................</p>
-                                <p>Designation: ....................</p>
-                                <p>Date: ....................</p>
-                            </td>
-                            <td class="signature-box">
-                                <p>Accounts Department</p>
-                                <p>Signature: ..................</p>
-                                <p>Designation: ....................</p>
-                                <p>Date: ....................</p>
-                            </td>
+                            <!--                            <td class="signature-box">-->
+                            <!--                                <p>Production Department</p>-->
+                            <!--                                <p>Signature: ..................</p>-->
+                            <!--                                <p>Designation: ....................</p>-->
+                            <!--                                <p>Date: ....................</p>-->
+                            <!--                            </td>-->
+                            <!--&lt;!&ndash;                            <td class="signature-box">&ndash;&gt;-->
+                            <!--                                <p>Accounts Department</p>-->
+                            <!--                                <p>Signature: ..................</p>-->
+                            <!--                                <p>Designation: ....................</p>-->
+                            <!--                                <p>Date: ....................</p>-->
+                            <!--                            </td>-->
                         </tr>
                     </table>
                     <div class="text-center mt-4">

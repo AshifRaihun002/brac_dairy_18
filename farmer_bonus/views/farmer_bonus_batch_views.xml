@@ -147,37 +147,42 @@
                                       decoration-warning="non_eligible_bonus_count > 0 and not non_eligible_approved"
                                       decoration-success="non_eligible_approved or non_eligible_bonus_count == 0">
                                     <field name="sequence" widget="handle"/>
+                                    <field name="chilling_center_id" optional="show"/>
+                                    <field name="farmer_code"/>
                                     <field name="farmer_id" readonly="1"
                                            options="{'no_create': True, 'no_create_edit': True}"/>
-                                    <field name="chilling_center_id" optional="hide"/>
+
                                     <field name="has_non_eligible" column_invisible="1"/>
-                                    <field name="can_edit_deduction_approval" column_invisible="1"/>
                                     <field name="total_gross_bonus" sum="Total Gross" optional="hide"
                                            widget="monetary" options="{'currency_field': 'currency_id'}"/>
                                     <field name="total_deductions" sum="Total Deductions" optional="hide"
                                            widget="monetary" options="{'currency_field': 'currency_id'}"
+                                           decoration-warning="total_deductions > 0"
                                            column_invisible="parent.generation_type == 'eligible'"/>
+                                    <field name="period_total_deductions" sum="Deductions" optional="hide"
+                                           widget="monetary" options="{'currency_field': 'currency_id'}"
+                                           decoration-danger="period_total_deductions > 0"
+                                           column_invisible="parent.generation_type != 'non_eligible'"
+                                           help="Total deductions for this farmer across the entire period (includes all batches)"/>
                                     <field name="total_net_bonus" sum="Total Net" optional="hide"
                                            widget="monetary" options="{'currency_field': 'currency_id'}"/>
                                     <field name="unpaid_dues_amount" string="Farmer Dues"
                                            widget="monetary" options="{'currency_field': 'currency_id'}" optional="hide"
                                            readonly="1" column_invisible="parent.generation_type == 'eligible'"/>
-                                    <field name="eligible_amount" sum="Total Eligible" optional="hide"
+                                    <field name="eligible_amount" sum="Amount" optional="show" column_invisible="parent.generation_type == 'non_eligible'"
                                            widget="monetary" options="{'currency_field': 'currency_id'}"/>
-                                    <field name="allow_deduction_payment" widget="boolean_toggle"
-                                           string="Allow Deduction Payment"
-                                           readonly="not can_edit_deduction_approval or state in ['posted', 'completed']"
-                                           help="Allow paying deductions through non-eligible amount (increases approval limit)"/>
-<!--                                                                               column_invisible="not parent.has_non_eligible"-->
 
-                                    <field name="original_non_eligible_amount" string="Non-Eligible Limit"
+                                    <field name="original_non_eligible_amount" string="Net Bonus Amount"
                                            widget="monetary" options="{'currency_field': 'currency_id'}" sum="Total Non-Eligible Limit"
-                                           readonly="1" optional="show" column_invisible="not parent.has_non_eligible"
-                                           help="Maximum non-eligible amount that can be approved (includes deductions if allowed)"/>
-                                    <field name="non_eligible_amount" sum="Total Non-Eligible" string="Payable Non-Eligible" readonly="False"
+                                           readonly="1" optional="show" column_invisible="not parent.has_non_eligible"/>
+                                    <field name="non_eligible_amount" sum="Total Non-Eligible" string="Edit Bonus" readonly="parent.state != 'confirmed'"
                                            widget="monetary" options="{'currency_field': 'currency_id'}"
                                            decoration-warning="non_eligible_amount > 0" column_invisible="not parent.has_non_eligible"/>
-                                    <field name="paying_amount" sum="Total Paying Amount" optional="show"
+
+                                    <field name="remarks" string="Remarks" column_invisible="not parent.has_non_eligible"/>
+                                    <field name="difference_from_net" string="Deference" column_invisible="not parent.has_non_eligible"/>
+
+                                    <field name="paying_amount" sum="Total Paying Amount" optional="hide"
                                            widget="monetary" options="{'currency_field': 'currency_id'}"
                                            decoration-bf="1"/>
                                     <field name="paid_amount" sum="Total Paid" optional="show"
@@ -228,7 +233,7 @@
 <!--                                            invisible="bonus_count == 0"/>-->
 
                                     <button name="action_view_batch_line" type="object"
-                                            string="View Details" icon="fa-eye"/>
+                                            string="Overview" icon="fa-eye"/>
                                 </list>
                             </field>
                         </page>

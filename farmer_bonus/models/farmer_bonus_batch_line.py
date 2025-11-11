@@ -38,6 +38,11 @@ class FarmerBonusBatchLine(models.Model):
         help="Farmer receiving the bonus payment"
     )
 
+    farmer_code = fields.Char(
+        related='farmer_id.producer_code',
+        string='Farmer Code',
+    )
+
     # Chilling Center
     chilling_center_id = fields.Many2one(
         'res.company',
@@ -141,26 +146,31 @@ class FarmerBonusBatchLine(models.Model):
         help="Sum of non-eligible bonus amounts (requires manual approval). Can be adjusted but cannot exceed original amount."
     )
 
+    remarks = fields.Char(
+        string='Remarks',
+        help="Remarks for the non-eligible amount"
+    )
+
+    difference_from_net = fields.Monetary(
+        string='Difference from Net Amount',
+        currency_field='currency_id',
+        compute='_compute_difference_from_net',
+        store=True,
+        readonly=True,
+        help="Difference between net bonus amounts - non-eligible amount")
+
+    @api.depends('original_non_eligible_amount', 'non_eligible_amount')
+    def _compute_difference_from_net(self):
+        """Compute the difference between non-eligible amount and net amount"""
+        for line in self:
+            line.difference_from_net = line.original_non_eligible_amount - line.non_eligible_amount
+
+
     # Approval for non-eligible amount
     non_eligible_approved = fields.Boolean(
         string='Approve Non-Eligible Amount',
         default=False,
         help="Approve to add non-eligible amount to paying amount"
-    )
-    
-    # Allow deduction payment through non-eligible amount
-    allow_deduction_payment = fields.Boolean(
-        string='Allow Deduction Payment',
-        default=False,
-        groups='farmer_bonus.group_bonus_deduction_approver',
-        help="Allow paying total deductions through non-eligible amount. Restricted to authorized users."
-    )
-    
-    # Check if current user can edit deduction approval
-    can_edit_deduction_approval = fields.Boolean(
-        string='Can Edit Deduction Approval',
-        compute='_compute_can_edit_deduction_approval',
-        help="True if current user has permission to edit deduction approval"
     )
     
     # Flag to check if line has non-eligible bonuses
@@ -193,7 +203,16 @@ class FarmerBonusBatchLine(models.Model):
         currency_field='currency_id',
         compute='_compute_amounts',
         store=True,
-        help="Sum of all deductions"
+        help="Sum of all deductions from bonuses in this batch line"
+    )
+    
+    # Period-wide deductions (for non-eligible batches)
+    period_total_deductions = fields.Monetary(
+        string='Period Total Deductions',
+        currency_field='currency_id',
+        compute='_compute_period_deductions',
+        store=True,
+        help="Total deductions for this farmer in the batch period (includes all bonuses, even from other batches)"
     )
 
     # Farmer Dues Management
@@ -262,10 +281,12 @@ class FarmerBonusBatchLine(models.Model):
         help="True if this line is at the final approval stage"
     )
 
-    @api.depends('farmer_id')
+    @api.depends('farmer_id', 'non_eligible_amount', 'non_eligible_approved')
     def _compute_farmer_bonus_stage(self):
+        """Set approval stage when non_eligible_amount > 0 and not yet approved"""
         for rec in self:
-            if rec.non_eligible_amount != 0 and not rec.non_eligible_approved:
+            # Set approval stage if there's non-eligible amount that needs approval
+            if rec.non_eligible_amount > 0 and not rec.non_eligible_approved:
                 approval = self.env['approval.line'].search(
                     [
                         ('approval_type', '=', 'farmer_bonus'),
@@ -317,52 +338,100 @@ class FarmerBonusBatchLine(models.Model):
             else:
                 line.bonus_periods = ''
     
-    @api.depends('bonus_ids', 'bonus_ids.is_eligible')
-    def _compute_has_non_eligible(self):
-        """Check if line has any non-eligible bonuses"""
+    @api.depends('farmer_id', 'batch_id', 'batch_id.bonus_time_range_id')
+    def _compute_period_deductions(self):
+        """Compute total deductions for the farmer in the batch period
+        This includes deductions from ALL bonuses (even from other batches) in the same period"""
         for line in self:
-            line.has_non_eligible = any(not bonus.is_eligible for bonus in line.bonus_ids)
+            if not line.farmer_id or not line.batch_id or not line.batch_id.bonus_time_range_id:
+                line.period_total_deductions = 0.0
+                continue
+            
+            time_range = line.batch_id.bonus_time_range_id
+            
+            # Search for ALL bonuses for this farmer in the period
+            # This will include bonuses from other batches (e.g., eligible batch)
+            all_period_bonuses = self.env['farmer.bonus'].search([
+                ('farmer_id', '=', line.farmer_id.id),
+                ('start_date', '>=', time_range.date_start),
+                ('end_date', '<=', time_range.date_end),
+                ('state', '!=', 'cancelled'),
+            ])
+            
+            # Sum all absence deductions from the period
+            line.period_total_deductions = sum(all_period_bonuses.mapped('absence_deduction'))
     
-    def _compute_can_edit_deduction_approval(self):
-        """Check if current user can edit deduction approval"""
+    @api.depends('bonus_ids', 'bonus_ids.is_eligible', 'total_deductions', 'period_total_deductions', 
+                 'batch_id.generation_type', 'farmer_id')
+    def _compute_has_non_eligible(self):
+        """Check if line has any non-eligible bonuses or has deductions
+        
+        For non-eligible batches: Check period-wide deductions (includes all batches)
+        For eligible/all batches: Check only current batch bonuses
+        """
         for line in self:
-            line.can_edit_deduction_approval = self.env.user.has_group('farmer_bonus.group_bonus_deduction_approver')
+            # Line has non-eligible if there are non-eligible bonuses OR if there are deductions
+            has_non_eligible_bonuses = any(not bonus.is_eligible for bonus in line.bonus_ids)
+            
+            # Check for deductions based on batch type
+            if line.batch_id.generation_type == 'non_eligible':
+                # For non-eligible batches, check period-wide deductions
+                has_deductions = line.period_total_deductions > 0
+            else:
+                # For eligible/all batches, check only current batch deductions
+                has_deductions = line.total_deductions > 0
+            
+            line.has_non_eligible = has_non_eligible_bonuses or has_deductions
 
     @api.depends('bonus_ids.gross_bonus', 'bonus_ids.net_bonus', 'bonus_ids.absence_deduction',
                  'bonus_ids.unpaid_dues_amount', 'bonus_ids.is_eligible', 'bonus_ids.amount_to_pay',
-                 'allow_deduction_payment')
+                 'batch_id.generation_type', 'farmer_id', 'period_total_deductions')
     def _compute_amounts(self):
-        """Compute bonus amount totals"""
+        """Compute bonus amount totals
+        
+        Logic: 
+        - Eligible amount = sum of eligible bonuses (before dues deduction)
+        - Non-eligible amount = sum of non-eligible bonuses + deductions
+        - For NON-ELIGIBLE batches: Use period_total_deductions (ALL deductions from the period)
+        - For ELIGIBLE/ALL batches: Use only deductions from current batch bonuses
+        - This way, deductions are always handled in the non-eligible approval flow
+        """
         for line in self:
             bonuses = line.bonus_ids
             eligible_bonuses = bonuses.filtered('is_eligible')
             non_eligible_bonuses = bonuses.filtered(lambda b: not b.is_eligible)
 
-            # Calculate totals
+            # Calculate totals from bonuses in this batch line
             line.total_gross_bonus = sum(bonuses.mapped('gross_bonus'))
             line.total_net_bonus = sum(bonuses.mapped('net_bonus'))
 
-            # Calculate total deductions (absence + unpaid dues)
+            # Calculate deductions from bonuses in this batch line only
             absence_deductions = sum(bonuses.mapped('absence_deduction'))
-            unpaid_dues = sum(bonuses.mapped('unpaid_dues_amount'))
-            # line.total_deductions = absence_deductions + unpaid_dues
             line.total_deductions = absence_deductions
 
-            # Calculate eligible amount (use pre_due_bonus instead of amount_to_pay)
-            # This gives us the amount before dues deduction
+            # Calculate eligible amount (use pre_due_bonus - amount before dues deduction)
             line.eligible_amount = sum(eligible_bonuses.mapped('pre_due_bonus'))
 
-            # Store original non-eligible amount for validation reference
-            # If deduction payment is allowed, add total deductions to the limit
-            original_amount = sum(non_eligible_bonuses.mapped('amount_to_pay'))
-            if line.allow_deduction_payment:
-                line.original_non_eligible_amount = original_amount + line.total_deductions
+            # Calculate non-eligible amount INCLUDING deductions
+            base_non_eligible = sum(non_eligible_bonuses.mapped('amount_to_pay'))
+            
+            # For non-eligible batches: Use period-wide deductions
+            # For eligible/all batches: Use only current batch deductions
+            if line.batch_id.generation_type == 'non_eligible':
+                # Use period_total_deductions which includes ALL bonuses in the period
+                deductions_to_include = line.period_total_deductions
             else:
-                line.original_non_eligible_amount = original_amount
+                # Use only deductions from current batch line
+                deductions_to_include = line.total_deductions
+            
+            # Original non-eligible amount = non-eligible bonuses + deductions
+            # This is the limit for manual adjustment
+            line.original_non_eligible_amount = base_non_eligible + deductions_to_include
 
-            # Set non_eligible_amount to original if not manually set or if bonuses changed
+            # Set non_eligible_amount to include deductions by default
+            # Only set if not manually edited
             if not line.non_eligible_amount or line.non_eligible_amount == 0:
-                line.non_eligible_amount = original_amount
+                line.non_eligible_amount = line.original_non_eligible_amount
 
     @api.depends('farmer_id', 'bonus_ids')
     def _compute_unpaid_dues_amount(self):
@@ -535,6 +604,12 @@ class FarmerBonusBatchLine(models.Model):
                     )
                 }
             }
+        
+        # Trigger approval stage computation when non_eligible_amount changes from 0 to > 0
+        # This ensures approval stage is set even when initially there was no non-eligible amount
+        if self.non_eligible_amount > 0 and not self.non_eligible_approved:
+            # Force recompute approval stage
+            self._compute_farmer_bonus_stage()
 
         # If amount was reduced and approval was granted, provide info (but don't reset)
         if self.non_eligible_approved and self.non_eligible_amount < self.original_non_eligible_amount:

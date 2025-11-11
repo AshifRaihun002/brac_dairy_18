@@ -6,13 +6,6 @@ class ResCompanyInherit(models.Model):
 
     milk_transit_location_id = fields.Many2one('stock.location', string="Milk Transit Location",
                                                domain="[('usage', '=', 'transit')]")
-
-    litre_to_kg_factor = fields.Float(
-        string="Litre to Kilogram (conversion factor)",
-        digits=(12, 3),
-        default=1.027,
-        help="Multiply litres by this factor to get kilograms (kg = litres × factor)."
-    )
     
     active_qc_chemical_consumption_id = fields.Many2one(
         'qc.chemical.consumption',
@@ -34,12 +27,6 @@ class ResConfigSettings(models.TransientModel):
     milk_transit_location_id = fields.Many2one('stock.location', string="Milk Transit Location",
                                               related='company_id.milk_transit_location_id', readonly=False,
                                               domain="['&','|', ('usage', '=', 'transit'), ('company_id', '=', company_id), ('company_id', '=', False)]")
-
-    litre_to_kg_factor = fields.Float(
-        string="Litre to Kilogram (conversion factor)",
-        digits=(12, 3),
-        help="Multiply litres by this factor to get kilograms (kg = litres × factor).",
-        related='company_id.litre_to_kg_factor', readonly=False )
     
     active_qc_chemical_consumption_id = fields.Many2one(
         'qc.chemical.consumption',

@@ -114,7 +114,7 @@
 
     <menuitem id="menu_staff_loan_modification"
               name="Loan Modifications"
-              parent="menu_loan_root"
+              parent="loan_management.menu_staff_loan_root"
               action="action_staff_loan_modification"
               sequence="40"/>
 

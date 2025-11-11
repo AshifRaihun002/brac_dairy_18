@@ -22,7 +22,7 @@
 
                     <field name="approval_stage_id"
                            widget="statusbar"
-                           domain="[('approval_type', '=', producer_type),('company_id', '=', company_id)]"/>
+                           domain="[('approval_type', '=', producer_type)]"/>
 
                     <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,in_progress,approved,cancel"/>
                 </header>

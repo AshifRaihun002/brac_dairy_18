@@ -1,0 +1,240 @@
+<odoo>
+    <data>
+        <template id="staff_loan_status_template">
+            <t t-call="web.html_container">
+                <t t-foreach="docs" t-as="doc">
+                    <t t-call="web.external_layout">
+                        <div class="page">
+                            <style>
+                                .loan-header {
+                                margin-bottom: 20px;
+                                }
+                                .loan-info-table {
+                                width: 100%;
+                                margin-bottom: 30px;
+                                }
+                                .loan-info-table td {
+                                padding: 5px;
+                                font-size: 12px;
+                                }
+                                .loan-info-table .label {
+                                font-weight: bold;
+                                width: 180px;
+                                }
+                                .loan-info-table .colon {
+                                width: 20px;
+                                }
+                                .installment-title {
+                                font-size: 16px;
+                                font-weight: bold;
+                                margin-top: 20px;
+                                margin-bottom: 10px;
+                                }
+                                .installment-table {
+                                width: 100%;
+                                border-collapse: collapse;
+                                margin-top: 10px;
+                                }
+                                .installment-table th,
+                                .installment-table td {
+                                border: 1px solid black;
+                                padding: 8px;
+                                text-align: center;
+                                font-size: 11px;
+                                }
+                                .installment-table th {
+                                background-color: #f0f0f0;
+                                font-weight: bold;
+                                }
+                                .company-header {
+                                text-align: center;
+                                margin-bottom: 5px;
+                                }
+                                .company-name {
+                                font-size: 18px;
+                                font-weight: bold;
+                                }
+                                .company-address {
+                                font-size: 12px;
+                                margin-bottom: 10px;
+                                }
+                                .report-title {
+                                font-size: 16px;
+                                font-weight: bold;
+                                text-align: center;
+                                margin-bottom: 20px;
+                                text-decoration: underline;
+                                }
+                            </style>
+
+                            <!-- Report Title -->
+                            <div class="report-title">
+                                Loan Status
+                            </div>
+
+                            <!-- Get ALL adjusted lines sorted by date descending for the table -->
+                            <t t-set="adjusted_lines"
+                               t-value="doc.staff_installment_line_ids.filtered(lambda l: l.status == 'adjusted').sorted(key=lambda r: r.due_date, reverse=True)"/>
+
+                            <!-- Get the LAST (most recent) adjusted line for Principal Outstanding at top -->
+                            <t t-set="last_adjusted_line" t-value="adjusted_lines[0] if adjusted_lines else False"/>
+
+                            <!-- Loan Information -->
+                            <table class="loan-info-table">
+                                <tr>
+                                    <td class="label">PIN</td>
+                                    <td class="colon">:</td>
+                                    <td>
+                                        <t t-esc="doc.employee_id.pin_no or ''"/>
+                                    </td>
+                                    <td style="width: 50px;"></td>
+                                    <td class="label">Sanction Date</td>
+                                    <td class="colon">:</td>
+                                    <td>
+                                        <t t-esc="doc.disbursement_date.strftime('%B %d, %Y') if doc.disbursement_date else ''"/>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="label">Name</td>
+                                    <td class="colon">:</td>
+                                    <td>
+                                        <t t-esc="doc.employee_id.nickname or doc.employee_id.name or ''"/>
+                                    </td>
+                                    <td style="width: 50px;"></td>
+                                    <td class="label">Disbursement Date</td>
+                                    <td class="colon">:</td>
+                                    <td>
+                                        <t t-esc="doc.disbursement_date.strftime('%B %d, %Y') if doc.disbursement_date else ''"/>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="label">Designation</td>
+                                    <td class="colon">:</td>
+                                    <td>
+                                        <t t-esc="doc.employee_id.job_id.name or ''"/>
+                                    </td>
+                                    <td style="width: 50px;"></td>
+                                    <td class="label">Sanction Amount</td>
+                                    <td class="colon">:</td>
+                                    <td>
+                                        <t t-esc="'{:,.0f}'.format(doc.principle_amount)"/>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="label">Dept/ Project</td>
+                                    <td class="colon">:</td>
+                                    <td>
+                                        <t t-esc="doc.ho_company_id.name or ''"/>
+                                    </td>
+                                    <td style="width: 50px;"></td>
+                                    <td class="label">Installment Size</td>
+                                    <td class="colon">:</td>
+                                    <td>
+                                        <t t-esc="'{:,.0f}'.format(doc.installment_amount)"/>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="label">Loan No.</td>
+                                    <td class="colon">:</td>
+                                    <td>
+                                        <t t-esc="doc.name or ''"/>
+                                    </td>
+                                    <td style="width: 50px;"></td>
+                                    <td class="label">Principal Outstanding</td>
+                                    <td class="colon">:</td>
+                                    <td>
+                                        <t t-if="last_adjusted_line">
+                                            <t t-esc="'{:,.0f}'.format(last_adjusted_line.closing_principal)"/>
+                                        </t>
+                                        <t t-else="">
+                                            <t t-esc="'{:,.0f}'.format(doc.total_amount)"/>
+                                        </t>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="label">Interest Rate</td>
+                                    <td class="colon">:</td>
+                                    <td>
+                                        <t t-esc="doc.interest_rate or 0"/>
+                                    </td>
+                                    <td style="width: 50px;"></td>
+                                    <td class="label">Last Collection Date</td>
+                                    <td class="colon">:</td>
+                                    <td>
+                                        <t t-if="last_adjusted_line and last_adjusted_line.due_date">
+                                            <t t-esc="last_adjusted_line.due_date.strftime('%B, %Y')"/>
+                                        </t>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="label"></td>
+                                    <td class="colon"></td>
+                                    <td></td>
+                                    <td style="width: 50px;"></td>
+                                    <td class="label">Current Status</td>
+                                    <td class="colon">:</td>
+                                    <td>
+                                        <t t-if="doc.state == 'disburse'">INACTIVE</t>
+                                        <t t-else="">ACTIVE</t>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <!-- Installment Details -->
+                            <div class="installment-title">Installment Details</div>
+
+                            <table class="installment-table">
+                                <thead>
+                                    <tr>
+                                        <th>Year</th>
+                                        <th>Month</th>
+                                        <th>Principal Realized</th>
+                                        <th>Interest Realized</th>
+                                        <th>Principal Outstanding</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-foreach="adjusted_lines" t-as="line">
+                                        <tr>
+                                            <td>
+                                                <t t-esc="line.due_date.year if line.due_date else ''"/>
+                                            </td>
+                                            <td>
+                                                <t t-esc="line.due_date.strftime('%B') if line.due_date else ''"/>
+                                            </td>
+                                            <td>
+                                                <t t-esc="'{:,.2f}'.format(line.installment)"/>
+                                            </td>
+                                            <td>
+                                                <t t-esc="'{:,.2f}'.format(line.interest)"/>
+                                            </td>
+                                            <td>
+                                                <t t-esc="'{:,.0f}'.format(line.closing_principal)"/>
+                                            </td>
+                                            <td>
+                                                <t t-if="line.status == 'adjusted'">Adjusted</t>
+                                                <t t-else="">Not Adjusted</t>
+                                            </td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+                    </t>
+                </t>
+            </t>
+        </template>
+
+        <!-- Report Action -->
+        <record id="action_staff_loan_status_report" model="ir.actions.report">
+            <field name="name">Loan Status</field>
+            <field name="model">staff.loan</field>
+            <field name="report_type">qweb-html</field>
+            <field name="report_name">loan_management.staff_loan_status_template</field>
+            <field name="report_file">loan_management.staff_loan_status_template</field>
+            <field name="binding_model_id" ref="model_staff_loan"/>
+            <field name="binding_type">report</field>
+        </record>
+    </data>
+</odoo>

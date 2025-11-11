@@ -198,8 +198,7 @@ class ModelFarmer(models.Model):
             if rec.company_id:
                 approval = self.env['approval.line'].sudo().search(
                     [
-                        ('approval_type', '=', 'model_farmer'),
-                        ('company_id', '=', rec.company_id.id),
+                        ('approval_type', '=', 'model_farmer')
                     ],
                     order="sequence asc",
                     limit=1,
@@ -287,7 +286,6 @@ class ModelFarmer(models.Model):
 
             next_stage = rec.env['approval.line'].sudo().search([
                 ('approval_type', '=', 'model_farmer'),
-                ('company_id', '=', rec.company_id.id),
                 ('sequence', '>', current_stage.sequence)
             ], order='sequence', limit=1)
 
@@ -400,7 +398,6 @@ class ModelFarmer(models.Model):
             # Find previous stage
             previous_stage = rec.env['approval.line'].sudo().search([
                 ('approval_type', '=', 'model_farmer'),
-                ('company_id', '=', rec.company_id.id),
                 ('sequence', '<', current_stage.sequence)
             ], order='sequence desc', limit=1)
 
