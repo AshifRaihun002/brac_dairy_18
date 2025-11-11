@@ -89,9 +89,9 @@ class MilkUnloading(models.Model):
     @api.depends('is_fc_filled', 'is_mc_filled', 'is_rc_filled', 'is_fc_unloaded', 'is_mc_unloaded', 'is_fc_unloaded')
     def _compute_partial_unload(self):
         for rec in self:
-            rec.is_fully_unload = all(((rec.is_fc_filled and rec.is_fc_unloaded),
-                                       (rec.is_mc_filled and rec.is_mc_unloaded),
-                                       (rec.is_rc_filled and rec.is_rc_unloaded)))
+            rec.is_fully_unload = all(((rec.is_fc_filled == rec.is_fc_unloaded),
+                                       (rec.is_mc_filled == rec.is_mc_unloaded),
+                                       (rec.is_rc_filled == rec.is_rc_unloaded)))
             rec.is_partial_unload = not rec.is_fully_unload
 
     state = fields.Selection([
@@ -231,7 +231,7 @@ class MilkUnloading(models.Model):
         if self.weight_management_id.challan_ids:
             # Here, we simply write the total unloaded quantity to the challans.
             # This logic could be enhanced to distribute the quantity if needed.
-            self.weight_management_id.challan_ids.write({'factory_received_qty': self.total_unloaded_qty})
+            self.weight_management_id.challan_ids.write({'factory_qty_kg': self.total_unloaded_qty})
 
         # Step 4.4.7: Update Inventory for each silo
         for line in self.unloading_line_ids:
@@ -283,6 +283,10 @@ class AdjustedUnloadingValues(models.Model):
     weight_id = fields.Many2one('weight.management', string='Weight', related='tare_weight_id.weight_management_id')
     unloading_id = fields.Many2one('milk.unloading', string='Milk Unloading', related='tare_weight_id.unloading_id')
     silo_id = fields.Many2one('silo.management', string="Destination Silo")
+    state = fields.Selection([
+        ('draft', 'Draft'),
+        ('done', 'Done'),
+    ], string='State', default='draft')
     compartment_fc = fields.Boolean(string="FC", default=False)
     compartment_mc = fields.Boolean(string="MC", default=False)
     compartment_rc = fields.Boolean(string="RC", default=False)
@@ -366,7 +370,7 @@ class InheritSiloManagement(models.Model):
 
     @api.depends('unloading_qc_adjusted_ids.factory_fat_percent', 'unloading_qc_adjusted_ids.factory_snf_percent',
                  'unloading_qc_adjusted_ids.factory_clr_percent', 'unloading_qc_adjusted_ids.factory_temp',
-                 'unloading_qc_adjusted_ids.adjusted_factory_weight')
+                 'unloading_qc_adjusted_ids.adjusted_factory_weight', 'unloading_qc_adjusted_ids.state')
     def _calculate_current_qc(self):
         for rec in self:
             if not rec.unloading_qc_adjusted_ids:
@@ -380,6 +384,8 @@ class InheritSiloManagement(models.Model):
 
             if latest_unloading_ids:
                 for latest_unloading_id in latest_unloading_ids:
+                    if latest_unloading_id.state != 'done':
+                        continue
                     if not rec.current_fat_percent:
                         rec.current_fat_percent = latest_unloading_id.factory_fat_percent
                     else:
@@ -411,16 +417,18 @@ class InheritSiloManagement(models.Model):
                                                   0) * rec.current_quantity + latest_unloading_id.factory_fat * latest_unloading_id.adjusted_factory_weight) / (
                                                      rec.current_quantity + latest_unloading_id.adjusted_factory_weight)
                     if not rec.current_clr_kg:
-                        rec.current_clr_kg = latest_unloading_id.factory_clr_percent * latest_unloading_id.adjusted_factory_weight *.01
+                        rec.current_clr_kg = latest_unloading_id.factory_clr_percent * latest_unloading_id.adjusted_factory_weight * .01
                     else:
                         rec.current_clr_kg = (max(rec.current_clr_kg,
-                                                  0) * rec.current_quantity + ((latest_unloading_id.factory_clr_percent / 100) * latest_unloading_id.adjusted_factory_weight) * latest_unloading_id.adjusted_factory_weight) / (
+                                                  0) * rec.current_quantity + ((
+                                                                                           latest_unloading_id.factory_clr_percent / 100) * latest_unloading_id.adjusted_factory_weight) * latest_unloading_id.adjusted_factory_weight) / (
                                                      rec.current_quantity + latest_unloading_id.adjusted_factory_weight)
                     if not rec.current_snf_kg:
-                        rec.current_snf_kg = latest_unloading_id.factory_snf_percent * latest_unloading_id.adjusted_factory_weight *.01
+                        rec.current_snf_kg = latest_unloading_id.factory_snf_percent * latest_unloading_id.adjusted_factory_weight * .01
                     else:
                         rec.current_snf_kg = (max(rec.current_snf_kg,
-                                                  0) * rec.current_quantity + ((latest_unloading_id.factory_snf_percent/100) * latest_unloading_id.adjusted_factory_weight) * latest_unloading_id.adjusted_factory_weight) / (
+                                                  0) * rec.current_quantity + ((
+                                                                                           latest_unloading_id.factory_snf_percent / 100) * latest_unloading_id.adjusted_factory_weight) * latest_unloading_id.adjusted_factory_weight) / (
                                                      rec.current_quantity + latest_unloading_id.adjusted_factory_weight)
                     if not latest_unloading_id.is_weight_added:
                         rec.current_quantity += latest_unloading_id.adjusted_factory_weight
@@ -455,14 +463,18 @@ class InheritMilkTransfer(models.Model):
     factory_fc_qty_kg = fields.Float(string="Factory FC Qty (Kg)")
     factory_mc_qty_kg = fields.Float(string="Factory MC Qty (Kg)")
     factory_rc_qty_kg = fields.Float(string="Factory RC Qty (Kg)")
-    factory_qty_ltr = fields.Float()
-    # factory_qty_ltr = fields.Float(compute='_compute_factory_qty_ltr')
-    factory_qty_kg = fields.Float(compute='_compute_factory_qty_kg')
+    factory_qty_ltr = fields.Float(string="Factory Qty (ltr)", compute='_compute_factory_qty_ltr')
+    factory_qty_kg = fields.Float(string="Factory Qty (Kg)", compute='_compute_factory_qty_kg', store=True)
 
     @api.depends('factory_fc_qty_kg', 'factory_mc_qty_kg', 'factory_rc_qty_kg')
     def _compute_factory_qty_kg(self):
         for rec in self:
             rec.factory_qty_kg = rec.factory_fc_qty_kg + rec.factory_mc_qty_kg + rec.factory_rc_qty_kg
+
+    @api.depends('clr_factory', 'factory_qty_kg')
+    def _compute_factory_qty_ltr(self):
+        for rec in self:
+            rec.factory_qty_ltr = rec.factory_qty_kg / (1 + (rec.clr_factory / 100))
 
     # @api.depends('factory_qty_kg', 'chilling_center_id.litre_to_kg_factor')
     # def _compute_factory_qty_ltr(self):
@@ -652,7 +664,8 @@ class InheritTareWeightManagement(models.Model):
                             1 + (qc.get('clr', 0.0) / 1000)),
                     'silo_id': milk_unloading_line_id.silo_id.id,
                 }
-
+                milk_unloading_line_id.unloaded_qty_kgs += comp.get('adjusted_qty') * (1 + (qc.get('clr', 0.0) / 1000))
+                milk_unloading_line_id.is_weighted = True
                 # Add the command to create a new record
                 # (0, 0, vals) is the Odoo command to create and link a new record
                 vals_list.append((0, 0, vals))
@@ -761,8 +774,6 @@ class InheritTareWeightManagement(models.Model):
                 rec.weight_management_id.trip_id.state = 'awaiting_cip'
             # rec.milk_unloading_line_id.final_tare_weight = rec.weight_kgs
             rec._update_vehicle_occupancy(compartment_challans)
-            for line in rec.milk_unloading_line_ids:
-                line.is_weighted = True
             res = super(InheritTareWeightManagement, rec).action_confirm_tare_weight()
             return res
 
@@ -850,11 +861,11 @@ class MilkUnloadingLine(models.Model):
                 line.silo_available_space = 0.0
 
     # Step 4.4.3: Tare weight before unloading this compartment
-    initial_tare_weight = fields.Float(string="Tare Weight (Before)")
+    initial_tare_weight = fields.Float(string="Current Tare Weight")
     # Step 4.4.4: Tare weight after unloading this compartment
     final_tare_weight = fields.Float(string="Tare Weight")
 
-    unloaded_qty_kgs = fields.Float(string="Unloaded Qty (Kgs)", compute='_compute_unloaded_qty', store=True)
+    unloaded_qty_kgs = fields.Float(string="Unloaded Qty (Kgs)")
 
     # def _compute_current_tare_weight(self):
     #     for rec in self:
@@ -906,13 +917,13 @@ class MilkUnloadingLine(models.Model):
     #         else:
     #             rec.unloaded_qty_kgs = 0.0
 
-    @api.depends('initial_tare_weight', 'final_tare_weight')
-    def _compute_unloaded_qty(self):
-        for line in self:
-            if line.initial_tare_weight > 0 and line.final_tare_weight > 0:
-                line.unloaded_qty_kgs = line.initial_tare_weight - line.final_tare_weight
-            else:
-                line.unloaded_qty_kgs = 0.0
+    # @api.depends('initial_tare_weight', 'final_tare_weight')
+    # def _compute_unloaded_qty(self):
+    #     for line in self:
+    #         if line.initial_tare_weight > 0 and line.final_tare_weight > 0:
+    #             line.unloaded_qty_kgs = line.initial_tare_weight - line.final_tare_weight
+    #         else:
+    #             line.unloaded_qty_kgs = 0.0
 
     @api.constrains('initial_tare_weight', 'final_tare_weight')
     def _check_weights(self):
