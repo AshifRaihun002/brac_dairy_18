@@ -33,8 +33,9 @@
         'views/bonus_res_config_settings_view.xml',
         'views/menu_views.xml',
         'wizard/views_bonus_master_roll_pdf_report.xml',
-        'wizard/monthly_bonus_report_wizard_view.xml'
-        'reports/bonus_compare_report_template.xml,'
+        'wizard/views_bonus_compare_report_wizard.xml',
+        'wizard/monthly_bonus_report_wizard_view.xml',
+        'reports/bonus_compare_report_template.xml',
 
     ],
     'license': 'LGPL-3',

@@ -67,10 +67,5 @@
               action="farmer_due_action"
               sequence="30"/>
 
-    <!-- Reports Submenu -->
-    <menuitem id="menu_farmer_bonus_reports"
-              name="Reports"
-              parent="farmer_bonus_main_menu"
-              sequence="100"/>
 
 </odoo>

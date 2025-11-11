@@ -89,7 +89,7 @@
     <!-- Menu Item -->
     <menuitem id="menu_bonus_compare_report_wizard"
               name="Bonus Comparison Report"
-              parent="farmer_bonus.menu_farmer_bonus_reports"
+              parent="farmer_bonus.menu_bonus_master_roll_reporting_root"
               action="action_bonus_compare_report_wizard"
               sequence="20"/>
 </odoo>
