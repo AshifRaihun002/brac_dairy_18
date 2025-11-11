@@ -129,37 +129,25 @@ class ExcessBonusReportWizard(models.TransientModel):
     def _get_period_months(self, bonus_period):
         """
         Get list of months in the bonus period
+        (Matching approach from bonus compare report)
 
         Returns:
-            list: [{'name': 'Jan', 'start_date': date, 'end_date': date}, ...]
+            list: ['Jan', 'Feb', 'Mar'] - Simple list of month name strings
         """
         months = []
-        current_date = bonus_period.date_start
+        current_date = bonus_period.date_start.replace(day=1)
+        end_month = bonus_period.date_end.replace(day=1)
 
-        while current_date <= bonus_period.date_end:
-            # Get first and last day of current month within period
-            from calendar import monthrange
-            _, last_day = monthrange(current_date.year, current_date.month)
-            month_end = current_date.replace(day=last_day)
-
-            # Adjust for period boundaries
-            month_start = max(current_date.replace(day=1), bonus_period.date_start)
-            month_end = min(month_end, bonus_period.date_end)
-
-            months.append({
-                'name': current_date.strftime('%b'),
-                'full_name': current_date.strftime('%B'),
-                'start_date': month_start,  # Keep as date for Python processing
-                'end_date': month_end,      # Keep as date for Python processing
-                'start_date_str': month_start.strftime('%Y-%m-%d'),  # String for QWeb
-                'end_date_str': month_end.strftime('%Y-%m-%d'),      # String for QWeb
-            })
+        while current_date <= end_month:
+            month_name = current_date.strftime('%b')
+            if month_name not in months:
+                months.append(month_name)
 
             # Move to next month
             if current_date.month == 12:
-                current_date = current_date.replace(year=current_date.year + 1, month=1, day=1)
+                current_date = current_date.replace(year=current_date.year + 1, month=1)
             else:
-                current_date = current_date.replace(month=current_date.month + 1, day=1)
+                current_date = current_date.replace(month=current_date.month + 1)
 
         return months
 
@@ -229,7 +217,7 @@ class ExcessBonusReportWizard(models.TransientModel):
             total_paid = eligible_paid + non_eligible_paid
 
             # Calculate excess (paid - gross)
-            excess = total_paid - gross_bonus
+            excess = gross_bonus - total_paid
             
             # Determine category: farmer or society_manager
             category = 'Society Manager' if farmer.is_society_manager else 'Farmer'
@@ -239,8 +227,8 @@ class ExcessBonusReportWizard(models.TransientModel):
             cp_code = farmer.collection_point_id.code if farmer.collection_point_id else 'NO CP'
             cp_name = farmer.collection_point_id.name if farmer.collection_point_id else 'No Collection Point'
 
-            # Get month-wise data
-            months_data = self._get_farmer_month_data(farmer_id, months, company.id, bonus_period.id)
+            # Get month-wise data (pass the bonuses list)
+            months_data = self._get_farmer_month_data(farmer_id, months, company.id, bonus_period.id, bonuses)
 
             farmers_data.append({
                 'farmer_id': farmer.id,
@@ -269,34 +257,39 @@ class ExcessBonusReportWizard(models.TransientModel):
 
         return farmers_data
 
-    def _get_farmer_month_data(self, farmer_id, months, company_id, bonus_period_id):
+    def _get_farmer_month_data(self, farmer_id, months, company_id, bonus_period_id, farmer_bonuses):
         """
-        Get month-wise collection data for a farmer from milk.collection.line
+        Get month-wise collection data for a farmer from farmer.bonus records
+        (Similar approach to bonus comparison report)
+
+        Args:
+            farmer_id: ID of the farmer
+            months: list of month dictionaries with name, start_date, end_date
+            company_id: ID of the company/chilling center
+            bonus_period_id: ID of the bonus period
+            farmer_bonuses: list of farmer.bonus records for this farmer
 
         Returns:
-            list: [{'ltr': 0, 'tk': 0}, ...] for each month
+            list: [{'ltr': 0, 'tk': 0}, ...] for each month in order
         """
+        # Create a dictionary to map month names to collection amounts
+        monthly_collections = {}
+
+        # Get collections from farmer.bonus records (each bonus is for one month)
+        for bonus in farmer_bonuses:
+            month_name = bonus.start_date.strftime('%b')  # Get month abbreviation (Jan, Feb, Mar)
+            if month_name not in monthly_collections:
+                monthly_collections[month_name] = 0.0
+            monthly_collections[month_name] += bonus.total_milk_collected
+
+        # Build the result list in the order of months provided
         months_data = []
-
-        for month in months:
-            # Get actual milk collection for this specific month from milk.collection.line
-            milk_collections = self.env['milk.collection.line'].search([
-                ('partner_id', '=', farmer_id),
-                ('collection_date', '>=', month['start_date']),
-                ('collection_date', '<=', month['end_date']),
-                ('state', '=', 'complete')
-            ])
-
-            # Sum the quantity (liters) for this month
-            month_ltr = sum(line.quantity for line in milk_collections)
-
-            # For TK, we'll leave it 0 as it's not needed in the report
-            # (only showing Ltr in month columns, TK shown in TOTAL TK column)
-            month_tk = 0.0
+        for month_name in months:  # Now months is a simple list of strings like ['Jan', 'Feb', 'Mar']
+            month_ltr = monthly_collections.get(month_name, 0.0)
 
             months_data.append({
                 'ltr': round(month_ltr, 2),
-                'tk': round(month_tk, 2),
+                'tk': 0.0,  # Not used in report
             })
 
         return months_data

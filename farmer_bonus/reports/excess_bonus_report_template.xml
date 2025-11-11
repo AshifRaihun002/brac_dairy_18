@@ -84,7 +84,7 @@
                         <span style="margin-left: 20px;"><strong>CC Name: <t t-esc="header.get('chilling_center_name', '')"/></strong></span>
                         <span style="margin-left: 20px;"><strong>Date From: <t t-esc="header.get('period_start', '')"/> To:<t t-esc="header.get('period_end', '')"/></strong></span>
                         <!-- DEBUG: Show months count -->
-                        <span style="margin-left: 20px; color: red;"><strong>Months: <t t-esc="len(months) if months else 0"/></strong></span>
+<!--                        <span style="margin-left: 20px; color: red;"><strong>Months: <t t-esc="len(months) if months else 0"/></strong></span>-->
                     </div>
 
                     <!-- Group farmers by collection point -->
@@ -124,7 +124,7 @@
                                         <t t-if="months">
                                             <t t-foreach="months" t-as="month">
                                                 <th style="width: 4%;">
-                                                    <t t-esc="month.get('name') or month.get('name', 'N/A')"/>
+                                                    <t t-esc="month"/>
                                                 </th>
                                             </t>
                                         </t>
