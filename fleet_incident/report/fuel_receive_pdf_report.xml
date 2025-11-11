@@ -24,7 +24,7 @@
                                     Vehicle: <t t-esc="rec.get('vehicle_name', 'N/A')"/> |
                                     Driver: <t t-esc="rec.get('driver_name', 'N/A')"/> |
                                     PIN: <t t-esc="rec.get('pin', 'N/A')"/> |
-                                    Fuel Type: <t t-esc="rec.get('fuel_type', 'N/A')"/> 
+                                    Fuel Type: <t t-esc="rec.get('fuel_type', 'N/A')"/>
                                 </h5>
 
                                 <table class="table table-sm table-bordered" style="width:100%; font-size:13px;">
