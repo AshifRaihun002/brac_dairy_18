@@ -38,15 +38,20 @@
     <record id="action_dispatch_sheet_report" model="ir.actions.report">
         <field name="name">Dispatch Sheet Collection Report</field>
         <field name="model">dispatch.sheet.wizard</field>
-        <field name="report_type">qweb-html</field>
+        <field name="report_type">qweb-pdf</field>
         <field name="report_name">milk_collection.dispatch_sheet_template</field>
         <field name="report_file">milk_collection.dispatch_sheet_template</field>
         <field name="print_report_name">'Dispatch Sheet - %s' % (object.date)</field>
     </record>
 
+    <!-- ========== TEMPLATE STARTS ========== -->
     <template id="dispatch_sheet_template">
         <t t-call="web.html_container">
             <t t-foreach="docs" t-as="wizard">
+                <!-- Title fix -->
+                <t t-set="title">Dispatch Sheet - <t t-esc="wizard.date"/></t>
+                <head><title><t t-esc="title"/></title></head>
+
                 <div class="page">
                     <style>
                         body { font-size:10px; line-height:1.2; }
@@ -59,7 +64,7 @@
                     <div style="text-align:center; margin-bottom:5px;">
                         <h3><strong>BRAC Dairy &amp; Food Project</strong></h3>
                         <div style="font-size:11px;">
-                            Head Office: Brac at 66 - 66, Bir Uttam A. K Khandakar Road, Mohakhali, Dhaka-1212<br/>
+                            Head Office: Brac at 66 - 66, Bir Uttam A.K. Khandakar Road, Mohakhali, Dhaka-1212<br/>
                             Phn: +88 02-9844180-5550
                         </div>
                         <h4><strong>Dispatch Sheet Collection Report</strong></h4>
@@ -74,7 +79,7 @@
                         </tr>
                         <tr>
                             <td><strong>CC Code:</strong></td>
-                            <td><t t-esc="wizard.chilling_center_id.id"/></td>
+                            <td><t t-esc="wizard.chilling_center_id.company_registry or wizard.chilling_center_id.id"/></td>
                             <td><strong>CC Name:</strong></td>
                             <td><span t-field="wizard.chilling_center_id.name"/></td>
                         </tr>
@@ -86,6 +91,7 @@
                         </tr>
                     </table>
 
+                    <!-- LOOP THROUGH COLLECTION POINTS -->
                     <t t-foreach="collection_points" t-as="cp_data">
                         <h5 style="margin:5px 0;"><strong>Collection Point:</strong> <t t-esc="cp_data['cp'].name"/></h5>
 
@@ -113,37 +119,29 @@
                                         <td><t t-esc="line.producer_code"/></td>
                                         <td><t t-esc="line.partner_id.name"/></td>
                                         <td><t t-esc="line.partner_id.category_id.name or 'FARMER'"/></td>
-                                        <td><t t-esc="line.quantity"/></td>
-                                        <td><t t-esc="line.clr"/></td>
-                                        <td><t t-esc="line.fat"/></td>
-                                        <td><t t-esc="line.snf"/></td>
-                                        <td><t t-esc="line.rate_per_ltr"/></td>
-                                        <td><t t-esc="line.amount"/></td>
+
+                                        <!-- Float fields formatted to 2 decimals -->
+                                        <td><t t-esc="'%.2f' % line.quantity if line.quantity else '0.00'"/></td>
+                                        <td><t t-esc="'%.2f' % line.clr if line.clr else '0.00'"/></td>
+                                        <td><t t-esc="'%.2f' % line.fat if line.fat else '0.00'"/></td>
+                                        <td><t t-esc="'%.2f' % line.snf if line.snf else '0.00'"/></td>
+                                        <td><t t-esc="'%.2f' % line.rate_per_ltr if line.rate_per_ltr else '0.00'"/></td>
+                                        <td><t t-esc="'%.2f' % line.amount if line.amount else '0.00'"/></td>
                                     </tr>
                                 </t>
                             </tbody>
                             <tfoot>
                                 <tr class="table-header">
-                                    <td colspan="4">
-                                        <strong>CP Total</strong>
-                                    </td>
-                                    <td>
-                                        <t t-esc="cp_data['total_qty']"/>
-                                    </td>
+                                    <td colspan="4"><strong>CP Total</strong></td>
+                                    <td><t t-esc="'%.2f' % cp_data['total_qty'] if cp_data['total_qty'] else '0.00'"/></td>
                                     <td colspan="4"></td>
-                                    <td>
-                                        <t t-esc="cp_data['total_amount']"/>
-                                    </td>
+                                    <td><t t-esc="'%.2f' % cp_data['total_amount'] if cp_data['total_amount'] else '0.00'"/></td>
                                 </tr>
                                 <tr class="table-header">
-                                    <td colspan="4">CC Grand Total</td>
-                                    <td>
-                                        <t t-esc="grand_qty"/>
-                                    </td>
+                                    <td colspan="4"><strong>CC Grand Total</strong></td>
+                                    <td><t t-esc="'%.2f' % grand_qty if grand_qty else '0.00'"/></td>
                                     <td colspan="4"></td>
-                                    <td>
-                                        <t t-esc="grand_amount"/>
-                                    </td>
+                                    <td><t t-esc="'%.2f' % grand_amount if grand_amount else '0.00'"/></td>
                                 </tr>
                             </tfoot>
                         </table>
