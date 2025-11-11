@@ -44,6 +44,7 @@ class SiloManagement(models.Model):
         string='Previous Quantity (Kgs)',
         default=0.0,
         tracking=True,
+        store=True,
         help="Previous quantity of milk in the silo in kilograms"
     )
 

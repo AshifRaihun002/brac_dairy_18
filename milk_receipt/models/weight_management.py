@@ -77,7 +77,7 @@ class LineOfWeightLog(models.Model):
     @api.depends('weight_management_id')
     def _calculate_current_tare_weight(self):
         for rec in self:
-            rec.current_tare_weight = rec.weight_management_id.total_tare_weight
+            rec.current_tare_weight = rec.weight_management_id.total_tare_weight if rec.weight_management_id.total_tare_weight else rec.weight_management_id.gross_weight
 
     weight_kgs = fields.Float(string="Tare Weight (Kgs)")
 
@@ -212,7 +212,7 @@ class WeightManagement(models.Model):
     def _compute_challan_details(self):
         for rec in self:
             if rec.challan_ids:
-                rec.dispatch_weight = sum(rec.challan_ids.mapped('chilling_center_qty_ltr'))
+                rec.dispatch_weight = sum(rec.challan_ids.mapped('chilling_center_qty_kg'))
                 rec.is_fc_filled = any(rec.challan_ids.mapped('chamber_fc_quantity_ltr'))
                 rec.is_mc_filled = any(rec.challan_ids.mapped('chamber_mc_quantity_ltr'))
                 rec.is_rc_filled = any(rec.challan_ids.mapped('chamber_rc_quantity_ltr'))
