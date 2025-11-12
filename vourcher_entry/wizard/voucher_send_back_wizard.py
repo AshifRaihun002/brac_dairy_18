@@ -3,6 +3,7 @@ from odoo.exceptions import ValidationError, UserError
 
 class SentBackWizardInvoice(models.TransientModel):
     _name = 'sent.back.wizard.voucher'
+    _description = 'Bill Voucher send Back'
 
     note = fields.Text(string='Note')
 

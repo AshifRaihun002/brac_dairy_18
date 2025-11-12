@@ -69,13 +69,6 @@ class ProductProduct(models.Model):
 
     needs_replenishment = fields.Boolean(string='Needs Replenishment', compute='_compute_needs_replenishment', store=True)
 
-    store_type = fields.Selection([
-        ('store', "General Store"),
-        ('spare_parts', "Spare Store"),
-        ('ho', "Admin Store HO"),
-        ('finish_goods', 'Finished Goods'),
-        ('spare_store_workshop', 'Spare Sore / Automobile Workshop'),
-    ], string='Store', tracking=True)
 
 
     critical_locations = fields.Integer(
