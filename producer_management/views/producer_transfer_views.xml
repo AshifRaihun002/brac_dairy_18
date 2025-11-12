@@ -44,7 +44,7 @@
                             <field name="producer_id" readonly="state != 'draft'" options="{'no_create': True, 'no_edit': True}"/>
                             <field name="producer_code"/>
                             <field name="legacy_id"/>
-                            <field name="new_legacy_id" readonly="state != 'approved' or new_chilling_center_id not in allowed_company_ids"/>
+                            <field name="new_legacy_id" readonly="state != 'approved'"/>
                             <field name="mobile"/>
                             <field name="address" widget="text" readonly="1" force_save="1"/>
                         </group>

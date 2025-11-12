@@ -17,12 +17,15 @@ class AccountMoveLine(models.Model):
     rebate_applicable = fields.Boolean('Rebate Applicable')
     vat_amount = fields.Monetary(string='VAT amount', compute='_compute_vat_amount', store=True)
 
-    @api.depends('price_subtotal', 'price_total')
+    @api.depends('price_subtotal', 'price_total', 'tax_amount')
     def _compute_vat_amount(self):
         for rec in self:
-            rec.vat_amount = rec.price_total - rec.price_subtotal
+            if rec.vat_and_ait == 'excluding_vat_tax':
+                rec.vat_amount = rec.price_total - rec.price_subtotal - rec.tax_amount
+            else:
+                rec.vat_amount = rec.price_total - rec.price_subtotal
 
-    @api.onchange('vds_category_id', 'rebate_applicable')
+    @api.onchange('vds_category_id', 'rebate_applicable', 'vat_and_ait')
     def _onchange_tax_category(self):
         taxes = self.tax_ids.filtered(lambda t: False)
         rebate = self.rebate_applicable
@@ -101,37 +104,37 @@ class AccountMoveLine(models.Model):
 
 
 
-    def _prepare_product_base_line_for_taxes_computation(self, product_line):
-        self.ensure_one()
-        is_invoice = self.is_invoice(include_receipts=True)
-        sign = self.direction_sign if is_invoice else 1
-        rate = self.invoice_currency_rate if is_invoice else (
-            (abs(product_line.amount_currency) / abs(product_line.balance)) if product_line.balance else 0.0
-        )
-
-        if self.vat_and_ait == 'excluding_vat_tax':
-            per_unit_tax_amount = self.tax_amount / self.quantity if self.quantity else 0.0
-            return self.env['account.tax']._prepare_base_line_for_taxes_computation(
-                product_line,
-                price_unit=product_line.price_unit + per_unit_tax_amount,
-                quantity=product_line.quantity if is_invoice else 1.0,
-                discount=product_line.discount if is_invoice else 0.0,
-                partner_id=product_line.partner_id,
-                currency_id=product_line.currency_id,
-                rate=rate,
-                sign=sign,
-                special_mode=False if is_invoice else 'total_excluded',
-            )
-        else:
-            return self.env['account.tax']._prepare_base_line_for_taxes_computation(
-                product_line,
-                price_unit=product_line.price_unit if is_invoice else product_line.amount_currency,
-                quantity=product_line.quantity if is_invoice else 1.0,
-                discount=product_line.discount if is_invoice else 0.0,
-                partner_id=product_line.partner_id,
-                currency_id=product_line.currency_id,
-                rate=rate,
-                sign=sign,
-                special_mode=False if is_invoice else 'total_excluded',
-            )
+    # def _prepare_product_base_line_for_taxes_computation(self, product_line):
+    #     self.ensure_one()
+    #     is_invoice = self.is_invoice(include_receipts=True)
+    #     sign = self.direction_sign if is_invoice else 1
+    #     rate = self.invoice_currency_rate if is_invoice else (
+    #         (abs(product_line.amount_currency) / abs(product_line.balance)) if product_line.balance else 0.0
+    #     )
+    #
+    #     if self.vat_and_ait == 'excluding_vat_tax':
+    #         per_unit_tax_amount = self.tax_amount / self.quantity if self.quantity else 0.0
+    #         return self.env['account.tax']._prepare_base_line_for_taxes_computation(
+    #             product_line,
+    #             price_unit=product_line.price_unit + per_unit_tax_amount,
+    #             quantity=product_line.quantity if is_invoice else 1.0,
+    #             discount=product_line.discount if is_invoice else 0.0,
+    #             partner_id=product_line.partner_id,
+    #             currency_id=product_line.currency_id,
+    #             rate=rate,
+    #             sign=sign,
+    #             special_mode=False if is_invoice else 'total_excluded',
+    #         )
+    #     else:
+    #         return self.env['account.tax']._prepare_base_line_for_taxes_computation(
+    #             product_line,
+    #             price_unit=product_line.price_unit if is_invoice else product_line.amount_currency,
+    #             quantity=product_line.quantity if is_invoice else 1.0,
+    #             discount=product_line.discount if is_invoice else 0.0,
+    #             partner_id=product_line.partner_id,
+    #             currency_id=product_line.currency_id,
+    #             rate=rate,
+    #             sign=sign,
+    #             special_mode=False if is_invoice else 'total_excluded',
+    #         )
 
