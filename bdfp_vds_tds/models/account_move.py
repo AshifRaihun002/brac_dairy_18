@@ -9,7 +9,7 @@ class AccountMove(models.Model):
     total_vat = fields.Monetary('Total Vat', compute='_compute_total_vat', store=True)
     price_subtotal_wo_tax = fields.Monetary('Price Without Tax', compute='_compute_total_tax', store=True)
 
-    @api.depends('invoice_line_ids.price_subtotal', 'invoice_line_ids.tax_amount', 'amount_untaxed')
+    @api.depends('invoice_line_ids.price_subtotal', 'invoice_line_ids.tax_amount', 'amount_untaxed', 'invoice_line_ids.vat_amount', 'invoice_line_ids.vat_and_ait')
     def _compute_total_tax(self):
         for move in self:
             move.total_tax = sum(line.tax_amount for line in move.invoice_line_ids)

@@ -65,6 +65,7 @@
 
     <menuitem id="farmer_bonus.farmer_bonus_main_menu"
               name="Farmer Bonus"
+              groups="farmer_bonus.group_bonus_access_approver"
               parent="bdfp_milk_procurement.menu_milk_procurement_root"
               sequence="7"
     />
