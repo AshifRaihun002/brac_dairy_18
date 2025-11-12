@@ -1,5 +1,3 @@
-from pycparser.ply.yacc import resultlimit
-
 from odoo import api, fields, models, _
 from odoo.exceptions import ValidationError
 from odoo.tools import float_is_zero
