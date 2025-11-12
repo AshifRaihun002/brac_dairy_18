@@ -102,7 +102,7 @@ class QuotationOrder(models.Model):
     price_total_without_additional_cost = fields.Float(string='Subtotal', compute='_compute_price', store=True)
     additional_cost = fields.Float(string='Additional Cost', compute='_compute_price', store=True)
     price_total = fields.Float(string='Total Price', compute='_compute_price', store=True)
-    cs_position = fields.Char(string='Position', compute='compute_qo_update_position')
+    cs_position = fields.Char(string='CS Position', compute='compute_qo_update_position')
     is_advance_payment = fields.Boolean(string='Advance Payment', default=False)
     advance_type = fields.Selection([('fix_amount', 'Fix Amount'), ('percentage', 'Percentage')], default='fix_amount', string='Advance Type')
     advance_percentage = fields.Float(string='Advance Percentage', default=0.0)
