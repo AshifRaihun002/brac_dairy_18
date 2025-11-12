@@ -107,7 +107,7 @@ class QuotationOrder(models.Model):
     advance_type = fields.Selection([('fix_amount', 'Fix Amount'), ('percentage', 'Percentage')], default='fix_amount', string='Advance Type')
     advance_percentage = fields.Float(string='Advance Percentage', default=0.0)
     advance_amount = fields.Float(string='Advance Amount', default=1.0, compute='onchange_is_advance_payment', store=True)
-    reject_reason = fields.Text(strig='Reject Reason')
+    reject_reason = fields.Text(string='Reject Reason')
     make_draft_reson = fields.Text(string='Make Draft Qotation Reason')
 
     def set_to_draft(self):
@@ -767,8 +767,8 @@ class QOLine(models.Model):
     product_id = fields.Many2one('product.product', string='Product')
     specification = fields.Text(string='Specification')
     vendor_specification = fields.Text(string='Vendor Specification')
-    product_qty = fields.Float(string='Quantity', digits='Product Unit of Measure')
-    approve_qty = fields.Float(string='Approved Quantity', digits='Product Unit of Measure')
+    product_qty = fields.Float(string='Quantity',)
+    approve_qty = fields.Float(string='Approved Quantity')
     unit_of_measure = fields.Many2one('uom.uom', string='Unit of Measure')
     price_unit = fields.Float(string='Unit Price', tracking=True)
     local_price_unit_currency_id = fields.Many2one('res.currency', string='Local Currency', default=lambda self: self.env.company.currency_id, tracking=True)
