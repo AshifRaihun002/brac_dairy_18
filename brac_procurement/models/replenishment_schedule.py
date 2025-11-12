@@ -75,7 +75,7 @@ class ProductProduct(models.Model):
         ('ho', "Admin Store HO"),
         ('finish_goods', 'Finished Goods'),
         ('spare_store_workshop', 'Spare Sore / Automobile Workshop'),
-    ], string='Store', tracking=True, default='store')
+    ], string='Store', tracking=True)
 
 
     critical_locations = fields.Integer(
