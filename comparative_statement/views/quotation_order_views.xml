@@ -9,16 +9,19 @@
                     <field invisible="1" name="procurement_method"/>
                     <field invisible="1" name="need_update"/>
                     <button class="oe_hightlight btn btn-primary" invisible="state not in ('draft')" name="confirm"
-                            string="Confirm" type="object"/>
+                            string="Approve" type="object"/>
                     <button class="oe_hightlight btn btn-primary" groups="comparative_statement.group_technical_evaluation"
                             invisible="state not in ('confirm')" name="action_technical_evaluation" string="Technical Evaluation" type="object"/>
                     <button class="oe_hightlight btn btn-primary" groups="comparative_statement.group_qo_manager"
-                            invisible="state not in ('technical_evaluation')" name="action_approved" string="Approve" type="object"/>
+                            invisible="state in ('draft','cancel','done','confirm')" name="action_approved" string="Negotiated" type="object"/>
                     <button class="oe_hightlight btn btn-warning" groups="comparative_statement.group_qo_manager"
-                            invisible="state in ('done', 'cancel') or not need_update" name="cancel" string="Reject"
+                            invisible="1" name="cancel" string="Reject"
                             type="object"/>
+                    <button name="action_reject" class="oe_hightlight btn btn-warning" string="Reject Quotation"
+                            invisible="state in ('done', 'cancel') or not need_update" type="object"/>
+
                     <button class="oe_hightlight btn btn-info" groups="comparative_statement.group_qo_request"
-                            invisible="state in ('draft','cancel') or all_line_done==1" name="price_negotiation"
+                            invisible="state in ('draft','cancel','done','confirm') or all_line_done==1" name="price_negotiation"
                             string="Price Negotiation" type="object"/>
                     <button class="oe_hightlight btn btn-primary" groups="comparative_statement.group_qo_manager"
                             invisible="state not in ('done') or procurement_method=='framework_purchase'"
@@ -36,6 +39,8 @@
                             invisible="state in ('done', 'cancel') or all_line_done ==1" name="action_additional_cost" string="Additional Cost"
                             type="object"/>
                     <button class="oe_highlight btn-success" type="object" name="set_to_draft" string="Set To Draft"
+                            invisible="1" groups="comparative_statement.group_qo_management,base.group_erp_manager"/>
+                    <button class="oe_highlight btn-success" type="object" name="action_ser_to_draft" string="Set To Draft"
                             invisible="state in ('draft','cancel','confirm','technical_evaluation')"/>
                     <field name="state" readonly="1" statusbar_visible="draft,confirm,technical_evaluation,done" widget="statusbar"/>
                 </header>
@@ -85,6 +90,8 @@
                             <field name="price_total_without_additional_cost"/>
                             <field name="additional_cost"/>
                             <field name="price_total"/>
+                            <field name="reject_reason" readonly="1" force_save="1"/>
+                            <field name="make_draft_reson" force_save="1" readonly="1"/>
                         </group>
                         <group string="Advance Payment">
                             <field name="is_advance_payment" readonly="state in ('done', 'cancel')" force_save="1"/>
@@ -182,8 +189,9 @@
             <list>
                 <header>
                     <button name="action_technical_evaluation" type="object" string="Technical Evaluation Approve"/>
+                    <button name="confirm" type="object" string="Approve"/>
                 </header>
-
+                <field name="rfq_id"/>
                 <field name="name"/>
                 <field name="vendor_id"/>
                 <field name="partner_ref"/>
@@ -250,6 +258,15 @@
         <field name="binding_model_id" ref="comparative_statement.model_quotation_order"/>
         <field name="state">code</field>
         <field name="code">action = records.action_technical_evaluation()</field>
+    </record>
+     <record id="action_confirm_quotation_order" model="ir.actions.server">
+        <field name="name">Approve Quotations</field>
+        <field name="model_id" ref="comparative_statement.model_quotation_order"/>
+        <field name="binding_model_id" ref="comparative_statement.model_quotation_order"/>
+        <field name="state">code</field>
+        <field name="code">
+            action = records.confirm()
+        </field>
     </record>
 
 </odoo>

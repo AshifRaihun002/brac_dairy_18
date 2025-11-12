@@ -97,6 +97,12 @@ class ComparativeStatement(models.Model):
             note=_("%s by %s") % (note, self.env.user.name)
         )
 
+    @staticmethod
+    def report_delivery_custom_date(date_time):
+        """This method will return the delivery date of the record with + 6 hours from date_time value"""
+        delivery_date = date_time + timedelta(hours=6)
+        return delivery_date.strftime('%d-%m-%Y %I:%M %p')
+
     @api.onchange('purchase_type', 'concern_dept', 'company_id')
     def _onchange_approval_config_id(self):
         for rec in self:
