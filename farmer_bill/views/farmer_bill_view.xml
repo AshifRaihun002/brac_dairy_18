@@ -5,8 +5,8 @@
         <field name="model">farmer.bill</field>
         <field name="arch" type="xml">
             <list string="Farmer Bills" duplicate="false" decoration-success="state == 'approved'"
-                       decoration-info="state in ('draft', 'pi_checked', 'qty_checked', 'quality_checked', 'cc_checked')"
-                       decoration-danger="state == 'cancel'">
+                  decoration-info="state in ('draft', 'pi_checked', 'qty_checked', 'quality_checked', 'cc_checked')"
+                  decoration-danger="state == 'cancel'">
                 <field name="name"/>
                 <field name="time_range_id"/>
                 <field name="date_start"/>
@@ -114,7 +114,7 @@
                 <sheet>
                     <style>
                         .button-85 {
-<!--                        padding: 0.6em 2em;-->
+                        <!--                        padding: 0.6em 2em;-->
                         border: none;
                         outline: none;
                         color: #000; /* black text */
@@ -184,7 +184,7 @@
                         }
 
                         .button-86 {
-<!--                        padding: 0.6em 2em;-->
+                        <!--                        padding: 0.6em 2em;-->
                         border: none;
                         outline: none;
                         color: #000; /* black text */
@@ -268,15 +268,16 @@
                         <group string="Time Range">
                             <field name="date" readonly="state in ('approved', 'cancel', 'paid')"/>
                             <field name="time_range_id" options="{'no_create': True, 'no_create_edit': True}"
-                                    readonly="state in ('approved', 'cancel', 'paid')"/>
+                                   readonly="state in ('approved', 'cancel', 'paid')"/>
                             <field name="date_start" readonly="1"/>
                             <field name="date_end" readonly="1"/>
                         </group>
                         <group string="Chilling Centers">
                             <field name="region_id" options="{'no_create': True, 'no_create_edit': True}"
-                                    readonly="state in ('approved', 'cancel', 'paid')"/>
+                                   readonly="state in ('approved', 'cancel', 'paid')"/>
                             <field name="area_id" options="{'no_create': True, 'no_create_edit': True}"
-                                   domain="[('region_id', '=', region_id)]" readonly="state in ('approved', 'cancel', 'paid')"/>
+                                   domain="[('region_id', '=', region_id)]"
+                                   readonly="state in ('approved', 'cancel', 'paid')"/>
                             <field name="chilling_center_ids"
                                    domain="[('area_id', '=', area_id), ('is_chilling_center', '=', True)]"
                                    widget="many2many_tags" readonly="state in ('approved', 'cancel', 'paid')"
@@ -286,38 +287,165 @@
 
                     <notebook>
                         <page string="Farmer Bills">
-                            <field name="farmer_bill_line_ids" readonly="state in ('approved', 'cancel', 'paid')">
-                                <list editable="bottom" delete="false" create="false">
+                            <field name="farmer_bill_line_ids" readonly="state in ('approved', 'cancel', 'paid')" mode="list,form">
+                                <list editable="bottom" delete="false" create="false" default_order="pi_checked,qty_checked,quality_checked">
                                     <field name="producer_id"/>
                                     <field name="producer_code"/>
                                     <field name="chilling_center_id"/>
                                     <field name="cc_code" optional="hide"/>
                                     <field name="total_milk_qty" sum="Total Milk Quantity"/>
                                     <field name="total_amount" sum="Total Amount"/>
-                                    <field name="pi_checked" readonly="1"/>
+                                    <field name="pi_checked" readonly="1" invisible="pi_checked"/>
                                     <button name="button_approve_pi" string="Approve PI" invisible="pi_checked"
                                             class="btn-success" type="object" icon="fa-check"/>
-                                    <field name="qty_checked" readonly="1"/>
+                                    <field name="qty_checked" readonly="1" invisible="pi_checked"/>
                                     <button name="button_approve_qty" string="Approve Qty" invisible="qty_checked"
                                             class="btn-success" type="object" icon="fa-check"/>
-                                    <field name="quality_checked" readonly="1"/>
+                                    <field name="quality_checked" readonly="1" invisible="pi_checked"/>
                                     <button name="button_approve_quality" string="Approve Quality"
                                             invisible="quality_checked"
                                             class="btn-success" type="object" icon="fa-check"/>
+
                                     <field name="carrying_cost_addition" optional="hide" sum="Total Carrying Cost"/>
                                     <field name="commission_addition" optional="hide" sum="Total Commission"/>
-                                    <field name="incentive_addition" optional="hide" sum="Total Incentive"/>
                                     <field name="ai_bill_incentive" optional="hide" sum="Total AI Bill Incentive"/>
                                     <field name="other_addition" optional="hide" sum="Total Other Addition"/>
-                                    <field name="total_addition" optional="hide" sum="Total Addition"/>
+                                    <field name="total_addition" optional="show" sum="Total Addition"/>
+
                                     <field name="loan_deduction" optional="hide" sum="Total Loan Deduction"/>
-                                    <field name="service_cash_deduction" optional="hide" sum="Total Service Cash"/>
+                                    <field name="passbook_deduction" optional="hide" sum="Total Passbook Deduction"/>
+                                    <field name="cattle_feed_deduction" optional="hide"
+                                           sum="Total Cattle Feed Deduction"/>
+                                    <field name="vaccine_deduction" optional="hide" sum="Total Vaccine Deduction"/>
+                                    <field name="milk_procurement_products_deduction" optional="hide"
+                                           sum="Total Milk Procurement Products Deduction"/>
+                                    <field name="deworming_deduction" optional="hide" sum="Total Deworming Deduction"/>
+                                    <field name="ai_deduction" optional="hide" sum="Total AI Deduction"/>
+                                    <field name="medicine_deduction" optional="hide" sum="Total Medicine Deduction"/>
                                     <field name="service_loan_deduction" optional="hide" sum="Total Service Loan"/>
                                     <field name="other_deduction" optional="hide" sum="Total Other Deduction"/>
-                                    <field name="total_deduction" optional="hide" sum="Total Deduction"/>
-                                    <field name="net_payable" optional="hide" sum="Total Net Payable"/>
-                                    <field name="incentive_addition_move_id" readonly="1" optional="hide"/>
+                                    <field name="total_deduction" optional="show" sum="Total Deduction"/>
+
+                                    <field name="net_payable" optional="show" sum="Total Net Payable"/>
+                                    <field name="remarks" optional="show"/>
+
+                                    <button name="action_view_milk_collection_line" type="object" string="Collections"
+                                            icon="fa-eye" optional="hide"/>
+
+                                    <button name="action_view_additions" type="object" string="Additions"
+                                            icon="fa-eye" optional="hide"/>
+
+                                    <button name="action_view_deductions" type="object" string="Deductions"
+                                            icon="fa-eye" optional="hide"/>
                                 </list>
+
+                                <form string="Farmer Bill Line">
+                                    <sheet>
+                                        <group>
+                                            <group>
+                                                <field name="name" readonly="1"/>
+                                                <field name="farmer_bill_id" readonly="1"/>
+                                                <field name="producer_id" readonly="1"/>
+                                                <field name="producer_code" readonly="1"/>
+                                                <field name="chilling_center_id" readonly="1"/>
+                                                <field name="cc_code" readonly="1"/>
+                                            </group>
+                                            <group>
+                                                <field name="total_milk_qty" readonly="1"/>
+                                                <field name="total_amount" readonly="1"/>
+                                                <field name="net_payable" readonly="1"/>
+                                            </group>
+                                        </group>
+
+                                        <group string="Checks">
+                                            <field name="pi_checked" readonly="1"/>
+                                            <field name="qty_checked" readonly="1"/>
+                                            <field name="quality_checked" readonly="1"/>
+                                        </group>
+
+                                        <group>
+                                            <group string="Additions">
+                                                <field name="carrying_cost_addition" readonly="1"/>
+                                                <field name="commission_addition" readonly="1"/>
+                                                <field name="ai_bill_incentive" readonly="1"/>
+                                                <field name="other_addition" readonly="1"/>
+                                                <field name="total_addition" readonly="1"/>
+                                            </group>
+
+                                            <group string="Deductions">
+                                                <field name="loan_deduction" readonly="1"/>
+                                                <field name="passbook_deduction" readonly="1"/>
+                                                <field name="cattle_feed_deduction" readonly="1"/>
+                                                <field name="vaccine_deduction" readonly="1"/>
+                                                <field name="milk_procurement_products_deduction" readonly="1"/>
+                                                <field name="deworming_deduction" readonly="1"/>
+                                                <field name="ai_deduction" readonly="1"/>
+                                                <field name="medicine_deduction" readonly="1"/>
+                                                <field name="service_loan_deduction" readonly="1"/>
+                                                <field name="other_deduction" readonly="1"/>
+                                                <field name="total_deduction" readonly="1"/>
+                                            </group>
+                                        </group>
+
+                                        <notebook>
+                                            <page string="Loan Installments">
+                                                <field name="loan_installment_ids" create="false" delete="false"
+                                                       edit="false">
+                                                    <list editable="bottom">
+                                                        <field name="name"/>
+                                                        <field name="partner_id"/>
+                                                        <field name="amount"/>
+                                                        <field name="adjusted_amount"/>
+                                                        <field name="remaining_amount"/>
+                                                        <field name="status"/>
+                                                        <field name="ho_adjustment_move_id"/>
+                                                        <field name="cc_adjustment_move_id"/>
+                                                    </list>
+                                                </field>
+                                            </page>
+
+                                            <page string="Can Loan Installments">
+                                                <field name="service_installment_ids" create="false" delete="false"
+                                                       edit="false">
+                                                    <list editable="bottom">
+                                                        <field name="partner_id"/>
+                                                        <field name="amount"/>
+                                                        <field name="adjusted_amount"/>
+                                                        <field name="remaining_amount"/>
+                                                        <field name="status"/>
+                                                    </list>
+                                                </field>
+                                            </page>
+
+                                            <page string="Producer Services">
+                                                <field name="service_cash_order_ids" create="false" delete="false"
+                                                       edit="false">
+                                                    <list editable="bottom">
+                                                        <field name="name"/>
+                                                        <field name="date"/>
+                                                        <field name="producer_service_type"/>
+                                                        <field name="amount_total"/>
+                                                        <field name="amount_residual"/>
+                                                        <field name="state"/>
+                                                        <field name="payment_state"/>
+                                                    </list>
+                                                </field>
+                                            </page>
+
+                                            <page string="Other Additions / Deductions">
+                                                <field name="add_deduction_ids" create="false" delete="false"
+                                                       edit="false">
+                                                    <list editable="bottom">
+                                                        <field name="name"/>
+                                                        <field name="type"/>
+                                                        <field name="amount"/>
+                                                        <field name="state"/>
+                                                    </list>
+                                                </field>
+                                            </page>
+                                        </notebook>
+                                    </sheet>
+                                </form>
                             </field>
                         </page>
                     </notebook>
@@ -356,21 +484,28 @@
                         <field name="quality_checked"/>
                     </group>
 
-                    <group string="Additions">
-                        <field name="carrying_cost_addition"/>
-                        <field name="commission_addition"/>
-                        <field name="incentive_addition"/>
-                        <field name="ai_bill_incentive"/>
-                        <field name="other_addition"/>
-                        <field name="total_addition" readonly="1"/>
-                    </group>
+                    <group>
+                        <group string="Additions">
+                            <field name="carrying_cost_addition" readonly="1"/>
+                            <field name="commission_addition" readonly="1"/>
+                            <field name="ai_bill_incentive" readonly="1"/>
+                            <field name="other_addition" readonly="1"/>
+                            <field name="total_addition" readonly="1"/>
+                        </group>
 
-                    <group string="Deductions">
-                        <field name="loan_deduction"/>
-                        <field name="service_cash_deduction"/>
-                        <field name="service_loan_deduction"/>
-                        <field name="other_deduction"/>
-                        <field name="total_deduction" readonly="1"/>
+                        <group string="Deductions">
+                            <field name="loan_deduction" readonly="1"/>
+                            <field name="passbook_deduction" readonly="1"/>
+                            <field name="cattle_feed_deduction" readonly="1"/>
+                            <field name="vaccine_deduction" readonly="1"/>
+                            <field name="milk_procurement_products_deduction" readonly="1"/>
+                            <field name="deworming_deduction" readonly="1"/>
+                            <field name="ai_deduction" readonly="1"/>
+                            <field name="medicine_deduction" readonly="1"/>
+                            <field name="service_loan_deduction" readonly="1"/>
+                            <field name="other_deduction" readonly="1"/>
+                            <field name="total_deduction" readonly="1"/>
+                        </group>
                     </group>
 
                     <notebook>
@@ -380,45 +515,48 @@
                                     <field name="name"/>
                                     <field name="partner_id"/>
                                     <field name="amount"/>
+                                    <field name="adjusted_amount"/>
+                                    <field name="remaining_amount"/>
                                     <field name="status"/>
-                                    <field name="cash_recovery_ho_move_id"/>
-                                    <field name="cash_recovery_cc_move_id"/>
                                     <field name="ho_adjustment_move_id"/>
                                     <field name="cc_adjustment_move_id"/>
                                 </list>
                             </field>
                         </page>
 
-                        <page string="Service Installments">
+                        <page string="Can Loan Installments">
                             <field name="service_installment_ids" create="false" delete="false" edit="false">
                                 <list editable="bottom">
                                     <field name="partner_id"/>
                                     <field name="amount"/>
+                                    <field name="adjusted_amount"/>
+                                    <field name="remaining_amount"/>
                                     <field name="status"/>
-                                    <field name="adjustment_move_id"/>
                                 </list>
                             </field>
                         </page>
 
-                        <page string="Service Cash Orders">
+                        <page string="Producer Services">
                             <field name="service_cash_order_ids" create="false" delete="false" edit="false">
                                 <list editable="bottom">
                                     <field name="name"/>
-                                    <field name="amount_total"/>
                                     <field name="date"/>
+                                    <field name="producer_service_type"/>
+                                    <field name="amount_total"/>
+                                    <field name="amount_residual"/>
                                     <field name="state"/>
+                                    <field name="payment_state"/>
                                 </list>
                             </field>
                         </page>
 
-                        <page string="Additions / Deductions">
+                        <page string="Other Additions / Deductions">
                             <field name="add_deduction_ids" create="false" delete="false" edit="false">
                                 <list editable="bottom">
                                     <field name="name"/>
                                     <field name="type"/>
                                     <field name="amount"/>
                                     <field name="state"/>
-                                    <field name="adjustment_move_id"/>
                                 </list>
                             </field>
                         </page>
@@ -442,16 +580,58 @@
                 <field name="total_amount" sum="Total Amount"/>
                 <field name="carrying_cost_addition" optional="show" sum="Total Carrying Cost"/>
                 <field name="commission_addition" optional="show" sum="Total Commission"/>
-                <field name="incentive_addition" optional="show" sum="Total Incentive"/>
                 <field name="ai_bill_incentive" optional="show" sum="Total AI Bill Incentive"/>
                 <field name="other_addition" optional="show" sum="Total Other Addition"/>
                 <field name="total_addition" optional="show" sum="Total Addition"/>
                 <field name="loan_deduction" optional="show" sum="Total Loan Deduction"/>
-                <field name="service_cash_deduction" optional="show" sum="Total Service Cash"/>
+                <field name="passbook_deduction" optional="show" sum="Total Passbook Deduction"/>
+                <field name="cattle_feed_deduction" optional="show" sum="Total Cattle Feed Deduction"/>
+                <field name="vaccine_deduction" optional="show" sum="Total Vaccine Deduction"/>
+                <field name="milk_procurement_products_deduction" optional="show"
+                       sum="Total Milk Procurement Products Deduction"/>
+                <field name="deworming_deduction" optional="show" sum="Total Deworming Deduction"/>
+                <field name="ai_deduction" optional="show" sum="Total AI Deduction"/>
+                <field name="medicine_deduction" optional="show" sum="Total Medicine Deduction"/>
                 <field name="service_loan_deduction" optional="show" sum="Total Service Loan"/>
                 <field name="other_deduction" sum="Total Other Deduction"/>
                 <field name="total_deduction" sum="Total Deduction"/>
                 <field name="net_payable" sum="Total Net Payable"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_farmer_bill_line_addition_list" model="ir.ui.view">
+        <field name="name">farmer.bill.line.addition.list</field>
+        <field name="model">farmer.bill.line</field>
+        <field name="arch" type="xml">
+            <list string="Farmer Bill Additions" create="false" edit="false">
+                <field name="producer_id"/>
+                <field name="carrying_cost_addition" sum="Total Carrying Cost"/>
+                <field name="commission_addition" sum="Total Commission"/>
+                <field name="ai_bill_incentive" sum="Total AI Bill Incentive"/>
+                <field name="other_addition" sum="Total Other Addition"/>
+                <field name="total_addition" sum="Total Addition"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_farmer_bill_line_deduction_list" model="ir.ui.view">
+        <field name="name">farmer.bill.line.deduction.list</field>
+        <field name="model">farmer.bill.line</field>
+        <field name="arch" type="xml">
+            <list string="Farmer Bill Deductions" create="false" edit="false">
+                <field name="producer_id"/>
+                <field name="loan_deduction" sum="Total Loan Deduction"/>
+                <field name="passbook_deduction" sum="Total Passbook Deduction"/>
+                <field name="cattle_feed_deduction" sum="Total Cattle Feed Deduction"/>
+                <field name="vaccine_deduction" sum="Total Vaccine Deduction"/>
+                <field name="milk_procurement_products_deduction" sum="Total Milk Procurement Products Deduction"/>
+                <field name="deworming_deduction" sum="Total Deworming Deduction"/>
+                <field name="ai_deduction" sum="Total AI Deduction"/>
+                <field name="medicine_deduction" sum="Total Medicine Deduction"/>
+                <field name="service_loan_deduction" sum="Total Service Loan"/>
+                <field name="other_deduction" sum="Total Other Deduction"/>
+                <field name="total_deduction" sum="Total Deduction"/>
             </list>
         </field>
     </record>
@@ -491,6 +671,7 @@
               name="Time Range"
               parent="menu_farmer_billing_root"
               action="action_bonus_time_range_farmer"
+              groups="farmer_bill.farmer_bill_configuration_group"
               sequence="20"/>
 
 </odoo>

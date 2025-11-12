@@ -5,6 +5,18 @@ from odoo.exceptions import UserError, ValidationError
 _logger = logging.getLogger(__name__)
 
 
+class InheritFleetTrip(models.Model):
+    _inherit = 'fleet.trip'
+    unloading_id = fields.Many2one('milk.unloading', string="Unloading")
+
+
+class InheritWeightManagement(models.Model):
+    _inherit = 'weight.management'
+
+    unloading_adjustment_ids = fields.One2many('unloading.adjusted.values', 'weight_id',
+                                               string='Adjustment Weight Line')
+
+
 class MilkUnloading(models.Model):
     """
     Manages the entire milk unloading process for a single trip.
@@ -30,9 +42,11 @@ class MilkUnloading(models.Model):
                                  readonly=True)
     weight_management_id = fields.Many2one('weight.management', string='Weight Management',
                                            related='trip_id.weight_management_id', store=True, readonly=True)
+    unloading_adjustment_ids = fields.One2many('unloading.adjusted.values', 'unloading_id',
+                                               string='Adjustment Weight Line')
     gross_weight = fields.Float(string="Gross Weight (Kgs)", related='weight_management_id.gross_weight', store=True)
-    dispatch_weight = fields.Float(string="Dispatch Weight (Kgs)", related='weight_management_id.dispatch_weight',
-                                   store=True)
+    dispatch_weight = fields.Float(string="Dispatch Weight (Kgs)", related='weight_management_id.dispatch_weight'
+                                   )
     challan_ids = fields.One2many('milk.transfer', 'weight_management_id', string="Challans",
                                   compute='_compute_challan_ids')
 
@@ -179,6 +193,8 @@ class MilkUnloading(models.Model):
 
     def action_create_unload(self):
         self.ensure_one()
+        if not self.trip_id.unloading_id:
+            self.trip_id.unloading_id = self.id
         return {
             'type': 'ir.actions.act_window',
             'res_model': 'milk.unloading.line',
@@ -257,6 +273,47 @@ class MilkUnloading(models.Model):
         return True
 
 
+class AdjustedUnloadingValues(models.Model):
+    _name = 'unloading.adjusted.values'
+    _order = 'create_date desc'
+    _inherit = ["mail.thread", "mail.activity.mixin"]
+
+    name = fields.Char(string='Name', default='New', tracking=True)
+    tare_weight_id = fields.Many2one('tare.weight.management', string='Tare Weight')
+    weight_id = fields.Many2one('weight.management', string='Weight', related='tare_weight_id.weight_management_id')
+    unloading_id = fields.Many2one('milk.unloading', string='Milk Unloading', related='tare_weight_id.unloading_id')
+    silo_id = fields.Many2one('silo.management', string="Destination Silo")
+    compartment_fc = fields.Boolean(string="FC", default=False)
+    compartment_mc = fields.Boolean(string="MC", default=False)
+    compartment_rc = fields.Boolean(string="RC", default=False)
+    is_weight_added = fields.Boolean(string="Is Weight Added in Silo", default=False, readonly=True)
+
+    factory_fat_percent = fields.Float(string="Fat Percentage")
+    factory_fat = fields.Float(string="Fat Quantity")
+    factory_clr_percent = fields.Float(string="CLR Percentage")
+    factory_snf_percent = fields.Float(string="SNF Percentage")
+    factory_temp = fields.Float(string="Factory Temp")
+    factory_acidity = fields.Float(string="Factory Acidity")
+
+    weight_ltr = fields.Float(string="Challan Weight (Lts)")
+    weight = fields.Float(string="Challan Weight (Kgs)")
+    adjusted_factory_weight = fields.Float(string="Adjusted Factory Weight (Kgs)")
+    adjusted_factory_weight_lts = fields.Float(string="Adjusted Factory Weight (Lts)")
+    weight_diff = fields.Float(string="Weight Difference", compute='_calculate_difference')
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if not vals.get('name') or vals.get('name') == 'New':
+                vals['name'] = self.env['ir.sequence'].next_by_code('unloading.qc.line.sequence') or '/'
+        return super().create(vals_list)
+
+    @api.depends('adjusted_factory_weight', 'weight')
+    def _calculate_difference(self):
+        for rec in self:
+            rec.weight_diff = rec.adjusted_factory_weight - rec.weight
+
+
 class UnloadingQCLine(models.Model):
     _name = 'unloading.qc.line'
     _description = 'Unloading QC Report'
@@ -293,6 +350,8 @@ class InheritSiloManagement(models.Model):
     _inherit = 'silo.management'
 
     unloading_qc_line_ids = fields.One2many('unloading.qc.line', 'silo_id', string='Unloading QC Line')
+    unloading_qc_adjusted_ids = fields.One2many('unloading.adjusted.values', 'silo_id',
+                                                string='Unloading Adjusted QC Line')
     current_fat_percent = fields.Float(string="Fat Silo (%)", compute='_calculate_current_qc', store=True)
     current_clr_percent = fields.Float(string="Clr Silo (%)", compute='_calculate_current_qc', store=True)
     current_snf_percent = fields.Float(string="SNF Silo (%)", compute='_calculate_current_qc', store=True)
@@ -301,54 +360,72 @@ class InheritSiloManagement(models.Model):
     current_clr_kg = fields.Float(string="Clr Silo (Kg)", compute='_calculate_current_qc', store=True)
     current_snf_kg = fields.Float(string="SNF Silo (Kg)", compute='_calculate_current_qc', store=True)
 
-    @api.depends('unloading_qc_line_ids.factory_fat_percent', 'unloading_qc_line_ids.factory_snf_percent',
-                 'unloading_qc_line_ids.factory_clr_percent', 'unloading_qc_line_ids.factory_temp')
+    # def _add_weight(self, weight=0):
+    #     for rec in self:
+    #         rec.current_quantity += weight
+
+    @api.depends('unloading_qc_adjusted_ids.factory_fat_percent', 'unloading_qc_adjusted_ids.factory_snf_percent',
+                 'unloading_qc_adjusted_ids.factory_clr_percent', 'unloading_qc_adjusted_ids.factory_temp',
+                 'unloading_qc_adjusted_ids.adjusted_factory_weight')
     def _calculate_current_qc(self):
         for rec in self:
-            latest_unloading_id = rec.unloading_qc_line_ids.sorted(key=lambda x: x.create_date, reverse=True)[0]
-            if latest_unloading_id:
-                if not rec.current_fat_percent:
-                    rec.current_fat_percent = latest_unloading_id.factory_fat_percent
-                else:
-                    rec.current_fat_percent = (max(rec.current_fat_percent,
-                                                   0) * rec.current_quantity + latest_unloading_id.factory_fat_percent * latest_unloading_id.weight_kg) / (
-                                                      rec.current_quantity + latest_unloading_id.weight_kg)
-                if not rec.current_clr_percent:
-                    rec.current_clr_percent = latest_unloading_id.factory_clr_percent
-                else:
-                    rec.current_clr_percent = (max(rec.current_clr_percent,
-                                                   0) * rec.current_quantity + latest_unloading_id.factory_clr_percent * latest_unloading_id.weight_kg) / (
-                                                      rec.current_quantity + latest_unloading_id.weight_kg)
-                if not rec.current_snf_percent:
-                    rec.current_snf_percent = latest_unloading_id.factory_snf_percent
-                else:
-                    rec.current_snf_percent = (max(rec.current_snf_percent,
-                                                   0) * rec.current_quantity + latest_unloading_id.factory_snf_percent * latest_unloading_id.weight_kg) / (
-                                                      rec.current_quantity + latest_unloading_id.weight_kg)
-                if not rec.current_temp:
-                    rec.current_temp = latest_unloading_id.factory_temp
-                else:
-                    rec.current_temp = (max(rec.current_temp,
-                                            0) * rec.current_quantity + latest_unloading_id.factory_temp * latest_unloading_id.weight_kg) / (
-                                               rec.current_quantity + latest_unloading_id.weight_kg)
-                if not rec.current_fat_kg:
-                    rec.current_fat_kg = latest_unloading_id.factory_fat
-                else:
-                    rec.current_fat_kg = (max(rec.current_fat_kg,
-                                              0) * rec.current_quantity + latest_unloading_id.factory_fat * latest_unloading_id.weight_kg) * .01 / (
-                                                 rec.current_quantity + latest_unloading_id.weight_kg)
-                if not rec.current_clr_kg:
-                    rec.current_clr_kg = latest_unloading_id.factory_clr_percent * latest_unloading_id.weight_kg
-                else:
-                    rec.current_clr_kg = (max(rec.current_clr_kg,
-                                              0) * rec.current_quantity + latest_unloading_id.factory_clr_percent * latest_unloading_id.weight_kg * latest_unloading_id.weight_kg) * .01 / (
-                                                 rec.current_quantity + latest_unloading_id.weight_kg)
-                if not rec.current_snf_kg:
-                    rec.current_snf_kg = latest_unloading_id.factory_snf_percent * latest_unloading_id.weight_kg
-                else:
-                    rec.current_snf_kg = (max(rec.current_snf_kg,
-                                              0) * rec.current_quantity + latest_unloading_id.factory_snf_percent * latest_unloading_id.weight_kg * latest_unloading_id.weight_kg) * .01 / (
-                                                 rec.current_quantity + latest_unloading_id.weight_kg)
+            if not rec.unloading_qc_adjusted_ids:
+                continue
+            latest_tare_unloading_ids = rec.unloading_qc_adjusted_ids.sorted(key=lambda x: x.create_date, reverse=True)[
+                0].tare_weight_id.unloading_adjustment_ids.ids
+            all_unloading_qc_adjusted_ids = rec.unloading_qc_adjusted_ids.ids
+            common_ids = list(set(latest_tare_unloading_ids) & set(all_unloading_qc_adjusted_ids))
+            latest_unloading_ids = rec.unloading_qc_adjusted_ids.search([('id', 'in', common_ids)]).sorted(
+                key=lambda x: x.create_date, reverse=True)
+
+            if latest_unloading_ids:
+                for latest_unloading_id in latest_unloading_ids:
+                    if not rec.current_fat_percent:
+                        rec.current_fat_percent = latest_unloading_id.factory_fat_percent
+                    else:
+                        rec.current_fat_percent = (max(rec.current_fat_percent,
+                                                       0) * rec.current_quantity + latest_unloading_id.factory_fat_percent * latest_unloading_id.adjusted_factory_weight) / (
+                                                          rec.current_quantity + latest_unloading_id.adjusted_factory_weight)
+                    if not rec.current_clr_percent:
+                        rec.current_clr_percent = latest_unloading_id.factory_clr_percent
+                    else:
+                        rec.current_clr_percent = (max(rec.current_clr_percent,
+                                                       0) * rec.current_quantity + latest_unloading_id.factory_clr_percent * latest_unloading_id.adjusted_factory_weight) / (
+                                                          rec.current_quantity + latest_unloading_id.adjusted_factory_weight)
+                    if not rec.current_snf_percent:
+                        rec.current_snf_percent = latest_unloading_id.factory_snf_percent
+                    else:
+                        rec.current_snf_percent = (max(rec.current_snf_percent,
+                                                       0) * rec.current_quantity + latest_unloading_id.factory_snf_percent * latest_unloading_id.adjusted_factory_weight) / (
+                                                          rec.current_quantity + latest_unloading_id.adjusted_factory_weight)
+                    if not rec.current_temp:
+                        rec.current_temp = latest_unloading_id.factory_temp
+                    else:
+                        rec.current_temp = (max(rec.current_temp,
+                                                0) * rec.current_quantity + latest_unloading_id.factory_temp * latest_unloading_id.adjusted_factory_weight) / (
+                                                   rec.current_quantity + latest_unloading_id.adjusted_factory_weight)
+                    if not rec.current_fat_kg:
+                        rec.current_fat_kg = latest_unloading_id.factory_fat
+                    else:
+                        rec.current_fat_kg = (max(rec.current_fat_kg,
+                                                  0) * rec.current_quantity + latest_unloading_id.factory_fat * latest_unloading_id.adjusted_factory_weight) / (
+                                                     rec.current_quantity + latest_unloading_id.adjusted_factory_weight)
+                    if not rec.current_clr_kg:
+                        rec.current_clr_kg = latest_unloading_id.factory_clr_percent * latest_unloading_id.adjusted_factory_weight *.01
+                    else:
+                        rec.current_clr_kg = (max(rec.current_clr_kg,
+                                                  0) * rec.current_quantity + ((latest_unloading_id.factory_clr_percent / 100) * latest_unloading_id.adjusted_factory_weight) * latest_unloading_id.adjusted_factory_weight) / (
+                                                     rec.current_quantity + latest_unloading_id.adjusted_factory_weight)
+                    if not rec.current_snf_kg:
+                        rec.current_snf_kg = latest_unloading_id.factory_snf_percent * latest_unloading_id.adjusted_factory_weight *.01
+                    else:
+                        rec.current_snf_kg = (max(rec.current_snf_kg,
+                                                  0) * rec.current_quantity + ((latest_unloading_id.factory_snf_percent/100) * latest_unloading_id.adjusted_factory_weight) * latest_unloading_id.adjusted_factory_weight) / (
+                                                     rec.current_quantity + latest_unloading_id.adjusted_factory_weight)
+                    if not latest_unloading_id.is_weight_added:
+                        rec.current_quantity += latest_unloading_id.adjusted_factory_weight
+                        latest_unloading_id.is_weight_added = True
+
             else:
                 rec.current_fat_percent = 0
                 rec.current_clr_percent = 0
@@ -362,7 +439,7 @@ class InheritSiloManagement(models.Model):
         self.ensure_one()
         return {
             'type': 'ir.actions.act_window',
-            'res_model': 'unloading.qc.line',
+            'res_model': 'unloading.adjusted.values',
             'name': 'Unloading QC',
             'domain': [('silo_id', '=', self.id)],
             'view_mode': 'list,form',
@@ -378,7 +455,8 @@ class InheritMilkTransfer(models.Model):
     factory_fc_qty_kg = fields.Float(string="Factory FC Qty (Kg)")
     factory_mc_qty_kg = fields.Float(string="Factory MC Qty (Kg)")
     factory_rc_qty_kg = fields.Float(string="Factory RC Qty (Kg)")
-    factory_qty_ltr = fields.Float(compute='_compute_factory_qty_ltr')
+    factory_qty_ltr = fields.Float()
+    # factory_qty_ltr = fields.Float(compute='_compute_factory_qty_ltr')
     factory_qty_kg = fields.Float(compute='_compute_factory_qty_kg')
 
     @api.depends('factory_fc_qty_kg', 'factory_mc_qty_kg', 'factory_rc_qty_kg')
@@ -386,27 +464,50 @@ class InheritMilkTransfer(models.Model):
         for rec in self:
             rec.factory_qty_kg = rec.factory_fc_qty_kg + rec.factory_mc_qty_kg + rec.factory_rc_qty_kg
 
-    @api.depends('factory_qty_kg', 'chilling_center_id.litre_to_kg_factor')
-    def _compute_factory_qty_ltr(self):
-        for record in self:
-            if record.factory_qty_ltr and record.chilling_center_id:
-                factor = record.chilling_center_id.litre_to_kg_factor or 1.027
-                record.factory_qty_kg = record.factory_qty_ltr / factor
-            else:
-                record.factory_qty_kg = 0.0
+    # @api.depends('factory_qty_kg', 'chilling_center_id.litre_to_kg_factor')
+    # def _compute_factory_qty_ltr(self):
+    #     for record in self:
+    #         if record.factory_qty_ltr and record.chilling_center_id:
+    #             factor = record.chilling_center_id.litre_to_kg_factor or 1.027
+    #             record.factory_qty_kg = record.factory_qty_ltr / factor
+    #         else:
+    #             record.factory_qty_kg = 0.0
 
 
 class InheritTareWeightManagement(models.Model):
     _inherit = 'tare.weight.management'
-    milk_unloading_line_id = fields.Many2one('milk.unloading.line', string='Milk Unloading Line')
-    silo_id = fields.Many2one('silo.management', string="Destination Silo", related='milk_unloading_line_id.silo_id')
-    compartment_fc = fields.Boolean(string="FC", default=False)
-    compartment_mc = fields.Boolean(string="MC", default=False)
-    compartment_rc = fields.Boolean(string="RC", default=False)
+    trip_id = fields.Many2one('fleet.trip', string="Trip", related='weight_management_id.trip_id', store=True)
+    unloading_adjustment_ids = fields.One2many('unloading.adjusted.values', 'tare_weight_id',
+                                               string='Adjustment Weight Line')
+    unloading_id = fields.Many2one('milk.unloading', string="Unloading", related='trip_id.unloading_id')
+    is_partial_unloading = fields.Boolean(string="Partial Unloading", related='unloading_id.is_partial_unload')
+    milk_unloading_line_ids = fields.One2many('milk.unloading.line', 'weight_log_id', string='Milk Unloading Line',
+                                              compute='_compute_milk_unloading_line_ids')
+    # silo_id = fields.Many2one('silo.management', string="Destination Silo", related='milk_unloading_line_id.silo_id')
+    compartment_fc = fields.Boolean(string="FC", default=False, compute='_compute_compartment')
+    compartment_mc = fields.Boolean(string="MC", default=False, compute='_compute_compartment')
+    compartment_rc = fields.Boolean(string="RC", default=False, compute='_compute_compartment')
+
+    @api.depends('milk_unloading_line_ids')
+    def _compute_compartment(self):
+        for rec in self:
+            rec.compartment_fc = any(rec.milk_unloading_line_ids.mapped('compartment_fc'))
+            rec.compartment_mc = any(rec.milk_unloading_line_ids.mapped('compartment_mc'))
+            rec.compartment_rc = any(rec.milk_unloading_line_ids.mapped('compartment_rc'))
+
+    @api.depends('unloading_id')
+    def _compute_milk_unloading_line_ids(self):
+        for rec in self:
+            if rec.unloading_id:
+                rec.milk_unloading_line_ids = rec.unloading_id.unloading_line_ids.filtered(lambda x: not x.is_weighted)
+            else:
+                rec.milk_unloading_line_ids = []
 
     def _get_factory_quality(self, compartments):
         self.ensure_one()
         comp_qc = []
+        agg_clr = 0
+        count = 0
         for com in compartments:
             if com == 'fc':
                 comp_qc.append(
@@ -414,19 +515,25 @@ class InheritTareWeightManagement(models.Model):
                      'clr': self.weight_management_id.qc_id.fc_clr,
                      'snf': self.weight_management_id.qc_id.fc_snf, 'temp': self.weight_management_id.qc_id.fc_temp,
                      'acidity': self.weight_management_id.qc_id.fc_acidity})
+                agg_clr += self.weight_management_id.qc_id.fc_clr
+                count += 1
             elif com == 'mc':
                 comp_qc.append(
                     {'compartment': 'mc', 'fat': self.weight_management_id.qc_id.mc_fat,
                      'clr': self.weight_management_id.qc_id.mc_clr,
                      'snf': self.weight_management_id.qc_id.mc_snf, 'temp': self.weight_management_id.qc_id.mc_temp,
                      'acidity': self.weight_management_id.qc_id.mc_acidity})
+                agg_clr += self.weight_management_id.qc_id.mc_clr
+                count += 1
             elif com == 'rc':
                 comp_qc.append(
                     {'compartment': 'rc', 'fat': self.weight_management_id.qc_id.rc_fat,
                      'clr': self.weight_management_id.qc_id.rc_clr,
                      'snf': self.weight_management_id.qc_id.rc_snf, 'temp': self.weight_management_id.qc_id.rc_temp,
                      'acidity': self.weight_management_id.qc_id.rc_acidity})
-        return comp_qc
+                agg_clr += self.weight_management_id.qc_id.rc_clr
+                count += 1
+        return comp_qc, agg_clr / count
 
     def _update_vehicle_occupancy(self, compartments):
         self.ensure_one()
@@ -451,7 +558,7 @@ class InheritTareWeightManagement(models.Model):
                     challans.append({'challan': fc_ch, 'cc_qty': fc_ch.chamber_fc_quantity_ltr, 'compartment': 'fc'})
                     challan_qty += fc_ch.chamber_fc_quantity_ltr
                     fc_qty += fc_ch.chamber_fc_quantity_ltr
-                comp.append({'compartment': 'fc', 'qty': fc_qty})
+                comp.append({'compartment': 'fc', 'qty': fc_qty, 'challans': fc_challans})
             elif cmpt == 'mc':
                 mc_challans = self.weight_management_id.challan_ids.filtered(lambda x: x.chamber_mc_quantity_ltr > 0)
                 mc_qty = 0
@@ -459,7 +566,7 @@ class InheritTareWeightManagement(models.Model):
                     challans.append({'challan': mc_ch, 'cc_qty': mc_ch.chamber_mc_quantity_ltr, 'compartment': 'mc'})
                     challan_qty += mc_ch.chamber_mc_quantity_ltr
                     mc_qty += mc_ch.chamber_mc_quantity_ltr
-                comp.append({'compartment': 'mc', 'qty': mc_qty})
+                comp.append({'compartment': 'mc', 'qty': mc_qty, 'challans': mc_challans})
             elif cmpt == 'rc':
                 rc_challans = self.weight_management_id.challan_ids.filtered(lambda x: x.chamber_rc_quantity_ltr > 0)
                 rc_qty = 0
@@ -467,9 +574,9 @@ class InheritTareWeightManagement(models.Model):
                     challans.append({'challan': rc_ch, 'cc_qty': rc_ch.chamber_rc_quantity_ltr, 'compartment': 'rc'})
                     challan_qty += rc_ch.chamber_rc_quantity_ltr
                     rc_qty += rc_ch.chamber_rc_quantity_ltr
-                comp.append({'compartment': 'rc', 'qty': rc_qty})
-        if not is_silo:
-            return challans, challan_qty
+                comp.append({'compartment': 'rc', 'qty': rc_qty, 'challans': rc_challans})
+        # if not is_silo:
+        #     return challans, challan_qty
         return challans, challan_qty, comp
 
     def _process_challans(self, comp_wise_challan):
@@ -489,95 +596,148 @@ class InheritTareWeightManagement(models.Model):
 
     def _calculate_silo_adjusted_weight(self):
         for rec in self:
-            unloading_compartments = (('fc' if rec.compartment_fc else ''), ('mc' if rec.compartment_mc else ''), (
-                'rc' if rec.compartment_rc else ''))
+            unloading_compartments = (('rc' if rec.compartment_rc else ''), ('mc' if rec.compartment_mc else ''), (
+                'fc' if rec.compartment_fc else ''))
             compartment_challans, challans_weight, comps = rec._get_challans(
-                unloading_compartments, is_silo=True)
-            compartment_qc = rec._get_factory_quality(unloading_compartments)
+                unloading_compartments)
+            if not challans_weight:
+                raise UserError(_("Challan's weight cannot be found"))
+            compartment_qc, fac_avg_clr = rec._get_factory_quality(unloading_compartments)
             capture_weight = rec.current_tare_weight - rec.weight_kgs
             ##capture_weight to liter
-            capture_weight_ltr = capture_weight / 1.027
+            capture_weight_ltr = capture_weight / (1 + (fac_avg_clr / 1000))
 
             weight_difference = capture_weight_ltr - challans_weight
             weight_difference_factor = weight_difference / challans_weight
             avg_fat_percent, avg_fat, avg_clr, avg_snf, avg_snf_percent, avg_temp, avg_acidity = 0, 0, 0, 0, 0, 0, 0
             avg_fat_percent_cc, avg_fat_cc, avg_clr_cc, avg_snf_cc, avg_snf_percent_cc, avg_temp_cc, avg_acidity_cc = 0, 0, 0, 0, 0, 0, 0
+            vals_list = []
+            adjustment_qty = []
+            adjustment_qty = []
+            for index, (comp, qc) in enumerate(zip(comps, compartment_qc)):
+                if index == 0:
+                    comp['adjusted_qty'] = comp['qty'] + weight_difference
+                else:
+                    comp['adjusted_qty'] = comp['qty']
+                if comp['compartment'] == 'fc':
+                    milk_unloading_line_id = rec.milk_unloading_line_ids.filtered(lambda x: x.compartment_fc)
+                elif comp['compartment'] == 'mc':
+                    milk_unloading_line_id = rec.milk_unloading_line_ids.filtered(lambda x: x.compartment_mc)
+                else:
+                    milk_unloading_line_id = rec.milk_unloading_line_ids.filtered(lambda x: x.compartment_rc)
+                vals = {
+                    'tare_weight_id': rec.id,
+                    'compartment_fc': comp['compartment'] == 'fc',
+                    'compartment_mc': comp['compartment'] == 'mc',
+                    'compartment_rc': comp['compartment'] == 'rc',
 
-            for comp, qc in zip(comps, compartment_qc):
-                comp['adjusted_qty'] = comp['qty'] * (1 + weight_difference_factor)
-                avg_fat_percent += (qc['fat'] * (comp['adjusted_qty'] * 1.027)) / capture_weight
-                avg_fat += (qc['fat'] * (comp['adjusted_qty'] * comp['adjusted_qty'] * 1.027)) / capture_weight
-                avg_clr += (qc['clr'] * (comp['adjusted_qty'] * 1.027)) / capture_weight
-                avg_snf_percent += (qc['snf'] * (comp['adjusted_qty'] * 1.027)) / capture_weight
-                avg_snf += (qc['snf'] * (comp['adjusted_qty'] * comp['adjusted_qty'] * 1.027)) / capture_weight
-                avg_acidity += (qc['acidity'] * (comp['adjusted_qty'] * 1.027)) / capture_weight
-                avg_temp += (qc['temp'] * (comp['adjusted_qty'] * 1.027)) / capture_weight
+                    # --- QC Data ---
+                    'factory_fat_percent': qc.get('fat', 0.0),
+                    'factory_clr_percent': qc.get('clr', 0.0),
+                    'factory_snf_percent': qc.get('snf', 0.0),
+                    # Note: Your 'unloading.adjusted.values' model does not have fields
+                    # for 'acidity' or 'temp'. You may want to add them to store all QC data.
+                    # 'acidity': qc_data.get('acidity', 0.0),
+                    # 'temp': qc_data.get('temp', 0.0),
 
-            for cmt in compartment_challans:
-                avg_fat_cc += (cmt['challan'].fat_chilling_percent * cmt['cc_qty']) / challans_weight
-                avg_clr_cc += (cmt['challan'].clr_chilling * cmt['cc_qty']) / challans_weight
-                avg_snf_cc += (cmt['challan'].snf_chilling_percent * cmt['cc_qty']) / challans_weight
-                avg_acidity_cc += (cmt['challan'].acidity_chilling * cmt['cc_qty']) / challans_weight
-                avg_temp_cc += (cmt['challan'].factory_receiving_temp_c * cmt['cc_qty']) / challans_weight
-                # comp['fat'] = comp['challan'] * (1 + weight_difference_factor)
-            unloading_silo_qc_line = self.env['unloading.qc.line'].sudo().create({
-                'factory_fat_percent': avg_fat_percent,
-                'factory_fat': avg_fat,
-                'cc_fat': avg_fat_cc,
-                'cc_fat_percent': avg_fat_percent_cc,
-                'factory_snf_percent': avg_snf_percent,
-                'cc_snf_percent': avg_snf_percent_cc,
-                'factory_clr_percent': avg_clr,
-                'cc_clr_percent': avg_clr_cc,
-                'factory_temp': avg_temp,
-                'cc_temp': avg_temp_cc,
-                'factory_acidity': avg_acidity,
-                'cc_acidity': avg_acidity_cc,
-                'weight_kg': capture_weight,
-                'weight_ltr': capture_weight_ltr,
-                'silo_id': rec.milk_unloading_line_id.silo_id.id,
-                'unloading_id': rec.milk_unloading_line_id.unloading_id.id,
-            })
-            rec.milk_unloading_line_id.silo_id._calculate_current_qc()
-            rec.milk_unloading_line_id.silo_id.current_quantity += capture_weight
+                    # --- Weight Data ---
+                    'weight_ltr': comp.get('qty'),
+                    'weight': comp.get('qty') * (1 + (qc.get('clr', 0.0) / 1000)),
+                    'adjusted_factory_weight_lts': comp.get('adjusted_qty'),
+                    'adjusted_factory_weight': comp.get('adjusted_qty') * (1 + (qc.get('clr', 0.0) / 1000)),
 
-            try:
-                move_lines_out = []
-                milk = self.env['product.product'].sudo().search([('is_milk', '=', True)], limit=1)
-                if not milk:
-                    raise UserError(_("Milk product not found"))
-                move_lines_out.append((0, 0, {
-                    'name': milk.display_name,
-                    'product_id': milk.id,
-                    'product_uom_qty': capture_weight,
-                    'location_id': self.env.company.milk_transit_location_id.id,
-                    'location_dest_id': rec.milk_unloading_line_id.silo_id.location_id.id,
-                    'company_id': rec.milk_unloading_line_id.silo_id.location_id.company_id.id
-                }))
-                picking_out = self.env['stock.picking'].sudo().create({
-                    'move_ids_without_package': move_lines_out,
-                    'picking_type_id': rec.milk_unloading_line_id.silo_id.location_id.warehouse_id.int_type_id.id,
-                    'location_id': self.env.company.milk_transit_location_id.id,
-                    'location_dest_id': rec.milk_unloading_line_id.silo_id.location_id.id,
-                    'origin': f'{rec.name}_{rec.id}',
-                    'company_id': rec.milk_unloading_line_id.silo_id.location_id.company_id.id
-                })
-                picking_out.sudo().button_validate()
-                return picking_out, unloading_silo_qc_line
-            except Exception as e:
-                _logger.error(e)
-                raise UserError(_(f"Error in silo transfer.Error:{e}"))
+                    # --- Calculated Fields ---
+                    # Calculate fat_quantity = (fat_percentage / 100) * adjusted_weight_kg
+                    'factory_fat': (qc.get('fat', 0.0) / 100.0) * comp.get('adjusted_qty') * (
+                            1 + (qc.get('clr', 0.0) / 1000)),
+                    'silo_id': milk_unloading_line_id.silo_id.id,
+                }
+
+                # Add the command to create a new record
+                # (0, 0, vals) is the Odoo command to create and link a new record
+                vals_list.append((0, 0, vals))
+                # milk_unloading_line_id.silo_id._calculate_current_qc()
+                # milk_unloading_line_id.silo_id.current_quantity += comp.get('adjusted_qty') * (1+(qc.get('clr', 0.0)/1000))
+            if vals_list:
+                # This command will delete all existing lines and add the new ones.
+                # This prevents duplicates if the action is run more than once.
+                rec.unloading_adjustment_ids = [(5, 0, 0)] + vals_list
+                _logger.info(f"Successfully created {len(vals_list)} adjustment lines.")
+
+            #     avg_fat_percent += (qc['fat'] * (comp['adjusted_qty'] * 1.027)) / capture_weight
+            #     avg_fat += (qc['fat'] * (comp['adjusted_qty'] * comp['adjusted_qty'] * 1.027)) / capture_weight
+            #     avg_clr += (qc['clr'] * (comp['adjusted_qty'] * 1.027)) / capture_weight
+            #     avg_snf_percent += (qc['snf'] * (comp['adjusted_qty'] * 1.027)) / capture_weight
+            #     avg_snf += (qc['snf'] * (comp['adjusted_qty'] * comp['adjusted_qty'] * 1.027)) / capture_weight
+            #     avg_acidity += (qc['acidity'] * (comp['adjusted_qty'] * 1.027)) / capture_weight
+            #     avg_temp += (qc['temp'] * (comp['adjusted_qty'] * 1.027)) / capture_weight
+            #
+            # for cmt in compartment_challans:
+            #     avg_fat_cc += (cmt['challan'].fat_chilling_percent * cmt['cc_qty']) / challans_weight
+            #     avg_clr_cc += (cmt['challan'].clr_chilling * cmt['cc_qty']) / challans_weight
+            #     avg_snf_cc += (cmt['challan'].snf_chilling_percent * cmt['cc_qty']) / challans_weight
+            #     avg_acidity_cc += (cmt['challan'].acidity_chilling * cmt['cc_qty']) / challans_weight
+            #     avg_temp_cc += (cmt['challan'].factory_receiving_temp_c * cmt['cc_qty']) / challans_weight
+            #     # comp['fat'] = comp['challan'] * (1 + weight_difference_factor)
+            # unloading_silo_qc_line = self.env['unloading.qc.line'].sudo().create({
+            #     'factory_fat_percent': avg_fat_percent,
+            #     'factory_fat': avg_fat,
+            #     'cc_fat': avg_fat_cc,
+            #     'cc_fat_percent': avg_fat_percent_cc,
+            #     'factory_snf_percent': avg_snf_percent,
+            #     'cc_snf_percent': avg_snf_percent_cc,
+            #     'factory_clr_percent': avg_clr,
+            #     'cc_clr_percent': avg_clr_cc,
+            #     'factory_temp': avg_temp,
+            #     'cc_temp': avg_temp_cc,
+            #     'factory_acidity': avg_acidity,
+            #     'cc_acidity': avg_acidity_cc,
+            #     'weight_kg': capture_weight,
+            #     'weight_ltr': capture_weight_ltr,
+            #     'silo_id': rec.milk_unloading_line_id.silo_id.id,
+            #     'unloading_id': rec.milk_unloading_line_id.unloading_id.id,
+            # })
+
+            return vals_list
+
+            # try:
+            #     move_lines_out = []
+            #     milk = self.env['product.product'].sudo().search([('is_milk', '=', True)], limit=1)
+            #     if not milk:
+            #         raise UserError(_("Milk product not found"))
+            #     move_lines_out.append((0, 0, {
+            #         'name': milk.display_name,
+            #         'product_id': milk.id,
+            #         'product_uom_qty': capture_weight,
+            #         'location_id': self.env.company.milk_transit_location_id.id,
+            #         'location_dest_id': rec.milk_unloading_line_id.silo_id.location_id.id,
+            #         'company_id': rec.milk_unloading_line_id.silo_id.location_id.company_id.id
+            #     }))
+            #     picking_out = self.env['stock.picking'].sudo().create({
+            #         'move_ids_without_package': move_lines_out,
+            #         'picking_type_id': rec.milk_unloading_line_id.silo_id.location_id.warehouse_id.int_type_id.id,
+            #         'location_id': self.env.company.milk_transit_location_id.id,
+            #         'location_dest_id': rec.milk_unloading_line_id.silo_id.location_id.id,
+            #         'origin': f'{rec.name}_{rec.id}',
+            #         'company_id': rec.milk_unloading_line_id.silo_id.location_id.company_id.id
+            #     })
+            #     picking_out.sudo().button_validate()
+            #     return picking_out, vals_list
+            # except Exception as e:
+            #     _logger.error(e)
+            #     raise UserError(_(f"Error in silo transfer.Error:{e}"))
 
     def _calculate_challans_adjusted_weight(self):
         for rec in self:
             unloading_compartments = (('fc' if rec.compartment_fc else ''), ('mc' if rec.compartment_mc else ''), (
                 'rc' if rec.compartment_rc else ''))
-            compartment_challans, challans_weight = rec._get_challans(unloading_compartments)
-
+            compartment_challans, challans_weight, comp = rec._get_challans(unloading_compartments)
+            compartment_qc, fac_avg_clr = rec._get_factory_quality(unloading_compartments)
             # challans_weight = sum(challans_weight for challans_weight in compartment_challans.values())
             capture_weight = rec.current_tare_weight - rec.weight_kgs
             ##capture_weight to liter
-            capture_weight_ltr = capture_weight / 1.027
+            # capture_weight_ltr = capture_weight / 1.027
+            capture_weight_ltr = capture_weight / (1 + (fac_avg_clr / 1000))
 
             weight_difference = capture_weight_ltr - challans_weight
             weight_difference_factor = weight_difference / challans_weight
@@ -594,17 +754,46 @@ class InheritTareWeightManagement(models.Model):
         for rec in self:
             compartment_challans = rec._calculate_challans_adjusted_weight()
             rec._process_challans(compartment_challans)
-            picking_out, unloading_silo_qc_line = rec._calculate_silo_adjusted_weight()
+            unloading_silo_qc_line = rec._calculate_silo_adjusted_weight()
             if rec.is_partial_unloading:
                 rec.weight_management_id.trip_id.state = 'awaiting_unloading'
             else:
                 rec.weight_management_id.trip_id.state = 'awaiting_cip'
-            rec.milk_unloading_line_id.final_tare_weight = rec.weight_kgs
+            # rec.milk_unloading_line_id.final_tare_weight = rec.weight_kgs
             rec._update_vehicle_occupancy(compartment_challans)
+            for line in rec.milk_unloading_line_ids:
+                line.is_weighted = True
             res = super(InheritTareWeightManagement, rec).action_confirm_tare_weight()
             return res
 
+    def _process_compartment_wise_challans(self, comp, weight_difference, challans_weight):
+        self.ensure_one()
+        adjustment_factor = weight_difference / challans_weight
+        for compartments in comp:
+            compartment_adjusted_qty = compartments['qty'] * adjustment_factor
 
+            compartments['qty'] = compartments['qty'] * (1 + adjustment_factor)
+
+
+# def action_confirm_tare_weight(self):
+#     for rec in self:
+#         unloading_compartments = (('fc' if rec.compartment_fc else ''), ('mc' if rec.compartment_mc else ''), (
+#             'rc' if rec.compartment_rc else ''))
+#         compartment_challans, challans_weight, comp = rec._get_challans(unloading_compartments)
+#         capture_weight = rec.current_tare_weight - rec.weight_kgs
+#         ##capture_weight to liter
+#         ##need configuration for this from bdfp
+#         capture_weight_ltr = capture_weight / 1.027
+#         weight_difference = capture_weight_ltr - challans_weight
+#         rec._process_compartment_wise_challans(comp, weight_difference, challans_weight)
+#
+#         res = super(InheritTareWeightManagement, rec).action_confirm_tare_weight()
+#         return res
+#         # get compartment wise challan
+#         # calculate tare weight difference
+#         #
+#
+#         pass
 class MilkUnloadingLine(models.Model):
     """
     Represents a single compartment being unloaded. It captures the
@@ -630,6 +819,7 @@ class MilkUnloadingLine(models.Model):
         ('confirm', 'Confirm'),
         ('cancel', 'Cancel'),
     ], string='State', default='draft')
+    is_weighted = fields.Boolean(string="Is Weighted", default=False)
 
     # @api.constrains('compartment_fc', 'compartment_mc', 'compartment_rc')
     def _validate_chambers(self):
@@ -689,9 +879,9 @@ class MilkUnloadingLine(models.Model):
             rec.state = 'confirm'
 
             ##create a tare weight record
-            rec.weight_log_id = rec.action_create_tare_weighit()
+            # rec.weight_log_id = rec.action_create_tare_weight()
 
-    def action_create_tare_weighit(self):
+    def action_create_tare_weight(self):
         self.ensure_one()
         draft_tare_weight = self.env['tare.weight.management'].create({
             'weight_management_id': self.weight_management_id.id,

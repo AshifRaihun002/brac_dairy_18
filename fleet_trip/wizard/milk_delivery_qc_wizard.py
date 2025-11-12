@@ -54,7 +54,7 @@ class MilkDeliveryQCWizard(models.TransientModel):
     chemical_consumption_line_ids = fields.One2many(
         related='qc_chemical_consumption_id.consumption_line_ids',
         string='Chemical Consumption Details',
-        readonly=0
+        readonly=False
     )
     
     # Chamber Selection
@@ -66,19 +66,16 @@ class MilkDeliveryQCWizard(models.TransientModel):
     fc_chemical_consumption = fields.Boolean(
         string='FC Chemical Consumption',
         default=False,
-        readonly=True,
         help="Enable to track chemical consumption for FC chamber"
     )
     mc_chemical_consumption = fields.Boolean(
         string='MC Chemical Consumption',
         default=False,
-        readonly=True,
         help="Enable to track chemical consumption for MC chamber"
     )
     rc_chemical_consumption = fields.Boolean(
         string='RC Chemical Consumption',
         default=False,
-        readonly=True,
         help="Enable to track chemical consumption for RC chamber"
     )
     
@@ -315,7 +312,9 @@ class MilkDeliveryQCWizard(models.TransientModel):
         """Auto-enable chemical consumption when FC chamber is checked and not empty"""
         if self.check_fc:
             # Only enable chemical consumption if chamber is not empty
-            self.fc_chemical_consumption = not self.chamber_fc_is_empty
+            # Force read the related field value
+            chamber_empty = self.milk_transfer_id.chamber_fc_is_empty if self.milk_transfer_id else False
+            self.fc_chemical_consumption = not chamber_empty
         else:
             self.fc_chemical_consumption = False
 
@@ -324,7 +323,9 @@ class MilkDeliveryQCWizard(models.TransientModel):
         """Auto-enable chemical consumption when MC chamber is checked and not empty"""
         if self.check_mc:
             # Only enable chemical consumption if chamber is not empty
-            self.mc_chemical_consumption = not self.chamber_mc_is_empty
+            # Force read the related field value
+            chamber_empty = self.milk_transfer_id.chamber_mc_is_empty if self.milk_transfer_id else False
+            self.mc_chemical_consumption = not chamber_empty
         else:
             self.mc_chemical_consumption = False
 
@@ -333,7 +334,9 @@ class MilkDeliveryQCWizard(models.TransientModel):
         """Auto-enable chemical consumption when RC chamber is checked and not empty"""
         if self.check_rc:
             # Only enable chemical consumption if chamber is not empty
-            self.rc_chemical_consumption = not self.chamber_rc_is_empty
+            # Force read the related field value
+            chamber_empty = self.milk_transfer_id.chamber_rc_is_empty if self.milk_transfer_id else False
+            self.rc_chemical_consumption = not chamber_empty
         else:
             self.rc_chemical_consumption = False
 
@@ -354,7 +357,7 @@ class MilkDeliveryQCWizard(models.TransientModel):
         
         if not any([self.check_fc, self.check_mc, self.check_rc]):
             raise UserError('Please select at least one chamber for quality check.')
-        
+
         # Helper function to prepare chemical consumption data
         def prepare_chemical_consumption_data():
             """Prepare chemical consumption data from configuration"""

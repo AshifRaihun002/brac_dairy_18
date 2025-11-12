@@ -218,7 +218,11 @@
                             <field name="total_gross_bonus" readonly="1" 
                                    widget="monetary" options="{'currency_field': 'currency_id'}"/>
                             <field name="total_deductions" readonly="1" 
-                                   widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                                   widget="monetary" options="{'currency_field': 'currency_id'}"
+                                   help="Combined deductions from both eligible and non-eligible bonuses"/>
+                            <field name="period_total_deductions" readonly="1" optional="hide"
+                                   widget="monetary" options="{'currency_field': 'currency_id'}"
+                                   help="Period-wide deductions (for non-eligible batches)"/>
                         </group>
                         <group>
                             <field name="total_net_bonus" readonly="1" 
@@ -226,17 +230,24 @@
                         </group>
                     </group>
                     
-                    <group string="Related Bonuses">
-                        <field name="bonus_ids" nolabel="1" readonly="1">
-                            <list string="Related Bonuses" create="false" delete="false">
+                    <group string="Related Bonuses (All Period Bonuses)">
+                        <field name="all_period_bonus_ids" nolabel="1" readonly="1">
+                            <list string="All Period Bonuses" create="false" delete="false" edit="false"
+                                  decoration-success="is_eligible == True"
+                                  decoration-warning="is_eligible == False">
                                 <field name="name"/>
-                                <field name="start_date"/>
-                                <field name="end_date"/>
-                                <field name="is_eligible" widget="boolean_toggle"/>
-                                <field name="gross_bonus" widget="monetary"/>
-                                <field name="net_bonus" widget="monetary"/>
-                                <field name="amount_to_pay" widget="monetary" decoration-bf="1"/>
-                                <field name="state" widget="badge"/>
+                                <field name="month_name" string="Month"/>
+                                <field name="total_milk_collected" string="Milk Collection (L)" decoration-bf="1"/>
+                                <field name="total_milk_collected_days" string="Collection Days"/>
+                                <field name="is_eligible" string="Eligible"
+                                       decoration-success="is_eligible == True"
+                                       decoration-warning="is_eligible == False"/>
+                                <field name="eligibility_reason" string="Reason" optional="hide"/>
+                                <field name="gross_bonus" string="Gross Bonus" widget="monetary"/>
+                                <field name="absence_deduction" string="Deduction"
+                                       widget="monetary"
+                                       decoration-danger="absence_deduction > 0"/>
+                                <field name="net_bonus" string="Net Bonus" widget="monetary" decoration-bf="1"/>
                             </list>
                         </field>
                     </group>

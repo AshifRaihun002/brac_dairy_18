@@ -32,14 +32,14 @@ class InheritMilkTransfer(models.Model):
     def _calculate_snf(self, clr, fat):
         """
         Calculates Solids-Not-Fat (SNF) using a standard formula.
-        Formula: SNF % = (CLR / 4) + (FAT % * 0.2) + 0.7
+        Formula: SNF % = (CLR / 4) + (FAT % * 0.2) + 0.14
         (This is a common variant of Richmond's formula. Adjust if your dairy uses a different standard.)
         """
         if clr > 0 or fat > 0:
             safe_clr = max(0.0, clr)
             safe_fat = max(0.0, fat)
-            # SNF = (CLR / 4) + (FAT * 0.2) + 0.7
-            return (safe_clr / 4.0) + (safe_fat * 0.2) + 0.7
+            # SNF = (CLR / 4) + (FAT /5) + 0.14
+            return (safe_clr / 4.0) + (safe_fat * 0.2) + 0.14
         return 0.0
 
     # --- Completed Compute Method ---
@@ -98,6 +98,12 @@ class MilkChallanFactoryQc(models.Model):
 
     # --- Challan Identification ---
     name = fields.Char(string='Factory QC', default='New', copy=False)
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get('name', 'New') == 'New':
+                vals['name'] = self.env['ir.sequence'].next_by_code('milk.challan.factory.qc.seq') or 'New'
+        return super(MilkChallanFactoryQc, self).create(vals_list)
     challan_id = fields.Many2one('milk.transfer', string='Challan ID', )
     qc_id = fields.Many2one('milk.qc.check', string='Quality Check')
     chamber = fields.Selection([
@@ -216,7 +222,7 @@ class MilkQCCheck(models.Model):
     fc_sp_gr = fields.Float(string="FC SP GR")
     fc_fat = fields.Float(string="FC Factory FAT %")
     fc_clr = fields.Float(string="FC Factory CLR")
-    fc_snf = fields.Float(string="FC Factory SNF %", compute='_compute_snf', store=True)
+    fc_snf = fields.Float(string="FC Factory SNF %", compute='_compute_snf')
     fc_acidity = fields.Float(string="FC Acidity %")
     fc_alcohol = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="FC Alcohol")
     fc_temp = fields.Float(string="FC Temp (°C)")
@@ -233,7 +239,7 @@ class MilkQCCheck(models.Model):
     mc_sp_gr = fields.Float(string="MC SP GR")
     mc_fat = fields.Float(string="MC Factory FAT %")
     mc_clr = fields.Float(string="MC Factory CLR")
-    mc_snf = fields.Float(string="MC Factory SNF %", compute='_compute_snf', store=True)
+    mc_snf = fields.Float(string="MC Factory SNF %", compute='_compute_snf')
     mc_acidity = fields.Float(string="MC Acidity %")
     mc_alcohol = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="MC Alcohol")
     mc_temp = fields.Float(string="MC Temp (°C)")
@@ -250,7 +256,7 @@ class MilkQCCheck(models.Model):
     rc_sp_gr = fields.Float(string="RC SP GR")
     rc_fat = fields.Float(string="RC Factory FAT %")
     rc_clr = fields.Float(string="RC Factory CLR")
-    rc_snf = fields.Float(string="RC Factory SNF %", compute='_compute_snf', store=True)
+    rc_snf = fields.Float(string="RC Factory SNF %", compute='_compute_snf')
     rc_acidity = fields.Float(string="RC Acidity %")
     rc_alcohol = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="RC Alcohol")
     rc_temp = fields.Float(string="RC Temp (°C)")

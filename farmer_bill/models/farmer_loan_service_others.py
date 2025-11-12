@@ -8,23 +8,28 @@ class LoanInstallment(models.Model):
     farmer_bill_line_id = fields.Many2one('farmer.bill.line',string="Farmer Bill Line")
     farmer_bill_id = fields.Many2one('farmer.bill', string="Farmer Bill")
 
-
-    def _adjust_single_installment(self):
+    def _adjust_single_installment(self, amount_to_adjust):
         self.ensure_one()
+
+        if amount_to_adjust <= 0:
+            return
+
+        if amount_to_adjust > self.remaining_amount:
+            raise UserError(_("Cannot adjust more than remaining amount!"))
+
         head_office = self.env['res.company'].sudo().search([('is_head_office', '=', True)], limit=1)
+        if not head_office:
+            raise UserError(_("Head Office not found!"))
+
         ho_current_account = head_office.current_account_id
-
-        if not head_office or not ho_current_account:
-            raise UserError(_("Head Office or Current Account not found!"))
-
-        partner_payable = self.partner_id.property_account_payable_id
         cc_current_account = self.chilling_center_id.current_account_id
+        partner_payable = self.partner_id.property_account_payable_id
         external_liability_account = self.loan_management_id.external_liability_account_id
 
-        if self.loan_management_id.loan_type == 'external':
-            if not partner_payable or not cc_current_account:
-                raise UserError(_("Producer Payable Account or Current Account not found!"))
+        if not ho_current_account or not cc_current_account:
+            raise UserError(_("Current accounts not configured properly!"))
 
+        if self.loan_management_id.loan_type == 'external':
             cc_move = self.env['account.move'].sudo().create({
                 'date': self.date,
                 'journal_id': self.loan_management_id.receiving_bank_journal_id.id,
@@ -39,14 +44,14 @@ class LoanInstallment(models.Model):
                         'account_id': ho_current_account.id,
                         'company_id': self.chilling_center_id.id,
                         'debit': 0,
-                        'credit': self.amount,
+                        'credit': amount_to_adjust,
                         'name': f"Adjustment for Installment {self.name}",
                         'loan_management_id': self.loan_management_id.id
                     }),
                     (0, 0, {
                         'account_id': partner_payable.id,
                         'partner_id': self.partner_id.id,
-                        'debit': self.amount,
+                        'debit': amount_to_adjust,
                         'company_id': self.chilling_center_id.id,
                         'credit': 0,
                         'name': f"Adjustment for Installment {self.name}",
@@ -70,14 +75,14 @@ class LoanInstallment(models.Model):
                         'account_id': external_liability_account.id,
                         'company_id': head_office.id,
                         'debit': 0,
-                        'credit': self.amount,
-                        'name': f"Adjustment for Installment {self.name}",
+                        'credit': amount_to_adjust,
+                        'name': f"Installment Adjustment {self.name}",
                         'loan_management_id': self.loan_management_id.id
                     }),
                     (0, 0, {
                         'account_id': cc_current_account.id,
-                        'debit': self.amount,
-                        # 'company_id': head_office.id,
+                        'company_id': head_office.id,
+                        'debit': amount_to_adjust,
                         'credit': 0,
                         'name': f"Adjustment for Installment {self.name}",
                         'loan_management_id': self.loan_management_id.id
@@ -85,12 +90,6 @@ class LoanInstallment(models.Model):
                 ]
             })
             ho_move.sudo().action_post()
-
-            self.sudo().write({
-                'status': 'adjusted',
-                'cc_adjustment_move_id': cc_move.id,
-                'ho_adjustment_move_id': ho_move.id
-            })
 
         else:
             milk = self.env['product.product'].sudo().search([('is_milk', '=', True)], limit=1)
@@ -113,7 +112,7 @@ class LoanInstallment(models.Model):
                     (0, 0, {
                         'account_id': expense_account,
                         'partner_id': self.partner_id.id,
-                        'debit': self.amount,
+                        'debit': amount_to_adjust,
                         'credit': 0,
                         'company_id': self.chilling_center_id.id,
                         'name': f"Adjustment for Installment {self.name}",
@@ -121,10 +120,10 @@ class LoanInstallment(models.Model):
                     }),
                     (0, 0, {
                         'account_id': self.loan_management_id.loan_account_id.id,
-                        'debit': 0,
-                        'partner_id': self.partner_id.id,
-                        'credit': self.amount,
                         'company_id': self.chilling_center_id.id,
+                        'partner_id': self.partner_id.id,
+                        'debit': 0,
+                        'credit': amount_to_adjust,
                         'name': f"Adjustment for Installment {self.name}",
                         'loan_management_id': self.loan_management_id.id
                     }),
@@ -132,10 +131,7 @@ class LoanInstallment(models.Model):
             })
             move.sudo().action_post()
 
-            self.sudo().write({
-                'status': 'adjusted',
-                'cc_adjustment_move_id': move.id
-            })
+        self.adjusted_amount += amount_to_adjust
 
 
 class ProducerServiceInstallment(models.Model):
@@ -144,49 +140,67 @@ class ProducerServiceInstallment(models.Model):
     farmer_bill_line_id = fields.Many2one('farmer.bill.line', string="Farmer Bill Line")
     farmer_bill_id = fields.Many2one('farmer.bill', string="Farmer Bill")
 
-    def action_adjust(self):
+    def action_adjust(self, amount_to_adjust):
         self.ensure_one()
 
-        if self.status == 'not_adjusted':
-            if not self.chilling_center_id.producer_service_installment_journal_id:
-                raise UserError(_("Producer Service Installment Journal not found!"))
+        if amount_to_adjust <= 0:
+            return
 
-            if not self.partner_id.loan_account_id:
-                raise UserError(_("Loan Account not found!"))
+        if amount_to_adjust > self.remaining_amount:
+            raise UserError(_("Cannot adjust more than the remaining amount!"))
 
-            move = self.env['account.move'].sudo().create({
-                'date': self.date,
-                'journal_id': self.chilling_center_id.producer_service_installment_journal_id.id,
-                'ref': f"Producer Service Installment Adjustment - {self.sale_order_id.name}",
-                'company_id': self.chilling_center_id.id,
-                'producer_service_installment_id': self.id,
-                'farmer_bill_line_adjustment_id': self.farmer_bill_line_id.id,
-                'farmer_bill_id': self.farmer_bill_id.id,
-                'line_ids': [
-                    (0, 0, {
-                        'account_id': self.partner_id.property_account_payable_id.id,
-                        'partner_id': self.partner_id.id,
-                        'debit': self.amount,
-                        'credit': 0,
-                        'company_id': self.chilling_center_id.id,
-                        'name': f"Adjustment for Installment {self.sale_order_id.name}",
-                        'producer_service_installment_id': self.id
-                    }),
-                    (0, 0, {
-                        'account_id': self.partner_id.loan_account_id.id,
-                        'debit': 0,
-                        'partner_id': self.partner_id.id,
-                        'credit': self.amount,
-                        'company_id': self.chilling_center_id.id,
-                        'name': f"Adjustment for Installment {self.sale_order_id.name}",
-                        'producer_service_installment_id': self.id
-                    }),
-                ]
-            })
-            move.sudo().action_post()
+        if not self.chilling_center_id.producer_service_installment_journal_id:
+            raise UserError(_("Producer Service Installment Journal not configured for the chilling center!"))
 
-            self.status = 'adjusted'
-            self.adjustment_move_id = move.id
+        if not self.partner_id.loan_account_id:
+            raise UserError(_("Loan Account is not configured on the farmer!"))
+
+        move = self.env['account.move'].sudo().create({
+            'date': self.date,
+            'journal_id': self.chilling_center_id.producer_service_installment_journal_id.id,
+            'ref': f"Producer Service Installment Adjustment - {self.sale_order_id.name}",
+            'company_id': self.chilling_center_id.id,
+            'producer_service_installment_id': self.id,
+            'farmer_bill_line_adjustment_id': self.farmer_bill_line_id.id,
+            'farmer_bill_id': self.farmer_bill_id.id,
+            'line_ids': [
+                (0, 0, {
+                    'account_id': self.partner_id.property_account_payable_id.id,
+                    'partner_id': self.partner_id.id,
+                    'debit': amount_to_adjust,
+                    'credit': 0,
+                    'company_id': self.chilling_center_id.id,
+                    'name': f"Adjustment for Installment {self.sale_order_id.name}",
+                    'producer_service_installment_id': self.id,
+                }),
+                (0, 0, {
+                    'account_id': self.partner_id.loan_account_id.id,
+                    'partner_id': self.partner_id.id,
+                    'debit': 0,
+                    'credit': amount_to_adjust,
+                    'company_id': self.chilling_center_id.id,
+                    'name': f"Adjustment for Installment {self.sale_order_id.name}",
+                    'producer_service_installment_id': self.id,
+                }),
+            ]
+        })
+        move.sudo().action_post()
+
+        domain = [
+            ('parent_state', '=', 'posted'),
+            ('account_type', 'in', ('asset_receivable', 'liability_payable')),
+            ('reconciled', '=', False),
+        ]
+
+        payment_receivable_lines = self.account_move_id.line_ids.filtered_domain(domain)
+        invoice_receivable_lines = move.line_ids.filtered_domain(domain)
+
+        for account in payment_receivable_lines.account_id:
+            (payment_receivable_lines + invoice_receivable_lines) \
+                .filtered_domain([('account_id', '=', account.id), ('reconciled', '=', False)]) \
+                .reconcile()
+
+        self.adjusted_amount += amount_to_adjust
 
 
 class AccountMove(models.Model):
@@ -196,41 +210,61 @@ class AccountMove(models.Model):
     farmer_bill_id = fields.Many2one('farmer.bill', string="Farmer Bill")
     farmer_bill_line_id = fields.Many2one('farmer.bill.line', string="Farmer Bill Line", help="Inverse field of farmer bill line!")
     additional_addition_deduction_id = fields.Many2one('additional.addition.deduction', string="Additional Addition Deduction")
+    is_ai_bill_incentive = fields.Boolean(string="Is AI Bill Incentive?", default=False)
 
-    def action_adjust_producer_service(self):
+    def action_adjust_producer_service_partial(self, amount_to_adjust):
         self.ensure_one()
 
-        if not self.is_adjusted_with_bill and self.is_producer_service and self.producer_service_type == 'cash':
-            if not self.company_id.producer_service_journal_id:
-                raise UserError(_("Producer Service Journal not found!"))
+        if amount_to_adjust <= 0:
+            return
 
-            move = self.env['account.move'].sudo().create({
-                'date': self.date,
-                'journal_id': self.company_id.producer_service_journal_id.id,
-                'ref': f"Producer Service Adjustment - {self.sale_order_id.name} - {self.farmer_bill_id.name}",
-                'company_id': self.company_id.id,
-                'farmer_bill_line_adjustment_id': self.farmer_bill_line_id.id,
-                'farmer_bill_id': self.farmer_bill_id.id,
-                'adjustment_move_id': self.id,
-                'line_ids': [
-                    (0, 0, {
-                        'account_id': self.partner_id.property_account_payable_id.id,
-                        'partner_id': self.partner_id.id,
-                        'debit': self.amount_total,
-                        'credit': 0,
-                        'company_id': self.company_id.id,
-                        'name': f"Producer Service Adjustment {self.sale_order_id.name} - {self.farmer_bill_id.name}",
-                    }),
-                    (0, 0, {
-                        'account_id': self.partner_id.property_account_receivable_id.id,
-                        'debit': 0,
-                        'partner_id': self.partner_id.id,
-                        'credit': self.amount_total,
-                        'company_id': self.company_id.id,
-                        'name': f"Producer Service Adjustment {self.sale_order_id.name} - {self.farmer_bill_id.name}",
-                    }),
-                ]
-            })
-            move.sudo().action_post()
+        if amount_to_adjust > self.amount_residual:
+            raise UserError(_("Cannot adjust more than the remaining amount!"))
 
-            self.is_adjusted_with_bill = True
+        if not self.company_id.producer_service_journal_id:
+            raise UserError(_("Producer Service Journal not configured!"))
+
+        move = self.env['account.move'].sudo().create({
+            'date': self.date,
+            'journal_id': self.company_id.producer_service_journal_id.id,
+            'ref': f"Producer Service Adjustment - {self.sale_order_id.name} - {self.farmer_bill_id.name}",
+            'company_id': self.company_id.id,
+            'farmer_bill_line_adjustment_id': self.farmer_bill_line_id.id,
+            'farmer_bill_id': self.farmer_bill_id.id,
+            'adjustment_move_id': self.id,
+            'line_ids': [
+                (0, 0, {
+                    'account_id': self.partner_id.property_account_payable_id.id,
+                    'partner_id': self.partner_id.id,
+                    'debit': amount_to_adjust,
+                    'credit': 0,
+                    'company_id': self.company_id.id,
+                    'name': f"Producer Service Adjustment {self.sale_order_id.name} - {self.farmer_bill_id.name}",
+                }),
+                (0, 0, {
+                    'account_id': self.partner_id.property_account_receivable_id.id,
+                    'partner_id': self.partner_id.id,
+                    'debit': 0,
+                    'credit': amount_to_adjust,
+                    'company_id': self.company_id.id,
+                    'name': f"Producer Service Adjustment {self.sale_order_id.name} - {self.farmer_bill_id.name}",
+                }),
+            ]
+        })
+        move.sudo().action_post()
+
+        domain = [
+            ('parent_state', '=', 'posted'),
+            ('account_type', 'in', ('asset_receivable', 'liability_payable')),
+            ('reconciled', '=', False),
+        ]
+
+        payment_receivable_lines = self.line_ids.filtered_domain(domain)
+        invoice_receivable_lines = move.line_ids.filtered_domain(domain)
+
+        for account in payment_receivable_lines.account_id:
+            (payment_receivable_lines + invoice_receivable_lines) \
+                .filtered_domain([('account_id', '=', account.id), ('reconciled', '=', False)]) \
+                .reconcile()
+
+

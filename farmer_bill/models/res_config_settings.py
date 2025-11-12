@@ -67,4 +67,7 @@ class ResConfigSettings(models.TransientModel):
     producer_service_installment_journal_id = fields.Many2one(related="company_id.producer_service_installment_journal_id",
                                                               readonly=False, string="Producer Service Installment Journal", check_company=True)
 
+    ai_bill_incentive_account_id = fields.Many2one('account.account', string="AI Bill Incentive Account", check_company=True,
+                                                   config_parameter='farmer_bill.ai_bill_incentive_account_id')
+
 

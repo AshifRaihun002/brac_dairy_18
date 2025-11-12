@@ -115,6 +115,7 @@
                             <field name="starting_date" string="Planned Start Time"/>
                             <field name="route_ids" widget="many2many_tags"/>
                             <field name="allowed_area_ids" widget="many2many_tags" readonly="1"/>
+                            <field name="related_requisition_ids" widget="many2many_tags" readonly="1"/>
                             <field name="subroute_id" readonly="1"/>
                             <field name="ending_date" string="Planned End Time"/>
                             <field name="starting_odometer" required="state in ['confirmed', 'awaiting_gate_out']"
@@ -377,7 +378,7 @@
                             <field name="fuel_consumption_lines">
                                 <list editable="bottom">
                                     <field name="fuel_pump_id"/>
-                                    <field name="fuel_pump_location" readonly="1"/>
+                                    <field name="fuel_pump_location"/>
                                     <field name="consumption_type" required="1"/>
                                     <field name="credit_fuel_taken" invisible="consumption_type == 'cash'"/>
                                     <field name="cash_fuel_taken" invisible="consumption_type == 'credit'"/>
@@ -442,7 +443,7 @@
             </p>
         </field>
     </record>
-    
+
     <record id="view_trip_allowance_form" model="ir.ui.view">
         <field name="name">trip.allowance.form</field>
         <field name="model">trip.allowance</field>
@@ -518,7 +519,7 @@
             </p>
         </field>
     </record>
-    
+
     <!-- Menu Item -->
     <!-- This assumes you have a top-level menu from the standard Fleet module. -->
     <!-- You can change the 'parent' to match your application's menu structure. -->

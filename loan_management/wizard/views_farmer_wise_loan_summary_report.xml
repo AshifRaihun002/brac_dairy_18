@@ -37,6 +37,11 @@
         <field name="target">new</field>
     </record>
 
+    <menuitem id="menu_reporting"
+              name="Reporting"
+              parent="menu_loan_root"
+              sequence="60"/>
+
     <menuitem id="menu_loan_farmer_summary"
               name="Farmer Wise Loan Summary"
               parent="menu_reporting"

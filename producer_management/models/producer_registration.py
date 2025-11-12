@@ -235,14 +235,13 @@ class ProducerRegistration(models.Model):
                     vals["name"] = self.env["ir.sequence"].next_by_code("producer.registration.farmer") or "New"
         return super(ProducerRegistration, self).create(vals_list)
 
-    @api.depends('producer_type', 'company_id')
+    @api.depends('producer_type')
     def _compute_approval_stage(self):
         for rec in self:
             if rec.producer_type and rec.company_id:
                 approval = self.env['approval.line'].sudo().search(
                     [
-                        ('approval_type', '=', rec.producer_type),
-                        ('company_id', '=', rec.company_id.id),
+                        ('approval_type', '=', rec.producer_type)
                     ],
                     order="sequence asc",
                     limit=1,
@@ -255,7 +254,7 @@ class ProducerRegistration(models.Model):
         for rec in self:
             if rec.state == 'draft':
                 first_stage = self.env['approval.line'].sudo().search(
-                    [('approval_type', '=', rec.producer_type), ('company_id', '=', rec.company_id.id)],
+                    [('approval_type', '=', rec.producer_type)],
                     order="sequence asc", limit=1)
                 if not first_stage:
                     raise UserError(_("No approval stage found!"))
@@ -365,7 +364,6 @@ class ProducerRegistration(models.Model):
             for rec in self:
                 next_stage = self.env['approval.line'].sudo().search([
                     ('approval_type', '=', rec.producer_type),
-                    ('company_id', '=', rec.company_id.id),
                     ('sequence', '>', current_stage.sequence)
                 ], order='sequence', limit=1)
 
@@ -387,7 +385,6 @@ class ProducerRegistration(models.Model):
             current_stage = rec.approval_stage_id
             next_stage = rec.env['approval.line'].sudo().search([
                 ('approval_type', '=', rec.producer_type),
-                ('company_id', '=', rec.env.company.id),
                 ('sequence', '>', current_stage.sequence)
             ], order='sequence', limit=1)
 

@@ -143,7 +143,7 @@
 
                     </group>
                     <group>
-                        <group string="Chilling Center Parameters">
+                        <group string="Chilling Center Parameters" groups="milk_delivery.see_chilling_center_parameters">
                             <field name="tanker_load_time" string="Loading time" widget="float_time"/>
                             <field name="loading_temperature_c" string="Loading Temp (°C)"/>
                             <table class="milk-transfer-table" style="width:100%">
@@ -161,10 +161,10 @@
                                     <th>Value</th>
                                 </tr>
                                 <tr>
-                                    <td><field name="alc_cob_chilling" readonly='overall_transfer_state != "draft"'/></td>
-                                    <td><field name="clr_chilling" readonly='overall_transfer_state != "draft"'/></td>
-                                    <td><field name="acidity_chilling" readonly='overall_transfer_state != "draft"'/></td>
-                                    <td><field name="fat_chilling_percent" readonly='overall_transfer_state != "draft"'/></td>
+                                    <td><field name="alc_cob_chilling" required="1" readonly='overall_transfer_state != "draft"'/></td>
+                                    <td><field name="clr_chilling" required="1" readonly='overall_transfer_state != "draft"'/></td>
+                                    <td><field name="acidity_chilling" required="1" readonly='overall_transfer_state != "draft"'/></td>
+                                    <td><field name="fat_chilling_percent" required="1" readonly='overall_transfer_state != "draft"'/></td>
                                     <td><field name="fat_chilling"/></td>
                                     <td><field name="snf_chilling_percent"/></td>
                                     <td><field name="snf_chilling"/></td>

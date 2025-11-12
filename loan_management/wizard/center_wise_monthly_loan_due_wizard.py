@@ -15,7 +15,7 @@ _logger = logging.getLogger(__name__)
 
 class CenterWiseMonthlyLoanDueWizard(models.TransientModel):
     _name = 'center.wise.monthly.loan.due.wizard'
-    _description = 'Center Wise Monthly Loan Due Report Wizard'
+    _description = 'CC wise monthly loan due report   Wizard'
 
     from_date = fields.Date(string="From Date", required=True, default=fields.Date.context_today)
     to_date = fields.Date(string="To Date", required=True, default=fields.Date.context_today)
@@ -28,7 +28,7 @@ class CenterWiseMonthlyLoanDueWizard(models.TransientModel):
     file_name = fields.Char(string="File Name", readonly=True)
 
     def action_export_excel(self):
-        """Export the Center Wise Monthly Loan Due Report to Excel"""
+        """Export the CC wise monthly loan due report   to Excel"""
         self.ensure_one()
 
         if not xlsxwriter:
@@ -188,7 +188,7 @@ class CenterWiseMonthlyLoanDueWizard(models.TransientModel):
         row += 1
 
         # Report Title
-        worksheet.merge_range(row, 0, row, 7, 'Center Wise Monthly Loan Due Report', title_format)
+        worksheet.merge_range(row, 0, row, 7, 'CC wise monthly loan due report  ', title_format)
         row += 1
 
         # Date Range
@@ -264,7 +264,7 @@ class CenterWiseMonthlyLoanDueWizard(models.TransientModel):
         excel_data_base64 = base64.b64encode(excel_data)
 
         # Generate file name
-        file_name = f"Center_Wise_Monthly_Loan_Due_{self.from_date.strftime('%d%m%Y')}_to_{self.to_date.strftime('%d%m%Y')}.xlsx"
+        file_name = f"CC_Wise_Monthly_Loan_Due_{self.from_date.strftime('%d%m%Y')}_to_{self.to_date.strftime('%d%m%Y')}.xlsx"
 
         # Save the file with base64 encoded data
         self.write({

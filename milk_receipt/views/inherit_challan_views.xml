@@ -10,6 +10,7 @@
                     <page name="Factory Qc Values">
                         <field mode="list" name="factory_qc_line_ids" readonly="1">
                             <list>
+                                <field name="chamber"/>
                                 <field name="milk_vol"/>
                                 <field name="fat_cc_percent"/>
                                 <field name="clr_cc"/>
@@ -36,7 +37,7 @@
                     </page>
                 </xpath>
                 <xpath expr="//header" position="inside">
-                    <button name="action_compute_factory_qc" string="Calculate Factory Qc" type="object" class="oe_highlight"/>
+                    <button name="action_compute_factory_qc" string="Calculate Factory Qc" type="object" class="oe_highlight" invisible="1"/>
                 </xpath>
             </field>
         </record>

@@ -65,6 +65,7 @@ class FuelReceiveReportWizard(models.TransientModel):
             report_data.append({
                 'vehicle_name': vehicle.license_plate or vehicle.name or 'N/A',
                 'driver_name': driver.name if driver else 'N/A',
+                'pin': driver.pin or 'N/A',
                 'fuel_type': vehicle.fuel_type or 'Diesel',
                 'fuel_logs': fuel_logs,
                 'total_qty': sum(line['total_amount'] for line in fuel_logs),
