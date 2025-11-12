@@ -42,6 +42,12 @@
             <field name="category_id" ref="module_category_quotation_order"/>
         </record>
 
+        <record id="group_qo_management" model="res.groups">
+            <field name="name">QO Management</field>
+            <field name="category_id" ref="module_category_quotation_order"/>
+            <field name="implied_ids" eval="[(4, ref('comparative_statement.group_qo_user'))]"/>
+        </record>
+
         <record id="group_qo_request" model="res.groups">
             <field name="name">QO Requester</field>
             <field name="category_id" ref="module_category_quotation_order"/>
