@@ -168,6 +168,11 @@ class ProducerSurvey(models.Model):
 
         return super(ProducerSurvey, self).unlink()
 
+    @api.onchange('producer_survey_line_ids')
+    def _onchange_producer_survey_line_ids(self):
+        for i, line in enumerate(self.producer_survey_line_ids, start=1):
+            line.sequence = i
+
 
 class ProducerSurveyLine(models.Model):
     _name = 'producer.survey.line'
@@ -205,17 +210,5 @@ class ProducerSurveyLine(models.Model):
         for rec in self:
             rec.total_cows = rec.cross_cow + rec.local_cows + rec.heifer + rec.calf + rec.total_bull + rec.total_buffalo
 
-    @api.model_create_multi
-    def create(self, vals_list):
-        for vals in vals_list:
-            if vals.get('survey_id'):
-                survey = self.env['producer.survey'].browse(vals['survey_id'])
-                if survey and survey.producer_survey_line_ids:
-                    max_seq = max(survey.producer_survey_line_ids.mapped('sequence'))
-                    vals['sequence'] = max_seq + 1
-                else:
-                    vals['sequence'] = 1
-            else:
-                vals['sequence'] = 1
 
-        return super().create(vals_list)
+
