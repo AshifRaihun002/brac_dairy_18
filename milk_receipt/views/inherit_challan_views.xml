@@ -36,8 +36,11 @@
                         </group>
                     </page>
                 </xpath>
+                <xpath expr="//field[@name='tanker_out_time']" position="after">
+                    <field name="qc_id" readonly="1"/>
+                </xpath>
                 <xpath expr="//header" position="inside">
-                    <button name="action_compute_factory_qc" string="Calculate Factory Qc" type="object" class="oe_highlight" invisible="1"/>
+                    <button name="action_compute_factory_qc" string="Calculate Factory Qc" type="object" class="oe_highlight" invisible="not qc_id"/>
                 </xpath>
             </field>
         </record>

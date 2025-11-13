@@ -7,7 +7,7 @@ from odoo.exceptions import UserError, ValidationError
 class InheritMilkTransfer(models.Model):
     _inherit = 'milk.transfer'
 
-    qc_id = fields.Many2one('weight.management', string='Quality Check')
+    qc_id = fields.Many2one('milk.qc.check', string='Quality Check')
 
     fc_fat_factory_percent = fields.Float(string="FC Fat Factory (%)")
     fc_clr_factory = fields.Float(string="FC CLR Factory")
@@ -39,7 +39,7 @@ class InheritMilkTransfer(models.Model):
             safe_clr = max(0.0, clr)
             safe_fat = max(0.0, fat)
             # SNF = (CLR / 4) + (FAT /5) + 0.14
-            return (safe_clr / 4.0) + (safe_fat * 0.2) + 0.14
+            return (safe_clr / 4.0) + (safe_fat / 5) + 0.14
         return 0.0
 
     # --- Completed Compute Method ---
@@ -75,14 +75,12 @@ class InheritMilkTransfer(models.Model):
 
             for line in transfer.factory_qc_line_ids:
                 total_weight += line.milk_vol
-                total_fat += line.adjusted_fat_percentage*line.milk_vol
-                total_clr += line.adjusted_clr_percentage*line.milk_vol
-
+                total_fat += line.adjusted_fat_percentage * line.milk_vol
+                total_clr += line.adjusted_clr_percentage * line.milk_vol
 
             transfer.factory_qty_ltr = total_weight
-            transfer.fat_factory_percent = total_fat/total_weight
-            transfer.clr_factory = total_clr/total_weight
-
+            transfer.fat_factory_percent = total_fat / total_weight
+            transfer.clr_factory = total_clr / total_weight
 
 
 class MilkChallanFactoryQc(models.Model):
@@ -98,12 +96,14 @@ class MilkChallanFactoryQc(models.Model):
 
     # --- Challan Identification ---
     name = fields.Char(string='Factory QC', default='New', copy=False)
+
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
             if vals.get('name', 'New') == 'New':
                 vals['name'] = self.env['ir.sequence'].next_by_code('milk.challan.factory.qc.seq') or 'New'
         return super(MilkChallanFactoryQc, self).create(vals_list)
+
     challan_id = fields.Many2one('milk.transfer', string='Challan ID', )
     qc_id = fields.Many2one('milk.qc.check', string='Quality Check')
     chamber = fields.Selection([
@@ -153,10 +153,12 @@ class MilkChallanFactoryQc(models.Model):
         help="The status of the QC record.")
     notes = fields.Text(string='Notes', help="Any additional comments or observations.")
 
+
 class FleetTrip(models.Model):
     _inherit = 'fleet.trip'
 
-    factory_qc_id=fields.Many2one('milk.qc.check', string='Factory QC')
+    factory_qc_id = fields.Many2one('milk.qc.check', string='Factory QC')
+
 
 class MilkQCCheck(models.Model):
     """
@@ -514,17 +516,17 @@ class MilkQCCheck(models.Model):
         """
         for rec in self:
             if rec.fc_clr > 0 and rec.fc_fat > 0:
-                rec.fc_snf = (rec.fc_clr / 4) + (rec.fc_fat * 0.22) + 0.72
+                rec.fc_snf = (rec.fc_clr / 4) + (rec.fc_fat / 5) + 0.14
             else:
                 rec.fc_snf = 0
 
             if rec.mc_clr > 0 and rec.mc_fat > 0:
-                rec.mc_snf = (rec.mc_clr / 4) + (rec.mc_fat * 0.22) + 0.72
+                rec.mc_snf = (rec.mc_clr / 4) + (rec.mc_fat / 5) + 0.14
             else:
                 rec.mc_snf = 0
 
             if rec.rc_clr > 0 and rec.rc_fat > 0:
-                rec.rc_snf = (rec.rc_clr / 4) + (rec.rc_fat * 0.22) + 0.72
+                rec.rc_snf = (rec.rc_clr / 4) + (rec.rc_fat / 5) + 0.14
             else:
                 rec.rc_snf = 0
 
