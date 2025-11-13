@@ -108,6 +108,28 @@ class ProducerRegistration(models.Model):
     country_id = fields.Many2one('res.country', string="Country",
                                  default=_get_default_county, tracking=True)
 
+    blood_group = fields.Selection([
+        ('A+', 'A+'),
+        ('A-', 'A-'),
+        ('B+', 'B+'),
+        ('B-', 'B-'),
+        ('O+', 'O+'),
+        ('O-', 'O-'),
+        ('AB+', 'AB+'),
+        ('AB-', 'AB-'),
+    ], string="Blood Group", tracking=True)
+
+    religion = fields.Selection([
+        ('islam', 'Islam'),
+        ('hindu', 'Hindu'),
+        ('christian', 'Christian'),
+        ('buddhism', 'Buddhism'),
+        ('others', 'Others'),
+    ], string="Religion", tracking=True, default='islam')
+
+    producer_code = fields.Char(string="Producer Code", tracking=True)
+    milk_sale_of_previous_company = fields.Char(string="Milk Sale of Previous Company", tracking=True)
+
     @api.constrains('bank_information', 'mobile_banking')
     def _check_bank_and_mobile_banking(self):
         for rec in self:
@@ -261,7 +283,24 @@ class ProducerRegistration(models.Model):
 
                 rec.approval_stage_id = first_stage.id
 
+                if not rec.mobile_banking and not rec.bank_information:
+                    raise UserError(_("Either Mobile Banking or Bank Information must be selected!"))
+
                 rec.state = 'confirmed'
+                return {
+                    'type': 'ir.actions.client',
+                    'tag': 'display_notification',
+                    'params': {
+                        'title': _('Success'),
+                        'message': _('Congratulations! This registration has been confirmed successfully!'),
+                        'type': 'success',
+                        'sticky': False,
+                        'next': {
+                            'type': 'ir.actions.client',
+                            'tag': 'soft_reload',
+                        },
+                    }
+                }
             else:
                 raise UserError("Only draft records can be confirmed.")
 
@@ -276,6 +315,20 @@ class ProducerRegistration(models.Model):
         for rec in self:
             if rec.state in ['draft', 'confirmed', 'in_progress']:
                 rec.state = 'cancel'
+                return {
+                    'type': 'ir.actions.client',
+                    'tag': 'display_notification',
+                    'params': {
+                        'title': _('Danger'),
+                        'message': _('This registration has been cancelled!'),
+                        'type': 'danger',
+                        'sticky': False,
+                        'next': {
+                            'type': 'ir.actions.client',
+                            'tag': 'soft_reload',
+                        },
+                    }
+                }
             else:
                 raise UserError("Only draft or confirmed records can be cancelled.")
 
@@ -341,6 +394,12 @@ class ProducerRegistration(models.Model):
                 'country_id': rec.country_id.id or False,
                 'collection_point_id': rec.collection_point_id.id or False,
                 'property_account_payable_id': payable_account_id or False,
+                'active_payment_method': 'bkash' if rec.mobile_banking else 'bank',
+                'religion': rec.religion or 'islam',
+                'blood_group': rec.blood_group or 'A+',
+                'chilling_center_producer_code': rec.producer_code or '',
+                'approved_date': fields.Date.context_today(self),
+                'milk_sale_of_previous_company': rec.milk_sale_of_previous_company or ''
             }
 
             partner = self.env['res.partner'].sudo().create(partner_vals)
@@ -371,6 +430,20 @@ class ProducerRegistration(models.Model):
                     rec._log_approval_history(current_stage, next_stage)
                     rec.approval_stage_id = next_stage.id
                     rec.state = 'in_progress'
+                    return {
+                        'type': 'ir.actions.client',
+                        'tag': 'display_notification',
+                        'params': {
+                            'title': _('Success'),
+                            'message': _('Congratulations! This registration has been approved successfully!'),
+                            'type': 'success',
+                            'sticky': False,
+                            'next': {
+                                'type': 'ir.actions.client',
+                                'tag': 'soft_reload',
+                            },
+                        }
+                    }
                 else:
                     rec._log_approval_history(current_stage, None)
                     rec.sudo().write({
@@ -378,6 +451,20 @@ class ProducerRegistration(models.Model):
                         'state': 'approved',
                     })
                     rec.sudo()._create_partner_from_registration()
+                    return {
+                        'type': 'ir.actions.client',
+                        'tag': 'display_notification',
+                        'params': {
+                            'title': _('Success'),
+                            'message': _('Congratulations! This registration has been approved successfully!'),
+                            'type': 'success',
+                            'sticky': False,
+                            'next': {
+                                'type': 'ir.actions.client',
+                                'tag': 'soft_reload',
+                            },
+                        }
+                    }
 
             return True
 
@@ -392,6 +479,20 @@ class ProducerRegistration(models.Model):
                 rec._log_approval_history(current_stage, next_stage)
                 rec.approval_stage_id = next_stage.id
                 rec.state = 'in_progress'
+                return {
+                    'type': 'ir.actions.client',
+                    'tag': 'display_notification',
+                    'params': {
+                        'title': _('Success'),
+                        'message': _('Congratulations! This registration has been approved successfully!'),
+                        'type': 'success',
+                        'sticky': False,
+                        'next': {
+                            'type': 'ir.actions.client',
+                            'tag': 'soft_reload',
+                        },
+                    }
+                }
 
             elif next_stage and rec.env.user not in current_stage.user_ids:
                 raise UserError("You are not allowed to approve this stage.")
@@ -406,6 +507,20 @@ class ProducerRegistration(models.Model):
                     'state': 'approved',
                 })
                 rec.sudo()._create_partner_from_registration()
+                return {
+                    'type': 'ir.actions.client',
+                    'tag': 'display_notification',
+                    'params': {
+                        'title': _('Success'),
+                        'message': _('Congratulations! This registration has been approved successfully!'),
+                        'type': 'success',
+                        'sticky': False,
+                        'next': {
+                            'type': 'ir.actions.client',
+                            'tag': 'soft_reload',
+                        },
+                    }
+                }
 
 
     def unlink(self):

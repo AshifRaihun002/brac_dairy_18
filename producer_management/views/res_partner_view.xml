@@ -41,6 +41,10 @@
                        options="{'no_quick_create': True}"/>
             </xpath>
 
+            <xpath expr="//sheet/notebook/page[@name='contact_addresses']" position="attributes">
+                    <attribute name="autofocus">0</attribute>
+            </xpath>
+
             <xpath expr="//sheet/notebook/page[@name='contact_addresses']" position="before">
                 <page string="Producer Information" name="producer_info_page"
                       invisible="not is_farmer and not is_society_manager">
@@ -54,10 +58,17 @@
                             <field name="region_id"/>
                             <field name="father_husband_name"/>
                             <field name="nationality"/>
+                            <field name="milk_sale_of_previous_company"/>
+                        </group>
+
+                        <group>
+                            <field name="religion"/>
+                            <field name="blood_group"/>
                             <field name="gender"/>
                             <field name="marital_status"/>
                             <field name="nid_number"/>
                             <field name="registration_date"/>
+                            <field name="approved_date" readonly="1" force_save="1"/>
                             <field name="nominee_attachment"/>
                             <field name="nominee_name"/>
                             <field name="spouse_name"/>
