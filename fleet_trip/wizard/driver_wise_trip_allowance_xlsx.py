@@ -15,8 +15,8 @@ class TripAllowanceXlsx(models.AbstractModel):
 
         trips = self.env['fleet.trip'].sudo().search([
             ('driver_id', '=', driver.id),
-            ('starting_date', '>=', date_start),
-            ('ending_date', '<=', date_end),
+            ('trip_start_time', '>=', date_start),
+            ('trip_end_time', '<=', date_end),
             ('company_id', '=', company_id.id if company_id else self.env.company.id),
         ], order='starting_date asc')
 
