@@ -256,7 +256,7 @@ class LetterOfCredit(models.Model):
 
     voucher_number = fields.Many2one('account.move', string="Custom Duty Payment", readonly=True)
     lc_margin_voucher_number = fields.Many2one('account.move', string="Margin Payment", readonly=False)
-    lc_vendor_voucher = fields.Many2one('account.move', string="Vendor Payment", readonly=False)
+    lc_vendor_voucher = fields.Many2one('account.move', string="Vendor Payment info", readonly=False)
 
     lc_total_amount_bdt = fields.Float(
         string="Total Amount (BDT)",

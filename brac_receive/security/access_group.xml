@@ -42,7 +42,7 @@
                    eval="[(4, ref('brac_receive.group_grn_only_view')), (4, ref('stock.group_stock_user'))]"/>
         </record>
 
-        <record id="group_grn_admin" model="res.groups">
+            <record id="group_grn_admin" model="res.groups">
             <field name="name">Admin (View, Edit and Delete)</field>
             <field name="category_id" ref="module_category_grn"/>
             <field name="implied_ids"

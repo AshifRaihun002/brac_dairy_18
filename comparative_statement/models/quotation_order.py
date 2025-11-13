@@ -62,9 +62,9 @@ class QuotationOrder(models.Model):
     quotation_date = fields.Date(string="Quotation Date")
     state = fields.Selection([
         ('draft', 'Draft'),
-        ('confirm', 'Confirm'),
-        ('technical_evaluation', "Technical Evaluation"),
-        ('done', "Approved"),
+        ('confirm', 'Pending For Technical Evaluation'),
+        ('technical_evaluation', "Pending For Negotiation"),
+        ('done', "Negotiated"),
         ('cancel', 'Rejected'),
     ], default='draft', string='State', tracking=True)
     price_history_ids = fields.One2many('price.history', 'qo_id', string='Price History')
@@ -102,15 +102,39 @@ class QuotationOrder(models.Model):
     price_total_without_additional_cost = fields.Float(string='Subtotal', compute='_compute_price', store=True)
     additional_cost = fields.Float(string='Additional Cost', compute='_compute_price', store=True)
     price_total = fields.Float(string='Total Price', compute='_compute_price', store=True)
-    cs_position = fields.Char(string='Position', compute='compute_qo_update_position')
+    cs_position = fields.Char(string='CS Position', compute='compute_qo_update_position')
     is_advance_payment = fields.Boolean(string='Advance Payment', default=False)
     advance_type = fields.Selection([('fix_amount', 'Fix Amount'), ('percentage', 'Percentage')], default='fix_amount', string='Advance Type')
     advance_percentage = fields.Float(string='Advance Percentage', default=0.0)
     advance_amount = fields.Float(string='Advance Amount', default=1.0, compute='onchange_is_advance_payment', store=True)
+    reject_reason = fields.Text(string='Reject Reason')
+    make_draft_reson = fields.Text(string='Make Draft Qotation Reason')
 
     def set_to_draft(self):
         if self.state == 'done':
             self.write({'state': 'confirm'})
+
+    def action_reject(self):
+        """Open Reject Wizard to get reason"""
+        return {
+            'name': _('Reject Record'),
+            'type': 'ir.actions.act_window',
+            'res_model': 'qo.archive.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'active_id': self.id},
+        }
+
+    def action_ser_to_draft(self):
+        """Open Reject Wizard to get reason"""
+        return {
+            'name': _('Set TO Draft Record'),
+            'type': 'ir.actions.act_window',
+            'res_model': 'qo.make.draft.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'active_id': self.id},
+        }
 
 
     @api.onchange('purchase_process')
@@ -398,18 +422,8 @@ class QuotationOrder(models.Model):
 
     def confirm(self):
         for record in self:
-            # Check if this is a late submission
-            # if record.is_late_submission:
-            #     # Create log entry for late submission
-            #     self.env['late.quotation.submission.log'].create({
-            #         'rfq_id': record.rfq_id.id,
-            #         'quotation_order_id': record.id,
-            #         'vendor_id': record.vendor_id.id,
-            #         'submission_deadline': record.rfq_id.tender_submission_date,
-            #         'actual_submission_date': record.late_submission_date or fields.Datetime.now(),
-            #         'submitted_by_user_id': self.env.user.id,
-            #         'reason': record.late_submission_reason
-            #     })
+            if record.state != 'draft':
+                raise ValidationError("Only draft records can be Approve.")
 
             # Update the responded status in RfqVendorAssignment
             if record.rfq_id and record.vendor_id:
@@ -753,8 +767,8 @@ class QOLine(models.Model):
     product_id = fields.Many2one('product.product', string='Product')
     specification = fields.Text(string='Specification')
     vendor_specification = fields.Text(string='Vendor Specification')
-    product_qty = fields.Float(string='Quantity', digits='Product Unit of Measure')
-    approve_qty = fields.Float(string='Approved Quantity', digits='Product Unit of Measure')
+    product_qty = fields.Float(string='Quantity',)
+    approve_qty = fields.Float(string='Approved Quantity')
     unit_of_measure = fields.Many2one('uom.uom', string='Unit of Measure')
     price_unit = fields.Float(string='Unit Price', tracking=True)
     local_price_unit_currency_id = fields.Many2one('res.currency', string='Local Currency', default=lambda self: self.env.company.currency_id, tracking=True)
