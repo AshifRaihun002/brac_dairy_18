@@ -14,6 +14,14 @@
     <template id="collection_sheet_template">
         <t t-call="web.html_container">
             <t t-foreach="docs" t-as="o">
+                <t t-set="title">Milk Collection Sheet
+                    <t t-esc="o.name"/>
+                </t>
+                <head>
+                    <title>
+                        <t t-esc="title"/>
+                    </title>
+                </head>
                 <div class="page">
                     <style>
                         body { font-size: 10px; line-height: 1.2; }

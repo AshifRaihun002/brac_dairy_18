@@ -6,7 +6,8 @@
         <field name="report_type">qweb-pdf</field>
         <field name="report_name">farmer_bill.farmer_bill_template</field>
         <field name="report_file">farmer_bill.farmer_bill_template</field>
-        <field name="print_report_name">'Farmer Bill - %s' % (object.name)</field>
+<!--        <field name="print_report_name">'Weekly Milk Bill Report - %s' % (object.name)</field>-->
+        <field name="print_report_name">"Weekly Milk Bill Report - ${object.name}"</field>
         <field name="binding_model_id" ref="model_farmer_bill"/>
         <field name="binding_type">report</field>
     </record>
@@ -14,6 +15,15 @@
     <template id="farmer_bill_template">
         <t t-call="web.html_container">
             <t t-foreach="docs" t-as="o">
+                <t t-set="title">Weekly Milk Bill Report -
+                    <t t-esc="o.name"/>
+                </t>
+                <head>
+                    <title>
+                        <t t-esc="title"/>
+                    </title>
+                </head>
+
                 <div class="page">
                     <style>
                         body { font-size: 10px; line-height: 1.2; }
