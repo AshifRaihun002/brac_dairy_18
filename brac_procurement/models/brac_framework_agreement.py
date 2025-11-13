@@ -15,6 +15,12 @@ class FrameworkAgreement(models.Model):
     _order = 'id desc'
 
     name = fields.Char(string='Reference', required=True, copy=False, tracking=True, readonly=True, default='/')
+    display_name = fields.Char(
+        string='Display Name',
+        compute='_compute_display_name',
+        store=True,
+        index=True
+    )
     purchaser_name = fields.Char(string='Purchaser Name', default='Brac Dairy & Food Project')
     company_name = fields.Many2one('res.company', string='Company Name')
     company_address = fields.Char(string='Address')
@@ -156,6 +162,16 @@ class FrameworkAgreement(models.Model):
             new_end_date = rec.end_date
             if new_end_date and (not new_end_date > today):
                 raise ValidationError(_("Please select End date after {0} Date!".format(today)))
+
+    @api.depends('name', 'vendor_name')
+    def _compute_display_name(self):
+        for record in self:
+            if record.name and record.vendor_name:
+                record.display_name = f"{record.name}({record.vendor_name.name})"
+            elif record.name:
+                record.display_name = record.name
+            else:
+                record.display_name = False
 
     def action_get_po(self):
         self.ensure_one()

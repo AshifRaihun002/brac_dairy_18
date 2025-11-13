@@ -61,7 +61,7 @@ class QuotationOrder(models.Model):
     company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company, tracking=True)
     quotation_date = fields.Date(string="Quotation Date")
     state = fields.Selection([
-        ('draft', 'Draft'),
+        ('draft', 'Pending For Approval'),
         ('confirm', 'Pending For Technical Evaluation'),
         ('technical_evaluation', "Pending For Negotiation"),
         ('done', "Negotiated"),

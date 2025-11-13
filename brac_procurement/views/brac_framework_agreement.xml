@@ -210,6 +210,7 @@
         <field name="model">framework.agreement</field>
         <field name="arch" type="xml">
             <list string="Framework Agreement">
+                <field name="display_name" string="Reference"/>
                 <field name="name"/>
                 <field name="purchaser_name"/>
                 <field name="company_name"/>
@@ -226,6 +227,7 @@
         <field name="model">framework.agreement</field>
         <field name="arch" type="xml">
             <search string="Framework Agreement">
+                <field name="display_name" string="Reference"/>
                 <field name="name"/>
                 <field name="purchaser_name"/>
                 <field name="company_name"/>
