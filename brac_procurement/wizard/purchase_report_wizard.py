@@ -257,6 +257,7 @@ class PurchaseOrderReportWizard(models.TransientModel):
         context_data = {
             'vendor_data': report_dict,  # 'docs' is used in Odoo report templates
             'filter_data': filter_info,  # filter information for the report
+            'name': self._description
         }
 
         # Return the report action, passing the data dictionary to the template

@@ -77,9 +77,10 @@ class AccountPayment(models.Model):
                 accum_base = base
                 vds_amt = accum_base * (vds_perc / 100.0)
                 tds_amt = accum_base * (tds_perc / 100.0)
+                total_bill_amount = amount
                 net_vds = total_bill_amount - vds_amt if rec.vds else total_bill_amount
                 net_vds_tds = net_vds - tds_amt if rec.tds else net_vds
-                total_bill_amount = amount
+
 
             elif rec.vds_tds_calculation == 'vat_exempted_tax_include':
                 base = amount
@@ -96,9 +97,10 @@ class AccountPayment(models.Model):
                 accum_base = base
                 vds_amt = accum_base * (vds_perc / 100.0)
                 tds_amt = 0.0
+                total_bill_amount = amount
                 net_vds = amount - vds_amt if rec.vds else amount
                 net_vds_tds = net_vds
-                total_bill_amount = amount
+
 
             elif rec.vds_tds_calculation == 'vat_exclude_tax_include':
                 total_bill_amount = amount

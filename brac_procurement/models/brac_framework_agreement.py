@@ -15,7 +15,7 @@ class FrameworkAgreement(models.Model):
     _order = 'id desc'
 
     name = fields.Char(string='Reference', required=True, copy=False, tracking=True, readonly=True, default='/')
-    purchaser_name = fields.Char(string='Purchaser Name', default='BRAC AI')
+    purchaser_name = fields.Char(string='Purchaser Name', default='Brac Dairy & Food Project')
     company_name = fields.Many2one('res.company', string='Company Name')
     company_address = fields.Char(string='Address')
     contract_person_name = fields.Many2one('hr.employee', string='Contract Person')

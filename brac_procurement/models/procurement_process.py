@@ -378,7 +378,6 @@ class ProcurementProcess(models.Model):
         string='FA Vendor',
         related='fa_order_id.vendor_name.name',
         readonly=False,
-        state=True
     )
     single_so_order_id = fields.Many2one(
         'single.source.req',

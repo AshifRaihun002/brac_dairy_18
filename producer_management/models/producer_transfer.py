@@ -98,6 +98,12 @@ class ProducerTransfer(models.Model):
         string="Producer Transfer Approval History",
     )
 
+    @api.constrains('new_legacy_id')
+    def _check_new_legacy_id(self):
+        for rec in self:
+            if rec.new_legacy_id and rec.new_legacy_id == rec.legacy_id:
+                raise UserError(_("New Legacy ID must be different from the current Legacy ID!"))
+
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
