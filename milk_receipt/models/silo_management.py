@@ -298,7 +298,7 @@ class SiloMilkQuality(models.Model):
                 safe_clr = max(0.0, rec.clr)
                 safe_fat = max(0.0, rec.fat_percent)
                 # SNF = (CLR / 4) + (FAT * 0.22) + 0.72
-                rec.snf_percent = (safe_clr / 4.0) + (safe_fat * 0.22) + 0.72
+                rec.snf_percent = (safe_clr / 4.0) + (safe_fat /5) + 0.14
             else:
                 rec.snf_percent = 0.0
 

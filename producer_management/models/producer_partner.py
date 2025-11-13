@@ -131,6 +131,27 @@ class ResPartner(models.Model):
     collection_point_id =  fields.Many2one('stock.warehouse', string="Collection Point")
     producer_transfer_line_ids = fields.One2many('producer.transfer.history', 'producer_id', string="Producer Transfer History")
 
+    blood_group = fields.Selection([
+        ('A+', 'A+'),
+        ('A-', 'A-'),
+        ('B+', 'B+'),
+        ('B-', 'B-'),
+        ('O+', 'O+'),
+        ('O-', 'O-'),
+        ('AB+', 'AB+'),
+        ('AB-', 'AB-'),
+    ], string="Blood Group", tracking=True)
+
+    religion = fields.Selection([
+        ('islam', 'Islam'),
+        ('hindu', 'Hinduism'),
+        ('christian', 'Christian'),
+        ('buddhism', 'Buddhism'),
+        ('others', 'Others'),
+    ], string="Religion", tracking=True, default='islam')
+    approved_date = fields.Date(string="Approved Date", tracking=True)
+    milk_sale_of_previous_company = fields.Char(string="Milk Sale of Previous Company", tracking=True)
+
     @api.depends_context('uid')
     def _compute_update_payment_info(self):
         for record in self:
@@ -156,10 +177,11 @@ class ResPartner(models.Model):
             if record.chilling_center_producer_code:
                 existing_record = self.sudo().search([
                     ('chilling_center_producer_code', '=', record.chilling_center_producer_code),
-                    ('id', '!=', record.id)
+                    ('id', '!=', record.id),
+                    ('company_id', '=', record.company_id.id)
                 ], limit=1)
                 if existing_record:
-                    raise UserError(_("Producer code must be unique!"))
+                    raise UserError(_("This producer code is already registered with another producer!"))
 
     @api.model_create_multi
     def create(self, vals_list):
