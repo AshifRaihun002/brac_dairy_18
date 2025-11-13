@@ -20,6 +20,31 @@
         </field>
     </record>
 
+    <record id="milk_cleaning_search_view" model="ir.ui.view">
+        <field name="name">milk.cleaning.search</field>
+        <field name="model">milk.cleaning</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="date"/>
+                <field name="chilling_center_id"/>
+                <field name="warehouse_id"/>
+                <field name="state"/>
+                <separator/>
+                <group expand="0" name="group_by" string="Group By">
+                    <filter name="chilling_center" string="Chilling Center" domain="[]"
+                            context="{'group_by' : 'chilling_center_id'}"/>
+                    <filter name="warehouse" string="Collection Point" context="{'group_by': 'warehouse_id'}"/>
+                    <filter name="date" string="Date" context="{'group_by': 'date'}"/>
+                    <filter name="state" string="Status" context="{'group_by': 'state'}"/>
+                </group>
+                <separator/>
+                <filter name="submit" string="Submitted" domain="[('state', '=', 'submit')]"/>
+                <filter name="draft" string="Draft" domain="[('state', '=', 'draft')]"/>
+            </search>
+        </field>
+    </record>
+
 
 
 <!--    &lt;!&ndash; Server Action to Open Wizard &ndash;&gt;-->
