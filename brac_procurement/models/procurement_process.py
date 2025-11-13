@@ -679,6 +679,22 @@ class ProcurementProcess(models.Model):
             }
         }
 
+    def action_view_purchase_orders_fa(self):
+        """Action to view related purchase orders"""
+        self.ensure_one()
+
+        action = {
+            'name': _('Purchase Orders'),
+            'view_mode': 'list,form',
+            'res_model': 'purchase.order',
+            'type': 'ir.actions.act_window',
+            'domain': [('procurement_id', '=', self.id)],
+            'context': {
+                'default_procurement_id': self.id,
+                'create': False,
+            }
+        }
+
         # If there's only one PO, open it directly in form view
         if self.purchase_order_count == 1:
             action.update({
@@ -834,6 +850,7 @@ class ProcurementProcess(models.Model):
 
         rfq_id = self.fa_order_id.rfq_id.id if self.fa_order_id.rfq_id else False
         procurement_method = self.procurement_method
+        concern_department = self.fa_order_id.concern_dept.id
 
         # Prepare PO values
         po_vals = {
@@ -846,6 +863,8 @@ class ProcurementProcess(models.Model):
             'picking_type_id': picking_type.id,
             'rfq_id': rfq_id,
             'procurement_method': procurement_method,
+            'procurement_id': self.id,
+            'concern_dept':concern_department,
         }
 
         # Prepare PO line values with validations
@@ -870,30 +889,30 @@ class ProcurementProcess(models.Model):
             remaining_qty = fa_line.product_uom_qty - fa_line.total_po_qty
 
             # Check if FA line has any remaining quantity
-            if remaining_qty <= 0:
-                raise ValidationError(_(
-                    "No remaining quantity available for product %(product)s in Framework Agreement!\n"
-                    "Total quantity: %(total)s, Already ordered: %(ordered)s, Remaining: %(remaining)s"
-                ) % {
-                                          'product': line.product_id.display_name,
-                                          'total': fa_line.product_uom_qty,
-                                          'ordered': fa_line.total_po_qty,
-                                          'remaining': remaining_qty
-                                      })
+            # if remaining_qty <= 0:
+            #     raise ValidationError(_(
+            #         "No remaining quantity available for product %(product)s in Framework Agreement!\n"
+            #         "Total quantity: %(total)s, Already ordered: %(ordered)s, Remaining: %(remaining)s"
+            #     ) % {
+            #                               'product': line.product_id.display_name,
+            #                               'total': fa_line.product_uom_qty,
+            #                               'ordered': fa_line.total_po_qty,
+            #                               'remaining': remaining_qty
+            #                           })
 
             # Validate quantity doesn't exceed remaining quantity
-            if line.product_uom_qty > remaining_qty:
-                raise ValidationError(_(
-                    "Quantity for product %(product)s exceeds remaining quantity in Framework Agreement!\n"
-                    "Requested: %(requested)s, Available: %(available)s\n"
-                    "Total FA quantity: %(total)s, Already ordered: %(ordered)s"
-                ) % {
-                                          'product': line.product_id.display_name,
-                                          'requested': line.product_uom_qty,
-                                          'available': remaining_qty,
-                                          'total': fa_line.product_uom_qty,
-                                          'ordered': fa_line.total_po_qty
-                                      })
+            # if line.product_uom_qty > remaining_qty:
+            #     raise ValidationError(_(
+            #         "Quantity for product %(product)s exceeds remaining quantity in Framework Agreement!\n"
+            #         "Requested: %(requested)s, Available: %(available)s\n"
+            #         "Total FA quantity: %(total)s, Already ordered: %(ordered)s"
+            #     ) % {
+            #                               'product': line.product_id.display_name,
+            #                               'requested': line.product_uom_qty,
+            #                               'available': remaining_qty,
+            #                               'total': fa_line.product_uom_qty,
+            #                               'ordered': fa_line.total_po_qty
+            #                           })
 
             # Validate price
             if line.price_unit > fa_line.price_unit:
