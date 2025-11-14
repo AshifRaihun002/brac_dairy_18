@@ -220,7 +220,9 @@
                 <field name="compartment_mc" readonly="1"/>
                 <field name="compartment_rc" readonly="1"/>
                 <field name="unloading_id"/>
+                <field name="state"/>
                 <field name="silo_id"/>
+                <field name="plant_id"/>
                 <field name="weight" sum="CC Total Weight (Kg)"/>
                 <field name="weight_ltr" sum="CC Total Weight (Ltr)"/>
                 <field name="adjusted_factory_weight" sum="Factory Total Weight (Kg)"/>
@@ -236,6 +238,12 @@
         <field name="model">unloading.adjusted.values</field>
         <field name="arch" type="xml">
             <form string="Unloading QC Report">
+                <header>
+                    <field name="state" widget="statusbar"/>
+                    <button name="action_confirm_adjustment" string="Confirm" type="object"
+                            class="oe_highlight" confirm="Are you sure you want to confirm this QC?"
+                            invisible="state != 'draft'"/>
+                </header>
                 <sheet>
                     <div class="oe_title">
                         <h1>
@@ -250,19 +258,29 @@
                             <field name="compartment_rc" readonly="1"/>
                             <field name="unloading_id"/>
                             <field name="silo_id"/>
+                            <field name="plant_id"/>
                             <field name="weight"/>
                             <field name="weight_ltr"/>
                             <field name="adjusted_factory_weight"/>
                             <field name="adjusted_factory_weight_lts"/>
                         </group>
                         <group>
-                            <field name="factory_fat_percent"/>
-                            <field name="factory_fat"/>
-                            <field name="factory_snf_percent"/>
-                            <field name="factory_clr_percent"/>
-                            <field name="factory_acidity"/>
-                            <field name="factory_temp"/>
-
+                            <group string="Chilling Center Values">
+                                <field name="cc_fat_percent"/>
+                                <field name="cc_fat"/>
+                                <field name="cc_clr_percent"/>
+                                <field name="cc_clr"/>
+                                <field name="cc_snf_percent"/>
+                                <field name="cc_snf"/>
+                            </group>
+                            <group string="Factory Values">
+                                <field name="factory_fat_percent"/>
+                                <field name="factory_fat"/>
+                                <field name="factory_snf_percent"/>
+                                <field name="factory_clr_percent"/>
+                                <field name="factory_acidity"/>
+                                <field name="factory_temp"/>
+                            </group>
                         </group>
                     </group>
                 </sheet>

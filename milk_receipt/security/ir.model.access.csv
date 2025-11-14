@@ -19,6 +19,7 @@ milk_receipt.access_weight_log_line,access_weight_log_line,milk_receipt.model_ta
 milk_receipt.access_milk_qc_check,access_milk_qc_check,milk_receipt.model_milk_qc_check,base.group_user,1,1,1,1
 milk_receipt.access_milk_challan_factory_qc,access_milk_challan_factory_qc,milk_receipt.model_milk_challan_factory_qc,base.group_user,1,1,1,1
 milk_receipt.access_silo_milk_quality,access_silo_milk_quality,milk_receipt.model_silo_milk_quality,base.group_user,1,1,1,0
+milk_receipt.access_factory_plant,access_factory_plant,milk_receipt.model_factory_plant,base.group_user,1,1,1,0
 
 milk_receipt.access_fleet_cip_user,access.fleet.cip.user,model_fleet_cip,base.group_user,1,1,1,0
 milk_receipt.access_fleet_cip_manager,access.fleet.cip.manager,model_fleet_cip,group_dairy_manager,1,1,1,1
