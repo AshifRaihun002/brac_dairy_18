@@ -48,13 +48,13 @@
                             <tr>
                                 <th>Send Lock Number</th>
                                 <td>
-                                    <field name="chamber_fc_sended_lock_no" readonly="overall_transfer_state != 'draft'"/>
+                                    <field name="chamber_fc_sended_lock_no" readonly="overall_transfer_state != 'draft'" required="chamber_fc_quantity_ltr"/>
                                 </td>
                                 <td>
-                                    <field name="chamber_mc_sended_lock_no" readonly="overall_transfer_state != 'draft'"/>
+                                    <field name="chamber_mc_sended_lock_no" readonly="overall_transfer_state != 'draft'" required="chamber_mc_quantity_ltr"/>
                                 </td>
                                 <td>
-                                    <field name="chamber_rc_sended_lock_no" readonly="overall_transfer_state != 'draft'"/>
+                                    <field name="chamber_rc_sended_lock_no" readonly="overall_transfer_state != 'draft'" required="chamber_rc_quantity_ltr"/>
                                 </td>
                                 <td>
                                     <field name="chamber_outlet_sended_lock_no" readonly="overall_transfer_state != 'draft'"/>
