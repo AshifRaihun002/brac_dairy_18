@@ -2,7 +2,7 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 {
     'name': 'Brac Purchase Requisition',
-    'version': '18.0.1.6.3',
+    'version': '18.0.1.6.7',
 
     'category': 'Purchase',
     'summary': ' Purchase Requisition in Odoo 18',
@@ -90,6 +90,7 @@
         'web.assets_backend': [
             'brac_procurement/static/description/**/*',
             'brac_procurement/static/src/css/hight_light_require_fields.css',
+            'brac_procurement/static/src/css/report_purchase_requisition.css',
             'brac_procurement/static/src/js/**/*',
         ],
     },

@@ -283,8 +283,7 @@ class RequestForQuotation(models.Model):
     tender_opening_date = fields.Date(string='Quotation Opening Date', tracking=True, default=lambda self: datetime.today() + timedelta(days=7))
     offer_validity_date = fields.Integer(string='Offer Validity Days', default=1)
     submission_place = fields.Char(
-        string='Quotation Submission Place', default="BRAC at 66, Bir Uttom A K Khandorkar Road, Mohakhalid Dhaka 1212"
-    )
+        string='Quotation Submission Place', compute='_compute_opening_place')
     opening_place = fields.Char(string='Quotation Opening Place', compute='_compute_opening_place')
     is_noal = fields.Boolean(string="Is NOAL", default=False)
     is_alternative_offer = fields.Boolean(string="Is Alternative Offer", default=False)
@@ -369,20 +368,27 @@ class RequestForQuotation(models.Model):
             else:
                 record.res_person = False
 
-
-    @api.depends('company_id', 'company_id.street', 'company_id.city', 'company_id.country_id')
+    @api.depends(
+        'company_id',
+        'company_id.street',
+        'company_id.city',
+        'company_id.country_id'
+    )
     def _compute_opening_place(self):
-        """Compute opening place based on the company's address."""
         for record in self:
             if record.company_id:
-                address_parts = [
+                parts = [
                     record.company_id.street or '',
                     record.company_id.city or '',
                     record.company_id.country_id.name if record.company_id.country_id else ''
                 ]
-                record.opening_place = ', '.join([part for part in address_parts if part])
+                value = ', '.join([p for p in parts if p])
             else:
-                record.opening_place = ''
+                value = ''
+
+            # assign BOTH fields
+            record.opening_place = value
+            record.submission_place = value
 
     @api.depends('vendor_assignment_ids.vendor_id')
     def _compute_assigned_vendor_ids(self):

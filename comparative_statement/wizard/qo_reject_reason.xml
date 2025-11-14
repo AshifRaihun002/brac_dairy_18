@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+
+    <!-- Wizard Form View -->
+    <record id="view_qo_archive_wizard_form" model="ir.ui.view">
+        <field name="name">qo.archive.wizard.form</field>
+        <field name="model">qo.archive.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Archive Quotation Statement" create="false">
+                <group>
+                    <field name="note"/>
+                </group>
+
+                <footer>
+                    <button name="qa_reject_wizard"
+                            type="object"
+                            class="btn-primary"
+                            string="Confirm"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Action -->
+    <record id="action_qo_reject_wizard" model="ir.actions.act_window">
+        <field name="name">Reject Quotation</field>
+        <field name="res_model">qo.archive.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <record id="view_qo_draft_wizard_form" model="ir.ui.view">
+        <field name="name">qo.draft.wizard.form</field>
+        <field name="model">qo.make.draft.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Make Draft Quotation Statement" create="false">
+                <group>
+                    <field name="note"/>
+                </group>
+
+                <footer>
+                    <button name="qa_draft_wizard"
+                            type="object"
+                            class="btn-primary"
+                            string="Confirm"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Action -->
+    <record id="action_qo_draft_wizard" model="ir.actions.act_window">
+        <field name="name">Make Draft Quotation</field>
+        <field name="res_model">qo.make.draft.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+
+</odoo>

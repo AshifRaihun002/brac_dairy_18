@@ -195,32 +195,46 @@
                             </p>
                         </div>
 
-                        <div class="row pt-5 d-flex justify-content-between">
-                            <div class="col-4">
-                                <div>
-                                    <t t-esc="o.request_by_id.name"/>
-                                    <div style="border-bottom: 2px solid black; width:200px;"></div>
-                                    Submitted by
-                                </div>
-                            </div>
-
-                            <t t-set="final_approved" t-value="o.final_approved()"/>
-                            <div class="col-4">
-                                <div>
-                                    <t t-esc="final_approved.get('previous_stage_user', '')"/>
-                                    <div style="border-bottom: 2px solid black; width:200px;"></div>
-                                    Checked By
-                                </div>
-                            </div>
-
-                            <div class="col-4">
-                                <div>
-                                    <t t-esc="final_approved.get('final_approved_user', '')"/>
-                                    <div style="border-bottom: 2px solid black; width:200px;"></div>
-                                    Approved by
-                                </div>
-                            </div>
-                        </div>
+                        <h5>Approval History</h5>
+                        <table t-attf-class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>SI</th>
+                                    <th>Type</th>
+                                    <th>Status</th>
+                                    <th>Action Taken By</th>
+                                    <th>Date</th>
+                                    <th>Comments</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-set="si" t-value="1"/>
+                                <tr t-foreach="o.cs_approval_history_ids" t-as="approval">
+                                    <td>
+                                        <t t-esc="si"/>
+                                        <t t-set="si" t-value="si+1"/>
+                                    </td>
+                                    <td>
+                                        <span t-field="approval.stage_id.name"/>
+                                    </td>
+                                    <td>
+                                        <span t-if="approval.action_type" t-field="approval.action_type"/>
+                                    </td>
+                                    <td>
+                                        <span t-field="approval.user_id.name"/>
+                                    </td>
+                                    <td>
+                                        <t t-set="custom_date"
+                                           t-value="approval.date"/>
+                                        <span t-esc="custom_date"/>
+                                        <!--                                        <span t-esc="approval.date.strftime('%m-%d-%Y %I:%M %p')"/>-->
+                                    </td>
+                                    <td>
+                                        <span t-field="approval.note"/>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
 
                     </div>
                 </t>
