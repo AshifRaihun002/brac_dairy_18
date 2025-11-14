@@ -156,7 +156,7 @@ class MilkChallanFactoryQc(models.Model):
     adjusted_clr_percentage = fields.Float(string='Adjusted CLR', help="CLR percentage measured at the factory.",
                                            digits=(16, 4))
     adjusted_snf_percentage = fields.Float(string='Adjusted SNF %', digits=(16, 4),
-                                          help="SNF percentage measured at the factory.")
+                                           help="SNF percentage measured at the factory.")
 
     adjusted_total_fat = fields.Float(string='Adjusted Total FAT', digits=(16, 4),
                                       help="Total FAT calculated from factory measurements.")
@@ -183,9 +183,10 @@ class MilkChallanFactoryQc(models.Model):
     snf_difference_percent = fields.Float(string='SNF Difference %', digits=(16, 4),
                                           help="Percentage difference between collection center SNF and factory adjusted SNF %.",
                                           compute='_compute_difference_percent')
-    
+
     # --- State and Notes ---
-    @api.depends('adjusted_fat_percentage', 'fat_cc_percent', 'clr_cc', 'adjusted_total_clr', 'snf_cc', 'adjusted_total_snf')
+    @api.depends('adjusted_fat_percentage', 'fat_cc_percent', 'clr_cc', 'adjusted_total_clr', 'snf_cc',
+                 'adjusted_total_snf')
     def _compute_difference_percent(self):
         for record in self:
             record.fat_difference_percent = record.adjusted_fat_percentage - record.fat_cc_percent if record.fat_cc_percent else 0
@@ -224,6 +225,11 @@ class MilkQCCheck(models.Model):
                               domain="[('state', '=', 'awaiting_qc')]", tracking=True)
     vehicle_id = fields.Many2one('fleet.vehicle', string='Vehicle No.', related='trip_id.vehicle_id', store=True,
                                  )
+    weight_management_id = fields.Many2one('weight.management', string='Weight Management',
+                                           related='trip_id.weight_management_id', store=True, readonly=True)
+    fc_weight = fields.Float(string='CC FC Qty (Lts)', related='weight_management_id.fc_weight', store=True)
+    mc_weight = fields.Float(string='CC MC Qty (Lts)', related='weight_management_id.mc_weight', store=True)
+    rc_weight = fields.Float(string='CC RC Qty (Lts)', related='weight_management_id.rc_weight', store=True)
     chemist_id = fields.Many2one('hr.employee', string='Chemist Name', tracking=True)
     dispatch_datetime = fields.Datetime(string='Dispatch Datetime', related='trip_id.factory_gate_out_time',
                                         )
@@ -236,9 +242,10 @@ class MilkQCCheck(models.Model):
     def _compute_challan_ids(self):
         for rec in self:
             # rec.challan_ids = [6, 0, rec.trip_id.milk_transfer_ids.ids]
-            if rec.challan_ids:
-                rec.challan_ids = [[6, 0, []]]
-            rec.challan_ids = rec.trip_id.milk_transfer_ids.ids
+            if not rec.challan_ids:
+                rec.challan_ids = [(6, 0, [])]
+            else:
+                rec.challan_ids = [(6, 0, rec.trip_id.milk_transfer_ids.ids)]
 
     purpose = fields.Selection(
         related='trip_id.movement_type',
@@ -565,7 +572,6 @@ class MilkQCCheck(models.Model):
             fat_diff = rc_fact_total_fat - total_rc_cc_fat
             rc_fact_total_snf = float(total_rc_vol * rc_fact_snf) / 100
             snf_diff = rc_fact_total_snf - total_rc_cc_snf
-
 
             # data calculation
             vals_list = []

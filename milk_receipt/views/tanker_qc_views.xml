@@ -22,6 +22,7 @@
                             <group>
                                 <field name="trip_id"/>
                                 <field name="vehicle_id"/>
+                                <field name="weight_management_id"/>
                                 <field name="chemist_id"/>
                             </group>
                             <group>
@@ -29,6 +30,11 @@
                                 <field name="dispatch_datetime"/>
                                 <field name="ownership_type"/>
                             </group>
+                        </group>
+                        <group string="Tanker Weights">
+                            <field name="fc_weight"/>
+                            <field name="mc_weight"/>
+                            <field name="rc_weight"/>
                         </group>
                         <notebook>
                             <page string="Property Tests">

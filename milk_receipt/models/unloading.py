@@ -57,6 +57,9 @@ class MilkUnloading(models.Model):
     is_mc_filled = fields.Boolean(string="Is MC filled", related='weight_management_id.is_mc_filled')
     is_rc_filled = fields.Boolean(string="Is RC filled", related='weight_management_id.is_rc_filled')
 
+    fc_weight = fields.Float(string="FC Weight", related='weight_management_id.fc_weight')
+    mc_weight = fields.Float(string="MC Weight", related='weight_management_id.mc_weight')
+    rc_weight = fields.Float(string="RC Weight", related='weight_management_id.rc_weight')
     @api.depends('trip_id')
     def _compute_challan_ids(self):
         for rec in self:
@@ -837,6 +840,10 @@ class MilkUnloadingLine(models.Model):
     compartment_fc = fields.Boolean(string="FC", default=False)
     compartment_mc = fields.Boolean(string="MC", default=False)
     compartment_rc = fields.Boolean(string="RC", default=False)
+    is_fc_unloaded = fields.Boolean(string="Is FC Unloaded", related='unloading_id.is_fc_unloaded', store=True)
+    is_mc_unloaded = fields.Boolean(string="Is MC Unloaded", related='unloading_id.is_mc_unloaded', store=True)
+    is_rc_unloaded = fields.Boolean(string="Is RC Unloaded", related='unloading_id.is_rc_unloaded', store=True)
+
     state = fields.Selection([
         ('draft', 'Draft'),
         ('confirm', 'Confirm'),

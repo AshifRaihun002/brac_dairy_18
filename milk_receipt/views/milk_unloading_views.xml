@@ -65,15 +65,22 @@
                         </group>
                     </group>
                     <group>
-                        <group string="Technical Information">
-                            <field name="is_fc_filled"/>
-                            <field name="is_fc_unloaded"/>
-                            <field name="is_mc_filled"/>
-                            <field name="is_mc_unloaded"/>
-                            <field name="is_rc_filled"/>
-                            <field name="is_rc_unloaded"/>
-                            <field name="is_partial_unload" force_save="1"/>
-                            <field name="is_fully_unload"/>
+                        <group string="Tanker Information">
+                            <group>
+                                <field name="is_fc_filled"/>
+                                <field name="is_fc_unloaded"/>
+                                <field name="is_mc_filled"/>
+                                <field name="is_mc_unloaded"/>
+                                <field name="is_rc_filled"/>
+                                <field name="is_rc_unloaded"/>
+                            </group>
+                            <group>
+                                <field name="fc_weight"/>
+                                <field name="mc_weight"/>
+                                <field name="rc_weight"/>
+                                <field name="is_partial_unload" force_save="1"/>
+                                <field name="is_fully_unload"/>
+                            </group>
                         </group>
                         <group string="Qc">
                             <field name="factory_qc_id"/>
@@ -126,9 +133,12 @@
                 <sheet>
                     <group>
                         <group>
-                            <field name="compartment_fc"/>
-                            <field name="compartment_mc"/>
-                            <field name="compartment_rc"/>
+                            <field name="is_fc_unloaded" invisible="1"/>
+                            <field name="is_mc_unloaded" invisible="1"/>
+                            <field name="is_rc_unloaded" invisible="1"/>
+                            <field name="compartment_fc" readonly="is_fc_unloaded"/>
+                            <field name="compartment_mc" readonly="is_mc_unloaded"/>
+                            <field name="compartment_rc" readonly="is_rc_unloaded"/>
                             <field name="is_weighted" readonly="1"/>
                         </group>
                         <group>
