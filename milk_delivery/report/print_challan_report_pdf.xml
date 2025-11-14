@@ -14,6 +14,15 @@
     <template id="milk_transfer_report_template">
         <t t-call="web.html_container">
             <t t-foreach="docs" t-as="o">
+                <t t-set="title">Milk Dispatch Challan
+                    <t t-esc="o.name"/>
+                </t>
+                <head>
+                    <title>
+                        <t t-esc="title"/>
+                    </title>
+                </head>
+
                 <div class="page">
                     <style>
                         body { font-size: 10px; line-height: 1.2; }
@@ -152,22 +161,22 @@
                         <tbody>
                             <tr>
                                 <td>
-                                    <span t-field="o.chilling_center_qty_ltr"/>
+                                    <span t-field="o.chilling_center_qty_ltr" t-options="{'precision': 2}"/>
                                 </td>
                                 <td>
-                                    <span t-field="o.chilling_center_qty_kg"/>
+                                    <span t-field="o.chilling_center_qty_kg" t-options="{'precision': 2}"/>
                                 </td>
                                 <td>
-                                    <span t-field="o.factory_qty_ltr"/>
+                                    <span t-field="o.factory_qty_ltr" t-options="{'precision': 2}"/>
                                 </td>
                                 <td>
-                                    <span t-field="o.factory_qty_kg"/>
+                                    <span t-field="o.factory_qty_kg" t-options="{'precision': 2}"/>
                                 </td>
                                 <td>
-                                    <span t-field="o.tanker_load_time"/>
+                                    <span t-field="o.tanker_load_time" t-options="{'precision': 2}"/>
                                 </td>
                                 <td>
-                                    <span t-field="o.loading_temperature_c"/>
+                                    <span t-field="o.loading_temperature_c" t-options="{'precision': 2}"/>
                                 </td>
                                 <td>
                                     <span t-field="o.alc_cob_chilling"/>
@@ -176,34 +185,34 @@
                                     <span t-field="o.alc_cob_factory"/>
                                 </td>
                                 <td>
-                                    <span t-field="o.clr_chilling"/>
+                                    <span t-field="o.clr_chilling" t-options="{'precision': 2}"/>
                                 </td>
                                 <td>
-                                    <span t-field="o.clr_factory"/>
+                                    <span t-field="o.clr_factory" t-options="{'precision': 2}"/>
                                 </td>
                                 <td>
                                     <span t-field="o.factory_receiving_time"/>
                                 </td>
                                 <td>
-                                    <span t-field="o.factory_receiving_temp_c"/>
+                                    <span t-field="o.factory_receiving_temp_c" t-options="{'precision': 2}"/>
                                 </td>
                                 <td>
-                                    <span t-field="o.acidity_chilling"/>
+                                    <span t-field="o.acidity_chilling" t-options="{'precision': 2}"/>
                                 </td>
                                 <td>
-                                    <span t-field="o.acidity_factory"/>
+                                    <span t-field="o.acidity_factory" t-options="{'precision': 2}"/>
                                 </td>
                                 <td>
-                                    <span t-field="o.fat_chilling"/>
+                                    <span t-field="o.fat_chilling" t-options="{'precision': 2}"/>
                                 </td>
                                 <td>
-                                    <span t-field="o.fat_factory"/>
+                                    <span t-field="o.fat_factory" t-options="{'precision': 2}"/>
                                 </td>
                                 <td>
-                                    <span t-field="o.snf_chilling"/>
+                                    <span t-field="o.snf_chilling" t-options="{'precision': 2}"/>
                                 </td>
                                 <td>
-                                    <span t-field="o.snf_factory"/>
+                                    <span t-field="o.snf_factory" t-options="{'precision': 2}"/>
                                 </td>
                             </tr>
                         </tbody>
@@ -222,28 +231,28 @@
                                         <tr>
                                             <td>Morning:</td>
                                             <td>
-                                                <span t-field="o.morning_shift_qty_ltr"/>
+                                                <span t-field="o.morning_shift_qty_ltr" t-options="{'precision': 2}"/>
                                                 Ltr
                                             </td>
                                         </tr>
                                         <tr>
                                             <td>Evening:</td>
                                             <td>
-                                                <span t-field="o.evening_shift_qty_ltr"/>
+                                                <span t-field="o.evening_shift_qty_ltr" t-options="{'precision': 2}"/>
                                                 Ltr
                                             </td>
                                         </tr>
                                         <tr>
                                             <td>Previous Stock:</td>
                                             <td>
-                                                <span t-field="o.previous_stock_ltr"/>
+                                                <span t-field="o.previous_stock_ltr" t-options="{'precision': 2}"/>
                                                 Ltr
                                             </td>
                                         </tr>
                                         <tr>
                                             <td>Total:</td>
                                             <td>
-                                                <span t-field="o.total_available_qty_ltr"/>
+                                                <span t-field="o.total_available_qty_ltr" t-options="{'precision': 2}"/>
                                                 Ltr
                                             </td>
                                         </tr>
@@ -262,7 +271,7 @@
                                         <tr>
                                             <td>After Dispatch:</td>
                                             <td>
-                                                <span t-field="o.closing_stock_ltr"/>
+                                                <span t-field="o.closing_stock_ltr" t-options="{'precision': 2}"/>
                                                 Ltr
                                             </td>
                                         </tr>
@@ -282,7 +291,7 @@
                                         <tr>
                                             <td>FC</td>
                                             <td>
-                                                <span t-field="o.chamber_fc_quantity_ltr"/>
+                                                <span t-field="o.chamber_fc_quantity_ltr" t-options="{'precision': 2}"/>
                                             </td>
                                             <td>
                                                 <t t-if="o.chamber_fc_is_fully_loaded">Yes</t>
@@ -294,7 +303,7 @@
                                         <tr>
                                             <td>MC</td>
                                             <td>
-                                                <span t-field="o.chamber_mc_quantity_ltr"/>
+                                                <span t-field="o.chamber_mc_quantity_ltr" t-options="{'precision': 2}"/>
                                             </td>
                                             <td>
                                                 <t t-if="o.chamber_mc_is_fully_loaded">Yes</t>
@@ -306,7 +315,7 @@
                                         <tr>
                                             <td>RC</td>
                                             <td>
-                                                <span t-field="o.chamber_rc_quantity_ltr"/>
+                                                <span t-field="o.chamber_rc_quantity_ltr" t-options="{'precision': 2}"/>
                                             </td>
                                             <td>
                                                 <t t-if="o.chamber_rc_is_fully_loaded">Yes</t>

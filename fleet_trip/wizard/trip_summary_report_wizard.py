@@ -61,8 +61,8 @@ class FleetTripAllowanceWizard(models.TransientModel):
         for driver in drivers:
             trips = self.env['fleet.trip'].sudo().search([
                 ('driver_id', '=', driver.id),
-                ('starting_date', '>=', date_start),
-                ('ending_date', '<=', date_end),
+                ('trip_start_time', '>=', date_start),
+                ('trip_end_time', '<=', date_end),
                 ('company_id', '=', self.company_id.id),
             ])
             if not trips:
@@ -169,8 +169,8 @@ class FleetTripAllowanceWizard(models.TransientModel):
         for helper in helpers:
             trips = self.env['fleet.trip'].sudo().search([
                 ('helper_id', '=', helper.id),
-                ('starting_date', '>=', date_start),
-                ('ending_date', '<=', date_end),
+                ('trip_start_time', '>=', date_start),
+                ('trip_end_time', '<=', date_end),
                 ('company_id', '=', self.company_id.id),
             ])
 

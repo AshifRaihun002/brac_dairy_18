@@ -133,7 +133,7 @@
                                                options="{'no_create': True}"/>
                                         <field force_save="1" name="specification"
                                                readonly="not can_edit_specification"/>
-                                        <field name="can_edit_specification" force_save="1" readonly="1"/>
+                                        <field name="can_edit_specification" force_save="1" readonly="1" column_invisible="1"/>
                                         <field force_save="1" name="product_uom_qty" readonly="0"
                                                options="{'no_create': True}"/>
                                         <field force_save="1" name="selected_qty" optional="hide" readonly="1"/>

@@ -70,7 +70,12 @@ class MilkRejectionReportWizard(models.TransientModel):
             'border': 1, 'fg_color': '#D9E1F2'
         })
         cell_fmt = workbook.add_format({'border': 1, 'align': 'center', 'valign': 'vcenter'})
-        total_fmt = workbook.add_format({'bold': True, 'border': 1, 'align': 'center', 'fg_color': '#FCE4D6'})
+        float_fmt = workbook.add_format({
+            'border': 1, 'align': 'center', 'valign': 'vcenter',
+            'num_format': '0.00'
+        })
+
+        total_fmt = workbook.add_format({'bold': True, 'border': 1, 'align': 'right', 'valign': 'vcenter', 'fg_color': '#FCE4D6', 'num_format': '0.00'})
 
         # Set column width
         sheet.set_column('A:R', 15)
@@ -102,7 +107,7 @@ class MilkRejectionReportWizard(models.TransientModel):
 
         # Headers
         headers = [
-            "S.No.", "CC Name", "CC Code", "CP", "Producer Name", "Producer Code",
+            "S.No.", "CC Name", "CC Code", "CP", "Producer Name", "Producer Code", "Producer Type",
             "Rejection Date", "Fat (%)", "CLR (%)", "SNF", "Acidity", "Temp",
             "Quantity (Ltrs)", "Reason"
         ]
@@ -130,6 +135,12 @@ class MilkRejectionReportWizard(models.TransientModel):
                         snf = (rec.fat / 5.0) + (rec.clr / 4.0) + 0.14 if rec.fat and rec.clr else 0
                         cc_code = rec.producer_id.company_id.cc_code or ""
                         cp_name = rec.collection_point_id.name or ''
+                        producer_type = ''
+                        if rec.producer_id:
+                            if getattr(rec.producer_id, 'is_farmer', False):
+                                producer_type = 'Farmer'
+                            elif getattr(rec.producer_id, 'is_society_manager', False):
+                                producer_type = 'Society Manager'
 
                         sheet.write(row, 0, serial, cell_fmt)
                         sheet.write(row, 1, cc, cell_fmt)
@@ -137,14 +148,15 @@ class MilkRejectionReportWizard(models.TransientModel):
                         sheet.write(row, 3, cp_name, cell_fmt)
                         sheet.write(row, 4, rec.producer_id.name or '', cell_fmt)
                         sheet.write(row, 5, rec.producer_code or '', cell_fmt)
-                        sheet.write(row, 6, str(rec.date) or '', cell_fmt)
-                        sheet.write(row, 7, rec.fat or 0, cell_fmt)
-                        sheet.write(row, 8, rec.clr or 0, cell_fmt)
-                        sheet.write(row, 9, round(snf, 2), cell_fmt)
-                        sheet.write(row, 10, '', cell_fmt)
+                        sheet.write(row, 6, producer_type, cell_fmt)
+                        sheet.write(row, 7, str(rec.date) or '', cell_fmt)
+                        sheet.write(row, 8, rec.fat or 0, float_fmt)
+                        sheet.write(row, 9, rec.clr or 0, float_fmt)
+                        sheet.write(row, 10, round(snf, 2), float_fmt)
                         sheet.write(row, 11, '', cell_fmt)
-                        sheet.write(row, 12, rec.quantity or 0, cell_fmt)
-                        sheet.write(row, 13, dict(rec._fields['reason'].selection).get(rec.reason, '') or '', cell_fmt)
+                        sheet.write(row, 12, '', cell_fmt)
+                        sheet.write(row, 13, rec.quantity or 0, float_fmt)
+                        sheet.write(row, 14, dict(rec._fields['reason'].selection).get(rec.reason, '') or '', cell_fmt)
 
                         cc_total += rec.quantity
                         row += 1

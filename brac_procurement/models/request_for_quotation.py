@@ -80,6 +80,24 @@ class RequestForQuotationLine(models.Model):
             else:
                 line.subtotal = line.price_unit * line.product_uom_qty
 
+    @api.onchange('product_id')
+    def _onchange_product_id(self):
+        """
+        Auto-populate specification and UOM when product is selected
+        """
+        for record in self:
+            if record.product_id:
+                # Auto-populate specification from product description or name
+                record.specification = record.product_id.description_purchase or record.product_id.description or record.product_id.name
+
+                # Auto-populate UOM from product
+                record.uom_id = record.product_id.uom_id
+            else:
+                # Clear fields if no product is selected
+                record.specification = False
+                record.uom_id = False
+
+
     @api.depends('deliver_schedule_ids', 'deliver_schedule_ids.delivery_qty', 'rfq_id.copy_from_requisition')
     def compute_selected_qty(self):
         for rec in self:
@@ -1107,6 +1125,15 @@ class RfqVendorAssignment(models.Model):
 
     def send_email(self):
         self.ensure_one()
+
+        # Update the current vendor assignment record
+        self.write({
+            'invited': True,
+            'invited_date': fields.Datetime.now()
+        })
+        self.rfq_id.write({
+            'vendor_assignment_id': self.vendor_id.id,
+        })
 
         rfq = self.rfq_id.sudo()
         if not rfq.exists():
