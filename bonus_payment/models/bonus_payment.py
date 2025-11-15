@@ -33,6 +33,15 @@ class BonusPayment(models.Model):
         ('cancelled', 'Cancelled'),
     ], string='Status', default='draft', tracking=True, required=True)
     
+    # Bonus Period Selection
+    bonus_time_range_id = fields.Many2one(
+        'bonus.time.range',
+        string='Bonus Period',
+        tracking=True,
+        readonly=False,
+        help="Select bonus period to filter bonus batches"
+    )
+
     # Bonus Batch Integration
     bonus_batch_ids = fields.Many2many(
         'farmer.bonus.batch',
@@ -40,12 +49,13 @@ class BonusPayment(models.Model):
         'payment_id',         # column referring to bonus.payment
         'batch_id',           # column referring to farmer.bonus.batch
         string='Bonus Batches',
-        domain="[('state', 'in', ['posted', 'completed'] if state == 'paid' else ['posted'])]",
+        domain="[('state', 'in', ['posted', 'completed'] if state == 'paid' else ['posted']), "
+               "'|', ('bonus_time_range_id', '=', False), ('bonus_time_range_id', '=', bonus_time_range_id)]",
         tracking=True,
         readonly=False,  # Allow editing even after loading
-        help="Select posted bonus batches. Completed batches are visible after payment is processed."
+        help="Select posted bonus batches for the selected period. Completed batches are visible after payment is processed."
     )
-    
+
     batch_states = fields.Char(
         string='Batch States',
         compute='_compute_batch_info',
@@ -196,6 +206,13 @@ class BonusPayment(models.Model):
         compute='_compute_payment_line_count',
         store=True
     )
+
+    @api.onchange('bonus_time_range_id')
+    def _onchange_bonus_time_range_id(self):
+        """Clear bonus batches when bonus period changes"""
+        if self.bonus_time_range_id:
+            # Clear existing bonus batch selection when period changes
+            self.bonus_batch_ids = [(5, 0, 0)]
 
     @api.depends('payment_line_ids')
     def _compute_payment_line_count(self):

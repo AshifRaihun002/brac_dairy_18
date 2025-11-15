@@ -1,14 +1,16 @@
-from odoo import models, fields, api
-from odoo.exceptions import UserError
-import io
 import base64
+import io
 from datetime import datetime
+
+from odoo.exceptions import UserError
 from reportlab.lib import colors
+from reportlab.lib.enums import TA_CENTER
 from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import inch
 from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
-from reportlab.lib.enums import TA_CENTER, TA_LEFT, TA_RIGHT
+
+from odoo import models, fields
 
 
 class DispatchChallanSummaryWizard(models.TransientModel):
@@ -245,12 +247,10 @@ class DispatchChallanSummaryWizard(models.TransientModel):
             send_lock_str = ', '.join(send_locks)
 
             # Prepare Outlet Seal Numbers (comma-separated)
-            outlet_seals = []
+            outlet_seal_str = ''
+
             if transfer.chamber_outlet_sended_lock_no:
-                outlet_seals.append(transfer.chamber_outlet_sended_lock_no)
-            if transfer.chamber_outlet_received_lock_no:
-                outlet_seals.append(transfer.chamber_outlet_received_lock_no)
-            outlet_seal_str = ', '.join(outlet_seals)
+                outlet_seal_str = transfer.chamber_outlet_sended_lock_no
 
             row = [
                 transfer.chilling_center_id.name or '',
