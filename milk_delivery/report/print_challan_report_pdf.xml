@@ -192,7 +192,7 @@
                                     <span t-field="o.factory_qty_kg" t-options="{'precision': 2}"/>
                                 </td>
                                 <td>
-                                    <span t-field="o.tanker_load_time" t-options="{'precision': 2}"/>
+                                    <span t-field="o.tanker_load_time" t-options="{'precision': 2, 'widget': 'float_time'}"/>
                                 </td>
                                 <td>
                                     <span t-field="o.loading_temperature_c" t-options="{'precision': 2}"/>
@@ -247,22 +247,22 @@
                                         </tr>
                                     </thead>
                                     <tbody>
+<!--                                        <tr>-->
+<!--                                            <td>Morning:</td>-->
+<!--                                            <td>-->
+<!--                                                <span t-field="o.morning_shift_qty_ltr" t-options="{'precision': 2}"/>-->
+<!--                                                Ltr-->
+<!--                                            </td>-->
+<!--                                        </tr>-->
+<!--                                        <tr>-->
+<!--                                            <td>Evening:</td>-->
+<!--                                            <td>-->
+<!--                                                <span t-field="o.evening_shift_qty_ltr" t-options="{'precision': 2}"/>-->
+<!--                                                Ltr-->
+<!--                                            </td>-->
+<!--                                        </tr>-->
                                         <tr>
-                                            <td>Morning:</td>
-                                            <td>
-                                                <span t-field="o.morning_shift_qty_ltr" t-options="{'precision': 2}"/>
-                                                Ltr
-                                            </td>
-                                        </tr>
-                                        <tr>
-                                            <td>Evening:</td>
-                                            <td>
-                                                <span t-field="o.evening_shift_qty_ltr" t-options="{'precision': 2}"/>
-                                                Ltr
-                                            </td>
-                                        </tr>
-                                        <tr>
-                                            <td>Previous Stock:</td>
+                                            <td>Current Stock:</td>
                                             <td>
                                                 <span t-field="o.previous_stock_ltr" t-options="{'precision': 2}"/>
                                                 Ltr
