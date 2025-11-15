@@ -3,9 +3,9 @@
     <!-- Main Menu -->
     <menuitem id="bonus_payment_main_menu"
               name="Bonus Payments"
-              web_icon="bonus_payment,static/description/icon.png"
-              sequence="65"/>
-
+              sequence="65"
+              parent="farmer_bonus.farmer_bonus_main_menu"
+              />
     <!-- Payment Management Menu -->
     <menuitem id="bonus_payment_management_menu"
               name="Payment Management"
