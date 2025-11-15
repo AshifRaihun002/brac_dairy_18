@@ -164,25 +164,7 @@ class PurchaseOrder(models.Model):
             else:
                 order.payment_status = 'partially_paid'
 
-    @api.constrains('amount_total', 'order_line', 'procurement_method')
-    def _check_direct_purchase_limits(self):
-        for order in self:
-            company = order.company_id
 
-            # Only run check if procurement method = 'direct_purchase'
-            if order.procurement_method != 'direct_purchase':
-                continue
-
-            # Check only if the line-limit feature is active and limit value is set
-            if (
-                    company.is_direct_purchase_line_limit_active
-                    and company.direct_purchase_line_limit
-            ):
-                for line in order.order_line:
-                    if line.price_subtotal > company.direct_purchase_line_limit:
-                        raise ValidationError(_(
-                            "Line '%s' exceeds the Direct Purchase Line Limit (%.2f)."
-                        ) % (line.name, company.direct_purchase_line_limit))
 
     @api.onchange('approval_config_id')
     def onchange_approval_config_id(self):
@@ -654,17 +636,6 @@ class PurchaseOrderLine(models.Model):
             raise UserError(_("You cannot change the price of a gift item. Price must remain 0."))
             self.price_unit = 0.0
 
-    # @api.model
-    # def create(self, vals):
-    #     """Ensure gift items have zero price when created"""
-    #     if vals.get('product_id'):
-    #         product = self.env['product.product'].browse(vals['product_id'])
-    #         if product.is_gift:
-    #             vals.update({
-    #                 'price_unit': 0.0,
-    #                 'is_gift': True,
-    #             })
-    #     return super(PurchaseOrderLine, self).create(vals)
 
     def write(self, vals):
         """Prevent price changes for gift items"""
