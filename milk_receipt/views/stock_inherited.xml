@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_product_template_form_inherit_dairy" model="ir.ui.view">
+        <field name="name">product.template.form.inherit.dairy</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_only_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='variants']" position="after">
+                <group string="Dairy Tracking" name="dairy_tracking">
+                    <field name="fat_snf_move_enabled"/>
+                    <label for="default_fat_percentage"/>
+                    <div class="o_row">
+                        <field name="default_fat_percentage" nolabel="1" class="oe_inline"/>
+                        <span>%%</span>
+                    </div>
+                    <label for="default_snf_percentage"/>
+                    <div class="o_row">
+                        <field name="default_snf_percentage" nolabel="1" class="oe_inline"/>
+                        <span>%%</span>
+                    </div>
+                </group>
+            </xpath>
+        </field>
+    </record>
+    <record id="view_stock_move_line_detailed_operation_tree_mrp" model="ir.ui.view">
+        <field name="name">stock.move.line.operations.list.mrp</field>
+        <field name="model">stock.move.line</field>
+        <field name="inherit_id" ref="stock.view_stock_move_line_detailed_operation_tree"/>
+        <xpath expr="//field[@name='create_uid']" position="after">
+            <field name="fat_kg"/>
+        </xpath>
+        <field name="quantity" position="after">
+            <field name="fat_snf_move_enabled" invisible="1"/>
+            <field name="is_dairy_receipt" invisible="1"/>
+        </field>
+
+        <!-- Add the new columns, which will be conditionally visible -->
+        <field name="quantity" position="after">
+            <field
+                    name="fat_kg"
+                    string="Fat (kg)"
+                    optional="show"
+                    column_invisible="fat_snf_move_enabled = False"
+                    readonly="is_dairy_receipt = False"
+            />
+            <field
+                    name="snf_kg"
+                    string="SNF (kg)"
+                    optional="show"
+                    column_invisible="fat_snf_move_enabled = False"
+                    readonly="is_dairy_receipt = False"
+            />
+            <field
+                    name="fat_percentage"
+                    string="Fat % (Ref)"
+                    optional="show"
+                    column_invisible="fat_snf_move_enabled = False"
+                    readonly="is_dairy_receipt = False"
+            />
+            <field
+                    name="snf_percentage"
+                    string="SNF % (Ref)"
+                    optional="show"
+                    column_invisible="fat_snf_move_enabled = False"
+                    readonly="is_dairy_receipt = False"
+            />
+        </field>
+
+    </record>
+</odoo>
+

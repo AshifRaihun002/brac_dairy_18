@@ -65,57 +65,57 @@
                             
                             <group string="A. Chamber Clean &amp; Custick">
                                 <group>
-                                    <field name="fc_chamber_clean" widget="radio"/>
+                                    <field name="fc_chamber_clean" widget="radio" required="check_fc == True"/>
                                 </group>
                                 <group>
-                                    <field name="fc_custick" widget="radio"/>
+                                    <field name="fc_custick" widget="radio" required="check_fc == True"/>
                                 </group>
                             </group>
 
-                            <group string="B. Organoleptic">
+                            <group string="B. Organoleptic" invisible="chamber_fc_is_empty">
                                 <group>
-                                    <field name="fc_smell" widget="radio"/>
-                                    <field name="fc_taste" widget="radio"/>
+                                    <field name="fc_smell" widget="radio" required="check_fc == True and not chamber_fc_is_empty"/>
+                                    <field name="fc_taste" widget="radio" required="check_fc == True and not chamber_fc_is_empty"/>
                                 </group>
                                 <group>
-                                    <field name="fc_color" widget="radio"/>
-                                </group>
-                            </group>
-
-                            <group string="C. Adulteration Test">
-                                <group>
-                                    <field name="fc_soda" widget="radio"/>
-                                    <field name="fc_formalin" widget="radio"/>
-                                    <field name="fc_salt" widget="radio"/>
-                                    <field name="fc_sugar" widget="radio"/>
-                                </group>
-                                <group>
-                                    <field name="fc_hydrogen_peroxide" widget="radio"/>
-                                    <field name="fc_vegetable_fat" widget="radio"/>
-                                    <field name="fc_starch" widget="radio"/>
-                                    <field name="fc_urea" widget="radio"/>
+                                    <field name="fc_color" widget="radio" required="check_fc == True and not chamber_fc_is_empty"/>
                                 </group>
                             </group>
 
-                            <group string="D. Chemical &amp; Physical Tests">
+                            <group string="C. Adulteration Test" invisible="chamber_fc_is_empty">
                                 <group>
-                                    <field name="fc_fat"/>
-                                    <field name="fc_clr"/>
-                                    <field name="fc_snf"/>
-                                    <field name="fc_acidity"/>
+                                    <field name="fc_soda" widget="radio" required="check_fc == True and not chamber_fc_is_empty"/>
+                                    <field name="fc_formalin" widget="radio" required="check_fc == True and not chamber_fc_is_empty"/>
+                                    <field name="fc_salt" widget="radio" required="check_fc == True and not chamber_fc_is_empty"/>
+                                    <field name="fc_sugar" widget="radio" required="check_fc == True and not chamber_fc_is_empty"/>
                                 </group>
                                 <group>
-                                    <field name="fc_alcohol" widget="radio"/>
-                                    <field name="fc_cob" widget="radio"/>
-                                    <field name="fc_ph"/>
+                                    <field name="fc_hydrogen_peroxide" widget="radio" required="check_fc == True and not chamber_fc_is_empty"/>
+                                    <field name="fc_vegetable_fat" widget="radio" required="check_fc == True and not chamber_fc_is_empty"/>
+                                    <field name="fc_starch" widget="radio" required="check_fc == True and not chamber_fc_is_empty"/>
+                                    <field name="fc_urea" widget="radio" required="check_fc == True and not chamber_fc_is_empty"/>
                                 </group>
                             </group>
 
-                            <group string="Chemical Consumption" invisible="not qc_chemical_consumption_id">
+                            <group string="D. Chemical &amp; Physical Tests" invisible="chamber_fc_is_empty">
+                                <group>
+                                    <field name="fc_fat" required="check_fc == True and not chamber_fc_is_empty"/>
+                                    <field name="fc_clr" required="check_fc == True and not chamber_fc_is_empty"/>
+                                    <field name="fc_snf" required="check_fc == True and not chamber_fc_is_empty"/>
+                                    <field name="fc_acidity" required="check_fc == True and not chamber_fc_is_empty"/>
+                                </group>
+                                <group>
+                                    <field name="fc_alcohol" widget="radio" required="check_fc == True and not chamber_fc_is_empty"/>
+                                    <field name="fc_cob" widget="radio" required="check_fc == True and not chamber_fc_is_empty"/>
+                                    <field name="fc_ph" required="check_fc == True and not chamber_fc_is_empty"/>
+                                </group>
+                            </group>
+
+                            <group string="Chemical Consumption" invisible="chamber_fc_is_empty or not qc_chemical_consumption_id">
                                 <field name="fc_chemical_consumption" widget="boolean_toggle" readonly="1" force_save="1"/>
                             </group>
 
-                            <group string="Chemical Consumption Details" invisible="fc_chemical_consumption == False or not qc_chemical_consumption_id">
+                            <group string="Chemical Consumption Details" invisible="chamber_fc_is_empty or fc_chemical_consumption == False or not qc_chemical_consumption_id">
                                 <field name="chemical_consumption_line_ids" nolabel="1">
                                     <list string="Chemicals Used in FC QC" editable="bottom">
                                         <field name="name" string="Test Name"/>
@@ -132,57 +132,57 @@
 
                             <group string="A. Chamber Clean &amp; Custick">
                                 <group>
-                                    <field name="mc_chamber_clean" widget="radio"/>
+                                    <field name="mc_chamber_clean" widget="radio" required="check_mc == True"/>
                                 </group>
                                 <group>
-                                    <field name="mc_custick" widget="radio"/>
+                                    <field name="mc_custick" widget="radio" required="check_mc == True"/>
                                 </group>
                             </group>
 
-                            <group string="B. Organoleptic">
+                            <group string="B. Organoleptic" invisible="chamber_mc_is_empty">
                                 <group>
-                                    <field name="mc_smell" widget="radio"/>
-                                    <field name="mc_taste" widget="radio"/>
+                                    <field name="mc_smell" widget="radio" required="check_mc == True and not chamber_mc_is_empty"/>
+                                    <field name="mc_taste" widget="radio" required="check_mc == True and not chamber_mc_is_empty"/>
                                 </group>
                                 <group>
-                                    <field name="mc_color" widget="radio"/>
-                                </group>
-                            </group>
-
-                            <group string="C. Adulteration Test">
-                                <group>
-                                    <field name="mc_soda" widget="radio"/>
-                                    <field name="mc_formalin" widget="radio"/>
-                                    <field name="mc_salt" widget="radio"/>
-                                    <field name="mc_sugar" widget="radio"/>
-                                </group>
-                                <group>
-                                    <field name="mc_hydrogen_peroxide" widget="radio"/>
-                                    <field name="mc_vegetable_fat" widget="radio"/>
-                                    <field name="mc_starch" widget="radio"/>
-                                    <field name="mc_urea" widget="radio"/>
+                                    <field name="mc_color" widget="radio" required="check_mc == True and not chamber_mc_is_empty"/>
                                 </group>
                             </group>
 
-                            <group string="D. Chemical &amp; Physical Tests">
+                            <group string="C. Adulteration Test" invisible="chamber_mc_is_empty">
                                 <group>
-                                    <field name="mc_fat"/>
-                                    <field name="mc_clr"/>
-                                    <field name="mc_snf"/>
-                                    <field name="mc_acidity"/>
+                                    <field name="mc_soda" widget="radio" required="check_mc == True and not chamber_mc_is_empty"/>
+                                    <field name="mc_formalin" widget="radio" required="check_mc == True and not chamber_mc_is_empty"/>
+                                    <field name="mc_salt" widget="radio" required="check_mc == True and not chamber_mc_is_empty"/>
+                                    <field name="mc_sugar" widget="radio" required="check_mc == True and not chamber_mc_is_empty"/>
                                 </group>
                                 <group>
-                                    <field name="mc_alcohol" widget="radio"/>
-                                    <field name="mc_cob" widget="radio"/>
-                                    <field name="mc_ph"/>
+                                    <field name="mc_hydrogen_peroxide" widget="radio" required="check_mc == True and not chamber_mc_is_empty"/>
+                                    <field name="mc_vegetable_fat" widget="radio" required="check_mc == True and not chamber_mc_is_empty"/>
+                                    <field name="mc_starch" widget="radio" required="check_mc == True and not chamber_mc_is_empty"/>
+                                    <field name="mc_urea" widget="radio" required="check_mc == True and not chamber_mc_is_empty"/>
                                 </group>
                             </group>
 
-                            <group string="Chemical Consumption" invisible="not qc_chemical_consumption_id">
+                            <group string="D. Chemical &amp; Physical Tests" invisible="chamber_mc_is_empty">
+                                <group>
+                                    <field name="mc_fat" required="check_mc == True and not chamber_mc_is_empty"/>
+                                    <field name="mc_clr" required="check_mc == True and not chamber_mc_is_empty"/>
+                                    <field name="mc_snf" required="check_mc == True and not chamber_mc_is_empty"/>
+                                    <field name="mc_acidity" required="check_mc == True and not chamber_mc_is_empty"/>
+                                </group>
+                                <group>
+                                    <field name="mc_alcohol" widget="radio" required="check_mc == True and not chamber_mc_is_empty"/>
+                                    <field name="mc_cob" widget="radio" required="check_mc == True and not chamber_mc_is_empty"/>
+                                    <field name="mc_ph" required="check_mc == True and not chamber_mc_is_empty"/>
+                                </group>
+                            </group>
+
+                            <group string="Chemical Consumption" invisible="chamber_mc_is_empty or not qc_chemical_consumption_id">
                                 <field name="mc_chemical_consumption" widget="boolean_toggle" readonly="1" force_save="1"/>
                             </group>
 
-                            <group string="Chemical Consumption Details" invisible="mc_chemical_consumption == False or not qc_chemical_consumption_id">
+                            <group string="Chemical Consumption Details" invisible="chamber_mc_is_empty or mc_chemical_consumption == False or not qc_chemical_consumption_id">
                                 <field name="chemical_consumption_line_ids" nolabel="1">
                                     <list string="Chemicals Used in MC QC">
                                         <field name="name" string="Test Name"/>
@@ -199,57 +199,57 @@
                             
                             <group string="A. Chamber Clean &amp; Custick">
                                 <group>
-                                    <field name="rc_chamber_clean" widget="radio"/>
+                                    <field name="rc_chamber_clean" widget="radio" required="check_rc == True"/>
                                 </group>
                                 <group>
-                                    <field name="rc_custick" widget="radio"/>
+                                    <field name="rc_custick" widget="radio" required="check_rc == True"/>
                                 </group>
                             </group>
 
-                            <group string="B. Organoleptic">
+                            <group string="B. Organoleptic" invisible="chamber_rc_is_empty">
                                 <group>
-                                    <field name="rc_smell" widget="radio"/>
-                                    <field name="rc_taste" widget="radio"/>
+                                    <field name="rc_smell" widget="radio" required="check_rc == True and not chamber_rc_is_empty"/>
+                                    <field name="rc_taste" widget="radio" required="check_rc == True and not chamber_rc_is_empty"/>
                                 </group>
                                 <group>
-                                    <field name="rc_color" widget="radio"/>
-                                </group>
-                            </group>
-
-                            <group string="C. Adulteration Test">
-                                <group>
-                                    <field name="rc_soda" widget="radio"/>
-                                    <field name="rc_formalin" widget="radio"/>
-                                    <field name="rc_salt" widget="radio"/>
-                                    <field name="rc_sugar" widget="radio"/>
-                                </group>
-                                <group>
-                                    <field name="rc_hydrogen_peroxide" widget="radio"/>
-                                    <field name="rc_vegetable_fat" widget="radio"/>
-                                    <field name="rc_starch" widget="radio"/>
-                                    <field name="rc_urea" widget="radio"/>
+                                    <field name="rc_color" widget="radio" required="check_rc == True and not chamber_rc_is_empty"/>
                                 </group>
                             </group>
 
-                            <group string="D. Chemical &amp; Physical Tests">
+                            <group string="C. Adulteration Test" invisible="chamber_rc_is_empty">
                                 <group>
-                                    <field name="rc_fat"/>
-                                    <field name="rc_clr"/>
-                                    <field name="rc_snf"/>
-                                    <field name="rc_acidity"/>
+                                    <field name="rc_soda" widget="radio" required="check_rc == True and not chamber_rc_is_empty"/>
+                                    <field name="rc_formalin" widget="radio" required="check_rc == True and not chamber_rc_is_empty"/>
+                                    <field name="rc_salt" widget="radio" required="check_rc == True and not chamber_rc_is_empty"/>
+                                    <field name="rc_sugar" widget="radio" required="check_rc == True and not chamber_rc_is_empty"/>
                                 </group>
                                 <group>
-                                    <field name="rc_alcohol" widget="radio"/>
-                                    <field name="rc_cob" widget="radio"/>
-                                    <field name="rc_ph"/>
+                                    <field name="rc_hydrogen_peroxide" widget="radio" required="check_rc == True and not chamber_rc_is_empty"/>
+                                    <field name="rc_vegetable_fat" widget="radio" required="check_rc == True and not chamber_rc_is_empty"/>
+                                    <field name="rc_starch" widget="radio" required="check_rc == True and not chamber_rc_is_empty"/>
+                                    <field name="rc_urea" widget="radio" required="check_rc == True and not chamber_rc_is_empty"/>
                                 </group>
                             </group>
 
-                            <group string="Chemical Consumption" invisible="not qc_chemical_consumption_id">
+                            <group string="D. Chemical &amp; Physical Tests" invisible="chamber_rc_is_empty">
+                                <group>
+                                    <field name="rc_fat" required="check_rc == True and not chamber_rc_is_empty"/>
+                                    <field name="rc_clr" required="check_rc == True and not chamber_rc_is_empty"/>
+                                    <field name="rc_snf" required="check_rc == True and not chamber_rc_is_empty"/>
+                                    <field name="rc_acidity" required="check_rc == True and not chamber_rc_is_empty"/>
+                                </group>
+                                <group>
+                                    <field name="rc_alcohol" widget="radio" required="check_rc == True and not chamber_rc_is_empty"/>
+                                    <field name="rc_cob" widget="radio" required="check_rc == True and not chamber_rc_is_empty"/>
+                                    <field name="rc_ph" required="check_rc == True and not chamber_rc_is_empty"/>
+                                </group>
+                            </group>
+
+                            <group string="Chemical Consumption" invisible="chamber_rc_is_empty or not qc_chemical_consumption_id">
                                 <field name="rc_chemical_consumption" widget="boolean_toggle" readonly="1" force_save="1"/>
                             </group>
 
-                            <group string="Chemical Consumption Details" invisible="rc_chemical_consumption == False or not qc_chemical_consumption_id">
+                            <group string="Chemical Consumption Details" invisible="chamber_rc_is_empty or rc_chemical_consumption == False or not qc_chemical_consumption_id">
                                 <field name="chemical_consumption_line_ids" nolabel="1">
                                     <list string="Chemicals Used in RC QC">
                                         <field name="name" string="Test Name"/>

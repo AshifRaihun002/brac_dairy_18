@@ -52,31 +52,20 @@
                     <group>
                         <field name="name"/>
                         <field name="code"/>
+                        <field name="company_id"/>
+                        <field name="location_id"/>
+                        <field name="active"/>
                     </group>
                     <notebook>
                         <page string="Silos">
                             <field name="silo_ids">
-                                <tree editable="bottom">
+                                <list editable="bottom">
                                     <field name="name"/>
                                     <field name="code"/>
-                                    <field name="capacity_kgs"/>
-                                    <field name="current_quantity"/>
                                     <field name="location_id"/>
-                                    <field name="state"/>
-                                </tree>
-                                <form>
-                                    <group>
-                                        <field name="name"/>
-                                        <field name="code"/>
-                                        <field name="capacity_kgs"/>
-                                        <field name="current_quantity"/>
-                                        <field name="previous_quantity"/>
-                                        <field name="location_id"/>
-                                        <field name="company_id"/>
-                                        <field name="note"/>
-                                        <field name="state"/>
-                                    </group>
-                                </form>
+                                    <field name="company_id"/>
+                                    <field name="active"/>
+                                </list>
                             </field>
                         </page>
                     </notebook>
@@ -176,6 +165,7 @@
         <field name="arch" type="xml">
             <xpath expr="//field[@name='scrap_location']" position='after'>
                 <field name="is_silo" invisible="usage != 'internal'"/>
+                <field name="is_plant" invisible="usage != 'internal'"/>
             </xpath>
         </field>
     </record>

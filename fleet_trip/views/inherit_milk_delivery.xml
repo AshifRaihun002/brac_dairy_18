@@ -81,6 +81,7 @@
                     <td>Remaining Capacity (ltr)</td>
                     <td>Full</td>
                     <td>Partial</td>
+                    <td>Empty</td>
                 </xpath>
                 <xpath expr="//sheet/group[4]/group[1]/table[1]/tr[2]/td[2]" position="after">
                     <td>
@@ -92,6 +93,9 @@
                     </td>
                     <td>
                         <field name="chamber_fc_is_partially_loaded" readonly="1" force_save="1"/>
+                    </td>
+                    <td>
+                        <field name="chamber_fc_is_empty" readonly="1" force_save="1"/>
                     </td>
                 </xpath>
                 <xpath expr="//sheet/group[4]/group[1]/table[1]/tr[2]/td[2]" position="attributes">
@@ -107,6 +111,9 @@
                     <td>
                         <field name="chamber_mc_is_partially_loaded" readonly="1" force_save="1"/>
                     </td>
+                    <td>
+                        <field name="chamber_mc_is_empty" readonly="1" force_save="1"/>
+                    </td>
                 </xpath>
                 <xpath expr="//sheet/group[4]/group[1]/table[1]/tr[3]/td[2]" position="attributes">
                     <attribute name="readonly">chamber_mc_is_fully_loaded</attribute>
@@ -121,6 +128,9 @@
                     </td>
                     <td>
                         <field name="chamber_rc_is_partially_loaded" readonly="1" force_save="1"/>
+                    </td>
+                    <td>
+                        <field name="chamber_rc_is_empty" readonly="1" force_save="1"/>
                     </td>
                 </xpath>
                 <xpath expr="//sheet/group[4]/group[1]/table[1]/tr[4]/td[2]" position="attributes">

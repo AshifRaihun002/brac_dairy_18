@@ -648,11 +648,20 @@ class QuotationOrder(models.Model):
             ('quotation_order_id', '=', self.id), ('state', 'not in', ['done', 'cancel'])
         ], limit=1)
 
-        if existing_po:
-            raise ValidationError(_(
-                "A Purchase Order (%s) has already been created for this Quotation Order "
-                "and is not yet received or canceled."
-            ) % existing_po.name)
+        lines_with_remaining_qty = [
+            line for line in self.qo_vender_ids if line.product_qty > line.total_po_qty
+        ]
+
+        if not lines_with_remaining_qty:
+            raise ValidationError(
+                _("A Purchase Order cannot be created as all quantities in the Quotation Order are already fulfilled.")
+            )
+
+        # if existing_po:
+        #     raise ValidationError(_(
+        #         "A Purchase Order (%s) has already been created for this Quotation Order "
+        #         "and is not yet received or canceled."
+        #     ) % existing_po.name)
 
         # Check purchase order and update in Quotation order po count
         for rec in self:
@@ -693,7 +702,7 @@ class QuotationOrder(models.Model):
                     'is_addition_cost': line.is_addition_cost if line.is_addition_cost else False,
                     'requisition_line_id': line.requisition_line_id.id,
                     'product_id': line.product_id.id,
-                    'product_qty': line.approve_qty,
+                    'product_qty': line.approve_qty - line.total_po_qty,
                     'product_uom': line.unit_of_measure.id,
                     'price_unit': line.price_unit if self.purchase_process == 'local_purchase' else line.foreign_price_unit,
                     'vat_and_ait':line.vat_and_ait,
@@ -804,6 +813,14 @@ class QOLine(models.Model):
     is_addition_cost = fields.Boolean(string="Is Addition Service", default=False)
     remark = fields.Text(string="Remark")
     approve_note = fields.Text(string="Approve Note")
+    purchase_order_line_ids = fields.One2many('purchase.order.line', 'quotation_line_id')
+    total_po_qty = fields.Float(string='PO Quantity', compute='compute_total_po_qty', store=True)
+
+    @api.depends('purchase_order_line_ids.product_qty', 'purchase_order_line_ids.order_id.state')
+    def compute_total_po_qty(self):
+        for rec in self:
+            rec.total_po_qty = sum(
+                line.product_qty for line in rec.purchase_order_line_ids if line.order_id.state != 'cancel')
 
     def cs_vendor_awarded(self):
         # assume all self belong to same CS

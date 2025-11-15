@@ -49,6 +49,16 @@
                         </group>
                     </group>
                     <notebook>
+                        <page string="Seal Information &amp; Checks">
+                            <group>
+                                <group string="Seal Numbers">
+                                    <field name="fc_lock_no" readonly="1"/>
+                                    <field name="mc_lock_no" readonly="1"/>
+                                    <field name="rc_lock_no" readonly="1"/>
+                                    <field name="outlet_seal_no" readonly="1"/>
+                                </group>
+                            </group>
+                        </page>
                         <page string="Chilling Centers" >
                             <field name="chilling_center_ids">
                                 <list>

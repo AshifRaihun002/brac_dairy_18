@@ -158,5 +158,10 @@
               parent="milk_receipt.menu_milk_qc_check_root"
               action="milk_receipt.action_milk_qc_check"
               sequence="20"/>
+    <menuitem id="menu_milk_challan_qc_check"
+              name="Challan Quality Control"
+              parent="milk_receipt.menu_milk_qc_check_root"
+              action="milk_receipt.action_milk_challan_factory_qc"
+              sequence="25"/>
 
 </odoo>

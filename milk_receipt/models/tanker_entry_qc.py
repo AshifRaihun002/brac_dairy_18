@@ -114,11 +114,11 @@ class MilkChallanFactoryQc(models.Model):
             record.state = 'confirm'
 
     challan_id = fields.Many2one('milk.transfer', string='Challan ID', )
-    region_id = fields.Many2one('milk.region', string='Region', related='challan_id.region_id',
+    region_id = fields.Many2one('region.region', string='Region', related='challan_id.region_id',store=True,
                                 help="The region associated with this QC record.")
-    area_id = fields.Many2one('milk.area', string='Area', related='challan_id.area_id',
+    area_id = fields.Many2one('area.area', string='Area', related='challan_id.area_id',store=True,
                               help="The area associated with this QC record.")
-    chilling_center_id = fields.Many2one('milk.chilling.center', string='Chilling Center',
+    chilling_center_id = fields.Many2one('res.company', string='Chilling Center',
                                          related='challan_id.chilling_center_id',
                                          help="The chilling center associated with this QC record.")
 
@@ -235,17 +235,16 @@ class MilkQCCheck(models.Model):
                                         )
     qc_datetime = fields.Datetime(string='QC Date time', default=fields.Datetime.now, required=True, tracking=True)
     challan_ids = fields.One2many('milk.transfer', 'qc_id', string="Challans",
-                                  compute='_compute_challan_ids')
+                                  compute='_compute_challan_ids', store=True)
     factory_qc_line_ids = fields.One2many('milk.challan.factory.qc', 'qc_id', string="Factory QC Lines")
 
     @api.depends('trip_id')
     def _compute_challan_ids(self):
         for rec in self:
             # rec.challan_ids = [6, 0, rec.trip_id.milk_transfer_ids.ids]
-            if not rec.challan_ids:
+            if rec.challan_ids:
                 rec.challan_ids = [(6, 0, [])]
-            else:
-                rec.challan_ids = [(6, 0, rec.trip_id.milk_transfer_ids.ids)]
+            rec.challan_ids = [(6, 0, rec.trip_id.milk_transfer_ids.ids)]
 
     purpose = fields.Selection(
         related='trip_id.movement_type',

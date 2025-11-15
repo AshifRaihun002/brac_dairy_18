@@ -231,10 +231,10 @@ class MilkUnloading(models.Model):
             raise UserError(_("You must add at least one compartment line to unload."))
 
         # Step 4.4.6: Update DC Quantity
-        if self.weight_management_id.challan_ids:
-            # Here, we simply write the total unloaded quantity to the challans.
-            # This logic could be enhanced to distribute the quantity if needed.
-            self.weight_management_id.challan_ids.write({'factory_qty_kg': self.total_unloaded_qty})
+        # if self.weight_management_id.challan_ids:
+        #     # Here, we simply write the total unloaded quantity to the challans.
+        #     # This logic could be enhanced to distribute the quantity if needed.
+        #     self.weight_management_id.challan_ids.write({'factory_qty_kg': self.total_unloaded_qty})
 
         # Step 4.4.7: Update Inventory for each silo
         for line in self.unloading_line_ids:
@@ -286,7 +286,7 @@ class AdjustedUnloadingValues(models.Model):
     weight_id = fields.Many2one('weight.management', string='Weight', related='tare_weight_id.weight_management_id')
     unloading_id = fields.Many2one('milk.unloading', string='Milk Unloading', related='tare_weight_id.unloading_id')
     silo_id = fields.Many2one('silo.management', string="Destination Silo")
-    plant_id = fields.Many2one('plant.management', string="Plant", related='silo_id.plant_id')
+    plant_id = fields.Many2one('factory.plant', string="Plant", related='silo_id.plant_id')
     state = fields.Selection([
         ('draft', 'Draft'),
         ('done', 'Done'),
@@ -483,7 +483,7 @@ class InheritMilkTransfer(models.Model):
     factory_fc_qty_kg = fields.Float(string="Factory FC Qty (Ltr)")
     factory_mc_qty_kg = fields.Float(string="Factory MC Qty (Ltr)")
     factory_rc_qty_kg = fields.Float(string="Factory RC Qty (Ltr)")
-    factory_qty_ltr = fields.Float(string="Factory Qty (ltr)", compute='_compute_factory_qty')
+    factory_qty_ltr = fields.Float(string="Factory Qty (ltr)", compute='_compute_factory_qty',store=True)
     factory_qty_kg = fields.Float(string="Factory Qty (Kg)", compute='_compute_factory_qty', store=True)
 
     @api.depends('factory_fc_qty_kg', 'factory_mc_qty_kg', 'factory_rc_qty_kg')

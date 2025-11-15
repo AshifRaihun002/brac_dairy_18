@@ -112,7 +112,7 @@
                                     <field force_save="1" name="product_id" readonly="1"/>
                                     <field force_save="1" name="specification" readonly="1"/>
                                     <field force_save="1" name="uom_id" readonly="1"/>
-                                    <field force_save="1" name="product_uom_qty" readonly="1"/>
+                                    <field force_save="1" name="product_uom_qty" readonly="0"/>
                                     <field force_save="1" name="price_unit" readonly="1"/>
                                     <field force_save="1" name="subtotal" readonly="1"/>
                                     <field force_save="1" name="is_processed" readonly="1"/>

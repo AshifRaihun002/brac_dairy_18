@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Farmer Payment Management',
-    'version': '18.0.1.0.10',
+    'version': '18.0.1.1.0',
     'category': 'Accounting/Payment',
     'summary': 'Payment processing for farmer bonus and Bill batches with journal reconciliation',
     'description': """
