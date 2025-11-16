@@ -13,7 +13,7 @@ class MilkDeliveryChallan(models.Model):
 
     vehicle_log_ids = fields.One2many('fleet.vehicle.log', 'delivery_id', string='Vehicle Log')
     allowed_trip_ids = fields.Many2many('fleet.trip', string='Available Trips', compute='_compute_allowed_trip_ids')
-    trip_id = fields.Many2one('fleet.trip', string='Trip')
+    trip_id = fields.Many2one('fleet.trip', string='Fleet')
     tanker_id = fields.Many2one('fleet.vehicle', string="Tanker", related='trip_id.vehicle_id', store=True)
     driver_id = fields.Many2one('hr.employee', string="Driver", related='tanker_id.bdfp_driver_id', store=True)
     chamber_fc_received_lock_no = fields.Char(string="Chamber FC Lock No", compute='_compute_chamber_lock_no',

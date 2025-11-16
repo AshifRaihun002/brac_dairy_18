@@ -209,13 +209,21 @@ class WeightManagement(models.Model):
     is_mc_filled = fields.Boolean(string="MC Filled", default=False, compute='_compute_challan_details')
     is_rc_filled = fields.Boolean(string="RC Filled", default=False, compute='_compute_challan_details')
 
+    fc_weight = fields.Float(string="FC Weight (Lts)",compute='_compute_challan_details')
+    mc_weight = fields.Float(string="MC Weight (Lts)",compute='_compute_challan_details')
+    rc_weight = fields.Float(string="RC Weight (Lts)",compute='_compute_challan_details')
+
     def _compute_challan_details(self):
         for rec in self:
             if rec.challan_ids:
                 rec.dispatch_weight = sum(rec.challan_ids.mapped('chilling_center_qty_kg'))
-                rec.is_fc_filled = any(rec.challan_ids.mapped('chamber_fc_quantity_ltr'))
-                rec.is_mc_filled = any(rec.challan_ids.mapped('chamber_mc_quantity_ltr'))
-                rec.is_rc_filled = any(rec.challan_ids.mapped('chamber_rc_quantity_ltr'))
+                rec.fc_weight = sum(rec.challan_ids.mapped('chamber_fc_quantity_ltr'))
+                rec.mc_weight = sum(rec.challan_ids.mapped('chamber_mc_quantity_ltr'))
+                rec.rc_weight = sum(rec.challan_ids.mapped('chamber_rc_quantity_ltr'))
+                rec.is_fc_filled = rec.fc_weight > 0
+                rec.is_mc_filled = rec.mc_weight > 0
+                rec.is_rc_filled = rec.rc_weight > 0
+
             else:
                 rec.dispatch_weight = 0.0
                 rec.is_fc_filled = False
