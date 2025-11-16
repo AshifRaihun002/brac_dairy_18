@@ -19,6 +19,19 @@ class ResCompanyInherit(models.Model):
         default=0.0,
         help="Additional amount to be added per liter in invoice calculation"
     )
+    commission = fields.Float(
+        string="Commission",
+        digits=(5, 3),
+        default=1.0,
+        help="Commission rate Value for Invoice"
+    )
+
+    carrying_cost = fields.Float(
+        string="Carrying Cost",
+        digits=(5, 3),
+        default=1.7,
+        help="Carrying cost Value for Invoice"
+    )
 
 
 class ResConfigSettings(models.TransientModel):
@@ -42,5 +55,20 @@ class ResConfigSettings(models.TransientModel):
         digits=(12, 2),
         help="Additional amount to be added per liter in invoice calculation",
         related='company_id.addition_1',
+        readonly=False
+    )
+    commission = fields.Float(
+        string="Commission",
+        digits=(5, 3),
+        help="Commission rate Value for Invoice",
+        related='company_id.commission',
+        readonly=False
+    )
+
+    carrying_cost = fields.Float(
+        string="Carrying Cost",
+        digits=(5, 3),
+        help="Carrying cost Value for Invoice",
+        related='company_id.carrying_cost',
         readonly=False
     )

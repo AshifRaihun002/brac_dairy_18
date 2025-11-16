@@ -137,7 +137,7 @@
                     <header>
                         <field name="state" widget="statusbar"/>
                         <button name="action_confirm_tare_weight" string="Confirm Tare Weight" type="object"
-                                class="btn-info"
+                                class="btn-info" invisible="state != 'draft'"
                                 confirm="Are you sure you want to confirm this tare-weight? It will be saved as final."/>
                     </header>
                     <sheet>

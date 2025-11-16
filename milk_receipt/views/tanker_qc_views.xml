@@ -110,6 +110,12 @@
                                             <field name="fc_alcohol"/>
                                             <field name="fc_sugar_test"/>
                                             <field name="fc_salt_test"/>
+                                            <field name="fc_starch_test"/>
+                                            <field name="fc_formalin_test"/>
+                                            <field name="fc_urea_test"/>
+                                            <field name="fc_hydrogen_peroxide_test"/>
+                                            <field name="fc_br_test"/>
+                                            <field name="fc_extra_fat"/>
                                         </group>
                                     </group>
                                     <group string="Middle Chamber (MC)">
@@ -118,6 +124,12 @@
                                             <field name="mc_alcohol"/>
                                             <field name="mc_sugar_test"/>
                                             <field name="mc_salt_test"/>
+                                            <field name="mc_starch_test"/>
+                                            <field name="mc_formalin_test"/>
+                                            <field name="mc_urea_test"/>
+                                            <field name="mc_hydrogen_peroxide_test"/>
+                                            <field name="mc_br_test"/>
+                                            <field name="mc_extra_fat"/>
                                         </group>
                                     </group>
                                 </group>
@@ -128,6 +140,12 @@
                                             <field name="rc_alcohol"/>
                                             <field name="rc_sugar_test"/>
                                             <field name="rc_salt_test"/>
+                                            <field name="rc_starch_test"/>
+                                            <field name="rc_formalin_test"/>
+                                            <field name="rc_urea_test"/>
+                                            <field name="rc_hydrogen_peroxide_test"/>
+                                            <field name="rc_br_test"/>
+                                            <field name="rc_extra_fat"/>
                                         </group>
                                     </group>
                                 </group>

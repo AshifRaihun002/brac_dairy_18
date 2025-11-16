@@ -3,6 +3,9 @@
 from odoo import models, fields, api,_
 from datetime import date
 
+from odoo.exceptions import UserError
+
+
 class FleetDriverActivityLog(models.Model):
     _name = 'fleet.driver.activity.log'
     _description = 'Fleet Driver Activity Log'
@@ -29,6 +32,14 @@ class FleetDriverActivityLog(models.Model):
 
     pin = fields.Char(string='PIN', related='driver_id.identification_id', store=True)
 
+    def print_activity_report(self):
+        """Print the activity report."""
+        self.ensure_one()
+        report_action = self.env.ref('fleet_trip.action_report_driver_activity_xlsx')
+        if not report_action:
+            raise UserError(_('Report action not found. Please contact your administrator.'))
+        
+        return report_action.report_action(self)
 
     @api.model_create_multi
     def create(self, vals_list):

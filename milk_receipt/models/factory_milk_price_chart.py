@@ -13,12 +13,12 @@ class FactoryMilkPriceChart(models.Model):
     factory_line_ids = fields.One2many('factory.milk.price.chart.line', 'price_chart_id', string="Price Lines")
     is_active = fields.Boolean(string="Is Active", default=True)
 
-    @api.constrains('is_active')
-    def _check_is_active(self):
-        for record in self:
-            if record.is_active:
-                if self.search_count([('is_active', '=', True), ('id', '!=', record.id)]) > 0:
-                    raise UserError(_("Only one price chart can be active at a time."))
+    # @api.constrains('is_active')
+    # def _check_is_active(self):
+    #     for record in self:
+    #         if record.is_active:
+    #             if self.search_count([('is_active', '=', True), ('id', '!=', record.id)]) > 0:
+    #                 raise UserError(_("Only one price chart can be active at a time."))
 
 class MilkPriceChartLine(models.Model):
     _name = 'factory.milk.price.chart.line'

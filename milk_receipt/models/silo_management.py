@@ -82,8 +82,9 @@ class SiloManagement(models.Model):
 
     @api.depends('current_quantity')
     def _compute_current_silo_qty(self):
-        if self._origin.current_quantity:
-            self.previous_quantity = self._origin.current_quantity
+        for rec in self:
+            if rec._origin.current_quantity:
+                rec.previous_quantity = rec._origin.current_quantity
     location_id = fields.Many2one(
         'stock.location',
         string='Location',

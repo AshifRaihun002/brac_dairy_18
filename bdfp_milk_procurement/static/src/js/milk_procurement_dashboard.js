@@ -10,6 +10,7 @@ class UserRoleDashboard extends Component {
     setup() {
         super.setup();
         this.orm = useService('orm');
+        this.action = useService('action');
         this.state = useState({
             milkFilter: 'daily',
             regionFilter: '',
@@ -17,7 +18,12 @@ class UserRoleDashboard extends Component {
             chillingCenterFilter: '',
             regions: [],
             areas: [],
-            chilling_centers: []
+            chilling_centers: [],
+            userStats: {
+                farmer: { active: 0, inactive: 0, total: 0 },
+                society_manager: { active: 0, inactive: 0, total: 0 },
+                model_farmer: { active: 0, inactive: 0, total: 0 }
+            }
         });
         this.barChart = null;
 
@@ -32,6 +38,9 @@ class UserRoleDashboard extends Component {
 
     async _fetch_data() {
         let userStats = await this.orm.call("res.partner", "get_user_role_statistics", [], {});
+
+        // Store in state for access in click handlers
+        this.state.userStats = userStats;
 
         // Update Farmer stats
         document.getElementById('farmer_active').textContent = userStats.farmer.active;
@@ -221,6 +230,17 @@ class UserRoleDashboard extends Component {
         }
 
         return title;
+    }
+
+    // NEW METHOD: Handle user card clicks
+    async onUserCardClick(roleType, statusType) {
+        const action = await this.orm.call(
+            "res.partner",
+            "open_users_by_role_and_status",
+            [roleType, statusType],
+            {}
+        );
+        this.action.doAction(action);
     }
 
     async onFilterChange(event) {

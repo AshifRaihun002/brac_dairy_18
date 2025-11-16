@@ -3,7 +3,7 @@
 
     <record id="paperformat_chalan_landscape" model="report.paperformat">
         <field name="name">bonus landscape report</field>
-        <field name="default" eval="True" />
+        <field name="default" eval="True"/>
         <field name="format">A4</field>
         <field name="page_height">0</field>
         <field name="page_width">0</field>
@@ -12,7 +12,7 @@
         <field name="margin_bottom">20</field>
         <field name="margin_left">5</field>
         <field name="margin_right">5</field>
-        <field name="header_line" eval="False" />
+        <field name="header_line" eval="False"/>
         <field name="header_spacing">35</field>
         <field name="dpi">90</field>
     </record>
@@ -115,15 +115,15 @@
                                 <strong>Driver Name:</strong>
                             </td>
                             <td>
-                                                               <span t-field="o.driver_id.name"/>
+                                <span t-field="o.driver_id.name"/>
                             </td>
                         </tr>
                         <tr>
                             <td>
-                                <strong>Dispatch Time:</strong>
+                                <strong>Loading Time:</strong>
                             </td>
                             <td>
-                                <span t-field="o.tanker_out_time" t-options="{'widget': 'datetime'}"/>
+                                <span t-field="o.tanker_load_time" t-options="{'precision': 2}"/>
                             </td>
                             <td>
                                 <strong>Challan No:</strong>
@@ -134,108 +134,205 @@
                         </tr>
                         <tr>
                             <td>
+                                <strong>Dispatch Time:</strong>
+                            </td>
+                            <td>
+                                <span t-field="o.tanker_out_time" t-options="{'widget': 'datetime'}"/>
+                            </td>
+                            <td>
                                 <strong>Date:</strong>
                             </td>
                             <td>
                                 <span t-field="o.transfer_date"/>
                             </td>
-                            <td></td>
-                            <td></td>
                         </tr>
                     </table>
 
                     <table>
                         <thead>
                             <tr class="table-secondary">
-                                <th colspan="4">Quantity</th>
-                                <th rowspan="2">Loading Time (Hr)</th>
-                                <th rowspan="2">Loading Temp (<sup>o</sup>C)
+
+                                <!-- QUANTITY -->
+                                <th colspan="2">Quantity</th>
+                                <th colspan="2">Quantity</th>
+
+                                <!-- LOADING TEMP -->
+                                <th rowspan="3">Loading<br/>Temp.
                                 </th>
+
+                                <!-- ALC/COB -->
                                 <th colspan="2">ALC/COB</th>
+
+                                <!-- CLR -->
                                 <th colspan="2">CLR</th>
-                                <th rowspan="2">Factory Receiving Time</th>
-                                <th rowspan="2">Factory Temp (<sup>o</sup>C)
+
+                                <!-- FACTORY TIME & TEMP -->
+                                <th rowspan="3">Factory<br/>Receive<br/>Time
                                 </th>
+                                <th rowspan="3">Factory<br/>Temperature
+                                </th>
+
+                                <!-- ACIDITY -->
                                 <th colspan="2">Acidity</th>
-                                <th colspan="2">FAT</th>
-                                <th colspan="2">SNF</th>
+
+                                <!-- FAT -->
+                                <th colspan="4">FAT</th>
+
+                                <!-- SNF -->
+                                <th colspan="4">SNF</th>
+
                             </tr>
+
                             <tr class="table-secondary">
-                                <th>C (Ltr)</th>
-                                <th>C (Kg)</th>
-                                <th>F (Ltr)</th>
-                                <th>F (Kg)</th>
-                                <th>C</th>
-                                <th>F</th>
-                                <th>C</th>
-                                <th>F</th>
-                                <th>C</th>
-                                <th>F</th>
-                                <th>C</th>
-                                <th>F</th>
-                                <th>C</th>
-                                <th>F</th>
+
+                                <!-- QUANTITY SUB HEADERS -->
+                                <th>Chilling</th>
+
+                                <th>Factory</th>
+
+                                <th>Chilling</th>
+                                <th>Factory</th>
+
+
+                                <!-- ALC/COB -->
+                                <th rowspan="2">Chilling</th>
+                                <th rowspan="2">Factory</th>
+
+                                <!-- CLR -->
+                                <th rowspan="2">Chilling</th>
+                                <th rowspan="2">Factory</th>
+
+                                <!-- ACIDITY -->
+                                <th rowspan="2">Chilling</th>
+                                <th rowspan="2">Factory</th>
+
+                                <!-- FAT GROUP -->
+                                <th colspan="2">Chilling</th>
+                                <th colspan="2">Factory</th>
+
+                                <!-- SNF GROUP -->
+                                <th colspan="2">Chilling</th>
+                                <th colspan="2">Factory</th>
+
                             </tr>
+
+                            <tr class="table-secondary">
+
+                                <th>(ltrs)</th>
+                                <th>Kg</th>
+
+                                <th>(ltrs)</th>
+                                <th>Kg</th>
+
+
+                                <!-- FAT -->
+                                <th>%</th>
+                                <th>Kg</th>
+                                <th>%</th>
+                                <th>Kg</th>
+
+                                <!-- SNF -->
+                                <th>%</th>
+                                <th>Kg</th>
+                                <th>%</th>
+                                <th>Kg</th>
+
+                            </tr>
+
                         </thead>
+
                         <tbody>
+
                             <tr>
+
+                                <!-- QUANTITY CHILLING -->
                                 <td>
                                     <span t-field="o.chilling_center_qty_ltr" t-options="{'precision': 2}"/>
                                 </td>
                                 <td>
                                     <span t-field="o.chilling_center_qty_kg" t-options="{'precision': 2}"/>
                                 </td>
+
+                                <!-- QUANTITY FACTORY -->
                                 <td>
                                     <span t-field="o.factory_qty_ltr" t-options="{'precision': 2}"/>
                                 </td>
                                 <td>
                                     <span t-field="o.factory_qty_kg" t-options="{'precision': 2}"/>
                                 </td>
-                                <td>
-                                    <span t-field="o.tanker_load_time" t-options="{'precision': 2, 'widget': 'float_time'}"/>
-                                </td>
+
+                                <!-- LOADING TEMP -->
                                 <td>
                                     <span t-field="o.loading_temperature_c" t-options="{'precision': 2}"/>
                                 </td>
+
+                                <!-- ALC/COB -->
                                 <td>
                                     <span t-field="o.alc_cob_chilling"/>
                                 </td>
                                 <td>
                                     <span t-field="o.alc_cob_factory"/>
                                 </td>
+
+                                <!-- CLR -->
                                 <td>
                                     <span t-field="o.clr_chilling" t-options="{'precision': 2}"/>
                                 </td>
                                 <td>
                                     <span t-field="o.clr_factory" t-options="{'precision': 2}"/>
                                 </td>
+
+                                <!-- FACTORY RECEIVE TIME -->
                                 <td>
                                     <span t-field="o.factory_receiving_time"/>
                                 </td>
+
+                                <!-- FACTORY TEMPERATURE -->
                                 <td>
                                     <span t-field="o.factory_receiving_temp_c" t-options="{'precision': 2}"/>
                                 </td>
+
+                                <!-- ACIDITY -->
                                 <td>
                                     <span t-field="o.acidity_chilling" t-options="{'precision': 2}"/>
                                 </td>
                                 <td>
                                     <span t-field="o.acidity_factory" t-options="{'precision': 2}"/>
                                 </td>
+
+                                <!-- FAT -->
+                                <td>
+                                    <span t-field="o.fat_chilling_percent" t-options="{'precision': 2}"/>
+                                </td>
                                 <td>
                                     <span t-field="o.fat_chilling" t-options="{'precision': 2}"/>
                                 </td>
                                 <td>
+                                    <span t-field="o.fat_factory_percent" t-options="{'precision': 2}"/>
+                                </td>
+                                <td>
                                     <span t-field="o.fat_factory" t-options="{'precision': 2}"/>
+                                </td>
+
+                                <!-- SNF -->
+                                <td>
+                                    <span t-field="o.snf_chilling_percent" t-options="{'precision': 2}"/>
                                 </td>
                                 <td>
                                     <span t-field="o.snf_chilling" t-options="{'precision': 2}"/>
                                 </td>
                                 <td>
+                                    <span t-field="o.snf_factory_percent" t-options="{'precision': 2}"/>
+                                </td>
+                                <td>
                                     <span t-field="o.snf_factory" t-options="{'precision': 2}"/>
                                 </td>
+
                             </tr>
+
                         </tbody>
                     </table>
+
 
                     <table class="column-table" style="width:100%; margin-top:10px;">
                         <tr>
@@ -247,20 +344,20 @@
                                         </tr>
                                     </thead>
                                     <tbody>
-<!--                                        <tr>-->
-<!--                                            <td>Morning:</td>-->
-<!--                                            <td>-->
-<!--                                                <span t-field="o.morning_shift_qty_ltr" t-options="{'precision': 2}"/>-->
-<!--                                                Ltr-->
-<!--                                            </td>-->
-<!--                                        </tr>-->
-<!--                                        <tr>-->
-<!--                                            <td>Evening:</td>-->
-<!--                                            <td>-->
-<!--                                                <span t-field="o.evening_shift_qty_ltr" t-options="{'precision': 2}"/>-->
-<!--                                                Ltr-->
-<!--                                            </td>-->
-<!--                                        </tr>-->
+                                        <!--                                        <tr>-->
+                                        <!--                                            <td>Morning:</td>-->
+                                        <!--                                            <td>-->
+                                        <!--                                                <span t-field="o.morning_shift_qty_ltr" t-options="{'precision': 2}"/>-->
+                                        <!--                                                Ltr-->
+                                        <!--                                            </td>-->
+                                        <!--                                        </tr>-->
+                                        <!--                                        <tr>-->
+                                        <!--                                            <td>Evening:</td>-->
+                                        <!--                                            <td>-->
+                                        <!--                                                <span t-field="o.evening_shift_qty_ltr" t-options="{'precision': 2}"/>-->
+                                        <!--                                                Ltr-->
+                                        <!--                                            </td>-->
+                                        <!--                                        </tr>-->
                                         <tr>
                                             <td>Current Stock:</td>
                                             <td>
@@ -410,43 +507,52 @@
                         <span t-field="o.remarks"/>
                     </div>
 
+                    <table style="width:25%; margin-top:15px; font-size:9px; border-collapse:collapse;">
+                        <tr>
+                            <td style="text-align:left; margin:0; padding:5px;">
+                                <p style="margin:8px 0;">Signature of Driver:
+                                    <span style="display:inline-block; width:150px; border-bottom:1px solid #000;"></span>
+                                </p>
+                                <p style="margin:8px 0;">Date:
+                                    <span style="display:inline-block; width:100px; border-bottom:1px solid #000;"></span>
+                                </p>
+                            </td>
+                        </tr>
+                    </table>
 
-                    <table style="width:25%; margin-top:15px; font-size:9px; text-align:left;">
+                    <table style="width:100%; margin-top:15px; font-size:9px; border-collapse:collapse;">
                         <tr>
-                            <td class="signature-box">
-                                <p>Signature of Driver: ..................</p>
-                                <p>Date: ....................</p>
+                            <td style="text-align:left; margin:0; padding:5px;">
+                                <p style="margin:8px 0;">
+                                    <b>Chilling Centre:</b>
+                                </p>
+                                <p style="margin:8px 0;">Signature:
+                                    <span style="display:inline-block; width:150px; border-bottom:1px solid #000;"></span>
+                                </p>
+                                <p style="margin:8px 0;">Designation:
+                                    <span style="display:inline-block; width:120px; border-bottom:1px solid #000;"></span>
+                                </p>
+                                <p style="margin:8px 0;">Date:
+                                    <span style="display:inline-block; width:100px; border-bottom:1px solid #000;"></span>
+                                </p>
+                            </td>
+                            <td style="text-align:left; margin:0; padding:5px;">
+                                <p style="margin:8px 0;">
+                                    <b>QA Department:</b>
+                                </p>
+                                <p style="margin:8px 0;">Signature:
+                                    <span style="display:inline-block; width:150px; border-bottom:1px solid #000;"></span>
+                                </p>
+                                <p style="margin:8px 0;">Designation:
+                                    <span style="display:inline-block; width:120px; border-bottom:1px solid #000;"></span>
+                                </p>
+                                <p style="margin:8px 0;">Date:
+                                    <span style="display:inline-block; width:100px; border-bottom:1px solid #000;"></span>
+                                </p>
                             </td>
                         </tr>
                     </table>
-                    <table style="width:100%; margin-top:15px; font-size:9px; text-align:left;">
-                        <tr>
-                            <td class="signature-box">
-                                <p>Chilling Centre</p>
-                                <p>Signature: ..................</p>
-                                <p>Designation: ....................</p>
-                                <p>Date: ....................</p>
-                            </td>
-                            <td class="signature-box">
-                                <p>QA Department</p>
-                                <p>Signature: ..................</p>
-                                <p>Designation: ....................</p>
-                                <p>Date: ....................</p>
-                            </td>
-                            <!--                            <td class="signature-box">-->
-                            <!--                                <p>Production Department</p>-->
-                            <!--                                <p>Signature: ..................</p>-->
-                            <!--                                <p>Designation: ....................</p>-->
-                            <!--                                <p>Date: ....................</p>-->
-                            <!--                            </td>-->
-                            <!--&lt;!&ndash;                            <td class="signature-box">&ndash;&gt;-->
-                            <!--                                <p>Accounts Department</p>-->
-                            <!--                                <p>Signature: ..................</p>-->
-                            <!--                                <p>Designation: ....................</p>-->
-                            <!--                                <p>Date: ....................</p>-->
-                            <!--                            </td>-->
-                        </tr>
-                    </table>
+
                     <div class="text-center mt-4">
                         <small>
                             <em>For any change in the document, please contact with QMS Department</em>

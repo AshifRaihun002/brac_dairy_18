@@ -36,13 +36,15 @@
             <form string="Milk Unloading">
                 <header>
                     <button name="action_confirm_unload" string="Confirm Unloading" type="object"
-                            class="oe_highlight" invisible="state != 'in_progress'"/>
+                            class="oe_highlight"  invisible="state not in ['done']"/>
+                    <button name="create_vendor_bill" string="Create Vendor Bill" type="object" class="oe_highlight"
+                            invisible="state not in ['validate'] or vendor_bills"/>
                     <button name="action_unload_cancel" string="Cancel" type="object" class="oe_highlight"
                             invisible="state in ['done', 'cancel']"
                             confirm="Are you sure you want to cancel this unloading process?"/>
                     <button name="action_create_unload" string="Initiate Unloading" type="object" class="oe_highlight"
                             invisible="is_fully_unload"/>
-                    <field name="state" widget="statusbar" statusbar_visible="draft,in_progress,done,cancel"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,in_progress,done,validate,cancel"/>
                 </header>
                 <sheet>
                     <div class="oe_title">
@@ -114,6 +116,16 @@
                                     <field name="unloaded_qty_kgs" readonly="1"/>
                                 </list>
 
+                            </field>
+                        </page>
+                        <page string="Vendor Bills">
+                            <field name="vendor_bills" readonly="1">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="move_type"/>
+                                    <field name="invoice_date"/>
+                                    <field name="amount_total"/>
+                                </list>
                             </field>
                         </page>
                     </notebook>
@@ -230,15 +242,17 @@
                 <field name="compartment_mc" readonly="1"/>
                 <field name="compartment_rc" readonly="1"/>
                 <field name="unloading_id"/>
-                <field name="state"/>
+                <field name="state" widget="statusbar"/>
                 <field name="silo_id"/>
                 <field name="plant_id"/>
                 <field name="weight" sum="CC Total Weight (Kg)"/>
                 <field name="weight_ltr" sum="CC Total Weight (Ltr)"/>
                 <field name="adjusted_factory_weight" sum="Factory Total Weight (Kg)"/>
                 <field name="adjusted_factory_weight_lts" sum="Factory Total Weight (Ltr)"/>
-                <field name="factory_fat_percent" avg="Avg. Factory Fat"/>
-                <field name="factory_snf_percent" avg="Avg. Factory SNF"/>
+                <field name="factory_fat" avg="Avg. Factory Fat"/>
+                <field name="factory_snf" avg="Avg. Factory SNF"/>
+                <field name="factory_fat_percent" avg="Avg. Factory Fat %"/>
+                <field name="factory_snf_percent" avg="Avg. Factory SNF %"/>
             </list>
         </field>
     </record>
@@ -267,6 +281,7 @@
                             <field name="compartment_mc" readonly="1"/>
                             <field name="compartment_rc" readonly="1"/>
                             <field name="unloading_id"/>
+                            <field name="is_weight_added"/>
                             <field name="silo_id"/>
                             <field name="plant_id"/>
                             <field name="weight"/>

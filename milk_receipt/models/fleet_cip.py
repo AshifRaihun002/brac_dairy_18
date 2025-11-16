@@ -75,7 +75,6 @@ class FleetCIP(models.Model):
 
     dc_no = fields.Char(
         string='DC No.',
-        required=True,
         tracking=True,
         help="Delivery Challan number"
     )
@@ -267,7 +266,7 @@ class FleetCIP(models.Model):
                 raise UserError(_("Only draft CIP records can be started."))
             
             # Validate vehicle state
-            if rec.vehicle_id.state != 'awaiting_cip':
+            if rec.fleet_trip_id.state != 'awaiting_cip':
                 raise UserError(_("Vehicle must be in 'Awaiting CIP' state to start cleaning."))
             
             rec.write({
@@ -298,18 +297,19 @@ class FleetCIP(models.Model):
             })
             
             # Update vehicle status to 'Ready for Trip'
-            rec.vehicle_id.write({
-                'state': 'available',
-                'last_cip_time': rec.cip_datetime,
-                'last_cip_id': rec.id,
-            })
+            # rec.vehicle_id.write({
+            #     'state': 'available',
+            #     'last_cip_time': rec.cip_datetime,
+            #     'last_cip_id': rec.id,
+            # })
             
             # Update trip state if exists
             if rec.trip_id and rec.trip_id.state == 'awaiting_cip':
                 rec.trip_id.write({'state': 'finished'})
             
-            # Post message on vehicle
-            rec.vehicle_id.message_post(
+            # Post message on trip
+            # rec.vehicle_id.message_post(
+            rec.trip_id.message_post(
                 body=_("CIP completed on %s by %s. Vehicle is now ready for trip.") % (
                     rec.cip_datetime.strftime('%Y-%m-%d %H:%M:%S'),
                     rec.cip_operator_id.name

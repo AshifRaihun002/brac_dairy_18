@@ -283,7 +283,16 @@ class MilkQCCheck(models.Model):
     fc_temp = fields.Float(string="FC Temp (°C)")
     fc_quantity = fields.Float(string="FC Quantity (Ltr)", compute='_compartment_quantity', store=True)
     fc_sugar_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="FC Sugar Test")
+    fc_starch_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="FC Starch Test")
     fc_salt_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="FC Salt Test")
+    fc_formalin_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="FC Formalin Test")
+    fc_urea_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="FC Urea Test")
+    fc_hydrogen_peroxide_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="FC Hydrogen Peroxide Test")
+    fc_br_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="BR Test")
+    fc_extra_fat = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="FC Extra Fat Test")
+
+
+
     fc_result = fields.Selection([('pass', 'Pass'), ('fail', 'Fail')], string="FC Result", copy=False)
     fc_adjusted = fields.Boolean(string="FC Adjusted", default=False)
     # --- Middle Chamber (MC) QC Fields ---
@@ -301,6 +310,13 @@ class MilkQCCheck(models.Model):
     mc_quantity = fields.Float(string="MC Quantity (Ltr)", compute='_compartment_quantity', store=True)
     mc_sugar_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="MC Sugar Test")
     mc_salt_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="MC Salt Test")
+    mc_starch_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="MC Starch Test")
+    mc_formalin_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="MC Formalin Test")
+    mc_urea_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="MC Urea Test")
+    mc_hydrogen_peroxide_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="MC Hydrogen Peroxide Test")
+    mc_br_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="BR Test")
+    mc_extra_fat = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="MC Extra Fat Test")
+
     mc_result = fields.Selection([('pass', 'Pass'), ('fail', 'Fail')], string="MC Result", copy=False)
     mc_adjusted = fields.Boolean(string="MC Adjusted", default=False)
     # --- Rear Chamber (RC) QC Fields ---
@@ -318,6 +334,13 @@ class MilkQCCheck(models.Model):
     rc_quantity = fields.Float(string="RC Quantity (Ltr)", compute='_compartment_quantity', store=True)
     rc_sugar_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="RC Sugar Test")
     rc_salt_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="RC Salt Test")
+    rc_starch_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="RC Starch Test")
+    rc_formalin_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="RC Formalin Test")
+    rc_urea_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="RC Urea Test")
+    rc_hydrogen_peroxide_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="RC Hydrogen Peroxide Test")
+    rc_br_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="RC BR Test")
+    rc_extra_fat = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="RC Extra Fat Test")
+
     rc_result = fields.Selection([('pass', 'Pass'), ('fail', 'Fail')], string="RC Result", copy=False)
     rc_adjusted = fields.Boolean(string="RC Adjusted", default=False)
 
@@ -376,18 +399,18 @@ class MilkQCCheck(models.Model):
             vals_list = []
             for cc, details in fc_cc_details.items():
                 details['clr_diff'] = int(fc_cc_diff * details.get('total_clr_cc')) / int(total_fc_cc_clr)
-                details['adjusted_total_clr'] = int(details.get('total_clr_cc') - details.get('clr_diff'))
-                details['adjusted_clr_percentage'] = int(details.get('total_clr_cc') - details.get('clr_diff')) / int(
+                details['adjusted_total_clr'] = int(details.get('total_clr_cc') + details.get('clr_diff'))
+                details['adjusted_clr_percentage'] = int(details.get('total_clr_cc') + details.get('clr_diff')) / int(
                     details.get('milk_vol'))
 
                 details['snf_diff'] = fc_snf_diff * details.get('total_snf_cc') / total_fc_cc_snf
-                details['adjusted_total_snf'] = details.get('total_snf_cc') - details.get('snf_diff')
+                details['adjusted_total_snf'] = details.get('total_snf_cc') + details.get('snf_diff')
                 details['adjusted_snf_percentage'] = (details.get('total_snf_cc') - details.get(
                     'snf_diff')) * 100 / details.get('milk_vol')
 
                 details['fat_diff'] = fat_diff * details.get('total_fat_cc') / total_fc_cc_fat
-                details['adjusted_total_fat'] = details.get('total_fat_cc') - details.get('fat_diff')
-                details['adjusted_fat_percentage'] = (details.get('total_fat_cc') - details.get(
+                details['adjusted_total_fat'] = details.get('total_fat_cc') + details.get('fat_diff')
+                details['adjusted_fat_percentage'] = (details.get('total_fat_cc') + details.get(
                     'fat_diff')) * 100 / details.get('milk_vol')
 
                 vals = {
@@ -483,17 +506,17 @@ class MilkQCCheck(models.Model):
             vals_list = []
             for cc, details in mc_cc_details.items():
                 details['clr_diff'] = (mc_cc_diff * details.get('total_clr_cc')) / total_mc_cc_clr
-                details['adjusted_total_clr'] = details.get('total_clr_cc') - details.get('clr_diff')
-                details['adjusted_clr_percentage'] = (details.get('total_clr_cc') - details.get(
+                details['adjusted_total_clr'] = details.get('total_clr_cc') + details.get('clr_diff')
+                details['adjusted_clr_percentage'] = (details.get('total_clr_cc') + details.get(
                     'clr_diff')) / details.get('milk_vol')
                 details['snf_diff'] = mc_snf_diff * details.get('total_snf_cc') / total_mc_cc_snf
-                details['adjusted_total_snf'] = details.get('total_snf_cc') - details.get('snf_diff')
-                details['adjusted_snf_percentage'] = (details.get('total_snf_cc') - details.get(
+                details['adjusted_total_snf'] = details.get('total_snf_cc') + details.get('snf_diff')
+                details['adjusted_snf_percentage'] = (details.get('total_snf_cc') + details.get(
                     'snf_diff')) / details.get('milk_vol')
 
                 details['fat_diff'] = fat_diff * details.get('total_fat_cc') / total_mc_cc_fat
-                details['adjusted_total_fat'] = details.get('total_fat_cc') - details.get('fat_diff')
-                details['adjusted_fat_percentage'] = (details.get('total_fat_cc') - details.get(
+                details['adjusted_total_fat'] = details.get('total_fat_cc') + details.get('fat_diff')
+                details['adjusted_fat_percentage'] = (details.get('total_fat_cc') + details.get(
                     'fat_diff')) * 100 / details.get('milk_vol')
 
                 vals = {
@@ -576,18 +599,18 @@ class MilkQCCheck(models.Model):
             vals_list = []
             for cc, details in rc_cc_details.items():
                 details['clr_diff'] = (rc_cc_diff * details.get('total_clr_cc')) / total_rc_cc_clr
-                details['adjusted_total_clr'] = details.get('total_clr_cc') - details.get('clr_diff')
-                details['adjusted_clr_percentage'] = (details.get('total_clr_cc') - details.get(
+                details['adjusted_total_clr'] = details.get('total_clr_cc') + details.get('clr_diff')
+                details['adjusted_clr_percentage'] = (details.get('total_clr_cc') + details.get(
                     'clr_diff')) / details.get('milk_vol')
 
                 details['snf_diff'] = snf_diff * details.get('total_snf_cc') / total_rc_cc_snf
-                details['adjusted_total_snf'] = details.get('total_snf_cc') - details.get('snf_diff')
-                details['adjusted_snf_percentage'] = (details.get('total_snf_cc') - details.get(
+                details['adjusted_total_snf'] = details.get('total_snf_cc') + details.get('snf_diff')
+                details['adjusted_snf_percentage'] = (details.get('total_snf_cc') + details.get(
                     'snf_diff')) * 100 / details.get('milk_vol')
 
                 details['fat_diff'] = fat_diff * details.get('total_fat_cc') / total_rc_cc_fat
-                details['adjusted_total_fat'] = details.get('total_fat_cc') - details.get('fat_diff')
-                details['adjusted_fat_percentage'] = (details.get('total_fat_cc') - details.get(
+                details['adjusted_total_fat'] = details.get('total_fat_cc') + details.get('fat_diff')
+                details['adjusted_fat_percentage'] = (details.get('total_fat_cc') + details.get(
                     'fat_diff')) * 100 / details.get('milk_vol')
 
                 vals = {
