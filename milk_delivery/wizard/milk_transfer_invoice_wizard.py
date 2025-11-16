@@ -79,7 +79,6 @@ class MilkTransferInvoiceWizard(models.TransientModel):
                         transfer.fat_factory_percent,
                         transfer.clr_factory,
                         chilling_center,
-                        chilling_center
                     )
 
                     lines.append((0, 0, {
@@ -152,7 +151,7 @@ class MilkTransferInvoiceWizard(models.TransientModel):
         
         return res
 
-    def _calculate_transfer_unit_price(self, fat_percent, clr,  chilling_center, chilling_center_dup):
+    def _calculate_transfer_unit_price(self, fat_percent, clr,  chilling_center):
         """Calculate unit price per liter for a specific transfer based on:
         - Price from chilling center's price chart (matching fat%)
         - Bonus amount from chilling center

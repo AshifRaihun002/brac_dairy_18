@@ -45,6 +45,23 @@
                             </div>
                         </setting>
 
+                        <setting string="Commission">
+                            <div class="text-muted content-group mt16">
+                                <span>Commission Value applied to Invoice</span>
+                            </div>
+                            <div class="content-group mt16">
+                                <field name="commission"/>
+                            </div>
+                        </setting>
+                        <setting string="Carrying Cost (Per Ltr)">
+                            <div class="text-muted content-group mt16">
+                                <span>Carrying cost amount to add per liter in Invoice</span>
+                            </div>
+                            <div class="content-group mt16">
+                                <field name="carrying_cost"/>
+                            </div>
+                        </setting>
+
 
                     </block>
                 </app>
