@@ -36,13 +36,15 @@
             <form string="Milk Unloading">
                 <header>
                     <button name="action_confirm_unload" string="Confirm Unloading" type="object"
-                            class="oe_highlight"  invisible="state in ['done', 'cancel']"/>
+                            class="oe_highlight"  invisible="state not in ['done']"/>
+                    <button name="create_vendor_bill" string="Create Vendor Bill" type="object" class="oe_highlight"
+                            invisible="state not in ['validate'] or vendor_bills"/>
                     <button name="action_unload_cancel" string="Cancel" type="object" class="oe_highlight"
                             invisible="state in ['done', 'cancel']"
                             confirm="Are you sure you want to cancel this unloading process?"/>
                     <button name="action_create_unload" string="Initiate Unloading" type="object" class="oe_highlight"
                             invisible="is_fully_unload"/>
-                    <field name="state" widget="statusbar" statusbar_visible="draft,in_progress,done,cancel"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,in_progress,done,validate,cancel"/>
                 </header>
                 <sheet>
                     <div class="oe_title">
@@ -114,6 +116,16 @@
                                     <field name="unloaded_qty_kgs" readonly="1"/>
                                 </list>
 
+                            </field>
+                        </page>
+                        <page string="Vendor Bills">
+                            <field name="vendor_bills" readonly="1">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="move_type"/>
+                                    <field name="invoice_date"/>
+                                    <field name="amount_total"/>
+                                </list>
                             </field>
                         </page>
                     </notebook>
