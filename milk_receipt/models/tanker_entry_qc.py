@@ -283,7 +283,16 @@ class MilkQCCheck(models.Model):
     fc_temp = fields.Float(string="FC Temp (°C)")
     fc_quantity = fields.Float(string="FC Quantity (Ltr)", compute='_compartment_quantity', store=True)
     fc_sugar_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="FC Sugar Test")
+    fc_starch_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="FC Starch Test")
     fc_salt_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="FC Salt Test")
+    fc_formalin_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="FC Formalin Test")
+    fc_urea_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="FC Urea Test")
+    fc_hydrogen_peroxide_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="FC Hydrogen Peroxide Test")
+    fc_br_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="BR Test")
+    fc_extra_fat = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="FC Extra Fat Test")
+
+
+
     fc_result = fields.Selection([('pass', 'Pass'), ('fail', 'Fail')], string="FC Result", copy=False)
     fc_adjusted = fields.Boolean(string="FC Adjusted", default=False)
     # --- Middle Chamber (MC) QC Fields ---
@@ -301,6 +310,13 @@ class MilkQCCheck(models.Model):
     mc_quantity = fields.Float(string="MC Quantity (Ltr)", compute='_compartment_quantity', store=True)
     mc_sugar_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="MC Sugar Test")
     mc_salt_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="MC Salt Test")
+    mc_starch_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="MC Starch Test")
+    mc_formalin_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="MC Formalin Test")
+    mc_urea_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="MC Urea Test")
+    mc_hydrogen_peroxide_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="MC Hydrogen Peroxide Test")
+    mc_br_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="BR Test")
+    mc_extra_fat = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="MC Extra Fat Test")
+
     mc_result = fields.Selection([('pass', 'Pass'), ('fail', 'Fail')], string="MC Result", copy=False)
     mc_adjusted = fields.Boolean(string="MC Adjusted", default=False)
     # --- Rear Chamber (RC) QC Fields ---
@@ -318,6 +334,13 @@ class MilkQCCheck(models.Model):
     rc_quantity = fields.Float(string="RC Quantity (Ltr)", compute='_compartment_quantity', store=True)
     rc_sugar_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="RC Sugar Test")
     rc_salt_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="RC Salt Test")
+    rc_starch_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="RC Starch Test")
+    rc_formalin_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="RC Formalin Test")
+    rc_urea_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="RC Urea Test")
+    rc_hydrogen_peroxide_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="RC Hydrogen Peroxide Test")
+    rc_br_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="RC BR Test")
+    rc_extra_fat = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="RC Extra Fat Test")
+
     rc_result = fields.Selection([('pass', 'Pass'), ('fail', 'Fail')], string="RC Result", copy=False)
     rc_adjusted = fields.Boolean(string="RC Adjusted", default=False)
 
