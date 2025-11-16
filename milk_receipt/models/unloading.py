@@ -236,10 +236,14 @@ class MilkUnloading(models.Model):
         #     # This logic could be enhanced to distribute the quantity if needed.
         #     self.weight_management_id.challan_ids.write({'factory_qty_kg': self.total_unloaded_qty})
 
+        for adj in self.unloading_adjustment_ids:
+            adj.action_confirm_adjustment()
+            adj.action_create_stock_move()
+            # adj.write({'unloading_id': self.id})
         # Step 4.4.7: Update Inventory for each silo
-        for line in self.unloading_line_ids:
-            if line.silo_id and line.unloaded_qty_kgs > 0:
-                line.silo_id.current_stock_kgs += line.unloaded_qty_kgs
+        # for line in self.unloading_line_ids:
+        #     if line.silo_id and line.unloaded_qty_kgs > 0:
+        #         line.silo_id.current_stock_kgs += line.unloaded_qty_kgs
 
         # Record the final tare weight of the empty truck in the main weight management record
         last_weight = 0
@@ -295,20 +299,21 @@ class AdjustedUnloadingValues(models.Model):
     compartment_mc = fields.Boolean(string="MC", default=False)
     compartment_rc = fields.Boolean(string="RC", default=False)
     is_weight_added = fields.Boolean(string="Is Weight Added in Silo", default=False, readonly=True)
+    is_move_created = fields.Boolean(string="Is Move Created", default=False, readonly=True)
+    factory_fat_percent = fields.Float(string="Factory Fat %")
+    factory_fat = fields.Float(string="Fact. Fat Qty")
+    factory_clr_percent = fields.Float(string="Fact CLR %")
+    factory_snf_percent = fields.Float(string="Fact SNF %")
+    factory_snf = fields.Float(string="Fact. SNF Qty")
+    factory_temp = fields.Float(string="Fact. Temp")
+    factory_acidity = fields.Float(string="Fact. Acidity")
 
-    factory_fat_percent = fields.Float(string="Factory Fat Percentage")
-    factory_fat = fields.Float(string="Factory Fat Quantity")
-    factory_clr_percent = fields.Float(string="Factory CLR Percentage")
-    factory_snf_percent = fields.Float(string="Factory SNF Percentage")
-    factory_temp = fields.Float(string="Factory Temp")
-    factory_acidity = fields.Float(string="Factory Acidity")
-
-    cc_fat_percent = fields.Float(string="CC Fat Percentage")
-    cc_fat = fields.Float(string="CC Fat Quantity")
-    cc_clr_percent = fields.Float(string="CC CLR Percentage")
-    cc_clr = fields.Float(string="CC CLR Quantity")
-    cc_snf_percent = fields.Float(string="CC SNF Percentage")
-    cc_snf = fields.Float(string="CC SNF Quantity")
+    cc_fat_percent = fields.Float(string="CC Fat %")
+    cc_fat = fields.Float(string="CC Fat Qty")
+    cc_clr_percent = fields.Float(string="CC CLR %")
+    cc_clr = fields.Float(string="CC CLR Qty")
+    cc_snf_percent = fields.Float(string="CC SNF %")
+    cc_snf = fields.Float(string="CC SNF Qty")
 
     cc_temp = fields.Float(string="CC Temp")
     cc_acidity = fields.Float(string="CC Acidity")
@@ -322,6 +327,38 @@ class AdjustedUnloadingValues(models.Model):
     def action_confirm_adjustment(self):
         for rec in self:
             rec.state = 'done'
+
+    def action_create_stock_move(self):
+        for rec in self:
+            if rec.state == 'done' and not rec.is_move_created:
+                move_lines_out = []
+                milk = self.env['product.product'].sudo().search([('is_milk', '=', True)], limit=1)
+                if not milk:
+                    raise UserError(_("Milk product not found"))
+                picking_out = self.env['stock.picking'].sudo().create({
+                    'picking_type_id': rec.silo_id.location_id.warehouse_id.in_type_id.id,
+                    'location_id': self.env.company.milk_transit_location_id.id,
+                    'location_dest_id': rec.silo_id.location_id.id,
+                    'origin': f'{rec.name}_{rec.id}',
+                    'company_id': rec.silo_id.location_id.company_id.id
+                })
+
+                move_line = self.env['stock.move.line'].sudo().create({
+                    'picking_id': picking_out.id,
+                    'product_id': milk.id,
+                    'quantity': rec.adjusted_factory_weight,
+                    'fat_kg': rec.factory_fat,
+                    'snf_kg': rec.factory_snf,
+                    'location_id': self.env.company.milk_transit_location_id.id,
+                    'location_dest_id': rec.silo_id.location_id.id,
+                    'company_id': rec.silo_id.location_id.company_id.id
+                })
+                # move_line.sudo().write({'qty_done': rec.adjusted_factory_weight})
+                # move_line.sudo().action_done()
+                picking_out.sudo().button_validate()
+                rec.silo_id._calculate_current_qc()
+                rec.is_move_created = True
+
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -374,13 +411,13 @@ class InheritSiloManagement(models.Model):
     unloading_qc_line_ids = fields.One2many('unloading.qc.line', 'silo_id', string='Unloading QC Line')
     unloading_qc_adjusted_ids = fields.One2many('unloading.adjusted.values', 'silo_id',
                                                 string='Unloading Adjusted QC Line')
-    current_fat_percent = fields.Float(string="Fat Silo (%)", compute='_calculate_current_qc', store=True)
-    current_clr_percent = fields.Float(string="Clr Silo (%)", compute='_calculate_current_qc', store=True)
-    current_snf_percent = fields.Float(string="SNF Silo (%)", compute='_calculate_current_qc', store=True)
-    current_temp = fields.Float(string="Temp Silo (°C)", compute='_calculate_current_qc', store=True)
-    current_fat_kg = fields.Float(string="Fat Silo (Kg)", compute='_calculate_current_qc', store=True)
-    current_clr_kg = fields.Float(string="Specific Gravity", compute='_calculate_current_qc', store=True)
-    current_snf_kg = fields.Float(string="SNF Silo (Kg)", compute='_calculate_current_qc', store=True)
+    current_fat_percent = fields.Float(string="Fat Silo (%)",  store=True)
+    current_clr_percent = fields.Float(string="Clr Silo (%)",  store=True)
+    current_snf_percent = fields.Float(string="SNF Silo (%)",  store=True)
+    current_temp = fields.Float(string="Temp Silo (°C)",  store=True)
+    current_fat_kg = fields.Float(string="Fat Silo (Kg)",  store=True)
+    current_clr_kg = fields.Float(string="Specific Gravity",  store=True)
+    current_snf_kg = fields.Float(string="SNF Silo (Kg)",  store=True)
 
     # def _add_weight(self, weight=0):
     #     for rec in self:
@@ -396,10 +433,10 @@ class InheritSiloManagement(models.Model):
     #
     #         rec.current_clr_kg = rec.current_quantity * rec.current_clr_percent / 100
     #         rec.current_snf_kg = rec.current_quantity * rec.current_snf_percent / 100
-
-    @api.depends('unloading_qc_adjusted_ids.factory_fat_percent', 'unloading_qc_adjusted_ids.factory_snf_percent',
-                 'unloading_qc_adjusted_ids.factory_clr_percent', 'unloading_qc_adjusted_ids.factory_temp',
-                 'unloading_qc_adjusted_ids.adjusted_factory_weight', 'unloading_qc_adjusted_ids.state')
+    # 
+    # @api.depends('unloading_qc_adjusted_ids.factory_fat_percent', 'unloading_qc_adjusted_ids.factory_snf_percent',
+    #              'unloading_qc_adjusted_ids.factory_clr_percent', 'unloading_qc_adjusted_ids.factory_temp',
+    #              'unloading_qc_adjusted_ids.adjusted_factory_weight', 'unloading_qc_adjusted_ids.state')
     def _calculate_current_qc(self):
         for rec in self:
             if not rec.unloading_qc_adjusted_ids:
@@ -687,14 +724,16 @@ class InheritTareWeightManagement(models.Model):
                     'adjusted_factory_weight_lts': comp.get('adjusted_qty'),
                     'adjusted_factory_weight': comp.get('adjusted_qty') * (1 + (qc.get('clr', 0.0) / 1000)),
                     'cc_fat': cc_fat,
-                    'cc_clr': cc_clr,
+                    'cc_clr': cc_clr * (comp.get('qty') * (1 + (qc.get('clr', 0.0) / 1000))),
                     'cc_snf': cc_snf,
-                    'cc_fat_percent': cc_clr / (comp.get('qty') * (1 + (qc.get('clr', 0.0) / 1000))),
+                    'cc_fat_percent': cc_fat / (comp.get('qty') * (1 + (qc.get('clr', 0.0) / 1000))),
                     'cc_snf_percent': cc_snf / (comp.get('qty') * (1 + (qc.get('clr', 0.0) / 1000))),
-                    'cc_clr_percent': cc_clr / (comp.get('qty') * (1 + (qc.get('clr', 0.0) / 1000))),
+                    'cc_clr_percent': cc_clr,
                     # --- Calculated Fields ---
                     # Calculate fat_quantity = (fat_percentage / 100) * adjusted_weight_kg
                     'factory_fat': (qc.get('fat', 0.0) / 100.0) * comp.get('adjusted_qty') * (
+                            1 + (qc.get('clr', 0.0) / 1000)),
+                    'factory_snf': (qc.get('snf', 0.0) / 100.0) * comp.get('adjusted_qty') * (
                             1 + (qc.get('clr', 0.0) / 1000)),
                     'silo_id': milk_unloading_line_id.silo_id.id,
                 }

@@ -36,3 +36,5 @@ milk_receipt.access_factory_milk_price_chart_line_user,access.factory.milk.price
 milk_receipt.access_factory_milk_price_chart_line_manager,access.factory.milk.price.chart.line.manager,model_factory_milk_price_chart_line,group_dairy_manager,1,1,1,1
 milk_receipt.access_unloading_qc_line,access_unloading_qc_line,milk_receipt.model_unloading_qc_line,base.group_user,1,1,1,1
 milk_receipt.access_unloading_adjusted_values,access_unloading_adjusted_values,milk_receipt.model_unloading_adjusted_values,base.group_user,1,1,1,1
+milk_receipt.access_fat_snf_move,access_fat_snf_move,milk_receipt.model_fat_snf_move,base.group_user,1,1,1,1
+milk_receipt.access_stock_fat_snf_quant,access_stock_fat_snf_quant,milk_receipt.model_stock_fat_snf_quant,base.group_user,1,1,1,1

@@ -31,8 +31,8 @@ class StockMove(models.Model):
             qty_done = sml.quantity
 
             # Determine move type
-            is_in = location_id.usage != 'internal' and location_dest_id.usage == 'internal'
-            is_out = location_id.usage == 'internal' and location_dest_id.usage != 'internal'
+            is_in = location_id.usage != 'internal' and location_dest_id.usage in ('internal','transit')
+            is_out = location_id.usage == 'internal' and location_dest_id.usage not in ('internal','transit')
             is_internal = location_id.usage == 'internal' and location_dest_id.usage == 'internal'
 
             fat_kg_out, snf_kg_out = 0.0, 0.0

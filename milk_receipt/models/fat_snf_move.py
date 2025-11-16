@@ -14,18 +14,6 @@ class ProductTemplate(models.Model):
     default_snf_percentage = fields.Float(string="Default SNF %")
 
 
-class InheritStockPicking(models.Model):
-    _inherit = 'stock.picking'
-
-    fat_snf_move_id = fields.Many2one('fat.snf.move', string='Fat SNF Move')
-
-
-class InheritStockMove(models.Model):
-    _inherit = 'stock.move'
-
-    fat_snf_move_id = fields.Many2one('fat.snf.move', string='Fat SNF Move')
-    has_fat_snf_move = fields.Boolean(string='Has Fat SNF Move')
-
 
 class FatSnfMove(models.Model):
     _name = 'fat.snf.move'

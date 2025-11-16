@@ -376,18 +376,18 @@ class MilkQCCheck(models.Model):
             vals_list = []
             for cc, details in fc_cc_details.items():
                 details['clr_diff'] = int(fc_cc_diff * details.get('total_clr_cc')) / int(total_fc_cc_clr)
-                details['adjusted_total_clr'] = int(details.get('total_clr_cc') - details.get('clr_diff'))
-                details['adjusted_clr_percentage'] = int(details.get('total_clr_cc') - details.get('clr_diff')) / int(
+                details['adjusted_total_clr'] = int(details.get('total_clr_cc') + details.get('clr_diff'))
+                details['adjusted_clr_percentage'] = int(details.get('total_clr_cc') + details.get('clr_diff')) / int(
                     details.get('milk_vol'))
 
                 details['snf_diff'] = fc_snf_diff * details.get('total_snf_cc') / total_fc_cc_snf
-                details['adjusted_total_snf'] = details.get('total_snf_cc') - details.get('snf_diff')
+                details['adjusted_total_snf'] = details.get('total_snf_cc') + details.get('snf_diff')
                 details['adjusted_snf_percentage'] = (details.get('total_snf_cc') - details.get(
                     'snf_diff')) * 100 / details.get('milk_vol')
 
                 details['fat_diff'] = fat_diff * details.get('total_fat_cc') / total_fc_cc_fat
-                details['adjusted_total_fat'] = details.get('total_fat_cc') - details.get('fat_diff')
-                details['adjusted_fat_percentage'] = (details.get('total_fat_cc') - details.get(
+                details['adjusted_total_fat'] = details.get('total_fat_cc') + details.get('fat_diff')
+                details['adjusted_fat_percentage'] = (details.get('total_fat_cc') + details.get(
                     'fat_diff')) * 100 / details.get('milk_vol')
 
                 vals = {
@@ -483,17 +483,17 @@ class MilkQCCheck(models.Model):
             vals_list = []
             for cc, details in mc_cc_details.items():
                 details['clr_diff'] = (mc_cc_diff * details.get('total_clr_cc')) / total_mc_cc_clr
-                details['adjusted_total_clr'] = details.get('total_clr_cc') - details.get('clr_diff')
-                details['adjusted_clr_percentage'] = (details.get('total_clr_cc') - details.get(
+                details['adjusted_total_clr'] = details.get('total_clr_cc') + details.get('clr_diff')
+                details['adjusted_clr_percentage'] = (details.get('total_clr_cc') + details.get(
                     'clr_diff')) / details.get('milk_vol')
                 details['snf_diff'] = mc_snf_diff * details.get('total_snf_cc') / total_mc_cc_snf
-                details['adjusted_total_snf'] = details.get('total_snf_cc') - details.get('snf_diff')
-                details['adjusted_snf_percentage'] = (details.get('total_snf_cc') - details.get(
+                details['adjusted_total_snf'] = details.get('total_snf_cc') + details.get('snf_diff')
+                details['adjusted_snf_percentage'] = (details.get('total_snf_cc') + details.get(
                     'snf_diff')) / details.get('milk_vol')
 
                 details['fat_diff'] = fat_diff * details.get('total_fat_cc') / total_mc_cc_fat
-                details['adjusted_total_fat'] = details.get('total_fat_cc') - details.get('fat_diff')
-                details['adjusted_fat_percentage'] = (details.get('total_fat_cc') - details.get(
+                details['adjusted_total_fat'] = details.get('total_fat_cc') + details.get('fat_diff')
+                details['adjusted_fat_percentage'] = (details.get('total_fat_cc') + details.get(
                     'fat_diff')) * 100 / details.get('milk_vol')
 
                 vals = {
@@ -576,18 +576,18 @@ class MilkQCCheck(models.Model):
             vals_list = []
             for cc, details in rc_cc_details.items():
                 details['clr_diff'] = (rc_cc_diff * details.get('total_clr_cc')) / total_rc_cc_clr
-                details['adjusted_total_clr'] = details.get('total_clr_cc') - details.get('clr_diff')
-                details['adjusted_clr_percentage'] = (details.get('total_clr_cc') - details.get(
+                details['adjusted_total_clr'] = details.get('total_clr_cc') + details.get('clr_diff')
+                details['adjusted_clr_percentage'] = (details.get('total_clr_cc') + details.get(
                     'clr_diff')) / details.get('milk_vol')
 
                 details['snf_diff'] = snf_diff * details.get('total_snf_cc') / total_rc_cc_snf
-                details['adjusted_total_snf'] = details.get('total_snf_cc') - details.get('snf_diff')
-                details['adjusted_snf_percentage'] = (details.get('total_snf_cc') - details.get(
+                details['adjusted_total_snf'] = details.get('total_snf_cc') + details.get('snf_diff')
+                details['adjusted_snf_percentage'] = (details.get('total_snf_cc') + details.get(
                     'snf_diff')) * 100 / details.get('milk_vol')
 
                 details['fat_diff'] = fat_diff * details.get('total_fat_cc') / total_rc_cc_fat
-                details['adjusted_total_fat'] = details.get('total_fat_cc') - details.get('fat_diff')
-                details['adjusted_fat_percentage'] = (details.get('total_fat_cc') - details.get(
+                details['adjusted_total_fat'] = details.get('total_fat_cc') + details.get('fat_diff')
+                details['adjusted_fat_percentage'] = (details.get('total_fat_cc') + details.get(
                     'fat_diff')) * 100 / details.get('milk_vol')
 
                 vals = {
