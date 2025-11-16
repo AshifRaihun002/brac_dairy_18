@@ -1,5 +1,5 @@
 import logging
-from odoo import models, fields, api, _
+from odoo import models, fields, api, _, Command
 from odoo.exceptions import UserError, ValidationError
 
 _logger = logging.getLogger(__name__)
@@ -16,6 +16,11 @@ class InheritWeightManagement(models.Model):
     unloading_adjustment_ids = fields.One2many('unloading.adjusted.values', 'weight_id',
                                                string='Adjustment Weight Line')
 
+
+class AccountMove(models.Model):
+    _inherit = 'account.move'
+
+    unloading_id = fields.Many2one('milk.unloading', string="Unloading")
 
 class MilkUnloading(models.Model):
     """
@@ -53,6 +58,8 @@ class MilkUnloading(models.Model):
     is_partial_unload = fields.Boolean(string="Partial Unload", default=True, compute='_compute_partial_unload')
     is_fully_unload = fields.Boolean(string="Fully Unload", default=False, compute='_compute_partial_unload')
 
+    is_vendor_bill_created = fields.Boolean(string="Is Vendor Bill Created", default=False)
+    vendor_bills = fields.One2many('account.move', 'unloading_id', string="Vendor Bills")
     is_fc_filled = fields.Boolean(string="Is FC filled", related='weight_management_id.is_fc_filled')
     is_mc_filled = fields.Boolean(string="Is MC filled", related='weight_management_id.is_mc_filled')
     is_rc_filled = fields.Boolean(string="Is RC filled", related='weight_management_id.is_rc_filled')
@@ -60,6 +67,7 @@ class MilkUnloading(models.Model):
     fc_weight = fields.Float(string="FC Weight", related='weight_management_id.fc_weight')
     mc_weight = fields.Float(string="MC Weight", related='weight_management_id.mc_weight')
     rc_weight = fields.Float(string="RC Weight", related='weight_management_id.rc_weight')
+
     @api.depends('trip_id')
     def _compute_challan_ids(self):
         for rec in self:
@@ -101,6 +109,7 @@ class MilkUnloading(models.Model):
         ('draft', 'Draft'),
         ('in_progress', 'In Progress'),
         ('done', 'Done'),
+        ('validate', 'Validated'),
         ('cancel', 'Cancelled'),
     ], string='Status', default='draft', tracking=True)
 
@@ -157,6 +166,51 @@ class MilkUnloading(models.Model):
     fc_result = fields.Selection(string="FC Result", related='factory_qc_id.fc_result')
     mc_result = fields.Selection(string="MC Result", related='factory_qc_id.fc_result')
     rc_result = fields.Selection(string="RC Result", related='factory_qc_id.fc_result')
+
+    def calculate_base_price(self, fat_percent, clr):
+        self.ensure_one()
+        price_chart = self.env['factory.milk.price.chart'].search([], limit=1)
+
+        if not price_chart or not price_chart.factory_line_ids:
+            raise UserError("Price chart not found")
+
+        match = price_chart.factory_line_ids.filtered(
+            lambda l: l.fat_amount == fat_percent and l.clr_amount == clr
+        )
+        if match:
+            base_price = match[0].price_amount
+        else:
+            closest = min(
+                price_chart.factory_line_ids,
+                key=lambda l: abs(l.fat_amount - fat_percent) + abs(l.clr_amount - clr)
+            ) if price_chart.factory_line_ids else None
+            base_price = closest.price_amount if closest else 0.0
+        return base_price
+
+    def create_vendor_bill(self):
+        milk = self.env['product.product'].sudo().search([('is_milk', '=', True)], limit=1)
+        if not milk:
+            raise UserError(_("Milk product not found"))
+        for rec in self:
+            if not rec.is_vendor_bill_created:
+                for ch in rec.challan_ids:
+                    ch.action_create_invoice_batch()
+                    base_price = rec.calculate_base_price(ch.fat_factory_percent, ch.clr_factory)
+
+                    vendor_bill = self.env['account.move'].create({
+                        'move_type': 'in_invoice',
+                        'partner_id': ch.chilling_center_id.partner_id.id,
+                        'company_id': self.env.company.id,
+                        'date':ch.transfer_date,
+                        'invoice_line_ids': [(0, 0, {
+                            'product_id': milk.id,
+                            'quantity': ch.factory_qty_ltr,
+                            'price_unit': base_price,
+                        })]
+                    })
+                    vendor_bill.action_post()
+                    rec.vendor_bills=[(4, vendor_bill.id)]
+                rec.is_vendor_bill_created = True
 
     @api.model_create_multi
     def create(self, val_lists):
@@ -275,7 +329,7 @@ class MilkUnloading(models.Model):
                 subject="Awaiting CIP"
             )
 
-        self.write({'state': 'done'})
+        self.write({'state': 'validate'})
 
         return True
 
@@ -359,7 +413,6 @@ class AdjustedUnloadingValues(models.Model):
                 rec.silo_id._calculate_current_qc()
                 rec.is_move_created = True
 
-
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
@@ -411,13 +464,13 @@ class InheritSiloManagement(models.Model):
     unloading_qc_line_ids = fields.One2many('unloading.qc.line', 'silo_id', string='Unloading QC Line')
     unloading_qc_adjusted_ids = fields.One2many('unloading.adjusted.values', 'silo_id',
                                                 string='Unloading Adjusted QC Line')
-    current_fat_percent = fields.Float(string="Fat Silo (%)",  store=True)
-    current_clr_percent = fields.Float(string="Clr Silo (%)",  store=True)
-    current_snf_percent = fields.Float(string="SNF Silo (%)",  store=True)
-    current_temp = fields.Float(string="Temp Silo (°C)",  store=True)
-    current_fat_kg = fields.Float(string="Fat Silo (Kg)",  store=True)
-    current_clr_kg = fields.Float(string="Specific Gravity",  store=True)
-    current_snf_kg = fields.Float(string="SNF Silo (Kg)",  store=True)
+    current_fat_percent = fields.Float(string="Fat Silo (%)", store=True)
+    current_clr_percent = fields.Float(string="Clr Silo (%)", store=True)
+    current_snf_percent = fields.Float(string="SNF Silo (%)", store=True)
+    current_temp = fields.Float(string="Temp Silo (°C)", store=True)
+    current_fat_kg = fields.Float(string="Fat Silo (Kg)", store=True)
+    current_clr_kg = fields.Float(string="Specific Gravity", store=True)
+    current_snf_kg = fields.Float(string="SNF Silo (Kg)", store=True)
 
     # def _add_weight(self, weight=0):
     #     for rec in self:
@@ -520,7 +573,7 @@ class InheritMilkTransfer(models.Model):
     factory_fc_qty_kg = fields.Float(string="Factory FC Qty (Ltr)")
     factory_mc_qty_kg = fields.Float(string="Factory MC Qty (Ltr)")
     factory_rc_qty_kg = fields.Float(string="Factory RC Qty (Ltr)")
-    factory_qty_ltr = fields.Float(string="Factory Qty (ltr)", compute='_compute_factory_qty',store=True)
+    factory_qty_ltr = fields.Float(string="Factory Qty (ltr)", compute='_compute_factory_qty', store=True)
     factory_qty_kg = fields.Float(string="Factory Qty (Kg)", compute='_compute_factory_qty', store=True)
 
     @api.depends('factory_fc_qty_kg', 'factory_mc_qty_kg', 'factory_rc_qty_kg')
@@ -726,8 +779,8 @@ class InheritTareWeightManagement(models.Model):
                     'cc_fat': cc_fat,
                     'cc_clr': cc_clr * (comp.get('qty') * (1 + (qc.get('clr', 0.0) / 1000))),
                     'cc_snf': cc_snf,
-                    'cc_fat_percent': cc_fat / (comp.get('qty') * (1 + (qc.get('clr', 0.0) / 1000))),
-                    'cc_snf_percent': cc_snf / (comp.get('qty') * (1 + (qc.get('clr', 0.0) / 1000))),
+                    'cc_fat_percent': cc_fat / (comp.get('qty') * (1 + (qc.get('clr', 0.0) / 1000))) * 100,
+                    'cc_snf_percent': cc_snf / (comp.get('qty') * (1 + (qc.get('clr', 0.0) / 1000))) * 100,
                     'cc_clr_percent': cc_clr,
                     # --- Calculated Fields ---
                     # Calculate fat_quantity = (fat_percentage / 100) * adjusted_weight_kg

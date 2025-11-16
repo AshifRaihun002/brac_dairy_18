@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="milk_receipt_qc_report_template" model="report.paperformat">
+        <field name="name">Milk Challan Factory QC paper format</field>
+        <field name="format">A4</field>
+        <field name="orientation">Landscape</field>
+        <field name="margin_top">10</field>
+        <field name="margin_bottom">15</field>
+        <field name="margin_left">7</field>
+        <field name="margin_right">7</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">30</field>
+        <field name="dpi">90</field>
+        <field name="disable_shrinking" eval="False"/>
+    </record>
+
+    <record id="action_milk_receipt_qc_report" model="ir.actions.report">
+        <field name="name">Milk Challan Factory QC</field>
+        <field name="model">milk.transfer</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">milk_receipt.center_wise_qc_report_layout</field>
+        <field name="report_file">milk_receipt.center_wise_qc_report_layout</field>
+        <field name="print_report_name">'Milk Challan Factory QC'</field>
+        <field name="paperformat_id" ref="milk_receipt.milk_receipt_qc_report_template"/>
+    </record>
+</odoo>
