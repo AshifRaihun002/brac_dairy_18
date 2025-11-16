@@ -13,7 +13,7 @@ class MilkDeliveryChallan(models.Model):
 
     vehicle_log_ids = fields.One2many('fleet.vehicle.log', 'delivery_id', string='Vehicle Log')
     allowed_trip_ids = fields.Many2many('fleet.trip', string='Available Trips', compute='_compute_allowed_trip_ids')
-    trip_id = fields.Many2one('fleet.trip', string='Trip')
+    trip_id = fields.Many2one('fleet.trip', string='Fleet')
     tanker_id = fields.Many2one('fleet.vehicle', string="Tanker", related='trip_id.vehicle_id', store=True)
     driver_id = fields.Many2one('hr.employee', string="Driver", related='tanker_id.bdfp_driver_id', store=True)
     chamber_fc_received_lock_no = fields.Char(string="Chamber FC Lock No", compute='_compute_chamber_lock_no',
@@ -74,17 +74,17 @@ class MilkDeliveryChallan(models.Model):
             #     raise ValidationError(_("MC Occupancy Exceeded"))
             # if rec.tanker_id and rec.chamber_rc_quantity_ltr+rec.chamber_rc_remaining_quantity_ltr>rec.tanker_id.rc_capacity:
             #     raise ValidationError(_("RC Occupancy Exceeded"))
-
-            rec.chamber_fc_is_partially_loaded = rec.chamber_fc_quantity_ltr < rec.chamber_fc_remaining_quantity_ltr
-            rec.chamber_fc_is_fully_loaded = rec.chamber_fc_quantity_ltr == rec.chamber_fc_remaining_quantity_ltr or rec.chamber_fc_remaining_quantity_ltr == 0
-            rec.chamber_mc_is_partially_loaded = rec.chamber_mc_quantity_ltr < rec.chamber_mc_remaining_quantity_ltr
-            rec.chamber_mc_is_fully_loaded = rec.chamber_mc_quantity_ltr == rec.chamber_mc_remaining_quantity_ltr or rec.chamber_mc_remaining_quantity_ltr == 0
-            rec.chamber_rc_is_partially_loaded = rec.chamber_rc_quantity_ltr < rec.chamber_rc_remaining_quantity_ltr
-            rec.chamber_rc_is_fully_loaded = rec.chamber_rc_quantity_ltr == rec.chamber_rc_remaining_quantity_ltr or rec.chamber_rc_remaining_quantity_ltr == 0
-
             rec.chamber_rc_is_empty = rec.chamber_rc_remaining_quantity_ltr == rec.tanker_id.rc_capacity
             rec.chamber_mc_is_empty = rec.chamber_mc_remaining_quantity_ltr == rec.tanker_id.mc_capacity
             rec.chamber_fc_is_empty = rec.chamber_fc_remaining_quantity_ltr == rec.tanker_id.fc_capacity
+
+            rec.chamber_fc_is_partially_loaded = rec.chamber_fc_quantity_ltr < rec.chamber_fc_remaining_quantity_ltr and not rec.chamber_fc_is_empty
+            rec.chamber_fc_is_fully_loaded = rec.chamber_fc_quantity_ltr == rec.chamber_fc_remaining_quantity_ltr or rec.chamber_fc_remaining_quantity_ltr == 0
+            rec.chamber_mc_is_partially_loaded = rec.chamber_mc_quantity_ltr < rec.chamber_mc_remaining_quantity_ltr and not rec.chamber_mc_is_empty
+            rec.chamber_mc_is_fully_loaded = rec.chamber_mc_quantity_ltr == rec.chamber_mc_remaining_quantity_ltr or rec.chamber_mc_remaining_quantity_ltr == 0
+            rec.chamber_rc_is_partially_loaded = rec.chamber_rc_quantity_ltr < rec.chamber_rc_remaining_quantity_ltr and not rec.chamber_rc_is_empty
+            rec.chamber_rc_is_fully_loaded = rec.chamber_rc_quantity_ltr == rec.chamber_rc_remaining_quantity_ltr or rec.chamber_rc_remaining_quantity_ltr == 0
+
 
     @api.depends('tanker_id', 'tanker_id.fc_current_lock_number', 'tanker_id.mc_current_lock_number',
                  'tanker_id.rc_current_lock_number')

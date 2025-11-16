@@ -86,7 +86,15 @@ class TankerOut(models.Model):
     )
 
     log_id = fields.Many2one('fleet.vehicle.log', string='Log')
+    fc_lock_no = fields.Char('FC Lock No', related='vehicle_id.fc_current_lock_number', store=True)
+    mc_lock_no = fields.Char('MC Lock No', related='vehicle_id.mc_current_lock_number', store=True)
+    rc_lock_no = fields.Char('RC Lock No', related='vehicle_id.rc_current_lock_number', store=True)
 
+    outlet_seal_no = fields.Char(
+        string='Outlet Seal Number',
+        related='vehicle_id.outlet_lock_number',
+        store=True
+    )
     # Reference to tanker entry for time tracking
     # tanker_entry_id = fields.Many2one(
     #     'tanker.entry.in',

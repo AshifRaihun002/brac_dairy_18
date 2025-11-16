@@ -11,6 +11,7 @@ class PurchaseDashboard extends Component {
         super.setup();
         this.orm = useService('orm');
         this.state = useState({
+            sidebarCollapsed: false,
             categoryFilter: '',
             supplierFilter: '',
             dateFrom: '',
@@ -27,7 +28,10 @@ class PurchaseDashboard extends Component {
                 sent: 0,
                 total: 0
             },
-            productsSummary: []
+            productsSummary: [],
+            isLoading: true,
+            isLoadingCharts: false,
+            isLoadingProducts: false
         });
         this.productsChart = null;
         this.categoryChart = null;
@@ -35,10 +39,15 @@ class PurchaseDashboard extends Component {
         this.statusPieChart = null;
 
         onMounted(async () => {
-            await loadJS("https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js");
-            await this._fetch_filter_options();
-            await this.refreshAllCharts();
-            await this.refreshProductsSummary();
+            try {
+                this.state.isLoading = true;
+                await loadJS("https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js");
+                await this._fetch_filter_options();
+                await this.refreshAllCharts();
+                await this.refreshProductsSummary();
+            } finally {
+                this.state.isLoading = false;
+            }
         });
     }
 
@@ -54,26 +63,36 @@ class PurchaseDashboard extends Component {
     }
 
     async refreshAllCharts() {
-        await this._fetch_po_status_counts();
-        await this._render_status_pie_chart();
-        await this._render_top_products_chart();
-        await this._render_category_chart();
-        await this._render_supplier_chart();
+        try {
+            this.state.isLoadingCharts = true;
+            await this._fetch_po_status_counts();
+            await this._render_status_pie_chart();
+            await this._render_top_products_chart();
+            await this._render_category_chart();
+            await this._render_supplier_chart();
+        } finally {
+            this.state.isLoadingCharts = false;
+        }
     }
 
     async refreshProductsSummary() {
-        let data = await this.orm.call(
-            "purchase.order.line",
-            "get_products_summary",
-            [],
-            {
-                category_filter: this.state.categoryFilter || false,
-                supplier_filter: this.state.supplierFilter || false,
-                date_from: this.state.dateFrom || false,
-                date_to: this.state.dateTo || false
-            }
-        );
-        this.state.productsSummary = data || [];
+        try {
+            this.state.isLoadingProducts = true;
+            let data = await this.orm.call(
+                "purchase.order.line",
+                "get_products_summary",
+                [],
+                {
+                    category_filter: this.state.categoryFilter || false,
+                    supplier_filter: this.state.supplierFilter || false,
+                    date_from: this.state.dateFrom || false,
+                    date_to: this.state.dateTo || false
+                }
+            );
+            this.state.productsSummary = data || [];
+        } finally {
+            this.state.isLoadingProducts = false;
+        }
     }
 
     async _fetch_po_status_counts() {
@@ -485,6 +504,21 @@ class PurchaseDashboard extends Component {
                 }
             }
         });
+    }
+
+    // Sidebar Toggle Method
+    onToggleSidebar() {
+        this.state.sidebarCollapsed = !this.state.sidebarCollapsed;
+    }
+
+    // Clear All Filters Method
+    async onClearFilters() {
+        this.state.categoryFilter = '';
+        this.state.supplierFilter = '';
+        this.state.dateFrom = '';
+        this.state.dateTo = '';
+        await this.refreshAllCharts();
+        await this.refreshProductsSummary();
     }
 
     async onCategoryFilterChange(event) {

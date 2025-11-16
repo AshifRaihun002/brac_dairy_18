@@ -77,6 +77,11 @@
               parent="menu_silo_management"
               action="action_silo_management"
               sequence="10"/>
+    <menuitem id="menu_plant_records"
+              name="Plant Management"
+              parent="menu_silo_management"
+              action="action_plant_management"
+              sequence="15"/>
     <!-- CIP Records Menu Item -->
     <menuitem id="menu_fleet_cip_records"
               name="CIP Records"
@@ -106,6 +111,16 @@
               parent="menu_milk_unloading_root"
               action="action_unloading_qc_line"
               sequence="15"/>
+    <menuitem id="menu_milk_unloading_moves"
+              name="Unloading FAT/SNF Move"
+              parent="menu_milk_unloading_root"
+              action="action_fat_snf_move"
+              sequence="20"/>
+    <menuitem id="menu_milk_unloading_quant"
+              name="Unloading FAT/SNF Quantity"
+              parent="menu_milk_unloading_root"
+              action="action_stock_fat_snf_quant"
+              sequence="25"/>
 
 
     <record id="action_weight_management" model="ir.actions.act_window">
@@ -158,5 +173,10 @@
               parent="milk_receipt.menu_milk_qc_check_root"
               action="milk_receipt.action_milk_qc_check"
               sequence="20"/>
+    <menuitem id="menu_milk_challan_qc_check"
+              name="Challan Quality Control"
+              parent="milk_receipt.menu_milk_qc_check_root"
+              action="milk_receipt.action_milk_challan_factory_qc"
+              sequence="25"/>
 
 </odoo>

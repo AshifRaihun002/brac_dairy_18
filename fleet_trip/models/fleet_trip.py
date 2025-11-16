@@ -394,6 +394,9 @@ class FleetTrip(models.Model):
     _name = 'fleet.trip'
     _description = 'Fleet Trip'
     _order = 'id desc'
+    _inherit = ['mail.thread', 'mail.activity.mixin']
+    _rec_names_search = ['name', 'vehicle_id.name', 'vehicle_id.vehicle_code']
+
 
     # CIP Related Fields
     cip_count = fields.Integer('CIP Count', compute='_compute_cip_count')
@@ -488,8 +491,7 @@ class FleetTrip(models.Model):
                 'type': 'info',
             }
         }
-    _inherit = ['mail.thread', 'mail.activity.mixin']
-    _rec_names_search = ['name', 'vehicle_id.name', 'vehicle_id.vehicle_code']
+
     
     # Computed fields
     trip_count = fields.Integer(compute='_compute_trip_count', string='Trip Count')
@@ -1259,7 +1261,13 @@ class FleetTrip(models.Model):
     @api.depends('name', 'vehicle_id.name', 'vehicle_id.vehicle_code')
     def _compute_display_name(self):
         for record in self:
-            record.display_name = record.name or 'New Trip'
+            name_parts = [record.name or 'New Trip']
+            if record.vehicle_id:
+                name_parts.append(f"({record.vehicle_id.name})")
+            if record.vehicle_id.vehicle_code:
+                name_parts.append(f"({record.vehicle_id.vehicle_code})")
+            record.display_name = ' - '.join(name_parts)
+
             
     @api.depends('vehicle_id')
     def _compute_trip_count(self):

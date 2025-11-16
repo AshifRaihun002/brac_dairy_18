@@ -116,6 +116,7 @@
                                     <field name="vendor_specification" optional="hide"/>
                                     <field name="product_qty" readonly="parent.state in ('done','cancel','technical_evaluation')" force_save="1"/>
                                     <field name="approve_qty" readonly="1" force_save="1"/>
+                                    <field name="total_po_qty" readonly="1" force_save="1"/>
                                     <field name="unit_of_measure" readonly="1" force_save="1"/>
                                     <field name="price_unit" force_save="1"
                                            readonly="parent.state in ('done', 'cancel','confirm','technical_evaluation') or parent.purchase_process != 'local_purchase'"/>

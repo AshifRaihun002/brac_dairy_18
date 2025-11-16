@@ -151,8 +151,8 @@
                 <!--                <field name="foreign_currency_id" readonly="1" force_save="1" column_invisible="parent.purchase_process == 'local_purchase'"/>-->
                 <!--                <field column_invisible="parent.purchase_process == 'local_purchase'" force_save="1"-->
                 <!--                       name="foreign_price_subtotal" optional="show" readonly="1"/>-->
-                <field name="vat_and_ait" readonly="state in ('done','cancel','purchase')"/>
-                <field name="is_gift" invisible="1"/>
+                <field name="vat_and_ait" readonly="state in ('done','cancel','purchase')" />
+                <field name="is_gift" column_invisible="1"/>
             </xpath>
             <xpath expr="//notebook" position="inside">
                 <page string="Terms And Condition">

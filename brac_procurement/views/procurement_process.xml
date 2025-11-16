@@ -82,9 +82,19 @@
                                     type="object"
                                     class="oe_stat_button"
                                     icon="fa-shopping-cart"
-                                    invisible="purchase_order_count == 0">
+                                    invisible="purchase_order_count == 0 or procurement_method =='framework_purchase'">
                                 <field name="purchase_order_count" widget="statinfo" string="POs"/>
                             </button>
+
+                            <button
+                                name="action_view_purchase_orders_fa"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-shopping-cart"
+                                invisible="purchase_order_count == 0">
+                                <field name="purchase_order_count" widget="statinfo" string="POs"/>
+                            </button>
+
                         </div>
                         <group>
                             <field name="name" readonly="1" force_save="1"/>
@@ -102,7 +112,7 @@
                                     <field force_save="1" name="product_id" readonly="1"/>
                                     <field force_save="1" name="specification" readonly="1"/>
                                     <field force_save="1" name="uom_id" readonly="1"/>
-                                    <field force_save="1" name="product_uom_qty" readonly="1"/>
+                                    <field force_save="1" name="product_uom_qty" readonly="0"/>
                                     <field force_save="1" name="price_unit" readonly="1"/>
                                     <field force_save="1" name="subtotal" readonly="1"/>
                                     <field force_save="1" name="is_processed" readonly="1"/>
@@ -146,7 +156,7 @@
                                         <!--                                        <field column_invisible="1" name="budget_code"/>-->
                                         <field name="product_id" force_save="1" readonly="1"/>
                                         <field name="pp_id" optional="hide" force_save="1" readonly="1"/>
-                                        <field name="specification" force_save="1" readonly="1"/>
+                                        <field name="specification" force_save="1" readonly="1" width="210px;"/>
                                         <field name="uom_id" force_save="1" readonly="1"/>
                                         <field name="product_uom_qty" force_save="1" readonly="1"/>
                                         <field name="price_unit" force_save="1" readonly="1"/>
@@ -157,7 +167,7 @@
                                         <field name="fa_unit_price" readonly="1" force_save="1" column_invisible="parent.fa_order_id == False"/>
                                         <field name="po_unit_price" force_save="1" readonly="1"/>
                                         <field name="last_po_qty" force_save="1" readonly="1"/>
-                                        <field name="is_repeat_purchase" force_save="1" readonly="1"/>
+                                        <field name="is_repeat_purchase" force_save="1" readonly="1" column_invisible="1"/>
                                         <field name="remarks" force_save="1" readonly="1"/>
                                         <field name="company_id" force_save="1" readonly="1"/>
                                         <field force_save="1" name="subtotal" readonly="1"/>

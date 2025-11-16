@@ -1,5 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
+
+    <record id="paperformat_chalan_landscape" model="report.paperformat">
+        <field name="name">bonus landscape report</field>
+        <field name="default" eval="True" />
+        <field name="format">A4</field>
+        <field name="page_height">0</field>
+        <field name="page_width">0</field>
+        <field name="orientation">Landscape</field>
+        <field name="margin_top">10</field>
+        <field name="margin_bottom">20</field>
+        <field name="margin_left">5</field>
+        <field name="margin_right">5</field>
+        <field name="header_line" eval="False" />
+        <field name="header_spacing">35</field>
+        <field name="dpi">90</field>
+    </record>
+
+
     <record id="action_milk_transfer_report" model="ir.actions.report">
         <field name="name">Milk Dispatch Challan</field>
         <field name="model">milk.transfer</field>
@@ -7,6 +25,7 @@
         <field name="report_name">milk_delivery.milk_transfer_report_template</field>
         <field name="report_file">milk_delivery.milk_transfer_report_template</field>
         <field name="print_report_name">'Milk Dispatch Challan - %s' % (object.name)</field>
+        <field name="paperformat_id" ref="paperformat_chalan_landscape"/>
         <field name="binding_model_id" ref="model_milk_transfer"/>
         <field name="binding_type">report</field>
     </record>
@@ -82,7 +101,7 @@
                                 <strong>Tanker No:</strong>
                             </td>
                             <td>
-                                <span t-field="o.tanker_requisition_id.name"/>
+                                <span t-field="o.tanker_id.name"/>
                             </td>
                         </tr>
                         <tr>
@@ -96,7 +115,7 @@
                                 <strong>Driver Name:</strong>
                             </td>
                             <td>
-                                <!--                                <span t-field="o.driver_id.name"/>-->
+                                                               <span t-field="o.driver_id.name"/>
                             </td>
                         </tr>
                         <tr>
@@ -173,7 +192,7 @@
                                     <span t-field="o.factory_qty_kg" t-options="{'precision': 2}"/>
                                 </td>
                                 <td>
-                                    <span t-field="o.tanker_load_time" t-options="{'precision': 2}"/>
+                                    <span t-field="o.tanker_load_time" t-options="{'precision': 2, 'widget': 'float_time'}"/>
                                 </td>
                                 <td>
                                     <span t-field="o.loading_temperature_c" t-options="{'precision': 2}"/>
@@ -228,22 +247,22 @@
                                         </tr>
                                     </thead>
                                     <tbody>
+<!--                                        <tr>-->
+<!--                                            <td>Morning:</td>-->
+<!--                                            <td>-->
+<!--                                                <span t-field="o.morning_shift_qty_ltr" t-options="{'precision': 2}"/>-->
+<!--                                                Ltr-->
+<!--                                            </td>-->
+<!--                                        </tr>-->
+<!--                                        <tr>-->
+<!--                                            <td>Evening:</td>-->
+<!--                                            <td>-->
+<!--                                                <span t-field="o.evening_shift_qty_ltr" t-options="{'precision': 2}"/>-->
+<!--                                                Ltr-->
+<!--                                            </td>-->
+<!--                                        </tr>-->
                                         <tr>
-                                            <td>Morning:</td>
-                                            <td>
-                                                <span t-field="o.morning_shift_qty_ltr" t-options="{'precision': 2}"/>
-                                                Ltr
-                                            </td>
-                                        </tr>
-                                        <tr>
-                                            <td>Evening:</td>
-                                            <td>
-                                                <span t-field="o.evening_shift_qty_ltr" t-options="{'precision': 2}"/>
-                                                Ltr
-                                            </td>
-                                        </tr>
-                                        <tr>
-                                            <td>Previous Stock:</td>
+                                            <td>Current Stock:</td>
                                             <td>
                                                 <span t-field="o.previous_stock_ltr" t-options="{'precision': 2}"/>
                                                 Ltr
@@ -285,6 +304,7 @@
                                             <th>Qty/Ltr</th>
                                             <th>Full</th>
                                             <th>Partial</th>
+                                            <th>Empty</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -299,6 +319,9 @@
                                             <td>
                                                 <t t-if="o.chamber_fc_is_partially_loaded">Yes</t>
                                             </td>
+                                            <td>
+                                                <t t-if="o.chamber_fc_is_empty">Yes</t>
+                                            </td>
                                         </tr>
                                         <tr>
                                             <td>MC</td>
@@ -311,6 +334,9 @@
                                             <td>
                                                 <t t-if="o.chamber_mc_is_partially_loaded">Yes</t>
                                             </td>
+                                            <td>
+                                                <t t-if="o.chamber_mc_is_empty">Yes</t>
+                                            </td>
                                         </tr>
                                         <tr>
                                             <td>RC</td>
@@ -322,6 +348,9 @@
                                             </td>
                                             <td>
                                                 <t t-if="o.chamber_rc_is_partially_loaded">Yes</t>
+                                            </td>
+                                            <td>
+                                                <t t-if="o.chamber_rc_is_empty">Yes</t>
                                             </td>
                                         </tr>
                                     </tbody>
@@ -336,6 +365,7 @@
                                             <th>FC</th>
                                             <th>MC</th>
                                             <th>RC</th>
+                                            <th>Outlet Lock No.</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -350,6 +380,9 @@
                                             <td>
                                                 <span t-field="o.chamber_rc_received_lock_no"/>
                                             </td>
+                                            <td>
+                                                <span t-field="o.chamber_outlet_received_lock_no"/>
+                                            </td>
                                         </tr>
                                         <tr>
                                             <td>Send Lock</td>
@@ -361,6 +394,9 @@
                                             </td>
                                             <td>
                                                 <span t-field="o.chamber_rc_sended_lock_no"/>
+                                            </td>
+                                            <td>
+                                                <span t-field="o.chamber_outlet_sended_lock_no"/>
                                             </td>
                                         </tr>
                                     </tbody>

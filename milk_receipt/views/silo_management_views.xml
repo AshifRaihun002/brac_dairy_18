@@ -11,8 +11,30 @@
             </p>
         </field>
     </record>
+    <record id="action_plant_management" model="ir.actions.act_window">
+        <field name="name">Plant Management</field>
+        <field name="res_model">factory.plant</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first Plant
+            </p>
+        </field>
+    </record>
 
     <!-- Tree View -->
+    <record id="view_factory_plant_tree" model="ir.ui.view">
+        <field name="name">factory.plant.list</field>
+        <field name="model">factory.plant</field>
+        <field name="arch" type="xml">
+            <list string="Factory Plants">
+                <field name="name"/>
+                <field name="code"/>
+                <field name="silo_ids" string="Silos" widget="one2many_list"/>
+            </list>
+        </field>
+    </record>
+
     <record id="view_silo_management_tree" model="ir.ui.view">
         <field name="name">silo.management.tree</field>
         <field name="model">silo.management</field>
@@ -31,6 +53,36 @@
     </record>
 
     <!-- Form View -->
+    <record id="view_factory_plant_form" model="ir.ui.view">
+        <field name="name">factory.plant.form</field>
+        <field name="model">factory.plant</field>
+        <field name="arch" type="xml">
+            <form string="Factory Plant">
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="code"/>
+                        <field name="company_id"/>
+                        <field name="location_id"/>
+                        <field name="active"/>
+                    </group>
+                    <notebook>
+                        <page string="Silos">
+                            <field name="silo_ids">
+                                <list editable="bottom">
+                                    <field name="name"/>
+                                    <field name="code"/>
+                                    <field name="location_id"/>
+                                    <field name="company_id"/>
+                                    <field name="active"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
     <record id="view_silo_management_form" model="ir.ui.view">
         <field name="name">silo.management.form</field>
         <field name="model">silo.management</field>
@@ -123,6 +175,7 @@
         <field name="arch" type="xml">
             <xpath expr="//field[@name='scrap_location']" position='after'>
                 <field name="is_silo" invisible="usage != 'internal'"/>
+                <field name="is_plant" invisible="usage != 'internal'"/>
             </xpath>
         </field>
     </record>
