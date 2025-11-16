@@ -56,6 +56,43 @@ class PurchaseOrderLine(models.Model):
         }
 
     @api.model
+    def open_purchase_orders_by_status(self, status_type):
+        """
+        Open a list view of purchase orders filtered by status type
+
+        :param status_type: 'pending', 'approved', 'cancelled', or 'sent'
+        :return: action dictionary to open purchase order list view
+        """
+        # Define domain based on status type
+        domain = []
+        view_name = ''
+
+        if status_type == 'pending':
+            domain = [('state', 'in', ['draft', 'sent', 'to approve'])]
+            view_name = 'Pending Approval Purchase Orders'
+        elif status_type == 'approved':
+            domain = [('state', 'in', ['purchase', 'done'])]
+            view_name = 'Approved Purchase Orders'
+        elif status_type == 'cancelled':
+            domain = [('state', '=', 'cancel')]
+            view_name = 'Cancelled Purchase Orders'
+        elif status_type == 'sent':
+            domain = [('state', '=', 'sent')]
+            view_name = 'RFQ Sent Purchase Orders'
+
+        # Use the standard purchase order action as base
+        action = self.env.ref('purchase.purchase_rfq').read()[0]
+
+        # Override with our custom values
+        action.update({
+            'name': view_name,
+            'domain': domain,
+            'context': {'create': False},
+        })
+
+        return action
+
+    @api.model
     def get_po_status_chart_data(self, category_filter=False, supplier_filter=False, date_from=False, date_to=False):
         """Get data for pie chart showing PO status distribution"""
         # No filtering applied - always show all orders

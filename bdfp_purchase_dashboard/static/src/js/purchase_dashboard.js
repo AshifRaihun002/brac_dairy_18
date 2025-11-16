@@ -10,6 +10,7 @@ class PurchaseDashboard extends Component {
     setup() {
         super.setup();
         this.orm = useService('orm');
+        this.action = useService('action');
         this.state = useState({
             sidebarCollapsed: false,
             categoryFilter: '',
@@ -504,6 +505,17 @@ class PurchaseDashboard extends Component {
                 }
             }
         });
+    }
+
+    // NEW METHOD: Handle status card clicks
+    async onStatusCardClick(statusType) {
+        const action = await this.orm.call(
+            "purchase.order.line",
+            "open_purchase_orders_by_status",
+            [statusType],
+            {}
+        );
+        this.action.doAction(action);
     }
 
     // Sidebar Toggle Method

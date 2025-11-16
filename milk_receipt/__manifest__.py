@@ -10,7 +10,7 @@
     'author': "Mir Info System, Md Raihan Alam",
 
     'category': 'Uncategorized',
-    'version': '18.0.0.1.9',
+    'version': '18.0.0.2.0',
     'license': 'LGPL-3',
 
     # any module necessary for this one to work correctly
@@ -43,6 +43,8 @@
         'views/milk_unloading_views.xml',
         'views/factory_milk_price_chart_view.xml',
         'views/fleet_trip_views.xml',
+        'views/stock_inherited.xml',
+        'views/fat_snf_view.xml',
         
         # Menu items (must be loaded after all views and actions they reference)
         'views/menu_items.xml',
