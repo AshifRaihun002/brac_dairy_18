@@ -15,7 +15,7 @@ Long description of module's purpose
     # Check https://github.com/odoo/odoo/blob/15.0/odoo/addons/base/data/ir_module_category_data.xml
     # for the full list
     'category': 'Uncategorized',
-    'version': '18.0.2.1.2',
+    'version': '18.0.3.0',
     'license': 'LGPL-3',
     'depends': ['base', 'fleet_management', 'milk_delivery', 'report_xlsx'],
 
@@ -44,5 +44,8 @@ Long description of module's purpose
     # only loaded in demonstration mode
     'demo': [
         'demo/demo.xml',
+    ],
+    'migration_scripts': [
+        'migrations/18.0.1.0.0/pre-migration.py',
     ],
 }
