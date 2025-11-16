@@ -13,7 +13,7 @@
                             invisible="state in ('draft','done', 'cancel') or not is_user_approver"
                             name="send_back_note" string="Send Back" type="object"/>
                     <button class="oe_highlight" invisible="state in ('approval_pending','done', 'cancel')"
-                            name="confirm" string="Confirm" type="object"/>
+                            name="confirm" string="Confirm" type="object" groups="comparative_statement.group_cs_management,base.group_erp_manager"/>
                     <button class="oe_highlight btn-warning"
                             invisible="state not in ('draft', 'approval_pending') or not is_user_approver or active != True"
                             name="action_approval_cancel" string="Cancel" type="object"/>
@@ -93,6 +93,7 @@
                                     <field name="product_qty" readonly="1" force_save="1"/>
                                     <field name="approve_qty" force_save="1" optional="hide"/>
                                     <field force_save="1" name="price_unit" readonly="1"/>
+                                    <field name="last_price_unit" readonly="1" force_save="1"/>
                                     <field force_save="1" name="local_price_unit_currency_id" optional="hide"
                                            readonly="1"/>
                                     <field force_save="1" name="price_subtotal" readonly="1"/>

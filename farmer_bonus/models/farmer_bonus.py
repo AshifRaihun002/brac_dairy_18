@@ -100,7 +100,7 @@ class FarmerBonus(models.Model):
     # Month Name (for display)
     month_name = fields.Char(string='Month', compute='_compute_month_name', store=True,
                             help="Short month name (e.g., Jan, Feb)")
-    previous_month_name = fields.Char(string="Previous Month Name", compute='_compute_month_name', store=False,
+    previous_month_name = fields.Char(string="Previous Month Name", compute='_compute_month_name', store=True,
                                       help="Short name of the previous month")
 
     # farmer related fields

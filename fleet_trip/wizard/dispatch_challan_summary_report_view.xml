@@ -40,11 +40,10 @@
         </field>
     </record>
 
-
     <menuitem id="menu_dispatch_challan_summary_report"
               name="Dispatch Challan Summary Report"
-              parent="fleet.menu_fleet_reporting"
+              parent="milk_delivery.menu_reporting"
               action="action_dispatch_challan_summary_wizard"
-              sequence="11"/>
+              sequence="12"/>
 
 </odoo>

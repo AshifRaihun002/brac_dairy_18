@@ -67,8 +67,9 @@
                     <group string="General Information">
                         <group>
                             <field name="registration_date" required="1" readonly="state in ('approved', 'cancel')"/>
+                            <field name="producer_code" required="1" readonly="state in ('approved', 'cancel')"/>
                             <field name="collection_point_id" options="{'no_create_edit': True, 'no_create': True}"
-                                   domain="[('company_id', '=', company_id)]"/>
+                                   domain="[('company_id', '=', company_id)]" required="1"/>
                             <field name="father_husband_name" readonly="state in ('approved', 'cancel')"/>
                             <field name="village" readonly="state in ('approved', 'cancel') or survey_id != False" required="1"/>
                             <field name="post_office" readonly="state in ('approved', 'cancel')" required="1"/>
@@ -84,12 +85,15 @@
 
                         <group>
                             <field name="gender" readonly="state in ('approved', 'cancel')" required="1"/>
+                            <field name="blood_group" readonly="state in ('approved', 'cancel')"/>
+                            <field name="religion" readonly="state in ('approved', 'cancel')"/>
                             <field name="marital_status" readonly="state in ('approved', 'cancel')"/>
                             <field name="nid_number" required="1" readonly="state in ('approved', 'cancel')"/>
                             <field name="mobile_number" required="1" readonly="state in ('approved', 'cancel')"/>
                             <field name="dairy_milk_prod" readonly="state in ('approved', 'cancel')"/>
                             <field name="present_milking_cow" readonly="state in ('approved', 'cancel')"/>
                             <field name="remarks" readonly="state in ('approved', 'cancel')"/>
+                            <field name="milk_sale_of_previous_company" readonly="state in ('approved', 'cancel')"/>
                             <field name="survey_id" readonly="1" force_save="1" invisible="producer_type != 'sm'"/>
                         </group>
                     </group>
@@ -108,7 +112,7 @@
 
                         <group string="Mobile Banking">
                             <field name="mobile_banking" readonly="state in ('approved', 'cancel')"/>
-                            <field name="bkash_account_number" invisible="mobile_banking == False" readonly="state in ('approved', 'cancel')" required="mobile_banking"/>
+                            <field name="bkash_account_number" invisible="mobile_banking == False" readonly="1" force_save="1" required="mobile_banking"/>
                             <field name="bkash_account_holder_name" invisible="mobile_banking == False" readonly="state in ('approved', 'cancel')" required="mobile_banking"/>
                             <field name="bkash_attachment" invisible="mobile_banking == False" readonly="state in ('approved', 'cancel')" required="mobile_banking"/>
                         </group>

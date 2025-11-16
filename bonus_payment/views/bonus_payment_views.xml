@@ -76,6 +76,11 @@
                     
                     <group>
                         <group>
+<!--                            <field name="payment_type" widget="radio" readonly="state != 'draft'"/>-->
+                            <field name="bonus_time_range_id" readonly="state != 'draft'"
+                                   options="{'no_create': True, 'no_create_edit': True}"
+                                   domain="[('purpose', '=', 'bonus')]"
+                                   invisible="payment_type != 'bonus'"/>
                             <field name="bonus_batch_ids" readonly="state != 'draft'"
                                    options="{'no_create': True, 'no_create_edit': True}" force_save="1"
                                    widget="many2many_tags" invisible="payment_type != 'bonus'"/>

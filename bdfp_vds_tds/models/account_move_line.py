@@ -9,7 +9,7 @@ class AccountMoveLine(models.Model):
                                     ('vat_exclude_tax_include', 'VAT Exclude Tax Included'),
                                     ('vat_exempted_tax_include', 'VAT Exempted Tax Included'),
                                     ('vat_include_tax_exempted', 'VAT Included Tax Exempted')],
-                                   default='vat_exclude_tax_include', string='VAT & AIT')
+                                   default='vat_exclude_tax_include', string='VAT & TAX')
     vds_category_id = fields.Many2one('vds.tds.category', string='VDS Category')
     tds_category_id = fields.Many2one('vds.tds.category', string='TDS Category')
     tax_rate = fields.Float('Tax Rate', digits=(16, 2))

@@ -97,6 +97,39 @@ class FleetVehicleFuelXlsx(models.AbstractModel):
 
             sl_no += 1
             row += 1
+        
+        # Add grand total row
+        if logs:
+            # Calculate totals
+            totals = [0.0] * 21  # Initialize totals for all columns
+            for log in logs:
+                # Only sum numeric columns (indices 6-20)
+                totals[6] += log.vehicle_id.general_kpl if log.vehicle_id else 0.0
+                totals[7] += log.vehicle_id.dhaka_kpl if log.vehicle_id else 0.0
+                totals[10] += log.distance_covered or 0.0
+                # Skip 11 (Mov Qty) as it's not being used
+                totals[12] += len(log.vehicle_id.trip_ids) if log.vehicle_id else 0.0
+                totals[13] += log.run_fuel_cons or 0.0
+                totals[14] += log.ac_fuel_cons or 0.0
+                totals[15] += log.total_fuel_cons or 0.0
+                totals[16] += log.credit_fuel_taken or 0.0
+                totals[17] += log.cash_fuel_taken or 0.0
+                totals[18] += log.total_fuel_taken or 0.0
+                totals[19] += log.total_fuel_taken_tk or 0.0
+                totals[20] += log.fuel_balance or 0.0
+            
+            # Write total row
+            total_fmt = workbook.add_format({'bold': True, 'border': 1, 'bg_color': '#D9EAD3'})  # Light green background
+            sheet.write(row, 0, 'Grand Total', total_fmt)
+            sheet.merge_range(row, 1, row, 5, '', total_fmt)  # Merge non-numeric columns
+            
+            # Write numeric columns with totals
+            for col in range(6, 21):
+                if col in [6, 7]:  # Average KPL columns
+                    avg = totals[col] / len(logs) if logs else 0
+                    sheet.write_number(row, col, avg, number_fmt)
+                else:
+                    sheet.write_number(row, col, totals[col], number_fmt)
 
         # Signature area
         sig_row = row + 2

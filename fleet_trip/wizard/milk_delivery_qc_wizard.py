@@ -140,7 +140,19 @@ class MilkDeliveryQCWizard(models.TransientModel):
     # FC Chemical & Physical Tests
     fc_fat = fields.Float(string='FC Fat (%)', digits=(5, 2))
     fc_clr = fields.Float(string='FC CLR (Physical)', digits=(5, 2))
-    fc_snf = fields.Float(string='FC SNF (%, by mass)', digits=(5, 2))
+    fc_snf = fields.Float(
+        string='FC SNF (%, by mass)',
+        digits=(5, 2),
+        compute='_compute_fc_snf',
+        store=True,
+    )
+
+    @api.depends('fc_fat', 'fc_clr')
+    def _compute_fc_snf(self):
+        for rec in self:
+            fat = rec.fc_fat or 0.0
+            clr = rec.fc_clr or 0.0
+            rec.fc_snf = (fat / 5.0) + (clr / 4.0) + 0.14
     fc_acidity = fields.Float(string='FC Acidity', digits=(5, 2))
     fc_alcohol = fields.Selection([
         ('pass', 'Pass'),
@@ -222,7 +234,19 @@ class MilkDeliveryQCWizard(models.TransientModel):
     # MC Chemical & Physical Tests
     mc_fat = fields.Float(string='MC Fat (%)', digits=(5, 2))
     mc_clr = fields.Float(string='MC CLR (Physical)', digits=(5, 2))
-    mc_snf = fields.Float(string='MC SNF (%, by mass)', digits=(5, 2))
+    mc_snf = fields.Float(
+        string='MC SNF (%, by mass)',
+        digits=(5, 2),
+        compute='_compute_mc_snf',
+        store=True,
+    )
+
+    @api.depends('mc_fat', 'mc_clr')
+    def _compute_mc_snf(self):
+        for rec in self:
+            fat = rec.mc_fat or 0.0
+            clr = rec.mc_clr or 0.0
+            rec.mc_snf = (fat / 5.0) + (clr / 4.0) + 0.14
     mc_acidity = fields.Float(string='MC Acidity', digits=(5, 2))
     mc_alcohol = fields.Selection([
         ('pass', 'Pass'),
@@ -295,7 +319,19 @@ class MilkDeliveryQCWizard(models.TransientModel):
     # RC Chemical & Physical Tests
     rc_fat = fields.Float(string='RC Fat (%)', digits=(5, 2))
     rc_clr = fields.Float(string='RC CLR (Physical)', digits=(5, 2))
-    rc_snf = fields.Float(string='RC SNF (%, by mass)', digits=(5, 2))
+    rc_snf = fields.Float(
+        string='RC SNF (%, by mass)',
+        digits=(5, 2),
+        compute='_compute_rc_snf',
+        store=True,
+    )
+
+    @api.depends('rc_fat', 'rc_clr')
+    def _compute_rc_snf(self):
+        for rec in self:
+            fat = rec.rc_fat or 0.0
+            clr = rec.rc_clr or 0.0
+            rec.rc_snf = (fat / 5.0) + (clr / 4.0) + 0.14
     rc_acidity = fields.Float(string='RC Acidity', digits=(5, 2))
     rc_alcohol = fields.Selection([
         ('pass', 'Pass'),

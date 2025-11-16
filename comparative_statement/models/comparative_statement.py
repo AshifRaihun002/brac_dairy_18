@@ -498,6 +498,8 @@ class ComparativeStatement(models.Model):
 
             for qo_line in qo_id.qo_vender_ids: #quotation line
                 product_name = qo_line.product_id.name
+                cs_line = self.quotation_ids.filtered(lambda l: l.qo_line.id == qo_line.id)
+                last_price_unit = cs_line.last_po_line_id.price_unit if cs_line and cs_line.last_po_line_id else 0
                 # append vendor line
                 price_subtotal = (
                     qo_line.approve_qty * qo_line.price_unit
@@ -517,7 +519,7 @@ class ComparativeStatement(models.Model):
                 product_info = product_wise_data.setdefault(product_name, {
                     "product": product_name,
                     "product_qty": qo_line.product_qty,
-                    "las_po_price": qo_line.product_qty, # need work on it
+                    "last_price_unit": last_price_unit,
                     "vendors": [],
                     "remarks": qo_line.remark,
                     "recomment_vendors": [],
@@ -604,6 +606,58 @@ class CSQuotationLine(models.Model):
         selection=[('in_ptn', 'PTN'), ('not_ptn', "Not In PTN")], default='not_ptn', string='PTN Status'
     )
     remark = fields.Text(related='qo_line.remark', string="Remark", store=True)
+    last_po_line_id = fields.Many2one(
+        'purchase.order.line',
+        string="Last Purchase Order Line",
+        compute="_compute_last_po_data",
+        store=True,
+        readonly=False
+    )
+    last_price_unit = fields.Float(
+        string="Last PO Price",
+        related="last_po_line_id.price_unit",
+        store=True,
+        readonly=False
+    )
+
+    @api.depends('product_id')
+    def _compute_last_po_data(self):
+        """
+        Get the last approved PO line for the product
+        based on purchase.order.date_approve.
+        """
+        for rec in self:
+            if not rec.product_id:
+                rec.last_po_line_id = False
+                rec.last_price_unit = 0.0
+                continue
+
+            # Search PO lines by product
+            po_lines = self.env['purchase.order.line'].search(
+                [
+                    ('product_id', '=', rec.product_id.id),
+                    ('order_id.state', 'in', ['purchase', 'done']),
+                    ('order_id.date_approve', '!=', False),
+                ],
+                limit=1,
+                order='id desc'  # fallback ordering
+            )
+
+            # Sort them in Python by order_id.date_approve
+            last_po_line = sorted(
+                po_lines,
+                key=lambda l: l.order_id.date_approve or fields.Datetime.from_string("1970-01-01"),
+                reverse=True
+            )[:1]
+
+            last_po_line = last_po_line[0] if last_po_line else False
+
+            if last_po_line:
+                rec.last_po_line_id = last_po_line.id
+                rec.last_price_unit = last_po_line.price_unit
+            else:
+                rec.last_po_line_id = False
+                rec.last_price_unit = 0.0
 
     @api.depends('vendor_status')
     def update_positions(self):

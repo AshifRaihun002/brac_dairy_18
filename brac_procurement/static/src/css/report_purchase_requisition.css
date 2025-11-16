@@ -56,3 +56,10 @@ th {
 .o_notebook_content th {
     vertical-align: middle;
 }
+
+.o_field_x2many_list_row_add > a {
+    text-align: left;
+    display: block;
+    margin-left: 10px;
+    padding-left: 10px;
+}
