@@ -71,7 +71,7 @@ class MilkRejectionReportWizard(models.TransientModel):
         })
         cell_fmt = workbook.add_format({'border': 1, 'align': 'center', 'valign': 'vcenter'})
         float_fmt = workbook.add_format({
-            'border': 1, 'align': 'center', 'valign': 'vcenter',
+            'border': 1, 'align': 'right', 'valign': 'vcenter',
             'num_format': '0.00'
         })
 
