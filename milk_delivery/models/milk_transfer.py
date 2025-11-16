@@ -421,8 +421,66 @@ class MilkTransfer(models.Model):
                 }
             }
 
+    def _calculate_transfer_unit_price(self, fat_percent, clr, chilling_center):
+        """Calculate unit price per liter for a specific transfer based on:
+        - Price from chilling center's price chart (matching fat%)
+        - Bonus amount from chilling center
+        - Commission and carrying cost from chilling center (farmer_bill fields)
+
+        Returns: dict with breakdown of price components
+        """
+        result = {
+            'base_price': 0.0,
+            'bonus': 0.0,
+            'commission': 0.0,
+            'carrying_cost': 0.0,
+            'addition_1': 0.0,
+            'unit_price': 0.0,
+        }
+
+        if not chilling_center or not fat_percent:
+            return result
+
+        # Get active price chart from chilling center (not factory)
+        price_chart = chilling_center.active_price_chart_id
+        if not price_chart or not price_chart.line_ids:
+            return result
+
+        # Find matching price based on fat and clr
+        match = price_chart.line_ids.filtered(
+            lambda l: l.fat == fat_percent and l.clr == clr
+        )
+        if match:
+            base_price = match[0].price
+        else:
+            # Find closest match if exact match not found
+            closest = min(
+                price_chart.line_ids,
+                key=lambda l: abs(l.fat - fat_percent) + abs(l.clr - clr)
+            ) if price_chart.line_ids else None
+            base_price = closest.price if closest else 0.0
+
+        result['base_price'] = base_price
+
+        # Add bonus amount from chilling center
+        result['bonus'] = chilling_center.bonus_amount or 0.0
+
+        # Add commission and carrying cost from chilling center (farmer_bill fields)
+        result['commission'] = chilling_center.commission or 0.0
+        result['carrying_cost'] = chilling_center.carrying_cost or 0.0
+
+        # Get addition_1 from chilling center company settings
+        result['addition_1'] = chilling_center.addition_1 or 0.0
+
+        # Total unit price per liter
+        result['unit_price'] = (result['base_price'] + result['bonus'] +
+                                result['commission'] + result['carrying_cost'] +
+                                result['addition_1'])
+
+        return result
+
     def action_create_invoice(self):
-        """Open wizard to select customer and create invoice"""
+        """Create invoice directly without wizard"""
         self.ensure_one()
         
         if self.overall_transfer_state != 'done':
@@ -431,30 +489,206 @@ class MilkTransfer(models.Model):
         if self.invoice_status == 'invoiced':
             raise UserError("This transfer is already invoiced.")
         
+        if self.factory_qty_ltr <= 0:
+            raise UserError("Factory quantity must be greater than 0 to create an invoice.")
+        
+        if not self.fat_factory_percent:
+            raise UserError("Fat factory percentage is required to create an invoice.")
+        
+        # Get default customer (first factory company partner)
+        customer = self.env['res.company'].search([('is_factory', '=', True)], limit=1).partner_id
+        if not customer:
+            raise UserError("No factory company found. Please configure a factory company with partner.")
+        
+        # Find milk product
+        milk_product = self.env['product.product'].sudo().search([('is_milk', '=', True)], limit=1)
+        if not milk_product:
+            raise UserError("Milk product not found. Please create a milk product with 'is_milk' field set to True.")
+        
+        chilling_center = self.chilling_center_id
+        if not chilling_center or not chilling_center.active_price_chart_id:
+            raise UserError(
+                "Unable to calculate price. Please ensure the chilling center company has an active price chart configured."
+            )
+        
+        # Calculate unit price with breakdown
+        price_breakdown = self._calculate_transfer_unit_price(
+            self.fat_factory_percent,
+            self.clr_factory,
+            chilling_center,
+        )
+        
+        # Prepare invoice line description with breakdown
+        description_lines = [f'Milk Delivery - {self.name}']
+        description_lines.append('\nTransfer Details:')
+        description_lines.append(f'  Date: {self.transfer_date}')
+        description_lines.append(f'  Quantity: {self.factory_qty_ltr:.2f} Ltr')
+        description_lines.append(f'  Fat: {self.fat_factory_percent:.2f}%')
+        
+        # Add price component breakdown
+        description_lines.append('\nPrice Breakdown (Per Ltr):')
+        description_lines.append(f'  Base Price: {price_breakdown["base_price"]:.2f}')
+        if price_breakdown['bonus']:
+            description_lines.append(f'  Bonus: {price_breakdown["bonus"]:.2f}')
+        if price_breakdown['commission']:
+            description_lines.append(f'  Commission: {price_breakdown["commission"]:.2f}')
+        if price_breakdown['carrying_cost']:
+            description_lines.append(f'  Carrying Cost: {price_breakdown["carrying_cost"]:.2f}')
+        if price_breakdown['addition_1']:
+            description_lines.append(f'  Addition 1: {price_breakdown["addition_1"]:.2f}')
+        
+        description_lines.append(f'  Unit Price: {price_breakdown["unit_price"]:.2f}')
+        total_amount = self.factory_qty_ltr * price_breakdown['unit_price']
+        description_lines.append(f'\nTotal Amount: {total_amount:.2f}')
+        
+        product_description = '\n'.join(description_lines)
+        
+        # Create invoice
+        invoice_vals = {
+            'move_type': 'out_invoice',
+            'partner_id': customer.id,
+            'invoice_date': fields.Date.context_today(self),
+            'invoice_origin': self.name,
+            'invoice_line_ids': [(0, 0, {
+                'product_id': milk_product.id,
+                'name': product_description,
+                'quantity': self.factory_qty_ltr,
+                'product_uom_id': milk_product.uom_id.id if milk_product.uom_id else False,
+                'price_unit': price_breakdown['unit_price'],
+            })],
+        }
+        
+        invoice = self.env['account.move'].sudo().create(invoice_vals)
+        
+        # Link invoice to transfer
+        self.write({
+            'invoice_ids': [(4, invoice.id)],
+            'invoice_status': 'invoiced'
+        })
+        
+        # Return action to view the created invoice
         return {
             'type': 'ir.actions.act_window',
-            'name': 'Create Invoice',
-            'res_model': 'milk.transfer.invoice.wizard',
+            'name': 'Customer Invoice',
+            'res_model': 'account.move',
+            'res_id': invoice.id,
             'view_mode': 'form',
-            'target': 'new',
-            'context': {
-                'default_transfer_ids': [(6, 0, self.ids)],
-            }
+            'target': 'current',
         }
 
     def action_create_invoice_batch(self):
-        """Batch action to create invoice for multiple transfers"""
-        # This is called from list view with multiple selections
-        return {
-            'type': 'ir.actions.act_window',
-            'name': 'Create Invoice',
-            'res_model': 'milk.transfer.invoice.wizard',
-            'view_mode': 'form',
-            'target': 'new',
-            'context': {
-                'default_transfer_ids': [(6, 0, self.ids)],
+        """Batch action to create invoices for multiple transfers"""
+        # Validate all transfers
+        not_done = self.filtered(lambda t: t.overall_transfer_state != 'done')
+        if not_done:
+            raise UserError(f'Only completed transfers (Done state) can be invoiced. Please check: {", ".join(not_done.mapped("name"))}')
+        
+        already_invoiced = self.filtered(lambda t: t.invoice_status == 'invoiced')
+        if already_invoiced:
+            raise UserError(f'Some transfers are already invoiced: {", ".join(already_invoiced.mapped("name"))}')
+        
+        # Get default customer
+        customer = self.env['res.company'].search([('is_factory', '=', True)], limit=1).partner_id
+        if not customer:
+            raise UserError("No factory company found. Please configure a factory company with partner.")
+        
+        # Find milk product
+        milk_product = self.env['product.product'].sudo().search([('is_milk', '=', True)], limit=1)
+        if not milk_product:
+            raise UserError("Milk product not found. Please create a milk product with 'is_milk' field set to True.")
+        
+        created_invoices = self.env['account.move']
+        
+        # Create separate invoice for each transfer
+        for transfer in self:
+            if transfer.factory_qty_ltr <= 0:
+                raise UserError(f"Factory quantity must be greater than 0 for transfer {transfer.name}.")
+            
+            if not transfer.fat_factory_percent:
+                raise UserError(f"Fat factory percentage is required for transfer {transfer.name}.")
+            
+            chilling_center = transfer.chilling_center_id
+            if not chilling_center or not chilling_center.active_price_chart_id:
+                raise UserError(
+                    f"Unable to calculate price for transfer {transfer.name}. Please ensure the chilling center company has an active price chart configured."
+                )
+            
+            # Calculate unit price with breakdown
+            price_breakdown = transfer._calculate_transfer_unit_price(
+                transfer.fat_factory_percent,
+                transfer.clr_factory,
+                chilling_center,
+            )
+            
+            # Prepare invoice line description with breakdown
+            description_lines = [f'Milk Delivery - {transfer.name}']
+            description_lines.append('\nTransfer Details:')
+            description_lines.append(f'  Date: {transfer.transfer_date}')
+            description_lines.append(f'  Quantity: {transfer.factory_qty_ltr:.2f} Ltr')
+            description_lines.append(f'  Fat: {transfer.fat_factory_percent:.2f}%')
+            
+            # Add price component breakdown
+            description_lines.append('\nPrice Breakdown (Per Ltr):')
+            description_lines.append(f'  Base Price: {price_breakdown["base_price"]:.2f}')
+            if price_breakdown['bonus']:
+                description_lines.append(f'  Bonus: {price_breakdown["bonus"]:.2f}')
+            if price_breakdown['commission']:
+                description_lines.append(f'  Commission: {price_breakdown["commission"]:.2f}')
+            if price_breakdown['carrying_cost']:
+                description_lines.append(f'  Carrying Cost: {price_breakdown["carrying_cost"]:.2f}')
+            if price_breakdown['addition_1']:
+                description_lines.append(f'  Addition 1: {price_breakdown["addition_1"]:.2f}')
+            
+            description_lines.append(f'  Unit Price: {price_breakdown["unit_price"]:.2f}')
+            total_amount = transfer.factory_qty_ltr * price_breakdown['unit_price']
+            description_lines.append(f'\nTotal Amount: {total_amount:.2f}')
+            
+            product_description = '\n'.join(description_lines)
+            
+            # Create invoice
+            invoice_vals = {
+                'move_type': 'out_invoice',
+                'partner_id': customer.id,
+                'invoice_date': fields.Date.context_today(self),
+                'invoice_origin': transfer.name,
+                'invoice_line_ids': [(0, 0, {
+                    'product_id': milk_product.id,
+                    'name': product_description,
+                    'quantity': transfer.factory_qty_ltr,
+                    'product_uom_id': milk_product.uom_id.id if milk_product.uom_id else False,
+                    'price_unit': price_breakdown['unit_price'],
+                })],
             }
-        }
+            
+            invoice = self.env['account.move'].sudo().create(invoice_vals)
+            created_invoices |= invoice
+            
+            # Link invoice to transfer
+            transfer.write({
+                'invoice_ids': [(4, invoice.id)],
+                'invoice_status': 'invoiced'
+            })
+        
+        # Return action to view the created invoices
+        if len(created_invoices) == 1:
+            return {
+                'type': 'ir.actions.act_window',
+                'name': 'Customer Invoice',
+                'res_model': 'account.move',
+                'res_id': created_invoices.id,
+                'view_mode': 'form',
+                'target': 'current',
+            }
+        else:
+            return {
+                'type': 'ir.actions.act_window',
+                'name': 'Customer Invoices',
+                'res_model': 'account.move',
+                'view_mode': 'list,form',
+                'domain': [('id', 'in', created_invoices.ids)],
+                'target': 'current',
+                'context': {'create': False},
+            }
 
     def action_view_invoices(self):
         """View related invoices"""
