@@ -56,6 +56,12 @@ class MilkDeliveryQCWizard(models.TransientModel):
         string='Chemical Consumption Details',
         readonly=False
     )
+
+    own_chemical_consumption_line_ids = fields.One2many(
+        related='qc_chemical_consumption_id.own_milk_consumption_line_ids',
+        string='Chemical Consumption Details',
+        readonly=False
+    )
     
     # Chamber Selection
     check_fc = fields.Boolean(string='Check FC Chamber')
@@ -77,6 +83,12 @@ class MilkDeliveryQCWizard(models.TransientModel):
         string='RC Chemical Consumption',
         default=False,
         help="Enable to track chemical consumption for RC chamber"
+    )
+
+    own_chemical_consumption = fields.Boolean(
+        string='Own Chemical Consumption',
+        default=False,
+        help="Enable to track chemical consumption for own chamber"
     )
     
     # FC Chamber QC Fields

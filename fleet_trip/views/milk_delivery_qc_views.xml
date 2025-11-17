@@ -58,6 +58,24 @@
                     <field name="mc_chemical_consumption" invisible="1"/>
                     <field name="rc_chemical_consumption" invisible="1"/>
 
+
+                    <group string="Own Milk Chemical Consumption" invisible="chamber_fc_is_empty or not qc_chemical_consumption_id">
+                                <field name="own_chemical_consumption" widget="boolean_toggle" readonly="0" force_save="1"/>
+                            </group>
+
+                            <group string="Own Milk Chemical Consumption Details" invisible="0">
+                                <field name="own_chemical_consumption_line_ids" nolabel="1">
+                                    <list string="Chemicals Used in FC QC" editable="bottom">
+                                        <field name="name" string="Test Name"/>
+                                        <field name="product_id" string="Chemical Product"/>
+                                        <field name="quantity" string="Qty Per Test"/>
+                                        <field name="uom_id" string="UoM"/>
+                                    </list>
+                                </field>
+                            </group>
+
+
+
                     <notebook>
                         <!-- FC Chamber QC -->
                         <page string="FC Chamber" invisible="check_fc == False">
