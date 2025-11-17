@@ -8,6 +8,10 @@
             <xpath expr="//sheet/group/group[@id='header_right_group']/div[@name='journal_div']" position="after">
                 <field name="advance_to_third_party_id" readonly="1" invisible="advance_to_third_party_id == False"/>
             </xpath>
+
+            <xpath expr="//sheet/notebook/page[@name='aml_tab']/field[@name='line_ids']/list" position="attributes">
+                <attribute name="default_order">credit,sequence,id</attribute>
+            </xpath>
         </field>
     </record>
 </odoo>
