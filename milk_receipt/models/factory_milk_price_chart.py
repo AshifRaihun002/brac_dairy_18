@@ -8,7 +8,7 @@ class FactoryMilkPriceChart(models.Model):
 
     name = fields.Char(string='Price Chart Name', required=True)
     company_id = fields.Many2one('res.company', string="Company Name", required=True, tracking=True,
-                                         domain="[('is_chilling_center', '=', True)]",
+                                         domain="[('is_factory', '=', True)]",
                                          default=lambda self: self.env.company.id)
     factory_line_ids = fields.One2many('factory.milk.price.chart.line', 'price_chart_id', string="Price Lines")
     is_active = fields.Boolean(string="Is Active", default=True)
