@@ -1,4 +1,5 @@
 from odoo import models, fields, api, _
+from collections import defaultdict
 
 
 class MilkChallanFactoryQCReportWizard(models.TransientModel):
@@ -40,41 +41,82 @@ class MilkChallanFactoryQCReportWizard(models.TransientModel):
 
         return self.env['milk.transfer'].search(domain)
 
-    def group_by_report_type(self, records):
-        grouped = {}
+    def _summarize_grouped_records(self, records):
+        """
+        Group and SUM all rows that have same Area/Center/Region/Challan.
+        Returns summarized rows only (no sub-lines).
+        """
+        grouped = defaultdict(lambda: {
+            'name': '',
+            'chilling_center_qty_ltr': 0.0,
+            'factory_qty_ltr': 0.0,
+            'fat_chilling_percent': 0.0,
+            'fat_factory_percent': 0.0,
+            'clr_chilling': 0.0,
+            'clr_factory': 0.0,
+            'snf_chilling': 0.0,
+            'snf_factory': 0.0,
+        })
 
-        if self.report_type == 'chalan_wise':
-            # Group by record itself (each challan)
-            for rec in records:
-                grouped.setdefault(rec.id, []).append(rec)
+        for rec in records:
 
-        elif self.report_type == 'cc_wise':
-            # Group by chilling center
-            for rec in records:
+            # -------- Determine group key + name --------
+            if self.report_type == "chalan_wise":
+                key = rec.id
+                name = rec.name or ""
+
+            elif self.report_type == "cc_wise":
                 key = rec.chilling_center_id.id
-                grouped.setdefault(key, []).append(rec)
+                name = rec.chilling_center_id.name or ""
 
-        elif self.report_type == 'area_wise':
-            # Group by area
-            for rec in records:
+            elif self.report_type == "area_wise":
                 key = rec.area_id.id
-                grouped.setdefault(key, []).append(rec)
+                name = rec.area_id.name or ""
 
-        elif self.report_type == 'region_wise':
-            # Group by region
-            for rec in records:
+            elif self.report_type == "region_wise":
                 key = rec.region_id.id
-                grouped.setdefault(key, []).append(rec)
-        return grouped
+                name = rec.region_id.name or ""
+
+            else:
+                key, name = "unknown", "Unknown"
+
+            group = grouped[key]
+            group["name"] = name
+
+            # -------- SUM numeric fields --------
+            group["chilling_center_qty_ltr"] += rec.chilling_center_qty_ltr or 0
+            group["factory_qty_ltr"] += rec.factory_qty_ltr or 0
+
+            group["fat_chilling_percent"] += rec.fat_chilling_percent or 0
+            group["fat_factory_percent"] += rec.fat_factory_percent or 0
+
+            group["clr_chilling"] += rec.clr_chilling or 0
+            group["clr_factory"] += rec.clr_factory or 0
+
+            group["snf_chilling"] += rec.snf_chilling or 0
+            group["snf_factory"] += rec.snf_factory or 0
+
+        # -------- Compute Differences after grouping --------
+        final_list = []
+        for row in grouped.values():
+            row["diff_qty_ltr"] = row["chilling_center_qty_ltr"] - row["factory_qty_ltr"]
+            row["fat_diff"] = row["fat_chilling_percent"] - row["fat_factory_percent"]
+            row["clr_diff"] = row["clr_chilling"] - row["clr_factory"]
+            row["snf_diff"] = row["snf_chilling"] - row["snf_factory"]
+
+            final_list.append(row)
+
+        return final_list
 
     def print_pdf(self):
         """Generate milk receive pdf report"""
+        self.ensure_one()
         records = self.get_report_data()
-        grouped_data = self.group_by_report_type(records)
+        grouped_list = self._summarize_grouped_records(records)
         datas = {
             'start_date': self.start_date,
             'end_date': self.end_date,
             'report_type': self.report_type,
-            'grouped_data': grouped_data,
+            'grouped_list': grouped_list,
         }
         return self.env.ref('milk_receipt.action_milk_receipt_qc_report').report_action(records, data=datas)

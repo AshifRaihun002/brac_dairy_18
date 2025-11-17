@@ -3,197 +3,272 @@
     <!-- QWeb Template -->
     <template id="center_wise_qc_report_layout">
         <t t-call="web.basic_layout">
-                <!-- Report Title -->
-                <div class="page">
-                    <style>
-                        body { font-size:10px; line-height:1.2; }
-                        table { border-collapse:collapse; width:100%; font-size:9px; margin-bottom:8px; }
-                        th, td { border:1px solid #000; padding:3px; text-align:center; vertical-align:middle; }
-                        .table-header { background-color:#d9d9d9; font-weight:bold; }
-                        .signature-box { font-size:9px; text-align:center; padding:10px; }
-                    </style>
+            <!-- Report Title -->
+            <div class="page">
+                <style>
+                    body { font-size:10px; line-height:1.2; }
+                    table { border-collapse:collapse; width:100%; font-size:9px; margin-bottom:8px; }
+                    th, td { border:1px solid #000; padding:3px; text-align:center; vertical-align:middle; }
+                    .table-header { background-color:#d9d9d9; font-weight:bold; }
+                    .signature-box { font-size:9px; text-align:center; padding:10px; }
+                </style>
 
-                    <div style="text-align:center; margin-bottom:5px;">
-                        <h3><strong>BRAC Dairy &amp; Food Project</strong></h3>
-                        <div style="font-size:11px;">
-                            Head Office: Brac at 66 - 66, Bir Uttam A.K. Khandakar Road, Mohakhali, Dhaka-1212<br/>
-                            Phn: +88 02-9844180-5550
-                        </div>
-                        <h4><strong><t t-if="report_type=='chalan_wise'">CHALAN WISE QC REPORT</t> </strong> </h4>
-                        <h4><strong><t t-if="report_type=='cc_wise'">CHILLING WISE QC REPORT</t> </strong> </h4>
-                        <h4><strong><t t-if="report_type=='area_wise'">AREA WISE QC REPORT</t> </strong> </h4>
-                        <h4><strong><t t-if="report_type=='region_wise'">REGION WISE QC REPORT</t> </strong> </h4>
-                        <t t-if="start_date &amp; end_date"><span><t t-esc="start_date"/> - <t t-esc="end_date"/></span></t>
+                <div style="text-align:center; margin-bottom:5px;">
+                    <h3>
+                        <strong>BRAC Dairy &amp; Food Project</strong>
+                    </h3>
+                    <div style="font-size:11px;">
+                        Head Office: Brac at 66 - 66, Bir Uttam A.K. Khandakar Road, Mohakhali, Dhaka-1212
+                        <br/>
+                        Phn: +88 02-9844180-5550
                     </div>
-
-                    <!-- Main Table -->
-                    <table class="table table-bordered" border="1">
-                        <thead>
-                            <tr style="background:#EEE; font-weight:bold; text-align:center;">
-                                <th rowspan="3">S NO</th>
-                                <th rowspan="3">Name</th>
-
-                                <!-- Quantity -->
-                                <th colspan="4">Quantity (Ltr)</th>
-
-                                <!-- FAT -->
-                                <th colspan="3">Fat %</th>
-
-                                <!-- CLR -->
-                                <th colspan="3">CLR</th>
-
-                                <!-- SNF -->
-                                <th colspan="3">SNF</th>
-
-                                <!-- Adulteration -->
-                                <th colspan="8">Adulteration Milk</th>
-
-                                <!-- Total Adulteration -->
-                                <th colspan="2" rowspan="2">Total Adulteration</th>
-
-                                <!-- Alcoholic -->
-                                <th colspan="2" rowspan="2">Alcoholic +ve</th>
-
-                                <!-- Acidity -->
-                                <th colspan="4">Acidity Milk</th>
-
-                                <!-- Good Quality -->
-                                <th colspan="2" rowspan="2">Good Quality Milk</th>
-                            </tr>
-                            <tr>
-                                <th rowspan="2">Chilling</th>
-                                <th rowspan="2">Factory</th>
-                                <th colspan="2">Diff</th>
-
-                                <th rowspan="2">Chilling</th>
-                                <th rowspan="2">Factory</th>
-                                <th rowspan="2">Diff</th>
-
-                                <th rowspan="2">Chilling</th>
-                                <th rowspan="2">Factory</th>
-                                <th rowspan="2">Diff</th>
-
-                                <th rowspan="2">Chilling</th>
-                                <th rowspan="2">Factory</th>
-                                <th rowspan="2">Diff</th>
-
-                                <th>Salt</th>
-                                <th>Suagr</th>
-                                <th>Soda</th>
-                                <th>Formalin</th>
-                                <th>Urea</th>
-                                <th>Strach</th>
-                                <th>Hydrogen PerOxide</th>
-                                <th>Extra fat</th>
-
-                                <th colspan="2">Acidity (0.17)</th>
-                                <th colspan="2">Acidity0.18 and Above</th>
-
-                            </tr>
-                            <tr>
-                                <th>Qty</th>
-                                <th>%</th>
-
-                                <th>Qty</th>
-                                <th>Qty</th>
-                                <th>Qty</th>
-                                <th>Qty</th>
-                                <th>Qty</th>
-                                <th>Qty</th>
-                                <th>Qty</th>
-                                <th>Qty</th>
-
-                                <th>Qty</th>
-                                <th>%</th>
-
-                                <th>Ltr</th>
-                                <th>%</th>
-
-                                <th>Qty</th>
-                                <th>%</th>
-
-                                <th>Qty</th>
-                                <th>%</th>
-
-                                <th>Qty</th>
-                                <th>%</th>
-                            </tr>
-                        </thead>
-
-                        <tbody>
-                            <!-- Row Loop -->
-                            <t t-set="counter" t-value="1"/>
-
-                            <t t-foreach="docs" t-as="line">
-                                <tr>
-                                    <td>
-                                        <t t-esc="counter"/>
-                                        <t t-set="counter" t-value="counter + 1"/>
-                                    </td>
-                                    <td>
-                                        <t t-if="report_type=='chalan_wise'"><t t-esc="line.name or ''"/></t>
-                                        <t t-if="report_type=='cc_wise'"><t t-esc="line.chilling_center_id.name or ''"/></t>
-                                        <t t-if="report_type=='area_wise'"><t t-esc="line.area_id.name or ''"/></t>
-                                        <t t-if="report_type=='region_wise'"><t t-esc="line.region_id.name or ''"/></t>
-                                    </td>
-                                    <td>
-                                        <t t-esc="'%.3f' % (line.chilling_center_qty_ltr) or 0.0"/>
-                                    </td>
-                                    <td>
-                                        <t t-esc="'%.3f' % (line.factory_qty_ltr) or 0.0"/>
-                                    </td>
-                                    <td>
-                                        <t t-esc="'%.3f' % (line.chilling_center_qty_ltr - line.factory_qty_ltr) or 0.0"/>
-                                    </td>
-                                    <td>
-                                        <t t-esc="'%.3f' % (((line.chilling_center_qty_ltr - line.factory_qty_ltr) / (line.chilling_center_qty_ltr or 1)) * 100) or 0.0"/>
-                                    </td>
-                                    <td>
-                                        <t t-esc="line.fat_chilling_percent or 0.0"/>
-                                    </td>
-                                    <td>
-                                        <t t-esc="line.fat_factory_percent or 0.0"/>
-                                    </td>
-
-                                    <td>
-                                        <t t-esc="'%.3f' % (line.fat_chilling_percent - line.fat_factory_percent) or 0.0"/>
-                                    </td>
-                                    <td>
-                                        <t t-esc="'%.3f' % (line.clr_chilling) or 0.0"/>
-                                    </td>
-                                    <td>
-                                        <t t-esc="'%.3f' % (line.clr_factory) or 0.0"/>
-                                    </td>
-                                    <td>
-                                        <t t-esc="'%.3f' % (line.clr_chilling - line.clr_factory) or 0.0"/>
-                                    </td>
-                                    <td><t t-esc="'%.3f' % (line.snf_chilling) or 0.0"/></td>
-                                    <td><t t-esc="'%.3f' % (line.snf_factory) or 0.0"/></td>
-                                    <td><t t-esc="'%.3f' % (line.snf_chilling - line.snf_factory) or 0.0"/></td>
-                                    <td><t t-esc="0"/></td>
-                                    <td><t t-esc="0"/></td>
-                                    <td><t t-esc="0"/></td>
-                                    <td><t t-esc="0"/></td>
-                                    <td><t t-esc="0"/></td>
-                                    <td><t t-esc="0"/></td>
-                                    <td><t t-esc="0"/></td>
-                                    <td><t t-esc="0"/></td>
-                                    <td><t t-esc="0"/></td>
-                                    <td><t t-esc="0"/></td>
-                                    <td><t t-esc="0"/></td>
-                                    <td><t t-esc="0"/></td>
-                                    <td><t t-esc="0"/></td>
-                                    <td><t t-esc="0"/></td>
-                                    <td><t t-esc="0"/></td>
-                                    <td><t t-esc="0"/></td>
-                                    <td><t t-esc="0"/></td>
-                                    <td><t t-esc="0"/></td>
-                                </tr>
-                            </t>
-
-                        </tbody>
-                    </table>
+                    <h4>
+                        <strong>
+                            <t t-if="report_type=='chalan_wise'">CHALAN WISE QC REPORT</t>
+                        </strong>
+                    </h4>
+                    <h4>
+                        <strong>
+                            <t t-if="report_type=='cc_wise'">CHILLING WISE QC REPORT</t>
+                        </strong>
+                    </h4>
+                    <h4>
+                        <strong>
+                            <t t-if="report_type=='area_wise'">AREA WISE QC REPORT</t>
+                        </strong>
+                    </h4>
+                    <h4>
+                        <strong>
+                            <t t-if="report_type=='region_wise'">REGION WISE QC REPORT</t>
+                        </strong>
+                    </h4>
+                    <t t-if="start_date &amp; end_date">
+                        <span>
+                            <t t-esc="start_date"/>
+                            -
+                            <t t-esc="end_date"/>
+                        </span>
+                    </t>
                 </div>
-            </t>
+
+                <!-- Main Table -->
+                <table class="table table-bordered" border="1">
+                    <thead>
+                        <tr style="background:#EEE; font-weight:bold; text-align:center;">
+                            <th rowspan="3">S NO</th>
+                            <th rowspan="3">Name</th>
+
+                            <!-- Quantity -->
+                            <th colspan="4">Quantity (Ltr)</th>
+
+                            <!-- FAT -->
+                            <th colspan="3">Fat %</th>
+
+                            <!-- CLR -->
+                            <th colspan="3">CLR</th>
+
+                            <!-- SNF -->
+                            <th colspan="3">SNF</th>
+
+                            <!-- Adulteration -->
+                            <th colspan="8">Adulteration Milk</th>
+
+                            <!-- Total Adulteration -->
+                            <th colspan="2" rowspan="2">Total Adulteration</th>
+
+                            <!-- Alcoholic -->
+                            <th colspan="2" rowspan="2">Alcoholic +ve</th>
+
+                            <!-- Acidity -->
+                            <th colspan="4">Acidity Milk</th>
+
+                            <!-- Good Quality -->
+                            <th colspan="2" rowspan="2">Good Quality Milk</th>
+                        </tr>
+                        <tr>
+                            <th rowspan="2">Chilling</th>
+                            <th rowspan="2">Factory</th>
+                            <th colspan="2">Diff</th>
+
+                            <th rowspan="2">Chilling</th>
+                            <th rowspan="2">Factory</th>
+                            <th rowspan="2">Diff</th>
+
+                            <th rowspan="2">Chilling</th>
+                            <th rowspan="2">Factory</th>
+                            <th rowspan="2">Diff</th>
+
+                            <th rowspan="2">Chilling</th>
+                            <th rowspan="2">Factory</th>
+                            <th rowspan="2">Diff</th>
+
+                            <th>Salt</th>
+                            <th>Suagr</th>
+                            <th>Soda</th>
+                            <th>Formalin</th>
+                            <th>Urea</th>
+                            <th>Strach</th>
+                            <th>Hydrogen PerOxide</th>
+                            <th>Extra fat</th>
+
+                            <th colspan="2">Acidity (0.17)</th>
+                            <th colspan="2">Acidity0.18 and Above</th>
+
+                        </tr>
+                        <tr>
+                            <th>Qty</th>
+                            <th>%</th>
+
+                            <th>Qty</th>
+                            <th>Qty</th>
+                            <th>Qty</th>
+                            <th>Qty</th>
+                            <th>Qty</th>
+                            <th>Qty</th>
+                            <th>Qty</th>
+                            <th>Qty</th>
+
+                            <th>Qty</th>
+                            <th>%</th>
+
+                            <th>Ltr</th>
+                            <th>%</th>
+
+                            <th>Qty</th>
+                            <th>%</th>
+
+                            <th>Qty</th>
+                            <th>%</th>
+
+                            <th>Qty</th>
+                            <th>%</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        <!-- Row Loop -->
+                        <t t-set="counter" t-value="1"/>
+
+                        <t t-foreach="grouped_list" t-as="line">
+                            <tr>
+                                <td>
+                                    <t t-esc="counter"/>
+                                    <t t-set="counter" t-value="counter + 1"/>
+                                </td>
+
+                                <!-- GROUP NAME -->
+                                <td>
+                                    <t t-esc="line['name']"/>
+                                </td>
+
+                                <!-- QTY FIELDS -->
+                                <td>
+                                    <t t-esc="'%.3f' % (line['chilling_center_qty_ltr'])"/>
+                                </td>
+                                <td>
+                                    <t t-esc="'%.3f' % (line['factory_qty_ltr'])"/>
+                                </td>
+                                <td>
+                                    <t t-esc="'%.3f' % (line['diff_qty_ltr'])"/>
+                                </td>
+
+                                <!-- DIFF % -->
+                                <td>
+                                    <t t-esc="'%.3f' % ((line['diff_qty_ltr'] / (line['chilling_center_qty_ltr'] or 1)) * 100)"/>
+                                </td>
+
+                                <!-- FAT FIELDS -->
+                                <td>
+                                    <t t-esc="'%.3f' % (line['fat_chilling_percent'])"/>
+                                </td>
+                                <td>
+                                    <t t-esc="'%.3f' % (line['fat_factory_percent'])"/>
+                                </td>
+                                <td>
+                                    <t t-esc="'%.3f' % (line['fat_diff'])"/>
+                                </td>
+
+                                <!-- CLR FIELDS -->
+                                <td>
+                                    <t t-esc="'%.3f' % (line['clr_chilling'])"/>
+                                </td>
+                                <td>
+                                    <t t-esc="'%.3f' % (line['clr_factory'])"/>
+                                </td>
+                                <td>
+                                    <t t-esc="'%.3f' % (line['clr_diff'])"/>
+                                </td>
+
+                                <!-- SNF FIELDS -->
+                                <td>
+                                    <t t-esc="'%.3f' % (line['snf_chilling'])"/>
+                                </td>
+                                <td>
+                                    <t t-esc="'%.3f' % (line['snf_factory'])"/>
+                                </td>
+                                <td>
+                                    <t t-esc="'%.3f' % (line['snf_diff'])"/>
+                                </td>
+                                <td>
+                                    <t t-esc="0"/>
+                                </td>
+                                <td>
+                                    <t t-esc="0"/>
+                                </td>
+                                <td>
+                                    <t t-esc="0"/>
+                                </td>
+                                <td>
+                                    <t t-esc="0"/>
+                                </td>
+                                <td>
+                                    <t t-esc="0"/>
+                                </td>
+                                <td>
+                                    <t t-esc="0"/>
+                                </td>
+                                <td>
+                                    <t t-esc="0"/>
+                                </td>
+                                <td>
+                                    <t t-esc="0"/>
+                                </td>
+                                <td>
+                                    <t t-esc="0"/>
+                                </td>
+                                <td>
+                                    <t t-esc="0"/>
+                                </td>
+                                <td>
+                                    <t t-esc="0"/>
+                                </td>
+                                <td>
+                                    <t t-esc="0"/>
+                                </td>
+                                <td>
+                                    <t t-esc="0"/>
+                                </td>
+                                <td>
+                                    <t t-esc="0"/>
+                                </td>
+                                <td>
+                                    <t t-esc="0"/>
+                                </td>
+                                <td>
+                                    <t t-esc="0"/>
+                                </td>
+                                <td>
+                                    <t t-esc="0"/>
+                                </td>
+                                <td>
+                                    <t t-esc="0"/>
+                                </td>
+                            </tr>
+                        </t>
+
+                    </tbody>
+                </table>
+            </div>
+        </t>
     </template>
 </odoo>
