@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+from email.policy import default
 
 from odoo import models, fields, api, _
 from odoo.exceptions import UserError, ValidationError
@@ -23,7 +24,35 @@ class InheritMilkTransfer(models.Model):
     rc_snf_factory_percent = fields.Float(string="RC SNF Factory (%)",
                                           store=True)
     factory_qc_line_ids = fields.One2many('milk.challan.factory.qc', 'challan_id', string="Factory QC Lines")
-
+    factory_temp = fields.Float(string="Factory Temperature")
+    factory_sugar = fields.Selection([
+        ('positive', 'Positive'),
+        ('negative', 'Negative'),
+    ], string='Factory Sugar')
+    factory_salt = fields.Selection([
+        ('positive', 'Positive'),
+        ('negative', 'Negative'),
+    ], string='Factory Salt')
+    factory_starch = fields.Selection([
+        ('positive', 'Positive'),
+        ('negative', 'Negative'),
+    ], string='Factory Starch')
+    factory_formalin = fields.Selection([
+        ('positive', 'Positive'),
+        ('negative', 'Negative'),
+    ], string='Factory Formalin')
+    factory_urea = fields.Selection([
+        ('positive', 'Positive'),
+        ('negative', 'Negative'),
+    ], string='Factory Urea')
+    factory_hydrogen_peroxide = fields.Selection([
+        ('positive', 'Positive'),
+        ('negative', 'Negative'),
+    ], string='Factory Hydrogen Peroxide')
+    factory_alcohol = fields.Selection([
+        ('positive', 'Positive'),
+        ('negative', 'Negative'),
+    ], string='Factory Alcohol')
     # acidity_factory = fields.Float(compute='_compute_factory_qc')
     # fat_factory_percent = fields.Float(compute='_compute_factory_qc')
     # snf_factory_percent = fields.Float(compute='_compute_factory_qc')
@@ -71,16 +100,67 @@ class InheritMilkTransfer(models.Model):
             total_weight = 0
             total_fat = 0
             total_clr = 0
-            transfer.acidity_factory = transfer.acidity_chilling
+            total_acidity = 0
+            salt = None
+            sugar = None
+            alcohol = None
+            starch = None
+            formalin = None
+            urea = None
+            hydrogen_peroxide = None
+            br = None
 
             for line in transfer.factory_qc_line_ids:
                 total_weight += line.milk_vol
                 total_fat += line.adjusted_fat_percentage * line.milk_vol
                 total_clr += line.adjusted_clr_percentage * line.milk_vol
+                total_acidity += line.acidity * line.milk_vol
+                if line.salt == 'positive' and salt == None:
+                    salt = 'positive'
+                else:
+                    salt = 'negative'
+                if line.sugar == 'positive' and sugar == None:
+                    sugar = 'positive'
+                else:
+                    sugar = 'negative'
+                if line.alcohol == 'positive' and alcohol == None:
+                    alcohol = 'positive'
+                else:
+                    alcohol = 'negative'
+                if line.starch == 'positive' and starch == None:
+                    starch = 'positive'
+                else:
+                    starch = 'negative'
+                if line.formalin == 'positive' and formalin == None:
+                    formalin = 'positive'
+                else:
+                    formalin = 'negative'
+                if line.urea == 'positive' and urea == None:
+                    urea = 'positive'
+                else:
+                    urea = 'negative'
+                if line.hydrogen_peroxide == 'positive' and hydrogen_peroxide == None:
+                    hydrogen_peroxide = 'positive'
+                else:
+                    hydrogen_peroxide = 'negative'
+                if line.br == 'positive' and br == None:
+                    br = 'positive'
+                else:
+                    br = 'negative'
+
 
             transfer.factory_qty_ltr = total_weight
             transfer.fat_factory_percent = total_fat / total_weight
             transfer.clr_factory = total_clr / total_weight
+            transfer.acidity_factory = total_acidity / total_weight
+            transfer.factory_salt = salt
+            transfer.factory_sugar = sugar
+            transfer.factory_alcohol = alcohol
+            transfer.factory_starch = starch
+            transfer.factory_formalin = formalin
+            transfer.factory_urea = urea
+            transfer.factory_hydrogen_peroxide = hydrogen_peroxide
+            transfer.factory_br = br
 
 
 class MilkChallanFactoryQc(models.Model):
@@ -114,9 +194,9 @@ class MilkChallanFactoryQc(models.Model):
             record.state = 'confirm'
 
     challan_id = fields.Many2one('milk.transfer', string='Challan ID', )
-    region_id = fields.Many2one('region.region', string='Region', related='challan_id.region_id',store=True,
+    region_id = fields.Many2one('region.region', string='Region', related='challan_id.region_id', store=True,
                                 help="The region associated with this QC record.")
-    area_id = fields.Many2one('area.area', string='Area', related='challan_id.area_id',store=True,
+    area_id = fields.Many2one('area.area', string='Area', related='challan_id.area_id', store=True,
                               help="The area associated with this QC record.")
     chilling_center_id = fields.Many2one('res.company', string='Chilling Center',
                                          related='challan_id.chilling_center_id',
@@ -183,6 +263,43 @@ class MilkChallanFactoryQc(models.Model):
     snf_difference_percent = fields.Float(string='SNF Difference %', digits=(16, 4),
                                           help="Percentage difference between collection center SNF and factory adjusted SNF %.",
                                           compute='_compute_difference_percent')
+
+    acidity = fields.Float(string='Acidity', digits=(16, 4), default=0,
+                           help="Acidity level of the milk.")
+    alcohol = fields.Float(string='Alcohol', digits=(16, 4), default=0,
+                           help="Alcohol content of the milk.")
+    temp = fields.Float(string='Temperature', digits=(16, 4), default=0,
+                        help="Temperature of the milk.")
+    sugar = fields.Selection([
+        ('positive', 'Positive'),
+        ('negative', 'Negative')
+    ], string='Sugar', help="Sugar content of the milk.")
+    starch = fields.Selection([
+        ('positive', 'Positive'),
+        ('negative', 'Negative')
+    ], string='Starch', help="Starch content of the milk.")
+    salt = fields.Selection([
+        ('positive', 'Positive'),
+        ('negative', 'Negative')
+    ], string='Salt', help="Salt content of the milk.")
+    formalin = fields.Selection([
+        ('positive', 'Positive'),
+        ('negative', 'Negative')
+    ], string='Formalin', help="Formalin content of the milk.")
+    urea = fields.Selection([
+        ('positive', 'Positive'),
+        ('negative', 'Negative')
+    ], string='Urea', help="Urea content of the milk.")
+    h2o2 = fields.Selection([
+        ('positive', 'Positive'),
+        ('negative', 'Negative')
+    ], string='Hydrogen Peroxide', help="Hydrogen peroxide content of the milk.")
+    br = fields.Selection([
+        ('positive', 'Positive'),
+        ('negative', 'Negative')
+    ], string='Br', help="Br content of the milk.")
+    extra_fat = fields.Float(string='Extra Fat', digits=(16, 4),
+                             help="Extra fat content of the milk.")
 
     # --- State and Notes ---
     @api.depends('adjusted_fat_percentage', 'fat_cc_percent', 'clr_cc', 'adjusted_total_clr', 'snf_cc',
@@ -287,11 +404,10 @@ class MilkQCCheck(models.Model):
     fc_salt_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="FC Salt Test")
     fc_formalin_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="FC Formalin Test")
     fc_urea_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="FC Urea Test")
-    fc_hydrogen_peroxide_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="FC Hydrogen Peroxide Test")
+    fc_hydrogen_peroxide_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')],
+                                                 string="FC Hydrogen Peroxide Test")
     fc_br_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="BR Test")
     fc_extra_fat = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="FC Extra Fat Test")
-
-
 
     fc_result = fields.Selection([('pass', 'Pass'), ('fail', 'Fail')], string="FC Result", copy=False)
     fc_adjusted = fields.Boolean(string="FC Adjusted", default=False)
@@ -313,7 +429,8 @@ class MilkQCCheck(models.Model):
     mc_starch_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="MC Starch Test")
     mc_formalin_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="MC Formalin Test")
     mc_urea_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="MC Urea Test")
-    mc_hydrogen_peroxide_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="MC Hydrogen Peroxide Test")
+    mc_hydrogen_peroxide_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')],
+                                                 string="MC Hydrogen Peroxide Test")
     mc_br_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="BR Test")
     mc_extra_fat = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="MC Extra Fat Test")
 
@@ -337,7 +454,8 @@ class MilkQCCheck(models.Model):
     rc_starch_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="RC Starch Test")
     rc_formalin_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="RC Formalin Test")
     rc_urea_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="RC Urea Test")
-    rc_hydrogen_peroxide_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="RC Hydrogen Peroxide Test")
+    rc_hydrogen_peroxide_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')],
+                                                 string="RC Hydrogen Peroxide Test")
     rc_br_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="RC BR Test")
     rc_extra_fat = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="RC Extra Fat Test")
 
@@ -435,6 +553,17 @@ class MilkQCCheck(models.Model):
                     'fat_diff': details.get('fat_diff'),
                     'snf_diff': details.get('snf_diff'),
                     'clr_diff': details.get('clr_diff'),
+                    'acidity': rec.fc_acidity,
+                    'alcohol': rec.fc_alcohol,
+                    'temp': rec.fc_temp,
+                    'sugar': rec.fc_sugar_test,
+                    'starch': rec.fc_starch_test,
+                    'salt': rec.fc_salt_test,
+                    'formalin': rec.fc_formalin_test,
+                    'urea': rec.fc_urea_test,
+                    'h2o2': rec.fc_hydrogen_peroxide_test,
+                    'br': rec.fc_br_test,
+                    'extra_fat': rec.fc_extra_fat,
                     'state': 'done',
                 }
                 vals_list.append(vals)
@@ -541,6 +670,17 @@ class MilkQCCheck(models.Model):
                     'fat_diff': details.get('fat_diff'),
                     'clr_diff': details.get('clr_diff'),
                     'snf_diff': details.get('snf_diff'),
+                    'acidity': rec.mc_acidity,
+                    'alcohol': rec.mc_alcohol,
+                    'temp': rec.mc_temp,
+                    'sugar': rec.mc_sugar_test,
+                    'starch': rec.mc_starch_test,
+                    'salt': rec.mc_salt_test,
+                    'formalin': rec.mc_formalin_test,
+                    'urea': rec.mc_urea_test,
+                    'h2o2': rec.mc_hydrogen_peroxide_test,
+                    'br': rec.mc_br_test,
+                    'extra_fat': rec.mc_extra_fat,
                     'state': 'done',
                 }
                 vals_list.append(vals)
@@ -635,6 +775,17 @@ class MilkQCCheck(models.Model):
                     'fat_diff': details.get('fat_diff'),
                     'clr_diff': details.get('clr_diff'),
                     'snf_diff': details.get('snf_diff'),
+                    'acidity': rec.rc_acidity,
+                    'alcohol': rec.rc_alcohol,
+                    'temp': rec.rc_temp,
+                    'sugar': rec.rc_sugar_test,
+                    'starch': rec.rc_starch_test,
+                    'salt': rec.rc_salt_test,
+                    'formalin': rec.rc_formalin_test,
+                    'urea': rec.rc_urea_test,
+                    'h2o2': rec.rc_hydrogen_peroxide_test,
+                    'br': rec.rc_br_test,
+                    'extra_fat': rec.rc_extra_fat,
                     'state': 'done',
                 }
                 vals_list.append(vals)

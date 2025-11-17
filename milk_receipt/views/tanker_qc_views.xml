@@ -241,41 +241,49 @@
                             <field name="company_id"/>
                         </group>
                         <notebook>
-                            <page string="Chilling Center Data">
+                            <page name="Property Data">
                                 <group>
-                                    <field name="milk_vol"/>
-                                    <field name="fat_cc_percent"/>
-                                    <field name="clr_cc"/>
-                                    <field name="snf_cc"/>
-                                </group>
-                                <group string="Total Calculated Values">
-                                    <field name="total_fat_cc"/>
-                                    <field name="total_clr_cc"/>
-                                    <field name="total_snf_cc"/>
+
+                                    <group string="Chilling Center Data">
+                                        <field name="milk_vol"/>
+                                        <field name="fat_cc_percent"/>
+                                        <field name="clr_cc"/>
+                                        <field name="snf_cc"/>
+                                        <field name="total_fat_cc"/>
+                                        <field name="total_clr_cc"/>
+                                        <field name="total_snf_cc"/>
+                                    </group>
+                                    <group string="Adjusted Factory Values">
+                                        <field name="adjusted_fat_percentage"/>
+                                        <field name="adjusted_clr_percentage"/>
+                                        <field name="adjusted_snf_percentage"/>
+                                        <field name="acidity"/>
+                                        <field name="alcohol"/>
+                                        <field name="temp"/>
+                                        <field name="adjusted_total_fat"/>
+                                        <field name="adjusted_total_clr"/>
+                                        <field name="adjusted_total_snf"/>
+                                    </group>
+                                    <group string="Differences">
+                                        <field name="fat_diff"/>
+                                        <field name="clr_diff"/>
+                                        <field name="snf_diff"/>
+                                        <field name="fat_difference_percent"/>
+                                        <field name="clr_difference_percent"/>
+                                        <field name="snf_difference_percent"/>
+                                    </group>
                                 </group>
                             </page>
-                            <page string="Adjusted Factory Values">
+                            <page name="Adulteration Data">
                                 <group>
-                                    <field name="adjusted_fat_percentage"/>
-                                    <field name="adjusted_clr_percentage"/>
-                                    <field name="adjusted_snf_percentage"/>
-                                </group>
-                                <group string="Total Adjusted Values">
-                                    <field name="adjusted_total_fat"/>
-                                    <field name="adjusted_total_clr"/>
-                                    <field name="adjusted_total_snf"/>
-                                </group>
-                            </page>
-                            <page string="Differences">
-                                <group>
-                                    <field name="fat_diff"/>
-                                    <field name="clr_diff"/>
-                                    <field name="snf_diff"/>
-                                </group>
-                                <group>
-                                    <field name="fat_difference_percent"/>
-                                    <field name="clr_difference_percent"/>
-                                    <field name="snf_difference_percent"/>
+                                    <field name="sugar"/>
+                                    <field name="starch"/>
+                                    <field name="salt"/>
+                                    <field name="formalin"/>
+                                    <field name="urea"/>
+                                    <field name="h2o2"/>
+                                    <field name="br"/>
+                                    <field name="extra_fat"/>
                                 </group>
                             </page>
                         </notebook>
@@ -304,6 +312,14 @@
                     <field name="fat_diff"/>
                     <field name="clr_diff"/>
                     <field name="snf_diff"/>
+                    <field name="sugar" optional="hide"/>
+                    <field name="starch" optional="hide"/>
+                    <field name="salt" optional="hide"/>
+                    <field name="formalin" optional="hide"/>
+                    <field name="urea" optional="hide"/>
+                    <field name="h2o2" optional="hide"/>
+                    <field name="br" optional="hide"/>
+                    <field name="extra_fat" optional="hide"/>
                 </list>
             </field>
         </record>
