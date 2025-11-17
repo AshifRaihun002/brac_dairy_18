@@ -56,6 +56,18 @@ class MilkChallanFactoryQCReportWizard(models.TransientModel):
             'clr_factory': 0.0,
             'snf_chilling': 0.0,
             'snf_factory': 0.0,
+            'factory_salt': 0,
+            'factory_sugar': 0,
+            'factory_soda': 0,
+            'factory_formalin': 0,
+            'factory_urea': 0,
+            'factory_starch': 0,
+            'factory_hydrogen_peroxide': 0,
+            'factory_alcohol': 0,
+            'factory_extra_fat': 0,
+            'acidity_chilling': 0,
+            'acidity_factory': 0,
+            'total_adulteration': 0,
         })
 
         for rec in records:
@@ -95,6 +107,19 @@ class MilkChallanFactoryQCReportWizard(models.TransientModel):
 
             group["snf_chilling"] += rec.snf_chilling or 0
             group["snf_factory"] += rec.snf_factory or 0
+
+            group["acidity_chilling"] += rec.acidity_chilling or 0
+            group["acidity_factory"] += rec.acidity_factory or 0
+
+            group["factory_salt"] += 1 if rec.factory_salt == 'positive' else 0
+            group["factory_sugar"] += 1 if rec.factory_sugar == 'positive' else 0
+            group["factory_formalin"] += 1 if rec.factory_sugar == 'positive' else 0
+            group["factory_urea"] += 1 if rec.factory_sugar == 'positive' else 0
+            group["factory_starch"] += 1 if rec.factory_sugar == 'positive' else 0
+            group["factory_hydrogen_peroxide"] += 1 if rec.factory_sugar == 'positive' else 0
+            group["factory_extra_fat"] += 1 if rec.factory_sugar == 'positive' else 0
+            group["factory_alcohol"] += 1 if rec.factory_alcohol == 'positive' else 0
+            group["total_adulteration"] = group["factory_salt"] + group["factory_sugar"] + group["factory_soda"] + group["factory_formalin"] + group["factory_urea"] + group["factory_starch"] + group["factory_hydrogen_peroxide"] + group["factory_extra_fat"]
 
         # -------- Compute Differences after grouping --------
         final_list = []
