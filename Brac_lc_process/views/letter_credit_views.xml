@@ -270,8 +270,8 @@
                                 <field name="add_partner_id" invisible="1"/>
                                 <field name="payment_id" readonly="1" force_save="1" invisible="1"/>
                                 <field name="add_charge_vendor_bill" readonly="1" force_save="1"
-                                       widget="many2many_tags"/>
-                                <field name="custom_duty_journals" readonly="1" force_save="1" widget="many2many_tags"/>
+                                       widget="many2many_tags" invisible="1"/>
+                                <field name="custom_duty_journals" readonly="1" force_save="1" widget="many2many_tags" invisible="1"/>
                             </group>
                             <field name="lc_cost_line_ids">
                                 <list editable="bottom" create="True">
