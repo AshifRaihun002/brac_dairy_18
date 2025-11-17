@@ -36,7 +36,7 @@
             <form string="Milk Unloading">
                 <header>
                     <button name="action_confirm_unload" string="Confirm Unloading" type="object"
-                            class="oe_highlight"  invisible="state not in ['done']"/>
+                            class="oe_highlight"  invisible="state not in ['done'] or not unloading_adjustment_ids"/>
                     <button name="create_vendor_bill" string="Create Vendor Bill" type="object" class="oe_highlight"
                             invisible="state not in ['validate'] or vendor_bills"/>
                     <button name="action_unload_cancel" string="Cancel" type="object" class="oe_highlight"
@@ -284,6 +284,7 @@
                             <field name="unloading_id"/>
                             <field name="is_weight_added"/>
                             <field name="silo_id"/>
+                            <field name="date"/>
                             <field name="plant_id"/>
                             <field name="weight"/>
                             <field name="weight_ltr"/>
