@@ -114,8 +114,8 @@ class MilkChallanFactoryQCReportWizard(models.TransientModel):
         records = self.get_report_data()
         grouped_list = self._summarize_grouped_records(records)
         datas = {
-            'start_date': self.start_date,
-            'end_date': self.end_date,
+            'start_date': self.start_date.strftime('%d-%m-%Y') if self.start_date else '',
+            'end_date': self.end_date.strftime('%d-%m-%Y') if self.end_date else '',
             'report_type': self.report_type,
             'grouped_list': grouped_list,
         }

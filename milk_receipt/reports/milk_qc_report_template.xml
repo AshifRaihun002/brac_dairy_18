@@ -42,11 +42,11 @@
                             <t t-if="report_type=='region_wise'">REGION WISE QC REPORT</t>
                         </strong>
                     </h4>
-                    <t t-if="start_date &amp; end_date">
+                    <t t-if="start_date and end_date">
                         <span>
-                            <t t-esc="start_date"/>
+                            From: <t t-esc="start_date"/>
                             -
-                            <t t-esc="end_date"/>
+                            To: <t t-esc="end_date"/>
                         </span>
                     </t>
                 </div>
