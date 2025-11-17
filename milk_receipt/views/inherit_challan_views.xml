@@ -36,13 +36,15 @@
                     </page>
                     <page name="Factory Adulteration Qc">
                         <group>
-                            <field name="factory_sugar"/>
-                            <field name="factory_salt"/>
-                            <field name="factory_starch"/>
-                            <field name="factory_formalin"/>
-                            <field name="factory_urea"/>
-                            <field name="factory_hydrogen_peroxide"/>
-                            <field name="factory_alcohol"/>
+                            <field name="factory_sugar" readonly="1"/>
+                            <field name="factory_salt" readonly="1"/>
+                            <field name="factory_starch" readonly="1"/>
+                            <field name="factory_formalin" readonly="1"/>
+                            <field name="factory_urea" readonly="1"/>
+                            <field name="factory_hydrogen_peroxide" readonly="1"/>
+                            <field name="factory_alcohol" readonly="1"/>
+                            <field name="factory_br" readonly="1"/>
+                            <field name="factory_extra_fat" readonly="1"/>
                         </group>
                     </page>
                     <page name="Factory Compartment Quantity">

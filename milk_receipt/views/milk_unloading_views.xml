@@ -242,7 +242,8 @@
                 <field name="compartment_mc" readonly="1"/>
                 <field name="compartment_rc" readonly="1"/>
                 <field name="unloading_id"/>
-                <field name="state" widget="statusbar"/>
+                <field name="state" widget="badge"/>
+                <field name="date"/>
                 <field name="silo_id"/>
                 <field name="plant_id"/>
                 <field name="weight" sum="CC Total Weight (Kg)"/>
