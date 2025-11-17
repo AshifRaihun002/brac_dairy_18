@@ -178,6 +178,10 @@
                                     <field name="commission_amount" optional="hide" sum="Total Commission Amount"/>
                                     <field name="milk_purchase_incentive_per_ltr" optional="hide" readonly="1" force_save="1"/>
                                     <field name="milk_purchase_incentive_amount" optional="hide" sum="Total Milk Purchase Incentive Amount"/>
+                                    <field name="quantity_kg" optional="hide"/>
+                                    <field name="fat_kg" optional="hide"/>
+                                    <field name="clr_kg" optional="hide"/>
+                                    <field name="snf_kg" optional="hide"/>
                                     <field name="bill_move_id" optional="hide" readonly="1" force_save="1"/>
                                     <field name="bonus_move_id" optional="hide" readonly="1" force_save="1"/>
                                     <field name="incentive_move_id" optional="hide" readonly="1" force_save="1"/>

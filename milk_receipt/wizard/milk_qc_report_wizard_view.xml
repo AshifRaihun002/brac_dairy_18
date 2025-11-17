@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Form view for the Purchase Order Report Wizard -->
+    <record id="view_milk_receipt_qc_wizard_form" model="ir.ui.view">
+        <field name="name">QC Report Wizard</field>
+        <field name="model">milk.receipt.qc.report.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Stock Pending Report Wizard">
+                <sheet>
+                    <group>
+                        <field name="start_date"/>
+                        <field name="end_date"/>
+                        <field name="report_type"/>
+                        <field name="chalan_ids" widget="many2many_tags" invisible="report_type!='chalan_wise'"/>
+                        <field name="cc_ids" widget="many2many_tags" invisible="report_type!='cc_wise'"/>
+                        <field name="region_ids" widget="many2many_tags" invisible="report_type!='region_wise'"/>
+                        <field name="area_ids" widget="many2many_tags" invisible="report_type!='area_wise'"/>
+                        <field name="company_id" invisible="1"/>
+                    </group>
+                </sheet>
+                <footer>
+                    <button class="btn-info" name="print_pdf" string="PDF" type="object"/>
+                    <button class="btn-secondary" special="cancel" string="Cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Action to open the wizard -->
+    <record id="action_milk_receipt_qc_wizard" model="ir.actions.act_window">
+        <field name="name">QC Report Wizard</field>
+        <field name="res_model">milk.receipt.qc.report.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="view_milk_receipt_qc_wizard_form"/>
+        <field name="target">new</field>
+    </record>
+
+    <!-- Menu item to access the wizard -->
+    <menuitem id="milk_receipt_report" name="Reports" parent="milk_receipt.menu_dairy_milk_receipt_root" sequence="51"/>
+    <menuitem id="milk_receipt_qc_report" name="Milk QC Report" action="action_milk_receipt_qc_wizard"
+              parent="milk_receipt.milk_receipt_report" sequence="52"/>
+</odoo>

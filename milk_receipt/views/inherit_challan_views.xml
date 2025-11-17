@@ -23,15 +23,36 @@
                                 <field name="adjusted_fat_percentage"/>
                                 <field name="adjusted_clr_percentage"/>
                                 <field name="notes"/>
+                                <field name="sugar" optional="hide"/>
+                                <field name="starch" optional="hide"/>
+                                <field name="salt" optional="hide"/>
+                                <field name="formalin" optional="hide"/>
+                                <field name="urea" optional="hide"/>
+                                <field name="h2o2" optional="hide"/>
+                                <field name="br" optional="hide"/>
+                                <field name="extra_fat" optional="hide"/>
                             </list>
                         </field>
                     </page>
+                    <page name="Factory Adulteration Qc">
+                        <group>
+                            <field name="factory_sugar" readonly="1"/>
+                            <field name="factory_salt" readonly="1"/>
+                            <field name="factory_starch" readonly="1"/>
+                            <field name="factory_formalin" readonly="1"/>
+                            <field name="factory_urea" readonly="1"/>
+                            <field name="factory_hydrogen_peroxide" readonly="1"/>
+                            <field name="factory_alcohol" readonly="1"/>
+                            <field name="factory_br" readonly="1"/>
+                            <field name="factory_extra_fat" readonly="1"/>
+                        </group>
+                    </page>
                     <page name="Factory Compartment Quantity">
                         <group>
-                            <field name="factory_fc_qty_kg"  />
-                            <field name="factory_mc_qty_kg" />
-                            <field name="factory_rc_qty_kg" />
-                            <field name="factory_qty_kg"  />
+                            <field name="factory_fc_qty_kg"/>
+                            <field name="factory_mc_qty_kg"/>
+                            <field name="factory_rc_qty_kg"/>
+                            <field name="factory_qty_kg"/>
                             <field name="factory_qty_ltr" readonly="1"/>
                         </group>
                     </page>
@@ -40,7 +61,8 @@
                     <field name="qc_id" readonly="1"/>
                 </xpath>
                 <xpath expr="//header" position="inside">
-                    <button name="action_compute_factory_qc" string="Calculate Factory Qc" type="object" class="oe_highlight" invisible="not qc_id"/>
+                    <button name="action_compute_factory_qc" string="Calculate Factory Qc" type="object"
+                            class="oe_highlight" invisible="not qc_id"/>
                 </xpath>
             </field>
         </record>

@@ -65,10 +65,13 @@
                             </group>
                         </group>
                         <group>
-                            <group string="Technical Information">
+                            <group string="Tanker weight Information">
                                 <field name="is_fc_filled"/>
+                                <field name="fc_weight" invisible="not is_fc_filled"/>
                                 <field name="is_mc_filled"/>
+                                <field name="mc_weight" invisible="not is_mc_filled"/>
                                 <field name="is_rc_filled"/>
+                                <field name="rc_weight" invisible="not is_rc_filled"/>
                             </group>
                         </group>
                         <notebook>
@@ -134,7 +137,7 @@
                     <header>
                         <field name="state" widget="statusbar"/>
                         <button name="action_confirm_tare_weight" string="Confirm Tare Weight" type="object"
-                                class="btn-info"
+                                class="btn-info" invisible="state != 'draft'"
                                 confirm="Are you sure you want to confirm this tare-weight? It will be saved as final."/>
                     </header>
                     <sheet>

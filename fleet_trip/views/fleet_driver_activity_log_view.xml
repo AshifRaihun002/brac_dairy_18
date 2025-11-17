@@ -28,10 +28,11 @@
         <field name="arch" type="xml">
             <list string="Driver Activity Logs" multi_edit="1">
                 <header>
-                    <button name="%(fleet_trip.action_report_partner_xlsx)d"
-                            string="Create Activity Log Reports"
-                            type="action"
-                            class="oe_highlight"/>
+                    <button type="object"
+                            name="print_activity_report"
+                            string="Print Activity Report"
+                            class="oe_highlight"
+                            invisible="not id"/>
                 </header>
                 <field name="name"/>
                 <field name="activity_date"/>

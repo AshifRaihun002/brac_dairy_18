@@ -22,6 +22,7 @@
                             <group>
                                 <field name="trip_id"/>
                                 <field name="vehicle_id"/>
+                                <field name="weight_management_id"/>
                                 <field name="chemist_id"/>
                             </group>
                             <group>
@@ -29,6 +30,11 @@
                                 <field name="dispatch_datetime"/>
                                 <field name="ownership_type"/>
                             </group>
+                        </group>
+                        <group string="Tanker Weights">
+                            <field name="fc_weight"/>
+                            <field name="mc_weight"/>
+                            <field name="rc_weight"/>
                         </group>
                         <notebook>
                             <page string="Property Tests">
@@ -104,6 +110,12 @@
                                             <field name="fc_alcohol"/>
                                             <field name="fc_sugar_test"/>
                                             <field name="fc_salt_test"/>
+                                            <field name="fc_starch_test"/>
+                                            <field name="fc_formalin_test"/>
+                                            <field name="fc_urea_test"/>
+                                            <field name="fc_hydrogen_peroxide_test"/>
+                                            <field name="fc_br_test"/>
+                                            <field name="fc_extra_fat"/>
                                         </group>
                                     </group>
                                     <group string="Middle Chamber (MC)">
@@ -112,6 +124,12 @@
                                             <field name="mc_alcohol"/>
                                             <field name="mc_sugar_test"/>
                                             <field name="mc_salt_test"/>
+                                            <field name="mc_starch_test"/>
+                                            <field name="mc_formalin_test"/>
+                                            <field name="mc_urea_test"/>
+                                            <field name="mc_hydrogen_peroxide_test"/>
+                                            <field name="mc_br_test"/>
+                                            <field name="mc_extra_fat"/>
                                         </group>
                                     </group>
                                 </group>
@@ -122,6 +140,12 @@
                                             <field name="rc_alcohol"/>
                                             <field name="rc_sugar_test"/>
                                             <field name="rc_salt_test"/>
+                                            <field name="rc_starch_test"/>
+                                            <field name="rc_formalin_test"/>
+                                            <field name="rc_urea_test"/>
+                                            <field name="rc_hydrogen_peroxide_test"/>
+                                            <field name="rc_br_test"/>
+                                            <field name="rc_extra_fat"/>
                                         </group>
                                     </group>
                                 </group>
@@ -190,9 +214,119 @@
             <field name="inherit_id" ref="fleet_trip.view_fleet_trip_form"/>
             <field name="arch" type="xml">
                 <xpath expr="//field[@name='ending_odometer']" position="after">
-                        <field name="factory_qc_id" readonly="1"/>
+                    <field name="factory_qc_id" readonly="1"/>
                 </xpath>
             </field>
+        </record>
+
+        <record id="view_milk_challan_factory_qc_form" model="ir.ui.view">
+            <field name="name">milk.challan.factory.qc.form</field>
+            <field name="model">milk.challan.factory.qc</field>
+            <field name="arch" type="xml">
+                <form string="Milk Challan Factory QC">
+                    <header>
+                        <button name="action_confirm" string="Confirm" type="object" class="oe_highlight"/>
+                        <field name="state" widget="statusbar" statusbar_visible="draft,confirm"/>
+                    </header>
+                    <sheet>
+                        <group>
+                            <field name="name" readonly="1"/>
+                            <field name="date"/>
+                            <field name="chamber"/>
+                            <field name="challan_id"/>
+                            <field name="region_id"/>
+                            <field name="area_id"/>
+                            <field name="chilling_center_id"/>
+                            <field name="qc_id"/>
+                            <field name="company_id"/>
+                        </group>
+                        <notebook>
+                            <page name="Property Data">
+                                <group>
+
+                                    <group string="Chilling Center Data">
+                                        <field name="milk_vol"/>
+                                        <field name="fat_cc_percent"/>
+                                        <field name="clr_cc"/>
+                                        <field name="snf_cc"/>
+                                        <field name="total_fat_cc"/>
+                                        <field name="total_clr_cc"/>
+                                        <field name="total_snf_cc"/>
+                                    </group>
+                                    <group string="Adjusted Factory Values">
+                                        <field name="adjusted_fat_percentage"/>
+                                        <field name="adjusted_clr_percentage"/>
+                                        <field name="adjusted_snf_percentage"/>
+                                        <field name="acidity"/>
+                                        <field name="alcohol"/>
+                                        <field name="temp"/>
+                                        <field name="adjusted_total_fat"/>
+                                        <field name="adjusted_total_clr"/>
+                                        <field name="adjusted_total_snf"/>
+                                    </group>
+                                    <group string="Differences">
+                                        <field name="fat_diff"/>
+                                        <field name="clr_diff"/>
+                                        <field name="snf_diff"/>
+                                        <field name="fat_difference_percent"/>
+                                        <field name="clr_difference_percent"/>
+                                        <field name="snf_difference_percent"/>
+                                    </group>
+                                </group>
+                            </page>
+                            <page name="Adulteration Data">
+                                <group>
+                                    <field name="sugar"/>
+                                    <field name="starch"/>
+                                    <field name="salt"/>
+                                    <field name="formalin"/>
+                                    <field name="urea"/>
+                                    <field name="h2o2"/>
+                                    <field name="br"/>
+                                    <field name="extra_fat"/>
+                                </group>
+                            </page>
+                        </notebook>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+        <record id="view_milk_challan_factory_qc_tree" model="ir.ui.view">
+            <field name="name">milk.challan.factory.qc.list</field>
+            <field name="model">milk.challan.factory.qc</field>
+            <field name="arch" type="xml">
+                <list string="Milk Challan Factory QC">
+                    <field name="name"/>
+                    <field name="date"/>
+                    <field name="chamber"/>
+                    <field name="challan_id"/>
+                    <field name="qc_id"/>
+                    <field name="company_id"/>
+                    <field name="milk_vol"/>
+                    <field name="fat_cc_percent"/>
+                    <field name="clr_cc"/>
+                    <field name="snf_cc"/>
+                    <field name="adjusted_fat_percentage"/>
+                    <field name="adjusted_clr_percentage"/>
+                    <field name="adjusted_snf_percentage"/>
+                    <field name="fat_diff"/>
+                    <field name="clr_diff"/>
+                    <field name="snf_diff"/>
+                    <field name="sugar" optional="hide"/>
+                    <field name="starch" optional="hide"/>
+                    <field name="salt" optional="hide"/>
+                    <field name="formalin" optional="hide"/>
+                    <field name="urea" optional="hide"/>
+                    <field name="h2o2" optional="hide"/>
+                    <field name="br" optional="hide"/>
+                    <field name="extra_fat" optional="hide"/>
+                </list>
+            </field>
+        </record>
+        <record id="action_milk_challan_factory_qc" model="ir.actions.act_window">
+            <field name="name">Milk Challan QC</field>
+            <field name="res_model">milk.challan.factory.qc</field>
+            <field name="view_mode">list,form</field>
         </record>
 
         <!--        <record id="action_milk_qc_check" model="ir.actions.act_window">-->

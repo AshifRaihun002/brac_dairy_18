@@ -8,7 +8,37 @@ class InheritStockLocation(models.Model):
     _inherit = 'stock.location'
 
     is_silo = fields.Boolean(string='Is Silo', default=False)
+    is_plant = fields.Boolean(string='Is Plant', default=False)
 
+class FactoryPlant(models.Model):
+    _name = 'factory.plant'
+    _description = 'Factory Plant'
+    _order = 'name'
+    _inherit = ["mail.thread", "mail.activity.mixin"]
+
+    name = fields.Char(string='Factory Name', required=True, tracking=True)
+    code = fields.Char(string='Factory Code', required=True, tracking=True)
+    location_id = fields.Many2one(
+        'stock.location',
+        string='Plant Location',
+        required=True,
+        domain="[('usage', '=', 'internal'),('is_plant', '=', True)]"
+    )
+    silo_ids = fields.One2many('silo.management', 'plant_id', string='Silos',tracking=True)
+    active = fields.Boolean(default=True, tracking=True)
+    company_id = fields.Many2one(
+        'res.company',
+        string='Company',
+        default=lambda self: self.env.company,
+        required=True
+    )
+
+    # @api.model_create_multi
+    # def create(self, vals_list):
+    #     for val in vals_list:
+    #         if val.get('name') == 'New':
+    #             val['name'] = self.env['ir.sequence'].next_by_code('factory.plant.seq') or '/'
+    #     return super(FactoryPlant, self).create(vals_list)
 
 class SiloManagement(models.Model):
     """
@@ -22,6 +52,7 @@ class SiloManagement(models.Model):
 
     name = fields.Char(string='Silo Name', required=True, tracking=True)
     code = fields.Char(string='Silo Code', required=True, tracking=True)
+    plant_id = fields.Many2one('factory.plant', string='Plant', tracking=True)
     capacity_kgs = fields.Float(
         string='Capacity (Kgs)',
         required=True,
@@ -45,13 +76,15 @@ class SiloManagement(models.Model):
         default=0.0,
         tracking=True,
         store=True,
+        compute='_compute_current_silo_qty',
         help="Previous quantity of milk in the silo in kilograms"
     )
 
-    @api.onchange('current_quantity')
-    def _onchange_current_silo_qty(self):
-        if self._origin.current_quantity:
-            self.previous_quantity = self._origin.current_quantity
+    @api.depends('current_quantity')
+    def _compute_current_silo_qty(self):
+        for rec in self:
+            if rec._origin.current_quantity:
+                rec.previous_quantity = rec._origin.current_quantity
     location_id = fields.Many2one(
         'stock.location',
         string='Location',

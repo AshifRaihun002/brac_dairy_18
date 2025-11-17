@@ -36,13 +36,15 @@
             <form string="Milk Unloading">
                 <header>
                     <button name="action_confirm_unload" string="Confirm Unloading" type="object"
-                            class="oe_highlight" invisible="state != 'in_progress'"/>
+                            class="oe_highlight"  invisible="state not in ['done']"/>
+                    <button name="create_vendor_bill" string="Create Vendor Bill" type="object" class="oe_highlight"
+                            invisible="state not in ['validate'] or vendor_bills"/>
                     <button name="action_unload_cancel" string="Cancel" type="object" class="oe_highlight"
                             invisible="state in ['done', 'cancel']"
                             confirm="Are you sure you want to cancel this unloading process?"/>
                     <button name="action_create_unload" string="Initiate Unloading" type="object" class="oe_highlight"
                             invisible="is_fully_unload"/>
-                    <field name="state" widget="statusbar" statusbar_visible="draft,in_progress,done,cancel"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,in_progress,done,validate,cancel"/>
                 </header>
                 <sheet>
                     <div class="oe_title">
@@ -65,15 +67,22 @@
                         </group>
                     </group>
                     <group>
-                        <group string="Technical Information">
-                            <field name="is_fc_filled"/>
-                            <field name="is_fc_unloaded"/>
-                            <field name="is_mc_filled"/>
-                            <field name="is_mc_unloaded"/>
-                            <field name="is_rc_filled"/>
-                            <field name="is_rc_unloaded"/>
-                            <field name="is_partial_unload" force_save="1"/>
-                            <field name="is_fully_unload"/>
+                        <group string="Tanker Information">
+                            <group>
+                                <field name="is_fc_filled"/>
+                                <field name="is_fc_unloaded"/>
+                                <field name="is_mc_filled"/>
+                                <field name="is_mc_unloaded"/>
+                                <field name="is_rc_filled"/>
+                                <field name="is_rc_unloaded"/>
+                            </group>
+                            <group>
+                                <field name="fc_weight"/>
+                                <field name="mc_weight"/>
+                                <field name="rc_weight"/>
+                                <field name="is_partial_unload" force_save="1"/>
+                                <field name="is_fully_unload"/>
+                            </group>
                         </group>
                         <group string="Qc">
                             <field name="factory_qc_id"/>
@@ -109,6 +118,16 @@
 
                             </field>
                         </page>
+                        <page string="Vendor Bills">
+                            <field name="vendor_bills" readonly="1">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="move_type"/>
+                                    <field name="invoice_date"/>
+                                    <field name="amount_total"/>
+                                </list>
+                            </field>
+                        </page>
                     </notebook>
                 </sheet>
                 <chatter/>
@@ -126,9 +145,12 @@
                 <sheet>
                     <group>
                         <group>
-                            <field name="compartment_fc"/>
-                            <field name="compartment_mc"/>
-                            <field name="compartment_rc"/>
+                            <field name="is_fc_unloaded" invisible="1"/>
+                            <field name="is_mc_unloaded" invisible="1"/>
+                            <field name="is_rc_unloaded" invisible="1"/>
+                            <field name="compartment_fc" readonly="is_fc_unloaded"/>
+                            <field name="compartment_mc" readonly="is_mc_unloaded"/>
+                            <field name="compartment_rc" readonly="is_rc_unloaded"/>
                             <field name="is_weighted" readonly="1"/>
                         </group>
                         <group>
@@ -220,13 +242,18 @@
                 <field name="compartment_mc" readonly="1"/>
                 <field name="compartment_rc" readonly="1"/>
                 <field name="unloading_id"/>
+                <field name="state" widget="badge"/>
+                <field name="date"/>
                 <field name="silo_id"/>
+                <field name="plant_id"/>
                 <field name="weight" sum="CC Total Weight (Kg)"/>
                 <field name="weight_ltr" sum="CC Total Weight (Ltr)"/>
                 <field name="adjusted_factory_weight" sum="Factory Total Weight (Kg)"/>
                 <field name="adjusted_factory_weight_lts" sum="Factory Total Weight (Ltr)"/>
-                <field name="factory_fat_percent" avg="Avg. Factory Fat"/>
-                <field name="factory_snf_percent" avg="Avg. Factory SNF"/>
+                <field name="factory_fat" avg="Avg. Factory Fat"/>
+                <field name="factory_snf" avg="Avg. Factory SNF"/>
+                <field name="factory_fat_percent" avg="Avg. Factory Fat %"/>
+                <field name="factory_snf_percent" avg="Avg. Factory SNF %"/>
             </list>
         </field>
     </record>
@@ -236,6 +263,12 @@
         <field name="model">unloading.adjusted.values</field>
         <field name="arch" type="xml">
             <form string="Unloading QC Report">
+                <header>
+                    <field name="state" widget="statusbar"/>
+                    <button name="action_confirm_adjustment" string="Confirm" type="object"
+                            class="oe_highlight" confirm="Are you sure you want to confirm this QC?"
+                            invisible="state != 'draft'"/>
+                </header>
                 <sheet>
                     <div class="oe_title">
                         <h1>
@@ -249,20 +282,31 @@
                             <field name="compartment_mc" readonly="1"/>
                             <field name="compartment_rc" readonly="1"/>
                             <field name="unloading_id"/>
+                            <field name="is_weight_added"/>
                             <field name="silo_id"/>
+                            <field name="plant_id"/>
                             <field name="weight"/>
                             <field name="weight_ltr"/>
                             <field name="adjusted_factory_weight"/>
                             <field name="adjusted_factory_weight_lts"/>
                         </group>
                         <group>
-                            <field name="factory_fat_percent"/>
-                            <field name="factory_fat"/>
-                            <field name="factory_snf_percent"/>
-                            <field name="factory_clr_percent"/>
-                            <field name="factory_acidity"/>
-                            <field name="factory_temp"/>
-
+                            <group string="Chilling Center Values">
+                                <field name="cc_fat_percent"/>
+                                <field name="cc_fat"/>
+                                <field name="cc_clr_percent"/>
+                                <field name="cc_clr"/>
+                                <field name="cc_snf_percent"/>
+                                <field name="cc_snf"/>
+                            </group>
+                            <group string="Factory Values">
+                                <field name="factory_fat_percent"/>
+                                <field name="factory_fat"/>
+                                <field name="factory_snf_percent"/>
+                                <field name="factory_clr_percent"/>
+                                <field name="factory_acidity"/>
+                                <field name="factory_temp"/>
+                            </group>
                         </group>
                     </group>
                 </sheet>

@@ -376,6 +376,11 @@ class InterCompanyTransferLine(models.Model):
                                         compute='_compute_receiving_status', store=True)
     move_ids = fields.One2many('stock.move', 'inter_company_transfer_line_id', string='Moves')
     received_quantity = fields.Float(string='Received Quantity')
+    transfer_date = fields.Date(string='Transfer Date', related='transfer_id.date', store=True)
+    source_company_id = fields.Many2one('res.company', string='Source Company', related='transfer_id.source_company_id')
+    destination_company_id = fields.Many2one('res.company', string='Destination Company', related='transfer_id.destination_company_id')
+    source_warehouse_id = fields.Many2one('stock.warehouse', string='Source Warehouse', related='transfer_id.source_warehouse_id')
+    destination_warehouse_id = fields.Many2one('stock.warehouse', string='Destination Warehouse', related='transfer_id.destination_warehouse_id')
 
     @api.constrains('quantity')
     def _check_quantity(self):

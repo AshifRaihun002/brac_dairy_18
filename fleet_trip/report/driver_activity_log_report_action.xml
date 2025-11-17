@@ -1,14 +1,15 @@
 <odoo>
-    <record id="action_report_partner_xlsx" model="ir.actions.report">
-        <field name="name">Print Activity Report to XLSX</field>
+    <!-- Report Action -->
+    <record id="action_report_driver_activity_xlsx" model="ir.actions.report">
+        <field name="name">Driver Activity Report</field>
         <field name="model">fleet.driver.activity.log</field>
         <field name="report_type">xlsx</field>
         <field name="report_name">fleet_trip.report_driver_activity_log_xlsx</field>
         <field name="report_file">fleet_trip.report_driver_activity_log_xlsx</field>
         <field name="binding_model_id" ref="fleet_trip.model_fleet_driver_activity_log"/>
         <field name="binding_type">report</field>
+        <field name="binding_view_types">list,form</field>
         <field name="attachment_use" eval="False"/>
     </record>
-
 </odoo>
 

@@ -10,11 +10,14 @@
     'author': "Mir Info System, Md Raihan Alam",
 
     'category': 'Uncategorized',
-    'version': '18.0.0.1.9',
+    'version': '18.0.0.2.5',
     'license': 'LGPL-3',
 
     # any module necessary for this one to work correctly
-    'depends': ['base', 'product', 'stock', 'contacts', 'nm_approval', 'fleet', 'fleet_management', 'fleet_trip', 'mail', 'portal', 'web', 'web_tour'],
+    'depends': [
+        'base', 'product', 'stock', 'contacts', 'nm_approval', 'fleet', 'fleet_management', 'fleet_trip', 'mail',
+        'portal', 'web', 'web_tour', 'brac_dairy_report_header', 'milk_delivery'
+    ],
 
     # always loaded
     'data': [
@@ -31,7 +34,6 @@
         # Views (must be loaded before menu items that reference them)
         'views/silo_management_views.xml',
         'views/fleet_cip_views.xml',
-        # 'views/fleet_vehicle_cip_views.xml',
         'views/tanker_entry_in_new.xml',
         'views/tanker_out_views.xml',
         'views/quality_check_custom_views.xml',
@@ -43,9 +45,18 @@
         'views/milk_unloading_views.xml',
         'views/factory_milk_price_chart_view.xml',
         'views/fleet_trip_views.xml',
+        'views/stock_inherited.xml',
+        'views/fat_snf_view.xml',
         
         # Menu items (must be loaded after all views and actions they reference)
         'views/menu_items.xml',
+
+        #wizard
+        'wizard/milk_qc_report_wizard_view.xml',
+
+        #reports
+        'reports/milk_qc_report_action.xml',
+        'reports/milk_qc_report_template.xml',
     ],
     'installable': True,
     'application': True,
