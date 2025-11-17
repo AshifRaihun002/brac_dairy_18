@@ -27,13 +27,13 @@ class MilkCollection(models.Model):
                               ('complete', 'Complete'), ('cancel', 'Cancel')], string="State", default='draft',
                              tracking=True)
 
-    total_milk_quantity = fields.Float(string="Total Milk Quantity", compute="_compute_total_amount", store=True)
-    avg_fat = fields.Float(string="Average Fat", compute="_compute_total_amount", store=True)
-    avg_clr = fields.Float(string="Average CLR", compute="_compute_total_amount", store=True)
-    avg_snf = fields.Float(string="Average SNF", compute="_compute_total_amount", store=True)
-    avg_price = fields.Float(string="Average Price", compute="_compute_total_amount", store=True)
-    total_price = fields.Float(string="Total Price", compute="_compute_total_amount", store=True)
-    avg_rate = fields.Float(string="Average Rate", compute="_compute_total_amount", store=True)
+    total_milk_quantity = fields.Float(string="Total Milk Quantity (Ltr)", compute="_compute_total_amount", store=True)
+    avg_fat = fields.Float(string="Average Fat (Ltr)", compute="_compute_total_amount", store=True)
+    avg_clr = fields.Float(string="Average CLR (Ltr)", compute="_compute_total_amount", store=True)
+    avg_snf = fields.Float(string="Average SNF (Ltr)", compute="_compute_total_amount", store=True)
+    avg_price = fields.Float(string="Average Price (Ltr)", compute="_compute_total_amount", store=True)
+    total_price = fields.Float(string="Total Price (Ltr)", compute="_compute_total_amount", store=True)
+    avg_rate = fields.Float(string="Average Rate (Ltr)", compute="_compute_total_amount", store=True)
     total_number_of_can = fields.Float(string="Total Number of Can", compute="_compute_total_amount", store=True)
     chemical_consumption_line_ids = fields.One2many('milk.chemical.consumption.line', 'collection_id',
                                                     string="Chemical Consumption Lines")
@@ -784,6 +784,30 @@ class MilkCollectionLine(models.Model):
     alcohol = fields.Boolean(string="Alcohol", default=True)
     cob = fields.Boolean(string="Cob", default=True)
     ph = fields.Boolean(string="PH", default=True)
+    quantity_kg = fields.Float(string="Quantity (kg)", compute='_compute_quantity_kg', store=True, default=0.0)
+    fat_kg = fields.Float(string="Fat (kg)", compute='_compute_fat_clr_snf_kg', store=True, default=0.0)
+    clr_kg = fields.Float(string="CLR (kg)", compute='_compute_fat_clr_snf_kg', store=True, default=0.0)
+    snf_kg = fields.Float(string="SNF (kg)", compute='_compute_fat_clr_snf_kg', store=True, default=0.0)
+
+    @api.depends('quantity', 'clr')
+    def _compute_quantity_kg(self):
+        for line in self:
+            if line.quantity and line.clr:
+                line.quantity_kg = line.quantity * ((line.clr / 1000) + 1)
+            else:
+                line.quantity_kg = 0
+
+    @api.depends('fat', 'clr', 'snf', 'quantity_kg')
+    def _compute_fat_clr_snf_kg(self):
+        for line in self:
+            if line.quantity_kg and line.fat and line.clr and line.snf:
+                line.fat_kg = (line.fat * line.quantity_kg) / 100
+                line.clr_kg = (line.clr * line.quantity_kg) / 100
+                line.snf_kg = (line.snf * line.quantity_kg) / 100
+            else:
+                line.fat_kg = 0
+                line.clr_kg = 0
+                line.snf_kg = 0
 
     @api.depends('milk_collection_id.chilling_center_id.bonus_amount')
     def _compute_bonus_per_ltr(self):
