@@ -23,7 +23,7 @@
                     <group>
                         <group string="Last CIP Details">
                             <field name="last_cip_time" readonly="1" force_save="1"/>
-                            <field name="last_cip_id" readonly="1"/>
+                            <field name="last_cip_id" readonly="1" force_save="1" invisible="1"/>
                             <field name="time_since_last_cip" readonly="1" widget="float_time"/>
                         </group>
                         <group string="Current CIP Status">
