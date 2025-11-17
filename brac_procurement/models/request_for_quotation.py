@@ -324,10 +324,10 @@ class RequestForQuotation(models.Model):
             ('years', "Years"),
         ], default='days', string="Period", tracking=True, required=False, readonly=False
     )
-    tender_doc_fees_money = fields.Float(string="Qender Document Fee", required=False)
-    tender_security_amount = fields.Float(string="Qender Security Money")
+    tender_doc_fees_money = fields.Float(string="Quotation Document Fee", required=False)
+    tender_security_amount = fields.Float(string="Quotation Security Money")
     advance_amount = fields.Float(string="Advance Amount", required=False)
-    tender_see_amount = fields.Float(string="Qender Security Amount")
+    tender_see_amount = fields.Float(string="Quotation Security Amount")
     noal_template_id = fields.Many2one(
         string='Select NOAL Template', comodel_name='noal.template', readonly=False, store=True
     )

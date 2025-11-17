@@ -4,8 +4,19 @@ from odoo import models, fields, api, _
 class PurchaseOrder(models.Model):
     _inherit = 'purchase.order'
 
-    total_tax = fields.Monetary('Total Tax', compute='_compute_total_tax', store=True)
-    price_subtotal_wo_tax = fields.Monetary('Price Without Tax', compute='_compute_total_tax', store=True)
+    total_tax = fields.Monetary(
+        'Total Tax',
+        compute='_compute_total_tax',
+        store=True,
+        currency_field='currency_id'
+    )
+
+    price_subtotal_wo_tax = fields.Monetary(
+        'Price Without Tax',
+        compute='_compute_total_tax',
+        store=True,
+        currency_field='currency_id'
+    )
 
     @api.depends('order_line.price_subtotal', 'order_line.tax_amount', 'amount_untaxed')
     def _compute_total_tax(self):

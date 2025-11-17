@@ -267,7 +267,7 @@
                                 <tr>
                                     <th>SI</th>
                                     <th>Quantity</th>
-                                    <th>Item Receive Date</th>
+                                    <th>Last Date Of Delivery</th>
                                     <th colspan="4">Delivery Place</th>
                                 </tr>
                             </thead>

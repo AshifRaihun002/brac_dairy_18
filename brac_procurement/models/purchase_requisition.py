@@ -640,7 +640,7 @@ class PurchaseRequisitionDeliverySchedule(models.Model):
     delivery_qty = fields.Float(string='Delivery Quantity', required=True)
     assigned_date = fields.Datetime(string='Assigned Date')
     accepted_date = fields.Datetime(string='Accepted Date')
-    receive_date = fields.Date(string='Receive Date', required=True)
+    receive_date = fields.Date(string='Last Date of Delivery', required=True)
     delivery_place = fields.Many2one('stock.warehouse', string='Delivery Location', auto_join=True)
     uom_id = fields.Many2one('uom.uom', string='Unit of Measure', store=True)
 
