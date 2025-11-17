@@ -109,61 +109,48 @@ class InheritMilkTransfer(models.Model):
             total_fat = 0
             total_clr = 0
             total_acidity = 0
-            salt = None
-            sugar = None
-            alcohol = None
-            starch = None
-            formalin = None
-            urea = None
-            hydrogen_peroxide = None
-            br = None
-            extra_fat=None
+            salt = 'negative'
+            sugar = 'negative'
+            alcohol = 'negative'
+            starch = 'negative'
+            formalin = 'negative'
+            urea = 'negative'
+            hydrogen_peroxide = 'negative'
+            br = 'negative'
+            extra_fat='negative'
 
             for line in transfer.factory_qc_line_ids:
                 total_weight += line.milk_vol
                 total_fat += line.adjusted_fat_percentage * line.milk_vol
                 total_clr += line.adjusted_clr_percentage * line.milk_vol
                 total_acidity += line.acidity * line.milk_vol
-                if line.salt == 'positive' and salt == None:
+                if line.salt == 'positive' :
                     salt = 'positive'
-                else:
-                    salt = 'negative'
-                if line.sugar == 'positive' and sugar == None:
+
+                if line.sugar == 'positive':
                     sugar = 'positive'
-                else:
-                    sugar = 'negative'
-                if line.alcohol == 'positive' and alcohol == None:
+
+                if line.alcohol == 'positive':
                     alcohol = 'positive'
-                else:
-                    alcohol = 'negative'
-                if line.starch == 'positive' and starch == None:
+
+                if line.starch == 'positive':
                     starch = 'positive'
-                else:
-                    starch = 'negative'
-                if line.formalin == 'positive' and formalin == None:
+
+                if line.formalin == 'positive':
                     formalin = 'positive'
-                else:
-                    formalin = 'negative'
-                if line.urea == 'positive' and urea == None:
+
+                if line.urea == 'positive':
                     urea = 'positive'
-                else:
-                    urea = 'negative'
-                if line.h2o2 == 'positive' and hydrogen_peroxide == None:
+                if line.h2o2 == 'positive':
                     hydrogen_peroxide = 'positive'
-                else:
-                    hydrogen_peroxide = 'negative'
-                if line.br == 'positive' and br == None:
+                if line.br == 'positive':
                     br = 'positive'
-                else:
-                    br = 'negative'
-                if line.extra_fat == 'positive' and extra_fat == None:
+
+                if line.extra_fat == 'positive':
                     extra_fat = 'positive'
-                else:
-                    extra_fat = 'negative'
-                if line.extra_fat == 'positive' and extra_fat == 'negative':
+
+                if line.extra_fat == 'positive' :
                     extra_fat = line.extra_fat
-                else:
-                    extra_fat = 'negative'
 
             transfer.factory_qty_ltr = total_weight
             transfer.fat_factory_percent = total_fat / total_weight
