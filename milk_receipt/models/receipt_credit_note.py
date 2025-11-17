@@ -1,15 +1,19 @@
 from odoo import models, fields, api, _
+from odoo.exceptions import UserError
+from datetime import datetime
 
 
 class ReceiptCreditNoteLine(models.Model):
     _name = 'receipt.credit.note.line'
     _description = 'Receipt Credit Note Line'
     receipt_credit_note_id = fields.Many2one('receipt.credit.note', string='Receipt Credit Note')
+    chilling_center_id = fields.Many2one('res.company', string='Chilling Center')
     date = fields.Date(string='Date')
     name = fields.Char(string='Name')
     quantity = fields.Float(string='Quantity')
-    unit_price = fields.Float(string='Unit Price')
+    avg_price = fields.Float(string='Average Price')
     amount = fields.Float(string='Amount')
+    cc_move_id = fields.Many2one('account.move', string='CC Move')
 
 
 class ReceiptCreditNote(models.Model):
@@ -21,6 +25,7 @@ class ReceiptCreditNote(models.Model):
     state = fields.Selection([
         ('draft', 'Draft'),
         ('confirm', 'Confirm'),
+        ('settled', 'Settled')
     ], string='State', default='draft')
     from_date = fields.Date(string='From Date')
     to_date = fields.Date(string='To Date')
@@ -28,27 +33,214 @@ class ReceiptCreditNote(models.Model):
     total_amount = fields.Float(string='Total Amount')
     unloading_ids = fields.Many2many('milk.unloading', string='Unloading')
     vendor_bill_ids = fields.Many2many('account.move', string='Vendor Bill')
+    journal_id = fields.Many2one('account.journal', string='Journal')
+    factory_move_id = fields.Many2one('account.move', string='Factory Move')
 
     def action_generate(self):
         unloade_sudo = self.env['milk.unloading'].sudo()
         for record in self:
             record.line_ids.unlink()
+            from_date_time = datetime.combine(record.from_date, datetime.min.time())
+            to_date_time = datetime.combine(record.to_date, datetime.max.time())
             unloading_ids = unloade_sudo.search(
-                [('date', '>=', record.from_date), ('date', '<=', record.to_date), ('state', 'in', ['validate'])])
-            vendor_bill_ids = unloading_ids.vendor_bills
+                [('unloading_date_time', '>=', from_date_time), ('unloading_date_time', '<=', to_date_time),
+                 ('state', 'in', ['validate'])])
+            record.vendor_bill_ids = unloading_ids.vendor_bills
             record.unloading_ids = unloading_ids
-            for bills in vendor_bill_ids:
-                record.line_ids.create({
-                    'date': bills.date,
-                    'name': bills.name,
-                    'amount': bills.amount_residual,
-                    'quantity': sum(bills.invoice_line_ids.mapped('quantity')),
-                    'unit_price': bills.amount_residual/sum(bills.invoice_line_ids.mapped('quantity')),
-
+            line_dicts = {}
+            for bills in record.vendor_bill_ids:
+                if not line_dicts.get(bills.chilling_center_id):
+                    line_dicts[bills.chilling_center_id] = {
+                        'quantity': 0,
+                        'amount': 0
+                    }
+                line_dicts[bills.chilling_center_id]['quantity'] += sum(bills.invoice_line_ids.mapped('quantity'))
+                line_dicts[bills.chilling_center_id]['amount'] += bills.amount_residual
+                line_dicts[bills.chilling_center_id]['date'] = bills.date
+                line_dicts[bills.chilling_center_id]['name'] = bills.name
+            line_create_vals = []
+            line_sudo=self.env['receipt.credit.note.line'].sudo()
+            for chilling_center_id, values in line_dicts.items():
+                line=line_sudo.create({
+                    'receipt_credit_note_id': record.id,
+                    'chilling_center_id': chilling_center_id.id,
+                    'date': values.get('date', fields.Date.today()),
+                    'name': values.get('name', ''),
+                    'amount': values.get('amount', 0.0),
+                    'quantity': values.get('quantity', 0.0),
+                    'avg_price': values.get('amount', 0.0) / values.get('quantity', 0.0),
                 })
+                line_create_vals.append(line.id)
+            if line_create_vals:
+                record.line_ids = [(6, 0, line_create_vals)]
             record.quantity = sum(line.quantity for line in record.line_ids)
             record.total_amount = sum(line.amount for line in record.line_ids)
 
+    def _create_factory_account_move(self):
+        """
+        Creates the journal entry (account.move) for the factory.
+        - DEBIT: Chilling Center's Payable Account (for each line)
+        - CREDIT: Journal's Default Account (for the total amount)
+        """
+        self.ensure_one()
+
+        if not self.journal_id:
+            raise UserError(_("Please set a Factory Journal before creating a journal entry."))
+
+        if not self.journal_id.default_account_id:
+            raise UserError(_("The selected journal '%s' does not have a Default Account set.") % self.journal_id.name)
+
+        if not self.line_ids:
+            raise UserError(_("You cannot create a journal entry with no lines."))
+
+        move_lines = []
+        total_credit = self.total_amount
+        total_debit = 0.0
+
+        # Create Debit lines (Payable for each chilling center)
+        for line in self.line_ids:
+            if not line.chilling_center_id:
+                raise UserError(_("A line is missing its Chilling Center."))
+
+            # A res.company (chilling_center_id) is also a res.partner,
+            # so we can access its payable account directly.
+            partner = line.chilling_center_id.partner_id
+            payable_account = partner.property_account_payable_id
+
+            if not payable_account:
+                raise UserError(_("Cannot find a Payable Account for Chilling Center '%s'.") % partner.name)
+
+            move_lines.append((0, 0, {
+                'name': _("Payable: %s") % partner.name,
+                'partner_id': partner.id,
+                'account_id': payable_account.id,
+                'debit': line.amount,
+                'credit': 0.0,
+            }))
+            total_debit += line.amount
+
+        # Create Credit line (Total Amount)
+        move_lines.append((0, 0, {
+            'name': _("Total Receipt Credit Note"),
+            'account_id': self.journal_id.default_account_id.id,
+            'debit': 0.0,
+            'credit': self.total_amount,
+        }))
+
+        # Validate balance
+        # if not self.env['account.move']._compare_amounts(total_debit, total_credit):
+        #     raise UserError(
+        #         _("The total debit (%.2f) does not match the total credit (%.2f).") % (total_debit, total_credit))
+
+        # Create the move
+        move_vals = {
+            'journal_id': self.journal_id.id,
+            'date': self.to_date or fields.Date.today(),
+            'ref': self.name,
+            'line_ids': move_lines,
+        }
+        move = self.env['account.move'].create(move_vals)
+        move.action_post()
+
+        return move
+
+    def _create_chilling_center_moves(self):
+        """
+        Creates individual journal entries for each chilling center line.
+        - DEBIT: Chilling Center Journal's Default Account
+        - CREDIT: Chilling Center's Receivable Account
+        """
+        self.ensure_one()
+
+        if not self.journal_id:
+            raise UserError(_("Please set a Chilling Center Journal before creating journal entries."))
+
+        if not self.journal_id.default_account_id:
+            raise UserError(
+                _("The selected Chilling Center Journal '%s' does not have a Default Account set.") % self.chilling_center_journal_id.name)
+
+        for line in self.line_ids:
+            if not line.chilling_center_id:
+                raise UserError(_("A line is missing its Chilling Center."))
+
+            if line.cc_move_id:
+                continue  # Already has a move
+
+            partner = line.chilling_center_id.partner_id
+            receivable_account = partner.property_account_receivable_id
+
+            if not receivable_account:
+                raise UserError(_("Cannot find a Receivable Account for Chilling Center '%s'.") % partner.name)
+
+            debit_account = self.journal_id.default_account_id
+
+            move_lines = [
+                # Debit line
+                (0, 0, {
+                    'name': _("CC Receivable: %s") % partner.name,
+                    'account_id': debit_account.id,
+                    'debit': line.amount,
+                    'credit': 0.0,
+                }),
+                # Credit line
+                (0, 0, {
+                    'name': _("Receivable from %s") % partner.name,
+                    'partner_id': partner.id,
+                    'account_id': receivable_account.id,
+                    'debit': 0.0,
+                    'credit': line.amount,
+                })
+            ]
+
+            move_vals = {
+                'journal_id': self.journal_id.id,
+                'date': line.date or self.to_date or fields.Date.today(),
+                'ref': _("%s - %s") % (self.name, partner.name),
+                'line_ids': move_lines,
+            }
+            move = self.env['account.move'].create(move_vals)
+            move.action_post()
+
+            line.write({'cc_move_id': move.id})
+
+        return True
+
+    def create_journal_entry(self):
+        """
+        Action button to create all journal entries and confirm the record.
+        """
+        for record in self:
+            if record.factory_move_id:
+                raise UserError(_("This record already has a journal entry."))
+
+            if not record.line_ids:
+                record.action_generate()
+                if not record.line_ids:
+                    raise UserError(_("Please generate lines first."))
+
+            # 1. Create the main factory move
+            move_factory = record._create_factory_account_move()
+
+            # 2. Create the individual chilling center moves
+            record._create_chilling_center_moves()
+
+            record.write({
+                'factory_move_id': move_factory.id,
+                'state': 'confirm'
+            })
+
+    def action_draft(self):
+        """Resets to draft, unlinks all journal entries."""
+        for record in self:
+            moves_to_clear = record.line_ids.mapped('factory_move_id')
+            if record.factory_move_id:
+                moves_to_clear |= record.factory_move_id
+
+            if moves_to_clear:
+                moves_to_clear.filtered(lambda m: m.state == 'posted').button_draft()
+                moves_to_clear.unlink()
+
+            record.write({'state': 'draft'})
 
     def action_confirm(self):
         for record in self:

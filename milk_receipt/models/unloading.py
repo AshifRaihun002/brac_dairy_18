@@ -21,7 +21,8 @@ class AccountMove(models.Model):
     _inherit = 'account.move'
 
     unloading_id = fields.Many2one('milk.unloading', string="Unloading")
-
+    invoice_id = fields.Many2one('account.move', string="CC Invoice")
+    chilling_center_id = fields.Many2one('res.company', string="Chilling Center")
 
 class MilkUnloading(models.Model):
     """
@@ -199,10 +200,13 @@ class MilkUnloading(models.Model):
                     for inv in ch.invoice_ids:
                         inv.action_post()
                     base_price = rec.calculate_base_price(ch.fat_factory_percent, ch.clr_factory)
-
+                    if not ch.invoice_ids[0].id:
+                        raise UserError("Invoice not found for Challan ID: %s" % ch.name)
                     vendor_bill = self.env['account.move'].create({
                         'move_type': 'in_invoice',
+                        'invoice_id': ch.invoice_ids[0].id,
                         'partner_id': ch.chilling_center_id.partner_id.id,
+                        'chilling_center_id': ch.chilling_center_id.id,
                         'company_id': self.env.company.id,
                         'date': ch.transfer_date or fields.Date.today(),
                         'invoice_date': ch.transfer_date or fields.Date.today(),
