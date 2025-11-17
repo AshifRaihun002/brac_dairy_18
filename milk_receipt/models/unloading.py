@@ -189,7 +189,7 @@ class MilkUnloading(models.Model):
         return base_price
 
     def create_vendor_bill(self):
-        milk = self.env['product.product'].sudo().search([('is_milk', '=', True)], limit=1)
+        milk = self.env['product.product'].sudo().search([('is_factory_milk', '=', True)], limit=1)
         if not milk:
             raise UserError(_("Milk product not found"))
         for rec in self:
@@ -391,7 +391,8 @@ class AdjustedUnloadingValues(models.Model):
         for rec in self:
             if rec.state == 'done' and not rec.is_move_created:
                 move_lines_out = []
-                milk = self.env['product.product'].sudo().search([('is_milk', '=', True)], limit=1)
+                milk = self.env['product.product'].sudo().search([('is_factory_milk', '=', True)], limit=1)
+
                 if not milk:
                     raise UserError(_("Milk product not found"))
                 picking_out = self.env['stock.picking'].sudo().create({
