@@ -351,6 +351,13 @@ class FleetCIP(models.Model):
         - If 24-48 hours: Sterilization required
         - If > 48 hours: Full CIP required again
         """
+
+        # self.ensure_one()
+        # trips=self.search([]).fleet_trip_id
+        # vehicles=trips.vehicle_id
+        # latest_trips=vehicles.mapped('trip_ids').sorted(key=lambda x: x.trip_start_time, reverse=True)[0]
+        # need_cip_ids=trips.ids-latest_trips.ids
+        #
         vehicles = self.env['fleet.vehicle'].search([
             ('fleet_body_type', '=', 'tanker'),
             ('state', '=', 'available'),
