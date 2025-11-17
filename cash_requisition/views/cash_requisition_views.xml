@@ -6,6 +6,10 @@
         <field name="model">cash.requisition</field>
         <field name="arch" type="xml">
             <list string="Cash Requisitions" decoration-info="state=='draft'" decoration-primary="state=='confirmed'" decoration-success="state=='approved'" decoration-muted="state in ('cancelled', 'merged')">
+                <header>
+                    <button name="action_create_bulk_requisition_from_list" string="Create Master Requisition"
+                            type="object" class="btn-success"/>
+                </header>
                 <field name="name"/>
                 <field name="requisition_date"/>
                 <field name="chilling_center_id"/>
@@ -31,7 +35,7 @@
                             invisible="state != 'confirmed'"/>
 
                     <button name="button_send" string="Send" type="object" class="btn-success" icon="fa-money"
-                            confirm="Are you sure want to send?" invisible="state in ('draft', 'received', 'cancelled')"/>
+                            confirm="Are you sure want to send?" invisible="state not in ('approved', 'merged')"/>
 
                     <button name="action_reset_to_draft" string="Reset to Draft" type="object"
                             invisible="state in ('draft', 'merged', 'approved', 'received')"/>
@@ -69,6 +73,7 @@
                             <field name="journal_id" readonly="1"/>
                             <field name="receiving_date" readonly="1"/>
                             <field name="receiving_amount" readonly="1" force_save="1"/>
+                            <field name="sending_cc_id" readonly="1" force_save="1"/>
                         </group>
                     </group>
                     <group>
@@ -138,7 +143,7 @@
 
     <!-- Action for creating bulk requisition from list view -->
     <record id="action_create_bulk_requisition_from_list" model="ir.actions.server">
-        <field name="name">Create Bulk Requisition</field>
+        <field name="name">Create Master Requisition</field>
         <field name="model_id" ref="model_cash_requisition"/>
         <field name="binding_model_id" ref="model_cash_requisition"/>
         <field name="binding_view_types">list</field>
