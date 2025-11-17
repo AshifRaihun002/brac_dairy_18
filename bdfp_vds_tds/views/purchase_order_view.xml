@@ -31,8 +31,8 @@
                     <field name="total_tax" readonly="1"/>
                     <field name="amount_tax" readonly="1" string="Total VAT"/>
                     <field name="amount_total" readonly="1"/>
+                    <field name="amount_total_cc" sum="Total amount" widget="monetary"/>
                 </group>
-
             </xpath>
         </field>
     </record>

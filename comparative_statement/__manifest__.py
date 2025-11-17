@@ -14,7 +14,7 @@
     # for the full list
     'category': 'comparative_statement',
 
-    'version': '18.0.1.5.7',
+    'version': '18.0.1.5.8',
     # any module necessary for this one to work correctly
     'depends': ['product', 'brac_procurement', 'brac_dairy_report_header'],
 
@@ -43,6 +43,7 @@
         'wizard/addition_cost_wizard_view.xml',
         'wizard/archive_reason_wizard.xml',
         'wizard/qo_reject_reason.xml',
+        'wizard/wizard_for_rfq_price_negotiation.xml',
 
         'report/comparative_statement_action.xml',
         'report/comparative_statement_report_template.xml',

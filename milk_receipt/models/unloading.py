@@ -21,7 +21,8 @@ class AccountMove(models.Model):
     _inherit = 'account.move'
 
     unloading_id = fields.Many2one('milk.unloading', string="Unloading")
-
+    invoice_id = fields.Many2one('account.move', string="CC Invoice")
+    chilling_center_id = fields.Many2one('res.company', string="Chilling Center")
 
 class MilkUnloading(models.Model):
     """
@@ -189,7 +190,7 @@ class MilkUnloading(models.Model):
         return base_price
 
     def create_vendor_bill(self):
-        milk = self.env['product.product'].sudo().search([('is_milk', '=', True)], limit=1)
+        milk = self.env['product.product'].sudo().search([('is_factory_milk', '=', True)], limit=1)
         if not milk:
             raise UserError(_("Milk product not found"))
         for rec in self:
@@ -199,10 +200,13 @@ class MilkUnloading(models.Model):
                     for inv in ch.invoice_ids:
                         inv.action_post()
                     base_price = rec.calculate_base_price(ch.fat_factory_percent, ch.clr_factory)
-
+                    if not ch.invoice_ids[0].id:
+                        raise UserError("Invoice not found for Challan ID: %s" % ch.name)
                     vendor_bill = self.env['account.move'].create({
                         'move_type': 'in_invoice',
+                        'invoice_id': ch.invoice_ids[0].id,
                         'partner_id': ch.chilling_center_id.partner_id.id,
+                        'chilling_center_id': ch.chilling_center_id.id,
                         'company_id': self.env.company.id,
                         'date': ch.transfer_date or fields.Date.today(),
                         'invoice_date': ch.transfer_date or fields.Date.today(),
@@ -391,7 +395,8 @@ class AdjustedUnloadingValues(models.Model):
         for rec in self:
             if rec.state == 'done' and not rec.is_move_created:
                 move_lines_out = []
-                milk = self.env['product.product'].sudo().search([('is_milk', '=', True)], limit=1)
+                milk = self.env['product.product'].sudo().search([('is_factory_milk', '=', True)], limit=1)
+
                 if not milk:
                     raise UserError(_("Milk product not found"))
                 picking_out = self.env['stock.picking'].sudo().create({

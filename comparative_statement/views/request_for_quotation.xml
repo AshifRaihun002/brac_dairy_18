@@ -14,9 +14,13 @@
                 <button string="Generate CS" name="generate_cs" type="object" class="oe_highlight btn-info"
 
                         groups="comparative_statement.group_cs_request,base.group_erp_manager"
-                        invisible="state in ('draft','cancel','approval_pending')"/>
+                        invisible="state in ('draft','cancel','approval_pending') or quotation_state != 'done'"/>
                 <button string="Close RFQ" name="close_quotation" type="object" class="oe_highlight btn-info"
                         invisible="state not in ('done')" groups="brac_procurement.group_rfq_manager"/>
+                <button name="action_open_price_negotiation_wizard"
+                        type="object"
+                        string="Price Negotiation"
+                        class="btn-primary" invisible="state not in ('done') or quotation_state != 'technical_evaluation'"/>
             </xpath>
             <xpath expr="//field[@name='res_person']" position="after">
                 <field name="cs_ids" widget="many2many_tags" invisible="1"/>
@@ -55,7 +59,7 @@
                     <button name="action_view_late_submissions"
                             type="object"
                             class="oe_stat_button"
-                            icon="fa-clock-o">
+                            icon="fa-clock-o" invisible="1">
                         <field string="Late Submissions" name="late_submission_count" widget="statinfo"/>
                     </button>
                 </div>

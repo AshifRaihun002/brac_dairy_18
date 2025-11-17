@@ -5,6 +5,10 @@ from odoo.exceptions import UserError
 class ProductTemplate(models.Model):
     _inherit = 'product.template'
 
+    is_factory_milk = fields.Boolean(
+        string="Factory Milk",
+        help="Enable this to track Fat and SNF movements for this product."
+    )
     fat_snf_move_enabled = fields.Boolean(
         string="Track Fat/SNF",
         help="Enable this to track Fat and SNF movements for this product."

@@ -10,3 +10,5 @@ from . import fleet_cip
 from . import factory_milk_price_chart
 from . import fat_snf_move
 from . import stock_move_fat_snf
+from . import receipt_credit_note
+
