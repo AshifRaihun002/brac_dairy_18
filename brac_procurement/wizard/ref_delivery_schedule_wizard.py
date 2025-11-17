@@ -40,7 +40,7 @@ class RFQDeliveryScheduleWizard(models.TransientModel):
     delivery_qty = fields.Float(string='Delivery Quantity')
     assigned_date = fields.Datetime(string='Assigned Date')
     accepted_date = fields.Datetime(string='Accepted Date')
-    receive_date = fields.Datetime(string='Delivery Date', required=True)
+    receive_date = fields.Datetime(string='Last date of delivery', required=True)
     delivery_place = fields.Many2one('stock.warehouse', string='Delivery Location', auto_join=True)
     uom_id = fields.Many2one('uom.uom', string='Unit of Measure', compute='_compute_uom_id', store=True)
 

@@ -111,8 +111,8 @@
                             <div class="col">
                                 <h3 style="text-align:center; margin-top:20px;">PAYMENT DETAILS</h3>
 
-                                <t t-if="o.matched_payment_ids">
-                                    <t t-foreach="o.matched_payment_ids" t-as="pay">
+                                <t t-if="o.reconciled_payment_ids">
+                                    <t t-foreach="o.reconciled_payment_ids" t-as="pay">
                                         <table style="width:100%; border-collapse:collapse; margin-bottom:10px;">
                                             <tr>
                                                 <td>
@@ -183,7 +183,7 @@
                                     </p>
                                 </t>
 
-                                <t t-if="not o.matched_payment_ids">
+                                <t t-if="not o.reconciled_payment_ids">
                                     <p style="text-align:center; color:gray;">No payment found for this invoice.</p>
                                 </t>
 

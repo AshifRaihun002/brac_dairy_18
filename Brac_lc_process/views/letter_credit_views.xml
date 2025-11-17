@@ -230,7 +230,7 @@
                             <field name="company_id" groups="base.group_multi_company"
                                    options="{'no_create': True}" readonly="state!='draft'"/>
                             <field name="currency_id" readonly="1" force_save="1" invisible="1"/>
-                            <field name="local_currency" readonly="1" force_save="1"/>
+                            <field name="local_currency" readonly="0" force_save="1"/>
                             <field name="voucher_number" force_save="1" readonly="1" invisible="1"/>
                         </group>
                     </group>

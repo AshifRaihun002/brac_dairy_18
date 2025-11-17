@@ -664,15 +664,13 @@ class ProcurementProcess(models.Model):
         }
 
     def action_view_purchase_orders(self):
-        """Action to view related purchase orders"""
         self.ensure_one()
-
         action = {
+            'type': 'ir.actions.act_window',
             'name': _('Purchase Orders'),
             'view_mode': 'list,form',
             'res_model': 'purchase.order',
-            'type': 'ir.actions.act_window',
-            'domain': [('procurement_id', '=', self.id)],
+            'domain': [('procurement_process_id', '=', self.id)],
             'context': {
                 'default_procurement_id': self.id,
                 'create': False,
@@ -1237,8 +1235,12 @@ class ProcurementProcess(models.Model):
 
             # 🔹 Step 5: Validate purchase types (must be consistent)
             purchase_types = procurement.requisition_ids.mapped('purchase_type')
+            concern_dept_records = procurement.requisition_ids.mapped('concern_dept')
             if len(set(purchase_types)) > 1:
                 raise ValidationError(_("Multiple requisitions have different purchase types."))
+
+            if len(set(concern_dept_records)) > 1:
+                raise ValidationError (_("Multiple Concern Department In Multiple Requisition must be same Concern Department"))
 
             # 🔹 Step 6: Common data for PO creation
             rfq_id = False
@@ -1246,6 +1248,11 @@ class ProcurementProcess(models.Model):
                 rfq_id = procurement.line_ids[0].last_po_id.rfq_id.id
 
             procurement_method = procurement.procurement_method or 'direct_purchase'
+
+            concern_dept_id = False
+            if concern_dept_records:
+                # For Many2one fields, we need to pass the ID, not the record
+                concern_dept_id = concern_dept_records[0].id
 
             # 🔹 Step 7: Group lines by vendor to create POs per vendor
             po_data_map = {}
@@ -1261,8 +1268,10 @@ class ProcurementProcess(models.Model):
                     po_data_map[vendor_id] = {
                         'partner_id': vendor_id,
                         'procurement_id': procurement.id,
+                        'procurement_process_id': self.id,
                         'procurement_method': procurement_method,
                         'purchase_type': purchase_types[0] if purchase_types else False,
+                        'concern_dept': concern_dept_id,
                         'previous_po_id': procurement.previous_po_id.id if procurement.previous_po_id else False,
                         'rfq_id': rfq_id,
                         'order_line': [],
@@ -1285,7 +1294,9 @@ class ProcurementProcess(models.Model):
                     'partner_id': vendor_data['partner_id'],
                     'procurement_method': vendor_data['procurement_method'],
                     'procurement_id': vendor_data['procurement_id'],
+                    'procurement_process_id': vendor_data['procurement_id'],
                     'purchase_type': vendor_data['purchase_type'],
+                    'concern_dept': vendor_data['concern_dept'],
                     'previous_po_id': vendor_data['previous_po_id'],
                     'rfq_id': vendor_data['rfq_id'],
                     'order_line': [(0, 0, line) for line in vendor_data['order_line']],

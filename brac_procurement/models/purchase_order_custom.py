@@ -84,6 +84,16 @@ class PurchaseOrder(models.Model):
         [('unpaid', 'Unpaid'), ('partially_paid', 'Partially Paid'), ('paid', 'Paid')],
         string='Payment Status', compute='_compute_payment_status', store=False
     )
+    lead_time = fields.Integer(
+        string="Delivery Lead Time",default=1
+    )
+    period_type = fields.Selection(
+        [
+            ('days', "Days"),
+            ('months', "Months"),
+            ('years', "Years"),
+        ], default='days', string="Period", tracking=True, required=False, readonly=False
+    )
 
     def action_create_invoice(self):
         # Step 1: Before calling super(), get pickings not yet invoiced
@@ -603,7 +613,7 @@ class PurchaseOrderLine(models.Model):
          ('excluding_vat_tax', 'Excluding VAT and Tax'),
          ('vat_exclude_tax_include', 'VAT Exclude Tax Included'),
          ('vat_exempted_tax_include', 'VAT Exempted Tax Included'),
-         ('vat_include_tax_exempted', 'VAT Included Tax Exempted')], default='vat_exclude_tax_include', string='VAT & TAX'
+         ('vat_include_tax_exempted', 'VAT Included Tax Exempted')], default='including_vat_tax', string='VAT & TAX'
     )
     is_gift = fields.Boolean(string='Is Gift', default=False)
 
@@ -923,7 +933,7 @@ class PurchaseDeliverySchedule(models.Model):
     assign_person = fields.Many2one('hr.employee', string='Assigned Person', required=False, ondelete='restrict')
     outside_person = fields.Text(string='Assigned Person Outside', tracking=True)
     quantity = fields.Float('Delivery Quantity', required=True)
-    date = fields.Date('Receive Date', required=True)
+    date = fields.Date('Last Date of Delivery', required=True)
     # quantity = fields.Float('Delivery Quantity', required=True)
     # order_line_id = fields.Many2one('purchase.order.line', string="Purchase Order Line")
     delivery_place = fields.Many2one('stock.warehouse', string='Delivery Location', auto_join=True)

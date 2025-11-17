@@ -57,7 +57,8 @@
                                    or not (
                                        (procurement_method == 'direct_purchase' and is_show_generate_po == True)
                                        or
-                                       (is_report_purchase == True and procurement_method in ['quotation_method','ltm','otm'])
+                                       (is_report_purchase == True and procurement_method in ['quotation_method', 'ltm', 'otm']
+                                       and is_show_generate_po == True)
                                    )"
                                 name="po_generate" string="PO Generate" type="object"/>
                         <field name="state" readonly="1" statusbar_visible="draft,lot_generated,confirm,done"
@@ -74,8 +75,9 @@
                                     name="action_get_ssdp_lines" string="SSDP" type="object">
                             </button>
                             <button class="oe_stat_button" icon="fa-list-ul"
-                                    invisible="procurement_method != 'direct_purchase' or not po_id"
+                                    invisible="purchase_order_count == 0 or procurement_method not in  ('direct_purchase','quotation_method') or not po_id or is_report_purchase != True"
                                     name="action_get_po_lines" string="PO" type="object">
+                                    <field name="purchase_order_count" widget="statinfo" string="POs"/>
                             </button>
                             <button
                                     name="action_view_purchase_orders"
@@ -91,7 +93,7 @@
                                 type="object"
                                 class="oe_stat_button"
                                 icon="fa-shopping-cart"
-                                invisible="purchase_order_count == 0">
+                                invisible="purchase_order_count == 0 or procurement_method !='framework_purchase'">
                                 <field name="purchase_order_count" widget="statinfo" string="POs"/>
                             </button>
 

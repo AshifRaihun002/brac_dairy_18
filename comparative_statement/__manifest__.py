@@ -43,6 +43,7 @@
         'wizard/addition_cost_wizard_view.xml',
         'wizard/archive_reason_wizard.xml',
         'wizard/qo_reject_reason.xml',
+        'wizard/wizard_for_rfq_price_negotiation.xml',
 
         'report/comparative_statement_action.xml',
         'report/comparative_statement_report_template.xml',

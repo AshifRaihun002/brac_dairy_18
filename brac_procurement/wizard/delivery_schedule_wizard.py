@@ -37,7 +37,7 @@ class DeliveryScheduleWizard(models.TransientModel):
     delivery_qty = fields.Float(string='Delivery Quantity', required=False, compute='_compute_remaining_qty', store=True, readonly=False)
     assigned_date = fields.Datetime(string='Assigned Date')
     accepted_date = fields.Datetime(string='Accepted Date')
-    receive_date = fields.Datetime(string='Delivery Date', required=True)
+    receive_date = fields.Datetime(string='Last date of delivery', required=True)
     delivery_place = fields.Many2one('stock.warehouse', string='Delivery Location', auto_join=True)
     uom_id = fields.Many2one('uom.uom', string='Unit of Measure', compute='_compute_uom_id', store=True)
 
@@ -117,7 +117,7 @@ class PurchaseDeliveryScheduleWizard(models.TransientModel):
     ], default='own', string="Person Type", tracking=True, required=True, readonly=False
     )
     quantity = fields.Float('Scheduled Quantity', required=True)
-    date = fields.Date('Scheduled Delivery Date', required=True)
+    date = fields.Date('Last date of delivery', required=True)
     delivery_place = fields.Many2one('stock.warehouse', string='Delivery Location', auto_join=True)
 
     def action_delivery_schedule(self):
