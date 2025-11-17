@@ -11,7 +11,7 @@
                         <label for="is_factory_milk"/>
                     </span>
             </xpath>
-            <xpath expr="//page[@name='variants']" position="after">
+            <xpath expr="//page[@name='general_information']" position="after">
                 <page name="Dairy Tracking" invisible="not is_factory_milk">
                     <group string="Dairy Tracking" name="dairy_tracking">
                         <group>
