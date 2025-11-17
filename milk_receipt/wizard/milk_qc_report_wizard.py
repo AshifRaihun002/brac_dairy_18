@@ -40,12 +40,41 @@ class MilkChallanFactoryQCReportWizard(models.TransientModel):
 
         return self.env['milk.transfer'].search(domain)
 
+    def group_by_report_type(self, records):
+        grouped = {}
+
+        if self.report_type == 'chalan_wise':
+            # Group by record itself (each challan)
+            for rec in records:
+                grouped.setdefault(rec.id, []).append(rec)
+
+        elif self.report_type == 'cc_wise':
+            # Group by chilling center
+            for rec in records:
+                key = rec.chilling_center_id.id
+                grouped.setdefault(key, []).append(rec)
+
+        elif self.report_type == 'area_wise':
+            # Group by area
+            for rec in records:
+                key = rec.area_id.id
+                grouped.setdefault(key, []).append(rec)
+
+        elif self.report_type == 'region_wise':
+            # Group by region
+            for rec in records:
+                key = rec.region_id.id
+                grouped.setdefault(key, []).append(rec)
+        return grouped
+
     def print_pdf(self):
         """Generate milk receive pdf report"""
         records = self.get_report_data()
+        grouped_data = self.group_by_report_type(records)
         datas = {
             'start_date': self.start_date,
             'end_date': self.end_date,
             'report_type': self.report_type,
+            'grouped_data': grouped_data,
         }
         return self.env.ref('milk_receipt.action_milk_receipt_qc_report').report_action(records, data=datas)

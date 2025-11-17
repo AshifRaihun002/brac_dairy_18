@@ -26,18 +26,12 @@
                         <t t-if="start_date &amp; end_date"><span><t t-esc="start_date"/> - <t t-esc="end_date"/></span></t>
                     </div>
 
-                    <!-- Report Date Range -->
-                    <p style="text-align:center; font-size:14px;">
-<!--                        <strong>From: </strong> <t t-esc="data.get('start_date')"/>-->
-<!--                        <strong>To: </strong> <t t-esc="data.get('end_date')"/>-->
-                    </p>
-
                     <!-- Main Table -->
                     <table class="table table-bordered" border="1">
                         <thead>
                             <tr style="background:#EEE; font-weight:bold; text-align:center;">
                                 <th rowspan="3">S NO</th>
-                                <th rowspan="3">Name of CC</th>
+                                <th rowspan="3">Name</th>
 
                                 <!-- Quantity -->
                                 <th colspan="4">Quantity (Ltr)</th>
@@ -127,7 +121,6 @@
                         </thead>
 
                         <tbody>
-
                             <!-- Row Loop -->
                             <t t-set="counter" t-value="1"/>
 
@@ -138,19 +131,22 @@
                                         <t t-set="counter" t-value="counter + 1"/>
                                     </td>
                                     <td>
-                                        <t t-esc="line.chilling_center_id.name or ''"/>
+                                        <t t-if="report_type=='chalan_wise'"><t t-esc="line.name or ''"/></t>
+                                        <t t-if="report_type=='cc_wise'"><t t-esc="line.chilling_center_id.name or ''"/></t>
+                                        <t t-if="report_type=='area_wise'"><t t-esc="line.area_id.name or ''"/></t>
+                                        <t t-if="report_type=='region_wise'"><t t-esc="line.region_id.name or ''"/></t>
                                     </td>
                                     <td>
-                                        <t t-esc="'%.2f' % (line.chilling_center_qty_ltr) or 0.0"/>
+                                        <t t-esc="'%.3f' % (line.chilling_center_qty_ltr) or 0.0"/>
                                     </td>
                                     <td>
-                                        <t t-esc="'%.2f' % (line.factory_qty_ltr) or 0.0"/>
+                                        <t t-esc="'%.3f' % (line.factory_qty_ltr) or 0.0"/>
                                     </td>
                                     <td>
-                                        <t t-esc="'%.2f' % (line.chilling_center_qty_ltr - line.factory_qty_ltr) or 0.0"/>
+                                        <t t-esc="'%.3f' % (line.chilling_center_qty_ltr - line.factory_qty_ltr) or 0.0"/>
                                     </td>
                                     <td>
-                                        <t t-esc="'%.2f' % (((line.chilling_center_qty_ltr - line.factory_qty_ltr) / (line.chilling_center_qty_ltr or 1)) * 100) or 0.0"/>
+                                        <t t-esc="'%.3f' % (((line.chilling_center_qty_ltr - line.factory_qty_ltr) / (line.chilling_center_qty_ltr or 1)) * 100) or 0.0"/>
                                     </td>
                                     <td>
                                         <t t-esc="line.fat_chilling_percent or 0.0"/>
@@ -160,20 +156,20 @@
                                     </td>
 
                                     <td>
-                                        <t t-esc="(line.fat_chilling_percent - line.fat_factory_percent) or 0.0"/>
+                                        <t t-esc="'%.3f' % (line.fat_chilling_percent - line.fat_factory_percent) or 0.0"/>
                                     </td>
                                     <td>
-                                        <t t-esc="'%.2f' % (line.clr_chilling) or 0.0"/>
+                                        <t t-esc="'%.3f' % (line.clr_chilling) or 0.0"/>
                                     </td>
                                     <td>
-                                        <t t-esc="'%.2f' % (line.clr_factory) or 0.0"/>
+                                        <t t-esc="'%.3f' % (line.clr_factory) or 0.0"/>
                                     </td>
                                     <td>
-                                        <t t-esc="'%.2f' % (line.clr_chilling - line.clr_factory) or 0.0"/>
+                                        <t t-esc="'%.3f' % (line.clr_chilling - line.clr_factory) or 0.0"/>
                                     </td>
-                                    <td><t t-esc="'%.2f' % (line.snf_chilling) or 0.0"/></td>
-                                    <td><t t-esc="'%.2f' % (line.snf_factory) or 0.0"/></td>
-                                    <td><t t-esc="'%.2f' % (line.snf_chilling - line.snf_factory) or 0.0"/></td>
+                                    <td><t t-esc="'%.3f' % (line.snf_chilling) or 0.0"/></td>
+                                    <td><t t-esc="'%.3f' % (line.snf_factory) or 0.0"/></td>
+                                    <td><t t-esc="'%.3f' % (line.snf_chilling - line.snf_factory) or 0.0"/></td>
                                     <td><t t-esc="0"/></td>
                                     <td><t t-esc="0"/></td>
                                     <td><t t-esc="0"/></td>
