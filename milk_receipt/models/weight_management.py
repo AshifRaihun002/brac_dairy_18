@@ -67,7 +67,7 @@ class LineOfWeightLog(models.Model):
     def action_confirm_tare_weight(self):
         for rec in self:
             rec.weight_management_id.total_tare_weight = rec.weight_kgs
-            rec._create_weight_line()
+            # rec._create_weight_line()
             rec.state = 'confirm'
 
     # Fields from the process descriptions
