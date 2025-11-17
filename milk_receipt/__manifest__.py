@@ -53,6 +53,7 @@
 
         #wizard
         'wizard/milk_qc_report_wizard_view.xml',
+        'wizard/silo_wise_milk_received_wizard_view.xml',
 
         #reports
         'reports/milk_qc_report_action.xml',
