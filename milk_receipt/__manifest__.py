@@ -10,7 +10,7 @@
     'author': "Mir Info System, Md Raihan Alam",
 
     'category': 'Uncategorized',
-    'version': '18.0.0.2.8',
+    'version': '18.0.0.2.9',
     'license': 'LGPL-3',
 
     # any module necessary for this one to work correctly
@@ -54,6 +54,7 @@
 
         #wizard
         'wizard/milk_qc_report_wizard_view.xml',
+        'wizard/silo_wise_milk_received_wizard_view.xml',
 
         #reports
         'reports/milk_qc_report_action.xml',
