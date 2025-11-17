@@ -10,6 +10,14 @@ class ReceiptCreditNoteLine(models.Model):
     chilling_center_id = fields.Many2one('res.company', string='Chilling Center')
     date = fields.Date(string='Date')
     name = fields.Char(string='Name')
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get('name', 'New') == 'New':
+                vals['name'] = self.env['ir.sequence'].next_by_code('receipt.credit.note.line.seq') or 'New'
+        return super(ReceiptCreditNote, self).create(vals_list)
+
     quantity = fields.Float(string='Quantity')
     avg_price = fields.Float(string='Average Price')
     amount = fields.Float(string='Amount')
@@ -22,6 +30,14 @@ class ReceiptCreditNote(models.Model):
 
     line_ids = fields.One2many('receipt.credit.note.line', 'receipt_credit_note_id', string='Receipt Credit Note Lines')
     name = fields.Char(string='Name', default='New', copy=False)
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get('name', 'New') == 'New':
+                vals['name'] = self.env['ir.sequence'].next_by_code('receipt.credit.note.seq') or 'New'
+        return super(ReceiptCreditNote, self).create(vals_list)
+
     state = fields.Selection([
         ('draft', 'Draft'),
         ('confirm', 'Confirm'),
@@ -35,6 +51,8 @@ class ReceiptCreditNote(models.Model):
     vendor_bill_ids = fields.Many2many('account.move', string='Vendor Bill')
     journal_id = fields.Many2one('account.journal', string='Journal')
     factory_move_id = fields.Many2one('account.move', string='Factory Move')
+    ho_move_id = fields.Many2one('account.move', string='HO Move')
+    company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company)
 
     def action_generate(self):
         unloade_sudo = self.env['milk.unloading'].sudo()
@@ -59,9 +77,9 @@ class ReceiptCreditNote(models.Model):
                 line_dicts[bills.chilling_center_id]['date'] = bills.date
                 line_dicts[bills.chilling_center_id]['name'] = bills.name
             line_create_vals = []
-            line_sudo=self.env['receipt.credit.note.line'].sudo()
+            line_sudo = self.env['receipt.credit.note.line'].sudo()
             for chilling_center_id, values in line_dicts.items():
-                line=line_sudo.create({
+                line = line_sudo.create({
                     'receipt_credit_note_id': record.id,
                     'chilling_center_id': chilling_center_id.id,
                     'date': values.get('date', fields.Date.today()),
@@ -83,12 +101,17 @@ class ReceiptCreditNote(models.Model):
         - CREDIT: Journal's Default Account (for the total amount)
         """
         self.ensure_one()
+        head_office = self.env['res.company'].sudo().search([('is_head_office', '=', True)], limit=1)
 
+        if not head_office:
+            raise UserError(_("Head Office not found!"))
+
+        ho_current_account = head_office.current_account_id
         if not self.journal_id:
             raise UserError(_("Please set a Factory Journal before creating a journal entry."))
 
-        if not self.journal_id.default_account_id:
-            raise UserError(_("The selected journal '%s' does not have a Default Account set.") % self.journal_id.name)
+        if not ho_current_account:
+            raise UserError(_("Ho Current Account not found"))
 
         if not self.line_ids:
             raise UserError(_("You cannot create a journal entry with no lines."))
@@ -122,7 +145,7 @@ class ReceiptCreditNote(models.Model):
         # Create Credit line (Total Amount)
         move_lines.append((0, 0, {
             'name': _("Total Receipt Credit Note"),
-            'account_id': self.journal_id.default_account_id.id,
+            'account_id': ho_current_account.id,
             'debit': 0.0,
             'credit': self.total_amount,
         }))
@@ -138,11 +161,56 @@ class ReceiptCreditNote(models.Model):
             'date': self.to_date or fields.Date.today(),
             'ref': self.name,
             'line_ids': move_lines,
+            'company_id': self.company_id.id,
         }
         move = self.env['account.move'].create(move_vals)
+
         move.action_post()
 
-        return move
+        ho_move_lines = []
+        for line in self.line_ids:
+            if not line.chilling_center_id:
+                raise UserError(_("A line is missing its Chilling Center."))
+
+            # A res.company (chilling_center_id) is also a res.partner,
+            # so we can access its payable account directly.
+            partner = line.chilling_center_id.partner_id
+            payable_account = partner.property_account_payable_id
+
+            if not payable_account:
+                raise UserError(_("Cannot find a Payable Account for Chilling Center '%s'.") % partner.name)
+
+            ho_move_lines.append((0, 0, {
+                'name': _("Payable: %s") % partner.name,
+                'partner_id': partner.id,
+                'account_id': payable_account.id,
+                'debit': 0.0,
+                'credit': line.amount,
+            }))
+            total_debit += line.amount
+
+        # Create Credit line (Total Amount)
+        ho_move_lines.append((0, 0, {
+            'name': _("Total Receipt Credit Note"),
+            'account_id': self.company_id.current_account_id.id,
+            'debit': self.total_amount,
+            'credit': 0.0,
+        }))
+        ho_journal = self.env['account.journal'].sudo().search(
+            [('company_id', '=', head_office.id), ('type', '=', 'general')], limit=1)
+        if not ho_journal:
+            raise UserError(_("Ho General Journal not found"))
+
+        ho_move = self.env['account.move'].sudo().create({
+            'journal_id': ho_journal.id,
+            'date': self.to_date or fields.Date.today(),
+            'ref': self.name,
+            'company_id': head_office.id,
+            'line_ids': ho_move_lines,
+        })
+        ho_move.action_post()
+
+        return move, ho_move
 
     def _create_chilling_center_moves(self):
         """
@@ -151,13 +219,17 @@ class ReceiptCreditNote(models.Model):
         - CREDIT: Chilling Center's Receivable Account
         """
         self.ensure_one()
+        head_office = self.env['res.company'].sudo().search([('is_head_office', '=', True)], limit=1)
+        if not head_office:
+            raise UserError(_("Head Office not found!"))
 
+        ho_current_account = head_office.current_account_id
         if not self.journal_id:
             raise UserError(_("Please set a Chilling Center Journal before creating journal entries."))
 
-        if not self.journal_id.default_account_id:
+        if not ho_current_account:
             raise UserError(
-                _("The selected Chilling Center Journal '%s' does not have a Default Account set.") % self.chilling_center_journal_id.name)
+                _("HO current account not found") % self.chilling_center_journal_id.name)
 
         for line in self.line_ids:
             if not line.chilling_center_id:
@@ -172,13 +244,11 @@ class ReceiptCreditNote(models.Model):
             if not receivable_account:
                 raise UserError(_("Cannot find a Receivable Account for Chilling Center '%s'.") % partner.name)
 
-            debit_account = self.journal_id.default_account_id
-
             move_lines = [
                 # Debit line
                 (0, 0, {
                     'name': _("CC Receivable: %s") % partner.name,
-                    'account_id': debit_account.id,
+                    'account_id': ho_current_account.id,
                     'debit': line.amount,
                     'credit': 0.0,
                 }),
@@ -191,12 +261,16 @@ class ReceiptCreditNote(models.Model):
                     'credit': line.amount,
                 })
             ]
-
+            cc_journal = self.env['account.journal'].sudo().search(
+                [('company_id', '=', line.chilling_center_id.id), ('type', '=', 'general')], limit=1)
+            if not cc_journal:
+                raise UserError(_("CC General Journal not found"))
             move_vals = {
-                'journal_id': self.journal_id.id,
+                'journal_id': cc_journal.id,
                 'date': line.date or self.to_date or fields.Date.today(),
                 'ref': _("%s - %s") % (self.name, partner.name),
                 'line_ids': move_lines,
+                'company_id': line.chilling_center_id.id,
             }
             move = self.env['account.move'].create(move_vals)
             move.action_post()
@@ -219,20 +293,21 @@ class ReceiptCreditNote(models.Model):
                     raise UserError(_("Please generate lines first."))
 
             # 1. Create the main factory move
-            move_factory = record._create_factory_account_move()
+            move_factory, ho_move = record._create_factory_account_move()
 
             # 2. Create the individual chilling center moves
             record._create_chilling_center_moves()
 
             record.write({
                 'factory_move_id': move_factory.id,
+                'ho_move_id': ho_move.id,
                 'state': 'confirm'
             })
 
     def action_draft(self):
         """Resets to draft, unlinks all journal entries."""
         for record in self:
-            moves_to_clear = record.line_ids.mapped('factory_move_id')
+            moves_to_clear = record.line_ids.mapped('cc_move_id')
             if record.factory_move_id:
                 moves_to_clear |= record.factory_move_id
 
