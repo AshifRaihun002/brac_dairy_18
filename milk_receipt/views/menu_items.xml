@@ -179,4 +179,14 @@
               action="milk_receipt.action_milk_challan_factory_qc"
               sequence="25"/>
 
+    <menuitem id="menu_credit_note_root"
+              name="Factory Credit Notes"
+              parent="milk_receipt.menu_dairy_milk_receipt_root"
+              sequence="60"/>
+    <menuitem id="menu_credit_note"
+              name="Factory Credit Note"
+              parent="menu_credit_note_root"
+              action="milk_receipt.action_receipt_credit_note"
+              sequence="20"/>
+
 </odoo>
