@@ -445,7 +445,7 @@ class FleetTrip(models.Model):
                 trip.cip_status = 'requires_full_cip'
             elif trip.time_since_last_cip < 24:
                 trip.cip_status = 'clean'
-            elif trip.time_since_last_cip < 48:
+            elif trip.time_since_last_cip > 24 and trip.time_since_last_cip < 48:
                 trip.cip_status = 'requires_sterilization'
             else:
                 trip.cip_status = 'requires_full_cip'

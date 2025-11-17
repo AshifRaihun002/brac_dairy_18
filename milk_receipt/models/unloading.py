@@ -194,7 +194,9 @@ class MilkUnloading(models.Model):
         for rec in self:
             if not rec.is_vendor_bill_created:
                 for ch in rec.challan_ids:
-                    ch.action_create_invoice_batch()
+                    ch.action_create_invoice()
+                    for inv in ch.invoice_ids:
+                        inv.action_post()
                     base_price = rec.calculate_base_price(ch.fat_factory_percent, ch.clr_factory)
 
                     vendor_bill = self.env['account.move'].create({

@@ -242,7 +242,7 @@
     <!-- Fleet CIP - Awaiting CIP Action -->
     <record id="action_fleet_cip_awaiting" model="ir.actions.act_window">
         <field name="name">Awaiting CIP</field>
-        <field name="res_model">fleet.vehicle</field>
+        <field name="res_model">fleet.trip</field>
         <field name="view_mode">list,kanban,form</field>
         <field name="domain">[('fleet_body_type', '=', 'tanker'), ('state', '=', 'awaiting_cip')]</field>
         <field name="context">{'search_default_state': 'awaiting_cip'}</field>
