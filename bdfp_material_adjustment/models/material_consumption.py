@@ -15,9 +15,11 @@ class MaterialConsumption(models.Model):
                                          default=lambda self: self.env.company.id)
     is_adjusted = fields.Boolean(string="Is Adjusted", readonly=True, default=False)
     accounting_date = fields.Date(string="Accounting Date", tracking=True, default=fields.Date.context_today)
-    state = fields.Selection([('draft', 'Draft'), ('confirm', 'Confirm'), ('done', 'Done')], string="Status", default='draft')
+    state = fields.Selection([('draft', 'Draft'), ('confirm', 'Confirm'), ('done', 'Done')], string="Status", default='draft',
+                             tracking=True)
     picking_ids = fields.One2many('stock.picking', 'material_consumption_id', string='Pickings')
     picking_count = fields.Integer(string="Pickings Count", compute='_compute_picking_count', store=True)
+    type = fields.Selection([('fuel', 'Fuel'), ('others', 'Others')], string="Type", default='others', tracking=True)
 
     @api.depends('picking_ids')
     def _compute_picking_count(self):
@@ -115,7 +117,7 @@ class MaterialConsumptionLine(models.Model):
     _description = 'Material Consumption Line'
 
     consumption_id = fields.Many2one('material.consumption', string="Consumption")
-    type = fields.Selection([('fuel', 'Fuel'), ('others', 'Others')], string="Type", default='others')
+    type = fields.Selection(related='consumption_id.type', string="Type", store=True)
     product_id = fields.Many2one('product.product', string="Product")
     quantity = fields.Float(string="Consumed Quantity", default=0.0)
     uom_id = fields.Many2one('uom.uom', string="UoM", related='product_id.uom_id', store=True)
@@ -153,6 +155,8 @@ class MaterialConsumptionLine(models.Model):
     @api.onchange('generator_id', 'hours')
     def _onchange_generator_id(self):
         for line in self:
+            if line.generator_id:
+                line.product_id = self.env['product.product'].sudo().search([('is_fuel', '=', True)], limit=1).id or False
             if line.generator_id and line.hours:
                 line.quantity = line.generator_id.per_hour_consumption * line.hours
 
