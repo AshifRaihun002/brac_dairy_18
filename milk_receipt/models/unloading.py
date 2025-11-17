@@ -205,6 +205,7 @@ class MilkUnloading(models.Model):
                         'partner_id': ch.chilling_center_id.partner_id.id,
                         'company_id': self.env.company.id,
                         'date': ch.transfer_date or fields.Date.today(),
+                        'invoice_date': ch.transfer_date or fields.Date.today(),
                         'invoice_line_ids': [(0, 0, {
                             'product_id': milk.id,
                             'quantity': ch.factory_qty_ltr,
@@ -989,7 +990,7 @@ class MilkUnloadingLine(models.Model):
             if rec.compartment_rc and rec.unloading_id.is_rc_unloaded:
                 raise ValidationError(_("Cannot select RC. Already Unloaded"))
 
-    silo_id = fields.Many2one('silo.management', string="Destination Silo", required=False, check_company=True)
+    silo_id = fields.Many2one('silo.management', string="Destination Silo", required=True, check_company=True)
 
     # Related fields to help the user choose a silo (Step 4.4.2)
     silo_capacity = fields.Float(string="Silo Capacity (Kgs)", compute='_compute_silo_info', store=True, readonly=False)

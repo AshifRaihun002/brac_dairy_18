@@ -55,35 +55,35 @@
                 <table class="table table-bordered" border="1">
                     <thead>
                         <tr style="background:#EEE; font-weight:bold; text-align:center;">
-                            <th rowspan="3">S NO</th>
-                            <th rowspan="3">Name</th>
+                            <th rowspan="3" class="text-center">S NO</th>
+                            <th rowspan="3" class="text-center">Name</th>
 
                             <!-- Quantity -->
-                            <th colspan="4">Quantity (Ltr)</th>
+                            <th colspan="4" class="text-center">Quantity (Ltr)</th>
 
                             <!-- FAT -->
-                            <th colspan="3">Fat %</th>
+                            <th colspan="3" class="text-center">Fat %</th>
 
                             <!-- CLR -->
-                            <th colspan="3">CLR</th>
+                            <th colspan="3" class="text-center">CLR</th>
 
                             <!-- SNF -->
-                            <th colspan="3">SNF</th>
+                            <th colspan="3" class="text-center">SNF</th>
 
                             <!-- Adulteration -->
-                            <th colspan="8">Adulteration Milk</th>
+                            <th colspan="8" class="text-center">Adulteration Milk</th>
 
                             <!-- Total Adulteration -->
-                            <th colspan="2" rowspan="2">Total Adulteration</th>
+                            <th colspan="2" rowspan="2" class="text-center">Total Adulteration</th>
 
                             <!-- Alcoholic -->
-                            <th colspan="2" rowspan="2">Alcoholic +ve</th>
+                            <th colspan="2" rowspan="2" class="text-center">Alcoholic +ve</th>
 
                             <!-- Acidity -->
-                            <th colspan="4">Acidity Milk</th>
+                            <th colspan="4" class="text-center">Acidity Milk</th>
 
                             <!-- Good Quality -->
-                            <th colspan="2" rowspan="2">Good Quality Milk</th>
+                            <th colspan="2" rowspan="2" class="text-center">Good Quality Milk</th>
                         </tr>
                         <tr>
                             <th rowspan="2">Chilling</th>
@@ -210,49 +210,49 @@
                                     <t t-esc="'%.3f' % (line['snf_diff'])"/>
                                 </td>
                                 <td>
-                                    <t t-esc="0"/>
+                                    <t t-esc="'%.3f' % (line['factory_salt'])"/>
+                                </td>
+                                <td>
+                                    <t t-esc="'%.3f' % (line['factory_sugar'])"/>
+                                </td>
+                                <td>
+                                    <t t-esc="'%.3f' % (line['factory_soda'])"/>
+                                </td>
+                                <td>
+                                    <t t-esc="'%.3f' % (line['factory_formalin'])"/>
+                                </td>
+                                <td>
+                                    <t t-esc="'%.3f' % (line['factory_urea'])"/>
+                                </td>
+                                <td>
+                                    <t t-esc="'%.3f' % (line['factory_starch'])"/>
+                                </td>
+                                <td>
+                                    <t t-esc="'%.3f' % (line['factory_hydrogen_peroxide'])"/>
+                                </td>
+                                <td>
+                                    <t t-esc="'%.3f' % (line['factory_extra_fat'])"/>
+                                </td>
+                                <td>
+                                    <t t-esc="'%.3f' % (line['total_adulteration'])"/>
                                 </td>
                                 <td>
                                     <t t-esc="0"/>
                                 </td>
                                 <td>
-                                    <t t-esc="0"/>
+                                    <t t-esc="'%.3f' % (line['factory_alcohol'])"/>
                                 </td>
                                 <td>
                                     <t t-esc="0"/>
                                 </td>
                                 <td>
-                                    <t t-esc="0"/>
+                                    <t t-esc="'%.3f' % (line['acidity_chilling'])"/>
                                 </td>
                                 <td>
                                     <t t-esc="0"/>
                                 </td>
                                 <td>
-                                    <t t-esc="0"/>
-                                </td>
-                                <td>
-                                    <t t-esc="0"/>
-                                </td>
-                                <td>
-                                    <t t-esc="0"/>
-                                </td>
-                                <td>
-                                    <t t-esc="0"/>
-                                </td>
-                                <td>
-                                    <t t-esc="0"/>
-                                </td>
-                                <td>
-                                    <t t-esc="0"/>
-                                </td>
-                                <td>
-                                    <t t-esc="0"/>
-                                </td>
-                                <td>
-                                    <t t-esc="0"/>
-                                </td>
-                                <td>
-                                    <t t-esc="0"/>
+                                    <t t-esc="'%.3f' % (line['acidity_factory'])"/>
                                 </td>
                                 <td>
                                     <t t-esc="0"/>
