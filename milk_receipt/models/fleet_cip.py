@@ -298,10 +298,11 @@ class FleetCIP(models.Model):
             
             # Update vehicle status to 'Ready for Trip'
             # rec.vehicle_id.write({
-            #     'state': 'available',
-            #     'last_cip_time': rec.cip_datetime,
-            #     'last_cip_id': rec.id,
-            # })
+            rec.trip_id.write({
+                # 'state': 'available',
+                'last_cip_time': rec.cip_datetime,
+                # 'last_cip_id': rec.id,
+            })
             
             # Update trip state if exists
             if rec.trip_id and rec.trip_id.state == 'awaiting_cip':
