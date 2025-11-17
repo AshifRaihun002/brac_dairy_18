@@ -95,59 +95,59 @@ class MilkDeliveryQCWizard(models.TransientModel):
     fc_chamber_clean = fields.Selection([
         ('ok', 'OK'),
         ('not_ok', 'Not OK')
-    ], string='FC Chamber Clean')
+    ], string='FC Chamber Clean', default='ok')
     fc_custick = fields.Selection([
         ('positive', '(+) Positive'),
         ('negative', '(-) Negative')
-    ], string='FC Custick')
+    ], string='FC Custick', default='negative')
     
     # FC Organoleptic
     fc_smell = fields.Selection([
         ('pass', 'Pass'),
         ('fail', 'Fail')
-    ], string='FC Smell')
+    ], string='FC Smell', default='pass')
     fc_taste = fields.Selection([
         ('pass', 'Pass'),
         ('fail', 'Fail')
-    ], string='FC Taste')
+    ], string='FC Taste', default='pass')
     fc_color = fields.Selection([
         ('pass', 'Pass'),
         ('fail', 'Fail')
-    ], string='FC Color')
+    ], string='FC Color', default='pass')
     
     # FC Adulteration Test
     fc_soda = fields.Selection([
         ('positive', 'Positive'),
         ('negative', 'Negative')
-    ], string='FC Soda')
+    ], string='FC Soda', default='negative')
     fc_formalin = fields.Selection([
         ('positive', 'Positive'),
         ('negative', 'Negative')
-    ], string='FC Formalin')
+    ], string='FC Formalin', default='negative')
     fc_salt = fields.Selection([
         ('positive', 'Positive'),
         ('negative', 'Negative')
-    ], string='FC Salt')
+    ], string='FC Salt', default='negative')
     fc_sugar = fields.Selection([
         ('positive', 'Positive'),
         ('negative', 'Negative')
-    ], string='FC Sugar')
+    ], string='FC Sugar', default='negative')
     fc_hydrogen_peroxide = fields.Selection([
         ('positive', 'Positive'),
         ('negative', 'Negative')
-    ], string='FC Hydrogen Peroxide')
+    ], string='FC Hydrogen Peroxide', default='negative')
     fc_vegetable_fat = fields.Selection([
         ('positive', 'Positive'),
         ('negative', 'Negative')
-    ], string='FC Vegetable Fat')
+    ], string='FC Vegetable Fat', default='negative')
     fc_starch = fields.Selection([
         ('positive', 'Positive'),
         ('negative', 'Negative')
-    ], string='FC Starch')
+    ], string='FC Starch', default='negative')
     fc_urea = fields.Selection([
         ('positive', 'Positive'),
         ('negative', 'Negative')
-    ], string='FC Urea')
+    ], string='FC Urea', default='negative')
     
     # FC Chemical & Physical Tests
     fc_fat = fields.Float(string='FC Fat (%)', digits=(5, 2))
@@ -169,11 +169,11 @@ class MilkDeliveryQCWizard(models.TransientModel):
     fc_alcohol = fields.Selection([
         ('pass', 'Pass'),
         ('fail', 'Fail')
-    ], string='FC Alcohol')
+    ], string='FC Alcohol', default='pass')
     fc_cob = fields.Selection([
         ('pass', 'Pass'),
         ('fail', 'Fail')
-    ], string='FC COB (Clot on Boiling)')
+    ], string='FC COB (Clot on Boiling)', default='pass')
     fc_ph = fields.Float(string='FC pH', digits=(5, 2))
     
     @api.depends('milk_transfer_id', 'milk_transfer_id.chilling_center_id')
@@ -189,59 +189,59 @@ class MilkDeliveryQCWizard(models.TransientModel):
     mc_chamber_clean = fields.Selection([
         ('ok', 'OK'),
         ('not_ok', 'Not OK')
-    ], string='MC Chamber Clean')
+    ], string='MC Chamber Clean', default='ok')
     mc_custick = fields.Selection([
         ('positive', '(+) Positive'),
         ('negative', '(-) Negative')
-    ], string='MC Custick')
+    ], string='MC Custick', default='negative')
     
     # MC Organoleptic
     mc_smell = fields.Selection([
         ('pass', 'Pass'),
         ('fail', 'Fail')
-    ], string='MC Smell')
+    ], string='MC Smell', default='pass')
     mc_taste = fields.Selection([
         ('pass', 'Pass'),
         ('fail', 'Fail')
-    ], string='MC Taste')
+    ], string='MC Taste', default='pass')
     mc_color = fields.Selection([
         ('pass', 'Pass'),
         ('fail', 'Fail')
-    ], string='MC Color')
+    ], string='MC Color', default='pass')
     
     # MC Adulteration Test
     mc_soda = fields.Selection([
         ('positive', 'Positive'),
         ('negative', 'Negative')
-    ], string='MC Soda')
+    ], string='MC Soda', default='negative')
     mc_formalin = fields.Selection([
         ('positive', 'Positive'),
         ('negative', 'Negative')
-    ], string='MC Formalin')
+    ], string='MC Formalin', default='negative')
     mc_salt = fields.Selection([
         ('positive', 'Positive'),
         ('negative', 'Negative')
-    ], string='MC Salt')
+    ], string='MC Salt', default='negative')
     mc_sugar = fields.Selection([
         ('positive', 'Positive'),
         ('negative', 'Negative')
-    ], string='MC Sugar')
+    ], string='MC Sugar', default='negative')
     mc_hydrogen_peroxide = fields.Selection([
         ('positive', 'Positive'),
         ('negative', 'Negative')
-    ], string='MC Hydrogen Peroxide')
+    ], string='MC Hydrogen Peroxide', default='negative')
     mc_vegetable_fat = fields.Selection([
         ('positive', 'Positive'),
         ('negative', 'Negative')
-    ], string='MC Vegetable Fat')
+    ], string='MC Vegetable Fat', default='negative')
     mc_starch = fields.Selection([
         ('positive', 'Positive'),
         ('negative', 'Negative')
-    ], string='MC Starch')
+    ], string='MC Starch', default='negative')
     mc_urea = fields.Selection([
         ('positive', 'Positive'),
         ('negative', 'Negative')
-    ], string='MC Urea')
+    ], string='MC Urea', default='negative')
     
     # MC Chemical & Physical Tests
     mc_fat = fields.Float(string='MC Fat (%)', digits=(5, 2))
@@ -263,70 +263,70 @@ class MilkDeliveryQCWizard(models.TransientModel):
     mc_alcohol = fields.Selection([
         ('pass', 'Pass'),
         ('fail', 'Fail')
-    ], string='MC Alcohol')
+    ], string='MC Alcohol', default='pass')
     mc_cob = fields.Selection([
         ('pass', 'Pass'),
         ('fail', 'Fail')
-    ], string='MC COB (Clot on Boiling)')
+    ], string='MC COB (Clot on Boiling)', default='pass')
     mc_ph = fields.Float(string='MC pH', digits=(5, 2))
     
     # RC Chamber QC Fields
     rc_chamber_clean = fields.Selection([
         ('ok', 'OK'),
         ('not_ok', 'Not OK')
-    ], string='RC Chamber Clean')
+    ], string='RC Chamber Clean', default='ok')
     rc_custick = fields.Selection([
         ('positive', '(+) Positive'),
         ('negative', '(-) Negative')
-    ], string='RC Custick')
+    ], string='RC Custick', default='negative')
     
     # RC Organoleptic
     rc_smell = fields.Selection([
         ('pass', 'Pass'),
         ('fail', 'Fail')
-    ], string='RC Smell')
+    ], string='RC Smell', default='pass')
     rc_taste = fields.Selection([
         ('pass', 'Pass'),
         ('fail', 'Fail')
-    ], string='RC Taste')
+    ], string='RC Taste', default='pass')
     rc_color = fields.Selection([
         ('pass', 'Pass'),
         ('fail', 'Fail')
-    ], string='RC Color')
+    ], string='RC Color', default='pass')
     
     # RC Adulteration Test
     rc_soda = fields.Selection([
         ('positive', 'Positive'),
         ('negative', 'Negative')
-    ], string='RC Soda')
+    ], string='RC Soda', default='negative')
     rc_formalin = fields.Selection([
         ('positive', 'Positive'),
         ('negative', 'Negative')
-    ], string='RC Formalin')
+    ], string='RC Formalin', default='negative')
     rc_salt = fields.Selection([
         ('positive', 'Positive'),
         ('negative', 'Negative')
-    ], string='RC Salt')
+    ], string='RC Salt', default='negative')
     rc_sugar = fields.Selection([
         ('positive', 'Positive'),
         ('negative', 'Negative')
-    ], string='RC Sugar')
+    ], string='RC Sugar', default='negative')
     rc_hydrogen_peroxide = fields.Selection([
         ('positive', 'Positive'),
         ('negative', 'Negative')
-    ], string='RC Hydrogen Peroxide')
+    ], string='RC Hydrogen Peroxide', default='negative')
     rc_vegetable_fat = fields.Selection([
         ('positive', 'Positive'),
         ('negative', 'Negative')
-    ], string='RC Vegetable Fat')
+    ], string='RC Vegetable Fat', default='negative')
     rc_starch = fields.Selection([
         ('positive', 'Positive'),
         ('negative', 'Negative')
-    ], string='RC Starch')
+    ], string='RC Starch', default='negative')
     rc_urea = fields.Selection([
         ('positive', 'Positive'),
         ('negative', 'Negative')
-    ], string='RC Urea')
+    ], string='RC Urea', default='negative')
     
     # RC Chemical & Physical Tests
     rc_fat = fields.Float(string='RC Fat (%)', digits=(5, 2))
@@ -348,11 +348,11 @@ class MilkDeliveryQCWizard(models.TransientModel):
     rc_alcohol = fields.Selection([
         ('pass', 'Pass'),
         ('fail', 'Fail')
-    ], string='RC Alcohol')
+    ], string='RC Alcohol', default='pass')
     rc_cob = fields.Selection([
         ('pass', 'Pass'),
         ('fail', 'Fail')
-    ], string='RC COB (Clot on Boiling)')
+    ], string='RC COB (Clot on Boiling)', default='pass')
     rc_ph = fields.Float(string='RC pH', digits=(5, 2))
     
     @api.onchange('check_fc')
