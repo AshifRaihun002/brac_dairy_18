@@ -55,10 +55,12 @@
         #wizard
         'wizard/milk_qc_report_wizard_view.xml',
         'wizard/silo_wise_milk_received_wizard_view.xml',
+        'wizard/daily_milk_received_statement_wizard_view.xml',
 
         #reports
         'reports/milk_qc_report_action.xml',
         'reports/milk_qc_report_template.xml',
+        'reports/daily_milk_received_statement_report_template.xml',
     ],
     'installable': True,
     'application': True,

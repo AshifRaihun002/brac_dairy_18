@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Form view for the Purchase Order Report Wizard -->
+    <record id="view_daily_milk_received_statement_wizard_form" model="ir.ui.view">
+        <field name="name">Daily Milk Received Statement Wizard</field>
+        <field name="model">daily.milk.received.statement.report</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <field name="start_date"/>
+                        <field name="end_date"/>
+                        <field name="company_id" invisible="1"/>
+                    </group>
+                </sheet>
+                <footer>
+                    <button class="btn-info" name="print_pdf" string="PDF" type="object"/>
+                    <button class="btn-secondary" special="cancel" string="Cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Action to open the wizard -->
+    <record id="action_daily_milk_received_statement_wizard" model="ir.actions.act_window">
+        <field name="name">Daily Milk Received Statement</field>
+        <field name="res_model">daily.milk.received.statement.report</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="view_daily_milk_received_statement_wizard_form"/>
+        <field name="target">new</field>
+    </record>
+
+    <!-- Menu item to access the wizard -->
+    <menuitem id="daily_milk_received_statement_report_menu" name="Daily Milk Received Statement Report" action="action_daily_milk_received_statement_wizard"
+              parent="milk_receipt.milk_receipt_report" sequence="53"/>
+</odoo>
