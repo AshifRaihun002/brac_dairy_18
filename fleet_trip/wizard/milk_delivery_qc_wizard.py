@@ -67,7 +67,7 @@ class MilkDeliveryQCWizard(models.TransientModel):
     check_fc = fields.Boolean(string='Check FC Chamber')
     check_mc = fields.Boolean(string='Check MC Chamber')
     check_rc = fields.Boolean(string='Check RC Chamber')
-    
+
     # Chamber-wise Chemical Consumption
     fc_chemical_consumption = fields.Boolean(
         string='FC Chemical Consumption',
@@ -419,7 +419,7 @@ class MilkDeliveryQCWizard(models.TransientModel):
                         'uom_id': line.uom_id.id,
                     }))
             return chemical_data
-        
+
         # Create QC records for each selected chamber
         qc_records = []
         
@@ -522,6 +522,27 @@ class MilkDeliveryQCWizard(models.TransientModel):
             })
             qc_records.append(rc_qc.id)
         
+        # Create QC record for own milk chemical consumption if enabled
+        if self.own_chemical_consumption and self.qc_chemical_consumption_id:
+            own_milk_chemical_data = []
+            for line in self.qc_chemical_consumption_id.own_milk_consumption_line_ids:
+                own_milk_chemical_data.append((0, 0, {
+                    'test_name': line.name,
+                    'product_id': line.product_id.id,
+                    'quantity': line.quantity,
+                    'uom_id': line.uom_id.id,
+                }))
+
+            if own_milk_chemical_data:
+                own_milk_qc = self.env['milk.delivery.qc'].create({
+                    'milk_transfer_id': self.milk_transfer_id.id,
+                    'chamber_type': 'own_milk',
+                    'chemical_consumption': True,
+                    'qc_chemical_consumption_id': self.qc_chemical_consumption_id.id,
+                    'chemical_consumption_line_ids': own_milk_chemical_data,
+                })
+                qc_records.append(own_milk_qc.id)
+
         return {'type': 'ir.actions.act_window_close'}
 
 
@@ -535,7 +556,8 @@ class MilkDeliveryQC(models.Model):
     chamber_type = fields.Selection([
         ('fc', 'FC Chamber'),
         ('mc', 'MC Chamber'),
-        ('rc', 'RC Chamber')
+        ('rc', 'RC Chamber'),
+        ('own_milk', 'Own Milk Consumption')
     ], string='Chamber Type', required=True)
     
     qc_date = fields.Datetime(string='QC Date', default=fields.Datetime.now, required=True)
