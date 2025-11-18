@@ -31,25 +31,47 @@
                 <field name="qc_done" invisible="1"/>
             </xpath>
 
-            <xpath expr="//field[@name='alc_cob_chilling']" position="attributes">
-                <attribute name="required">qc_count &gt; 0</attribute>
-            </xpath>
+<!--            <xpath expr="//field[@name='alc_cob_chilling']" position="attributes">-->
+<!--                <attribute name="required">qc_count &gt; 0</attribute>-->
+<!--            </xpath>-->
 
-            <xpath expr="//field[@name='clr_chilling']" position="attributes">
-                <attribute name="required">qc_count &gt; 0</attribute>
-            </xpath>
+<!--            <xpath expr="//field[@name='clr_chilling']" position="attributes">-->
+<!--                <attribute name="required">qc_count &gt; 0</attribute>-->
+<!--            </xpath>-->
 
-            <xpath expr="//field[@name='acidity_chilling']" position="attributes">
-                <attribute name="required">qc_count &gt; 0</attribute>
-            </xpath>
+<!--            <xpath expr="//field[@name='acidity_chilling']" position="attributes">-->
+<!--                <attribute name="required">qc_count &gt; 0</attribute>-->
+<!--            </xpath>-->
 
-            <xpath expr="//field[@name='tanker_out_time']" position="attributes">
-                <attribute name="required">qc_count &gt; 0</attribute>
-            </xpath>
+<!--            <xpath expr="//field[@name='tanker_out_time']" position="attributes">-->
+<!--                <attribute name="required">qc_count &gt; 0</attribute>-->
+<!--            </xpath>-->
 
             <!-- Add qc_count field if not already present -->
             <xpath expr="//field[@name='qc_done']" position="after">
                 <field name="qc_count" invisible="1"/>
+            </xpath>
+
+            <!-- Add chamber QC status fields (hidden, for readonly logic) -->
+            <xpath expr="//field[@name='qc_count']" position="after">
+                <field name="chamber_fc_qc_done" invisible="1"/>
+                <field name="chamber_mc_qc_done" invisible="1"/>
+                <field name="chamber_rc_qc_done" invisible="1"/>
+            </xpath>
+
+            <!-- Modify FC chamber quantity readonly to require QC -->
+            <xpath expr="//field[@name='chamber_fc_quantity_ltr']" position="attributes">
+                <attribute name="readonly">overall_transfer_state != 'draft' or not chamber_fc_qc_done</attribute>
+            </xpath>
+
+            <!-- Modify MC chamber quantity readonly to require QC -->
+            <xpath expr="//field[@name='chamber_mc_quantity_ltr']" position="attributes">
+                <attribute name="readonly">overall_transfer_state != 'draft' or not chamber_mc_qc_done</attribute>
+            </xpath>
+
+            <!-- Modify RC chamber quantity readonly to require QC -->
+            <xpath expr="//field[@name='chamber_rc_quantity_ltr']" position="attributes">
+                <attribute name="readonly">overall_transfer_state != 'draft' or not chamber_rc_qc_done</attribute>
             </xpath>
 
         </field>

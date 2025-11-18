@@ -11,7 +11,7 @@
                 <field name="warehouse_id"/>
                 <field name="cip_start_time"/>
                 <field name="cip_end_time"/>
-                <field name="total_time"/>
+                <field name="total_time" widget="float_time"/>
                 <field name="lab_assiatant"/>
                 <field name="in_charge"/>
                 <field name="state" widget="badge" decoration-success="state == 'submit'"
@@ -101,7 +101,7 @@
                             <field name="current_stock"/>
                             <field name="cip_start_time" readonly="state == 'submit'" required="current_stock &lt;= 0"/>
                             <field name="cip_end_time" readonly="state == 'submit'" required="current_stock &lt;= 0"/>
-                            <field name="total_time" readonly="state == 'submit'"/>
+                            <field name="total_time" readonly="state == 'submit'" widget="float_time"/>
                             <field name="seventy_five_hot_water" readonly="state == 'submit'"/>
                             <field name="three_su_one_twenty" readonly="state == 'submit'"/>
                             <field name="seventy_eighty_hot_water" readonly="state == 'submit'"/>

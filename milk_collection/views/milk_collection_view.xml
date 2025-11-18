@@ -100,7 +100,7 @@
                                 class="oe_stat_button"
                                 icon="fa-file-text-o"
                                 invisible="incentive_move_count == 0">
-                            <field name="incentive_move_count" widget="statinfo" string="Farmer Incentives"/>
+                            <field name="incentive_move_count" widget="statinfo" string="Farmer Carrying and Commission"/>
                         </button>
                     </div>
 
@@ -148,7 +148,7 @@
                                     <field name="producer_code"/>
                                     <field name="total_can" required="1" sum="Total Can"/>
                                     <field name="product_id" options="{'no_create': True, 'no_edit': True}"
-                                           domain="[('is_milk', '=', True)]" readonly="1" force_save="1"/>
+                                           domain="[('is_milk', '=', True)]" readonly="1" force_save="1" optional="hide"/>
                                     <field name="quantity" sum="Total Quantity"/>
                                     <field name="uom_id"/>
                                     <field name="fat"/>
@@ -178,7 +178,7 @@
                                     <field name="commission_amount" optional="hide" sum="Total Commission Amount"/>
                                     <field name="milk_purchase_incentive_per_ltr" optional="hide" readonly="1" force_save="1"/>
                                     <field name="milk_purchase_incentive_amount" optional="hide" sum="Total Milk Purchase Incentive Amount"/>
-                                    <field name="quantity_kg" optional="hide"/>
+                                    <field name="quantity_kg" optional="hide" sum="Total Quantity (Kg)"/>
                                     <field name="fat_kg" optional="hide"/>
                                     <field name="clr_kg" optional="hide"/>
                                     <field name="snf_kg" optional="hide"/>
