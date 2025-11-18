@@ -295,16 +295,17 @@
                                     <field name="cc_code" optional="hide"/>
                                     <field name="total_milk_qty" sum="Total Milk Quantity"/>
                                     <field name="total_amount" sum="Total Amount"/>
-                                    <field name="pi_checked" readonly="1" invisible="pi_checked"/>
-                                    <button name="button_approve_pi" string="Approve PI" invisible="pi_checked"
+                                    <field name="pi_checked" readonly="1" column_invisible="parent.state in ('quality_checked', 'cc_checked', 'approved', 'cancel', 'paid')"/>
+                                    <button name="button_approve_pi" string="Approve PI" column_invisible="parent.state in ('quality_checked', 'cc_checked', 'approved', 'cancel', 'paid')"
+                                            invisible="pi_checked"
                                             class="btn-success" type="object" icon="fa-check"/>
-                                    <field name="qty_checked" readonly="1" invisible="pi_checked"/>
-                                    <button name="button_approve_qty" string="Approve Qty" invisible="qty_checked"
-                                            class="btn-success" type="object" icon="fa-check"/>
-                                    <field name="quality_checked" readonly="1" invisible="pi_checked"/>
+                                    <field name="qty_checked" readonly="1" column_invisible="parent.state in ('quality_checked', 'cc_checked', 'approved', 'cancel', 'paid')"/>
+                                    <button name="button_approve_qty" string="Approve Qty" column_invisible="parent.state in ('quality_checked', 'cc_checked', 'approved', 'cancel', 'paid')"
+                                            class="btn-success" type="object" icon="fa-check" invisible="qty_checked"/>
+                                    <field name="quality_checked" readonly="1" column_invisible="parent.state in ('quality_checked', 'cc_checked', 'approved', 'cancel', 'paid')"/>
                                     <button name="button_approve_quality" string="Approve Quality"
-                                            invisible="quality_checked"
-                                            class="btn-success" type="object" icon="fa-check"/>
+                                            column_invisible="parent.state in ('quality_checked', 'cc_checked', 'approved', 'cancel', 'paid')"
+                                            class="btn-success" type="object" icon="fa-check" invisible="quality_checked"/>
 
                                     <field name="carrying_cost_addition" optional="hide" sum="Total Carrying Cost"/>
                                     <field name="commission_addition" optional="hide" sum="Total Commission"/>
@@ -572,28 +573,28 @@
         <field name="model">farmer.bill.line</field>
         <field name="arch" type="xml">
             <list create="false" delete="false" string="Farmer Wise Bill" duplicate="false">
-                <field name="name"/>
+                <field name="name" optional="hide"/>
                 <field name="producer_id"/>
                 <field name="chilling_center_id"/>
                 <field name="cc_code" optional="hide"/>
                 <field name="total_milk_qty" sum="Total Milk Quantity"/>
                 <field name="total_amount" sum="Total Amount"/>
-                <field name="carrying_cost_addition" optional="show" sum="Total Carrying Cost"/>
-                <field name="commission_addition" optional="show" sum="Total Commission"/>
-                <field name="ai_bill_incentive" optional="show" sum="Total AI Bill Incentive"/>
-                <field name="other_addition" optional="show" sum="Total Other Addition"/>
+                <field name="carrying_cost_addition" optional="hide" sum="Total Carrying Cost"/>
+                <field name="commission_addition" optional="hide" sum="Total Commission"/>
+                <field name="ai_bill_incentive" optional="hide" sum="Total AI Bill Incentive"/>
+                <field name="other_addition" optional="hide" sum="Total Other Addition"/>
                 <field name="total_addition" optional="show" sum="Total Addition"/>
-                <field name="loan_deduction" optional="show" sum="Total Loan Deduction"/>
-                <field name="passbook_deduction" optional="show" sum="Total Passbook Deduction"/>
-                <field name="cattle_feed_deduction" optional="show" sum="Total Cattle Feed Deduction"/>
-                <field name="vaccine_deduction" optional="show" sum="Total Vaccine Deduction"/>
-                <field name="milk_procurement_products_deduction" optional="show"
+                <field name="loan_deduction" optional="hide" sum="Total Loan Deduction"/>
+                <field name="passbook_deduction" optional="hide" sum="Total Passbook Deduction"/>
+                <field name="cattle_feed_deduction" optional="hide" sum="Total Cattle Feed Deduction"/>
+                <field name="vaccine_deduction" optional="hide" sum="Total Vaccine Deduction"/>
+                <field name="milk_procurement_products_deduction" optional="hide"
                        sum="Total Milk Procurement Products Deduction"/>
-                <field name="deworming_deduction" optional="show" sum="Total Deworming Deduction"/>
-                <field name="ai_deduction" optional="show" sum="Total AI Deduction"/>
-                <field name="medicine_deduction" optional="show" sum="Total Medicine Deduction"/>
-                <field name="service_loan_deduction" optional="show" sum="Total Service Loan"/>
-                <field name="other_deduction" sum="Total Other Deduction"/>
+                <field name="deworming_deduction" optional="hide" sum="Total Deworming Deduction"/>
+                <field name="ai_deduction" optional="hide" sum="Total AI Deduction"/>
+                <field name="medicine_deduction" optional="hide" sum="Total Medicine Deduction"/>
+                <field name="service_loan_deduction" optional="hide" sum="Total Service Loan"/>
+                <field name="other_deduction" sum="Total Other Deduction" optional="hide"/>
                 <field name="total_deduction" sum="Total Deduction"/>
                 <field name="net_payable" sum="Total Net Payable"/>
             </list>

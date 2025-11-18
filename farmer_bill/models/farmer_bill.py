@@ -51,9 +51,9 @@ class FarmerBill(models.Model):
         return {
             'name': _('Farmer Bill List'),
             'type': 'ir.actions.act_window',
-            'view_mode': 'list,form',
+            'view_mode': 'list',
             'res_model': 'farmer.bill.line',
-            # 'views': [(self.env.ref('farmer_bill.view_farmer_wise_bill').id, 'list')],
+            'view_id': self.env.ref('farmer_bill.view_farmer_wise_bill').id,
             'domain': [('farmer_bill_id', '=', self.id)],
             'context': {'create': False, 'delete': False, 'edit': False},
         }
@@ -76,7 +76,8 @@ class FarmerBill(models.Model):
                 ('state', '=', 'confirmed'),
                 ('is_adjusted', '=', False),
                 ('farmer_bill_line_id', '=', False),
-                ('farmer_bill_id', '=', False)
+                ('farmer_bill_id', '=', False),
+                ('addition_type', '!=', 'ai_bill_incentive'),
             ])
 
             if add_ded_records:
@@ -103,7 +104,8 @@ class FarmerBill(models.Model):
             other_services = AccountMove.search([
                 ('partner_id', '=', line.producer_id.id),
                 ('is_producer_service', '=', True),
-                ('producer_service_type', 'not in', ('cash', 'loan')),
+                ('producer_service_type', '!=', 'loan'),
+                ('adjustment_type', '=', 'milk_bill'),
                 ('date', '<=', self.date_end),
                 ('state', '=', 'posted'),
                 ('payment_state', 'in', ('not_paid', 'partial')),
@@ -450,7 +452,8 @@ class FarmerBill(models.Model):
             if available_service_cash > 0:
                 service_cash_moves = line.service_cash_order_ids.filtered(
                     lambda m: m.is_producer_service
-                              and m.producer_service_type not in ('loan', 'cash')
+                              and m.producer_service_type != 'loan'
+                              and m.adjustment_type == 'milk_bill'
                               and m.payment_state in ('partial', 'not_paid')
                 )
                 sorted_service_cash_moves = service_cash_moves.sorted(lambda m: m.date)
@@ -481,7 +484,7 @@ class FarmerBillLine(models.Model):
     farmer_bill_id = fields.Many2one('farmer.bill', string='Farmer Bill', ondelete='cascade')
     producer_id = fields.Many2one('res.partner', string='Producer', required=True,
                                   domain="[('active_status', '=', 'active')]")
-    producer_code = fields.Char(string='Producer Code', related='producer_id.producer_code', readonly=True)
+    producer_code = fields.Char(string='System Code', related='producer_id.producer_code', readonly=True)
     chilling_center_id = fields.Many2one('res.company', string="Chilling Center", domain="[('is_chilling_center', '=', True)]")
     cc_code = fields.Char(string='Chilling Center Code', related='chilling_center_id.cc_code', readonly=True)
     total_milk_qty = fields.Float(string="Total Milk Quantity", compute="_compute_totals", store=True,
