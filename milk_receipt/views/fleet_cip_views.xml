@@ -13,6 +13,7 @@
                 <field name="cip_datetime"/>
                 <field name="dispatch_date"/>
                 <field name="cip_done_with"/>
+                <field name="tanker_outlet_loc_no"/>
                 <field name="chemical_residue" decoration-danger="chemical_residue=='positive'" decoration-success="chemical_residue=='negative'"/>
                 <field name="physical_check" decoration-danger="physical_check=='not_ok'" decoration-success="physical_check=='ok'"/>
                 <field name="is_cip_checked" widget="boolean_toggle"/>
@@ -80,6 +81,7 @@
                                 <group string="CIP Details">
                                     <field name="cip_done_by"/>
                                     <field name="cip_done_with"/>
+                                    <field name="tanker_outlet_loc_no" required="is_cip_checked" readonly="state not in ('draft', 'in_progress')"/>
                                 </group>
                             </group>
 
