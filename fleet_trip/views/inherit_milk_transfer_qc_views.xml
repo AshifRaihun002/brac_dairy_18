@@ -31,21 +31,21 @@
                 <field name="qc_done" invisible="1"/>
             </xpath>
 
-            <xpath expr="//field[@name='alc_cob_chilling']" position="attributes">
-                <attribute name="required">qc_count &gt; 0</attribute>
-            </xpath>
+<!--            <xpath expr="//field[@name='alc_cob_chilling']" position="attributes">-->
+<!--                <attribute name="required">qc_count &gt; 0</attribute>-->
+<!--            </xpath>-->
 
-            <xpath expr="//field[@name='clr_chilling']" position="attributes">
-                <attribute name="required">qc_count &gt; 0</attribute>
-            </xpath>
+<!--            <xpath expr="//field[@name='clr_chilling']" position="attributes">-->
+<!--                <attribute name="required">qc_count &gt; 0</attribute>-->
+<!--            </xpath>-->
 
-            <xpath expr="//field[@name='acidity_chilling']" position="attributes">
-                <attribute name="required">qc_count &gt; 0</attribute>
-            </xpath>
+<!--            <xpath expr="//field[@name='acidity_chilling']" position="attributes">-->
+<!--                <attribute name="required">qc_count &gt; 0</attribute>-->
+<!--            </xpath>-->
 
-            <xpath expr="//field[@name='tanker_out_time']" position="attributes">
-                <attribute name="required">qc_count &gt; 0</attribute>
-            </xpath>
+<!--            <xpath expr="//field[@name='tanker_out_time']" position="attributes">-->
+<!--                <attribute name="required">qc_count &gt; 0</attribute>-->
+<!--            </xpath>-->
 
             <!-- Add qc_count field if not already present -->
             <xpath expr="//field[@name='qc_done']" position="after">

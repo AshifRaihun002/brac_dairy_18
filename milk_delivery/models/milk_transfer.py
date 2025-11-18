@@ -232,6 +232,12 @@ class MilkTransfer(models.Model):
         if self.fat_chilling_percent is None or self.fat_chilling_percent <= 0:
             raise UserError("Fat % at Chilling Center must be greater than zero to create stock transfer.")
 
+        if not self.alc_cob_chilling:
+            raise UserError("Alc/Cob Chilling test result must be selected before creating stock transfer.")
+
+        if not self.tanker_out_time:
+            raise UserError("Dispatch Time (Tanker Out Time) must be set before creating stock transfer.")
+
         if total_quantity > (self.previous_stock_ltr or 0):
             raise UserError("Total quantity cannot be greater than Remaining stock.")
 
