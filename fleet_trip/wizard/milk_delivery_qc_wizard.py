@@ -540,6 +540,27 @@ class MilkDeliveryQCWizard(models.TransientModel):
                     'chemical_consumption': True,
                     'qc_chemical_consumption_id': self.qc_chemical_consumption_id.id,
                     'chemical_consumption_line_ids': own_milk_chemical_data,
+                    # Explicitly set all QC fields to False to prevent any defaults
+                    'chamber_clean': False,
+                    'custick': False,
+                    'smell': False,
+                    'taste': False,
+                    'color': False,
+                    'soda': False,
+                    'formalin': False,
+                    'salt': False,
+                    'sugar': False,
+                    'hydrogen_peroxide': False,
+                    'vegetable_fat': False,
+                    'starch': False,
+                    'urea': False,
+                    'fat': 0.0,
+                    'clr': 0.0,
+                    'snf': 0.0,
+                    'acidity': 0.0,
+                    'alcohol': False,
+                    'cob': False,
+                    'ph': 0.0,
                 })
                 qc_records.append(own_milk_qc.id)
 
