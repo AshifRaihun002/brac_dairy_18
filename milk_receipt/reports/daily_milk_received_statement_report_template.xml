@@ -3,7 +3,7 @@
     <record id="milk_collection_report_template" model="report.paperformat">
         <field name="name">Milk Challan Factory QC paper format</field>
         <field name="format">A4</field>
-        <field name="orientation">Landscape</field>
+        <field name="orientation">Portrait</field>
         <field name="margin_top">10</field>
         <field name="margin_bottom">15</field>
         <field name="margin_left">7</field>
@@ -49,7 +49,7 @@
                     </div>
                     <h4>
                         <strong>
-                            <b>CHALAN WISE QC REPORT</b>
+                            <b>Daily Milk Received Statement Report</b>
                         </strong>
                     </h4>
                     <t t-if="start_date and end_date">
@@ -84,40 +84,67 @@
                     </thead>
 
                     <tbody>
-    <t t-foreach="docs" t-as="line">
-        <t t-foreach="line.challan_ids" t-as="challan">
+                        <t t-foreach="docs" t-as="line">
+                            <t t-foreach="line.challan_ids" t-as="challan">
 
-            <!-- Safely get vendor bill line -->
-            <t t-set="bill_line" t-value="None"/>
-            <t t-if="line.vendor_bills">
-                <t t-set="bill_line" t-value="line.vendor_bills[0].line_ids and line.vendor_bills[0].line_ids[0] or None"/>
-            </t>
+                                <!-- Safely get vendor bill line -->
+                                <t t-set="bill_line" t-value="None"/>
+                                <t t-if="line.vendor_bills">
+                                    <t t-set="bill_line"
+                                       t-value="line.vendor_bills[0].line_ids and line.vendor_bills[0].line_ids[0] or None"/>
+                                </t>
 
-            <tr>
-                <td><t t-esc="line.unloading_date_time.strftime('%d-%m-%Y')"/></td>
-                <td><t t-esc="challan.tanker_in_time"/></td>
-                <td><t t-esc="line.vehicle_id.license_plate"/></td>
-                <td><t t-esc="challan.name"/></td>
-                <td><t t-esc="challan.chilling_center_id.name"/></td>
+                                <tr>
+                                    <td>
+                                        <t t-esc="line.unloading_date_time.strftime('%d-%m-%Y')"/>
+                                    </td>
+                                    <td>
+                                        <t t-esc="challan.tanker_in_time"/>
+                                    </td>
+                                    <td>
+                                        <t t-esc="line.vehicle_id.license_plate"/>
+                                    </td>
+                                    <td>
+                                        <t t-esc="challan.name"/>
+                                    </td>
+                                    <td>
+                                        <t t-esc="challan.chilling_center_id.name"/>
+                                    </td>
 
-                <!-- Chilling center quantities -->
-                <td><t t-esc="challan.chilling_center_qty_ltr"/></td>
-                <td><t t-esc="challan.fat_chilling_percent"/></td>
-                <td><t t-esc="challan.clr_chilling"/></td>
+                                    <!-- Chilling center quantities -->
+                                    <td>
+                                        <t t-esc="'%.3f' % (challan.chilling_center_qty_ltr)"/>
+                                    </td>
+                                    <td>
+                                        <t t-esc="'%.3f' % (challan.fat_chilling_percent)"/>
+                                    </td>
+                                    <td>
+                                        <t t-esc="'%.3f' % (challan.clr_chilling)"/>
+                                    </td>
 
-                <!-- Factory quantities -->
-                <td><t t-esc="challan.factory_qty_ltr"/></td>
-                <td><t t-esc="challan.fat_factory_percent"/></td>
-                <td><t t-esc="challan.clr_factory"/></td>
+                                    <!-- Factory quantities -->
+                                    <td>
+                                        <t t-esc="'%.3f' % (challan.factory_qty_ltr)"/>
+                                    </td>
+                                    <td>
+                                        <t t-esc="'%.3f' % (challan.fat_factory_percent)"/>
+                                    </td>
+                                    <td>
+                                        <t t-esc="'%.3f' % (challan.clr_factory)"/>
+                                    </td>
 
-                <!-- Vendor bill (Safe access even if empty) -->
-                <td><t t-esc="bill_line.price_unit if bill_line else 0.0"/></td>
-                <td><t t-esc="bill_line.price_total if bill_line else 0.0"/></td>
-            </tr>
+                                    <!-- Vendor bill (Safe access even if empty) -->
+                                    <td>
+                                        <t t-esc="'%.3f' % (bill_line.price_unit) if bill_line else 0.0"/>
+                                    </td>
+                                    <td>
+                                        <t t-esc="'%.3f' % (bill_line.price_total) if bill_line else 0.0"/>
+                                    </td>
+                                </tr>
 
-        </t>
-    </t>
-</tbody>
+                            </t>
+                        </t>
+                    </tbody>
                 </table>
             </div>
         </t>
