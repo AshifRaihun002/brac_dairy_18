@@ -519,7 +519,7 @@ class MilkCollection(models.Model):
                 'credit': total_incentives,
                 'debit': 0.0,
                 'company_id': company.id,
-                'name': f"Incentive additions for {line.partner_id.name} ({self.name})",
+                'name': f"Carrying, Commission additions for {line.partner_id.name} ({self.name})",
                 'milk_collection_line_id': line.id,
                 'milk_collection_id': self.id,
             }))
@@ -532,14 +532,14 @@ class MilkCollection(models.Model):
             'debit': total_addition,
             'credit': 0.0,
             'company_id': company.id,
-            'name': f"Total incentive additions for Milk Collection {self.name}",
+            'name': f"Total Carrying, Commission additions for Milk Collection {self.name}",
             'milk_collection_id': self.id,
         }))
 
         move = self.env['account.move'].sudo().create({
             'date': self.date or fields.Date.context_today(self),
             'journal_id': company.addition_deduction_journal_id.id,
-            'ref': f"Milk Collection Incentive Additions - {self.name}",
+            'ref': f"Milk Collection Carrying, Commission Additions - {self.name}",
             'company_id': company.id,
             'milk_collection_id': self.id,
             'is_collection_incentive': True,
@@ -749,7 +749,7 @@ class MilkCollectionLine(models.Model):
     location_id = fields.Many2one('stock.location', string="Cooling Tanker",
                                   domain="[('usage', '=', 'internal'), ('warehouse_id', '=', warehouse_id)]")
     partner_id = fields.Many2one('res.partner', string="Producer", required=True)
-    producer_code = fields.Char(string="Producer Code", related='partner_id.producer_code', store=True)
+    producer_code = fields.Char(string="System Code", related='partner_id.producer_code', store=True)
     total_can = fields.Float(string="Total Can", default=0.0)
     product_id = fields.Many2one('product.product', string="Product", required=True, default=_get_default_product)
     uom_id = fields.Many2one('uom.uom', string="UoM", related='product_id.uom_id', store=True)
