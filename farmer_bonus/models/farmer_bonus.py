@@ -250,7 +250,7 @@ class FarmerBonus(models.Model):
                 record.followup_percentage = 0.0
 
     @api.depends('present_plus_holiday_days', 'minimum_procurement_days', 'followup_percentage',
-                 'min_followup_percentage', 'farmer_id.create_date', 'start_date')
+                 'min_followup_percentage', 'farmer_id.registration_date', 'start_date')
     def _compute_eligibility(self):
         """Compute bonus eligibility based on procurement days and followup percentage"""
         for record in self:
@@ -267,8 +267,8 @@ class FarmerBonus(models.Model):
 
             # Check if farmer is newly created (created in the current bonus period)
             is_newly_created_farmer = False
-            if record.farmer_id and record.farmer_id.create_date and record.start_date:
-                farmer_create_date = record.farmer_id.create_date.date()
+            if record.farmer_id and record.farmer_id.registration_date and record.start_date:
+                farmer_create_date = record.farmer_id.registration_date
                 bonus_start_date = fields.Date.from_string(record.start_date)
 
                 # If farmer was created in the current bonus month or after, they are considered newly created

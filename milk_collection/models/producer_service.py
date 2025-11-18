@@ -10,14 +10,23 @@ class SaleOrder(models.Model):
     _inherit = 'sale.order'
 
     is_producer_service = fields.Boolean(string='Producer Service Sale', default=False)
-    producer_service_type = fields.Selection([('cash', 'Cash'), ('loan', 'Can Loan'), ('passbook', 'Passbook Sale'),
+    producer_service_type = fields.Selection([('loan', 'Can Loan'), ('passbook', 'Passbook Sale'),
                                               ('cattle_feed', 'Cattle Feed'), ('vaccine', 'Vaccine'),
                                               ('milk_procurement_products', 'Milk Procurement Products'),
                                               ('deworming', 'Deworming'), ('ai', 'AI'), ('medicine', 'Medicine')],
                                                string='Service Type', tracking=True)
+    adjustment_type = fields.Selection([('cash', 'Cash'), ('milk_bill', 'Milk Bill')], string='Adjustment Type', tracking=True)
     total_month = fields.Integer(string='Total Month', tracking=True, default=1)
     is_installment_generated = fields.Boolean(string='Installment Generated', default=False)
     installment_ids = fields.One2many('producer.service.installment', 'sale_order_id', string='Installments')
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get('is_producer_service'):
+                vals['name'] = self.env['ir.sequence'].next_by_code('sale.order.producer.service') or _('New')
+
+        return super(SaleOrder, self).create(vals)
 
     def button_generate_installment(self):
         self.ensure_one()
@@ -164,6 +173,7 @@ class AccountMove(models.Model):
     sale_order_id = fields.Many2one('sale.order', string="Sale Order")
     is_producer_service = fields.Boolean(related='sale_order_id.is_producer_service', store=True, string="Producer Service?")
     producer_service_type = fields.Selection(related='sale_order_id.producer_service_type', store=True, string="Service Type")
+    adjustment_type = fields.Selection(related='sale_order_id.adjustment_type', store=True, string="Adjustment Type")
     producer_service_installment_id = fields.Many2one('producer.service.installment', string="Producer Service Installment")
     is_adjusted_with_bill = fields.Boolean(string="Is Adjusted with Bill", default=False)
     adjustment_move_id = fields.Many2one('account.move', string="Adjustment Journal Entry") # used to track the adjustment of producer service

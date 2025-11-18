@@ -10,7 +10,7 @@
     'author': "Mir Info System, Md Raihan Alam",
 
     'category': 'Uncategorized',
-    'version': '18.0.0.2.6',
+    'version': '18.0.0.3.3',
     'license': 'LGPL-3',
 
     # any module necessary for this one to work correctly
@@ -47,12 +47,14 @@
         'views/fleet_trip_views.xml',
         'views/stock_inherited.xml',
         'views/fat_snf_view.xml',
-        
+        'views/credit_note_view.xml',
+
         # Menu items (must be loaded after all views and actions they reference)
         'views/menu_items.xml',
 
         #wizard
         'wizard/milk_qc_report_wizard_view.xml',
+        'wizard/silo_wise_milk_received_wizard_view.xml',
 
         #reports
         'reports/milk_qc_report_action.xml',

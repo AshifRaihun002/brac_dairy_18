@@ -13,7 +13,7 @@ class MilkChallanFactoryQCReportWizard(models.TransientModel):
         ('cc_wise', 'Chilling Center Wise'),
         ('area_wise', 'Area Wise'),
         ('region_wise', 'Region Wise'),
-    ], default='chalan_wise', string="Report Type")
+    ], string="Report Type")
     chalan_ids = fields.Many2many('milk.transfer', string='Challan')
     cc_ids = fields.Many2many('res.company',string="Chilling Center")
     region_ids = fields.Many2many('region.region',string="Region")

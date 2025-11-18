@@ -23,6 +23,36 @@ class MilkTransferQCInherit(models.Model):
         for record in self:
             record.qc_done = bool(record.qc_ids)
 
+    # Chamber-specific QC status (for readonly control)
+    chamber_fc_qc_done = fields.Boolean(
+        string="FC Chamber QC Done",
+        compute='_compute_chamber_qc_status',
+        store=False,
+        help="True if FC chamber has been quality checked"
+    )
+    chamber_mc_qc_done = fields.Boolean(
+        string="MC Chamber QC Done",
+        compute='_compute_chamber_qc_status',
+        store=False,
+        help="True if MC chamber has been quality checked"
+    )
+    chamber_rc_qc_done = fields.Boolean(
+        string="RC Chamber QC Done",
+        compute='_compute_chamber_qc_status',
+        store=False,
+        help="True if RC chamber has been quality checked"
+    )
+
+    @api.depends('qc_ids', 'qc_ids.chamber_type')
+    def _compute_chamber_qc_status(self):
+        """Check if each chamber has a QC record"""
+        for record in self:
+            # Get chamber types that have QC records
+            chamber_types = record.qc_ids.mapped('chamber_type')
+            record.chamber_fc_qc_done = 'fc' in chamber_types
+            record.chamber_mc_qc_done = 'mc' in chamber_types
+            record.chamber_rc_qc_done = 'rc' in chamber_types
+
     def action_open_qc_wizard(self):
         """Open QC wizard"""
         self.ensure_one()

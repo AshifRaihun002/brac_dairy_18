@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_milk_incentive_list" model="ir.ui.view">
+        <field name="name">milk.incentive.list</field>
+        <field name="model">milk.incentive</field>
+        <field name="arch" type="xml">
+            <list string="Milk Incentives" duplicate="false" decoration-success="state == 'confirm'"
+                  decoration-danger="state == 'cancel'" decoration-info="state == 'draft'">
+                <field name="name"/>
+                <field name="company_id"/>
+                <field name="date"/>
+                <field name="total_amount"/>
+                <field name="state" widget="badge" decoration-success="state == 'confirm'"
+                       decoration-danger="state == 'cancel'"
+                       decoration-info="state == 'draft'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_milk_incentive_form" model="ir.ui.view">
+        <field name="name">milk.incentive.form</field>
+        <field name="model">milk.incentive</field>
+        <field name="arch" type="xml">
+            <form string="Milk Incentive" duplicate="false">
+                <header>
+                    <button name="button_confirm" type="object" string="Confirm" class="btn-success" icon="fa-check"
+                            invisible="state != 'draft'" confirm="Are you sure to confirm?"/>
+
+                    <button name="button_cancel" type="object" string="Cancel" class="btn-danger" icon="fa-close"
+                            invisible="state != 'draft'" confirm="Are you sure to cancel?"/>
+
+                    <field name="state" widget="statusbar" statusbar_visible="draft,confirm,cancel"/>
+                </header>
+
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_account_move" type="object" class="oe_stat_button" icon="fa-money"
+                                invisible="account_move_count == 0">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_value">
+                                    <field name="account_move_count"/>
+                                </span>
+                                <span class="o_stat_text">Journal Entries</span>
+                            </div>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name"/>
+                        </h1>
+                    </div>
+
+                    <group>
+                        <group>
+                            <field name="company_id" readonly="1"/>
+                            <field name="date" readonly="state != 'draft'"/>
+                            <field name="total_amount"/>
+                        </group>
+                        <group>
+                            <field name="journal_id" options="{'no_create_edit': True, 'no_create':True}" readonly="state != 'draft'"/>
+                            <field name="remarks" colspan="2" readonly="state != 'draft'"/>
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page string="Incentive List">
+                            <field name="line_ids" readonly="state != 'draft'">
+                                <list editable="bottom">
+                                    <field name="partner_id" options="{'no_create': 'True', 'no_create_edit': 'True'}"
+                                           domain="[('company_id', '=', company_id), '|', ('is_farmer', '=', True), ('is_society_manager', '=', True)]"/>
+                                    <field name="producer_code"/>
+                                    <field name="amount"/>
+                                    <field name="company_id" optional="hide"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_milk_incentive_line_list" model="ir.ui.view">
+        <field name="name">milk.incentive.line.list</field>
+        <field name="model">milk.incentive.line</field>
+        <field name="arch" type="xml">
+            <list string="Milk Incentive List" decoration-success="state == 'confirm'"
+                  decoration-danger="state == 'cancel'" decoration-info="state == 'draft'">
+                <field name="incentive_id" optional="hide"/>
+                <field name="partner_id"/>
+                <field name="producer_code"/>
+                <field name="amount"/>
+                <field name="company_id"/>
+                <field name="state" widget="badge" decoration-success="state == 'confirm'"
+                       decoration-danger="state == 'cancel'" decoration-info="state == 'draft'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_milk_incentive_line_search" model="ir.ui.view">
+        <field name="name">milk.incentive.line.search</field>
+        <field name="model">milk.incentive.line</field>
+        <field name="arch" type="xml">
+            <search string="Search Incentive Lines">
+                <field name="partner_id"/>
+                <field name="producer_code"/>
+                <field name="incentive_id"/>
+                <field name="company_id"/>
+                <field name="state"/>
+                <separator/>
+                <filter string="Draft" name="draft" domain="[('state', '=', 'draft')]"/>
+                <filter string="Confirmed" name="confirmed" domain="[('state', '=', 'confirm')]"/>
+                <filter string="Cancel" name="cancel" domain="[('state', '=', 'cancel')]"/>
+                <separator/>
+                <group string="Group By" expand="0">
+                    <filter string="Company" name="company" domain="[]" context="{'group_by': 'company_id'}"/>
+                    <filter string="Status" name="status" domain="[]" context="{'group_by': 'state'}"/>
+                    <filter string="Producer" name="producer" domain="[]" context="{'group_by': 'partner_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_milk_incentive" model="ir.actions.act_window">
+        <field name="name">Milk Incentives</field>
+        <field name="res_model">milk.incentive</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first Milk Incentive
+            </p>
+        </field>
+    </record>
+
+    <record id="action_milk_incentive_line" model="ir.actions.act_window">
+        <field name="name">Milk Incentive List</field>
+        <field name="res_model">milk.incentive.line</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'create': False, 'edit': False, 'delete': False}</field>
+    </record>
+
+    <menuitem id="menu_milk_incentive_line"
+              name="All Incentive List (Producer Wise)"
+              parent="farmer_bill.menu_farmer_billing_root"
+              action="action_milk_incentive_line"
+              sequence="11"/>
+
+    <menuitem id="menu_milk_incentive"
+              name="Milk Incentives"
+              parent="farmer_bill.menu_farmer_billing_root"
+              action="action_milk_incentive"
+              sequence="10"/>
+
+</odoo>

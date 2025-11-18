@@ -108,11 +108,15 @@ class MilkTransfer(models.Model):
 
     @api.depends('picking_id', 'picking_id.backorder_ids', 'picking_id.backorder_ids.state', 'picking_id.state')
     def _compute_overall_transfer_state(self):
-        """Compute overall transfer state considering all pickings and backorders"""
+        """Compute overall transfer state considering all pickings and backorders.
+        Also sets closing_stock_ltr when state becomes 'done'."""
         for record in self:
             if not record.picking_id:
                 record.overall_transfer_state = 'draft'
                 continue
+
+            # Store old state to detect changes
+            old_state = record.overall_transfer_state
 
             # Get all related pickings
             all_pickings = record.picking_id
@@ -147,6 +151,17 @@ class MilkTransfer(models.Model):
                 else:
                     # Mixed states, none done
                     record.overall_transfer_state = 'mixed'
+
+            # When state changes to 'done', set closing_stock_ltr to actual remaining stock
+            if old_state != 'done' and record.overall_transfer_state == 'done':
+                milk_product = self.env['product.product'].sudo().search([('is_milk', '=', True)], limit=1)
+                if milk_product and record.default_location_id:
+                    quants = self.env['stock.quant'].sudo().search([
+                        ('product_id', '=', milk_product.id),
+                        ('location_id', 'child_of', record.default_location_id.id)
+                    ])
+                    current_stock = sum(quants.mapped('quantity')) or 0.0
+                    record.closing_stock_ltr = current_stock
 
     @api.depends('picking_id', 'picking_id.backorder_ids', 'picking_id.backorder_ids.state')
     def _compute_has_backorders(self):
@@ -216,6 +231,12 @@ class MilkTransfer(models.Model):
 
         if self.fat_chilling_percent is None or self.fat_chilling_percent <= 0:
             raise UserError("Fat % at Chilling Center must be greater than zero to create stock transfer.")
+
+        if not self.alc_cob_chilling:
+            raise UserError("Alc/Cob Chilling test result must be selected before creating stock transfer.")
+
+        if not self.tanker_out_time:
+            raise UserError("Dispatch Time (Tanker Out Time) must be set before creating stock transfer.")
 
         if total_quantity > (self.previous_stock_ltr or 0):
             raise UserError("Total quantity cannot be greater than Remaining stock.")
@@ -993,31 +1014,43 @@ class MilkTransfer(models.Model):
     milk_receiving_date = fields.Date(string="Milk Receive on Date", default=fields.Date.context_today)
     morning_shift_qty_ltr = fields.Float(string="Morning Shift Qty (ltr)")
     evening_shift_qty_ltr = fields.Float(string="Evening Shift Qty (ltr)")
-    previous_stock_kg = fields.Float(string="Previous Stock (Kg)", compute='_compute_previous_stock_kg', store=False)
 
+    previous_stock_kg = fields.Float(
+        string="Previous Stock (Kg)",
+        compute='_compute_previous_stock',
+        store=True,
+        readonly=True,
+        help="Stock in Kg before transfer. Updates until transfer is done, then freezes."
+    )
+    previous_stock_ltr = fields.Float(
+        string="Previous Stock (ltr)",
+        compute='_compute_previous_stock',
+        store=True,
+        readonly=True,
+        help="Stock in litres before transfer. Updates until transfer is done, then freezes."
+    )
 
     @api.depends('default_location_id', 'clr_chilling', 'overall_transfer_state')
-    def _compute_previous_stock_kg(self):
-        """Compute previous stock (in Kg) of the milk product in the default location.
-        Also compute previous_stock_ltr by converting kg -> litres using CLR-based formula.
-        This field updates dynamically until the transfer is in 'done' state.
+    def _compute_previous_stock(self):
+        """
+        Compute previous stock from location quants.
+        - Updates dynamically while transfer is not done (allows for stock additions)
+        - Freezes when transfer state becomes 'done'
         """
         milk_product = self.env['product.product'].sudo().search([('is_milk', '=', True)], limit=1)
+
         for record in self:
-            # If transfer is done, keep the stored closing stock values
-            if record.overall_transfer_state == 'done' and record.closing_stock_ltr:
-                # Use closing stock as previous stock when done
-                clr = record.clr_chilling or 0
-                record.previous_stock_kg = record.closing_stock_ltr * ((clr / 1000) + 1)
-                record.previous_stock_ltr = record.closing_stock_ltr
+            # If transfer is done, DON'T recompute - keep stored values
+            if record.overall_transfer_state == 'done':
                 continue
 
+            # For draft/in-progress transfers, compute current stock
             if not milk_product or not record.default_location_id:
                 record.previous_stock_kg = 0.0
                 record.previous_stock_ltr = 0.0
                 continue
 
-            # Sum quants in the location (including children). Quants are stored in kg.
+            # Get current stock quantity from quants (in litres)
             quants = self.env['stock.quant'].sudo().search([
                 ('product_id', '=', milk_product.id),
                 ('location_id', 'child_of', record.default_location_id.id)
@@ -1025,12 +1058,9 @@ class MilkTransfer(models.Model):
             qty_ltr = sum(quants.mapped('quantity')) or 0.0
             record.previous_stock_ltr = qty_ltr
 
-            # Convert ltr -> kg using CLR-based formula: ltr_qty * ((clr/1000) + 1)
+            # Convert ltr -> kg using CLR-based formula
             clr = record.clr_chilling or 0
-            record.previous_stock_kg = qty_ltr * ((clr / 1000) + 1)
-
-    previous_stock_ltr = fields.Float(string="Previous Stock (ltr)", readonly=True,
-                                      compute='_compute_previous_stock_kg', store=False)
+            record.previous_stock_kg = qty_ltr * ((clr / 1000) + 1) if clr else qty_ltr
 
     total_available_qty_ltr = fields.Float(string="Total Available Qty (ltr)",
                                            compute='_compute_total_available_qty_ltr')
