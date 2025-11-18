@@ -56,12 +56,18 @@ class MilkDeliveryQCWizard(models.TransientModel):
         string='Chemical Consumption Details',
         readonly=False
     )
+
+    own_chemical_consumption_line_ids = fields.One2many(
+        related='qc_chemical_consumption_id.own_milk_consumption_line_ids',
+        string='Chemical Consumption Details',
+        readonly=False
+    )
     
     # Chamber Selection
     check_fc = fields.Boolean(string='Check FC Chamber')
     check_mc = fields.Boolean(string='Check MC Chamber')
     check_rc = fields.Boolean(string='Check RC Chamber')
-    
+
     # Chamber-wise Chemical Consumption
     fc_chemical_consumption = fields.Boolean(
         string='FC Chemical Consumption',
@@ -78,64 +84,70 @@ class MilkDeliveryQCWizard(models.TransientModel):
         default=False,
         help="Enable to track chemical consumption for RC chamber"
     )
+
+    own_chemical_consumption = fields.Boolean(
+        string='Own Chemical Consumption',
+        default=False,
+        help="Enable to track chemical consumption for own chamber"
+    )
     
     # FC Chamber QC Fields
     fc_chamber_clean = fields.Selection([
         ('ok', 'OK'),
         ('not_ok', 'Not OK')
-    ], string='FC Chamber Clean')
+    ], string='FC Chamber Clean', default='ok')
     fc_custick = fields.Selection([
         ('positive', '(+) Positive'),
         ('negative', '(-) Negative')
-    ], string='FC Custick')
+    ], string='FC Custick', default='negative')
     
     # FC Organoleptic
     fc_smell = fields.Selection([
         ('pass', 'Pass'),
         ('fail', 'Fail')
-    ], string='FC Smell')
+    ], string='FC Smell', default='pass')
     fc_taste = fields.Selection([
         ('pass', 'Pass'),
         ('fail', 'Fail')
-    ], string='FC Taste')
+    ], string='FC Taste', default='pass')
     fc_color = fields.Selection([
         ('pass', 'Pass'),
         ('fail', 'Fail')
-    ], string='FC Color')
+    ], string='FC Color', default='pass')
     
     # FC Adulteration Test
     fc_soda = fields.Selection([
         ('positive', 'Positive'),
         ('negative', 'Negative')
-    ], string='FC Soda')
+    ], string='FC Soda', default='negative')
     fc_formalin = fields.Selection([
         ('positive', 'Positive'),
         ('negative', 'Negative')
-    ], string='FC Formalin')
+    ], string='FC Formalin', default='negative')
     fc_salt = fields.Selection([
         ('positive', 'Positive'),
         ('negative', 'Negative')
-    ], string='FC Salt')
+    ], string='FC Salt', default='negative')
     fc_sugar = fields.Selection([
         ('positive', 'Positive'),
         ('negative', 'Negative')
-    ], string='FC Sugar')
+    ], string='FC Sugar', default='negative')
     fc_hydrogen_peroxide = fields.Selection([
         ('positive', 'Positive'),
         ('negative', 'Negative')
-    ], string='FC Hydrogen Peroxide')
+    ], string='FC Hydrogen Peroxide', default='negative')
     fc_vegetable_fat = fields.Selection([
         ('positive', 'Positive'),
         ('negative', 'Negative')
-    ], string='FC Vegetable Fat')
+    ], string='FC Vegetable Fat', default='negative')
     fc_starch = fields.Selection([
         ('positive', 'Positive'),
         ('negative', 'Negative')
-    ], string='FC Starch')
+    ], string='FC Starch', default='negative')
     fc_urea = fields.Selection([
         ('positive', 'Positive'),
         ('negative', 'Negative')
-    ], string='FC Urea')
+    ], string='FC Urea', default='negative')
     
     # FC Chemical & Physical Tests
     fc_fat = fields.Float(string='FC Fat (%)', digits=(5, 2))
@@ -157,11 +169,11 @@ class MilkDeliveryQCWizard(models.TransientModel):
     fc_alcohol = fields.Selection([
         ('pass', 'Pass'),
         ('fail', 'Fail')
-    ], string='FC Alcohol')
+    ], string='FC Alcohol', default='pass')
     fc_cob = fields.Selection([
         ('pass', 'Pass'),
         ('fail', 'Fail')
-    ], string='FC COB (Clot on Boiling)')
+    ], string='FC COB (Clot on Boiling)', default='pass')
     fc_ph = fields.Float(string='FC pH', digits=(5, 2))
     
     @api.depends('milk_transfer_id', 'milk_transfer_id.chilling_center_id')
@@ -177,59 +189,59 @@ class MilkDeliveryQCWizard(models.TransientModel):
     mc_chamber_clean = fields.Selection([
         ('ok', 'OK'),
         ('not_ok', 'Not OK')
-    ], string='MC Chamber Clean')
+    ], string='MC Chamber Clean', default='ok')
     mc_custick = fields.Selection([
         ('positive', '(+) Positive'),
         ('negative', '(-) Negative')
-    ], string='MC Custick')
+    ], string='MC Custick', default='negative')
     
     # MC Organoleptic
     mc_smell = fields.Selection([
         ('pass', 'Pass'),
         ('fail', 'Fail')
-    ], string='MC Smell')
+    ], string='MC Smell', default='pass')
     mc_taste = fields.Selection([
         ('pass', 'Pass'),
         ('fail', 'Fail')
-    ], string='MC Taste')
+    ], string='MC Taste', default='pass')
     mc_color = fields.Selection([
         ('pass', 'Pass'),
         ('fail', 'Fail')
-    ], string='MC Color')
+    ], string='MC Color', default='pass')
     
     # MC Adulteration Test
     mc_soda = fields.Selection([
         ('positive', 'Positive'),
         ('negative', 'Negative')
-    ], string='MC Soda')
+    ], string='MC Soda', default='negative')
     mc_formalin = fields.Selection([
         ('positive', 'Positive'),
         ('negative', 'Negative')
-    ], string='MC Formalin')
+    ], string='MC Formalin', default='negative')
     mc_salt = fields.Selection([
         ('positive', 'Positive'),
         ('negative', 'Negative')
-    ], string='MC Salt')
+    ], string='MC Salt', default='negative')
     mc_sugar = fields.Selection([
         ('positive', 'Positive'),
         ('negative', 'Negative')
-    ], string='MC Sugar')
+    ], string='MC Sugar', default='negative')
     mc_hydrogen_peroxide = fields.Selection([
         ('positive', 'Positive'),
         ('negative', 'Negative')
-    ], string='MC Hydrogen Peroxide')
+    ], string='MC Hydrogen Peroxide', default='negative')
     mc_vegetable_fat = fields.Selection([
         ('positive', 'Positive'),
         ('negative', 'Negative')
-    ], string='MC Vegetable Fat')
+    ], string='MC Vegetable Fat', default='negative')
     mc_starch = fields.Selection([
         ('positive', 'Positive'),
         ('negative', 'Negative')
-    ], string='MC Starch')
+    ], string='MC Starch', default='negative')
     mc_urea = fields.Selection([
         ('positive', 'Positive'),
         ('negative', 'Negative')
-    ], string='MC Urea')
+    ], string='MC Urea', default='negative')
     
     # MC Chemical & Physical Tests
     mc_fat = fields.Float(string='MC Fat (%)', digits=(5, 2))
@@ -251,70 +263,70 @@ class MilkDeliveryQCWizard(models.TransientModel):
     mc_alcohol = fields.Selection([
         ('pass', 'Pass'),
         ('fail', 'Fail')
-    ], string='MC Alcohol')
+    ], string='MC Alcohol', default='pass')
     mc_cob = fields.Selection([
         ('pass', 'Pass'),
         ('fail', 'Fail')
-    ], string='MC COB (Clot on Boiling)')
+    ], string='MC COB (Clot on Boiling)', default='pass')
     mc_ph = fields.Float(string='MC pH', digits=(5, 2))
     
     # RC Chamber QC Fields
     rc_chamber_clean = fields.Selection([
         ('ok', 'OK'),
         ('not_ok', 'Not OK')
-    ], string='RC Chamber Clean')
+    ], string='RC Chamber Clean', default='ok')
     rc_custick = fields.Selection([
         ('positive', '(+) Positive'),
         ('negative', '(-) Negative')
-    ], string='RC Custick')
+    ], string='RC Custick', default='negative')
     
     # RC Organoleptic
     rc_smell = fields.Selection([
         ('pass', 'Pass'),
         ('fail', 'Fail')
-    ], string='RC Smell')
+    ], string='RC Smell', default='pass')
     rc_taste = fields.Selection([
         ('pass', 'Pass'),
         ('fail', 'Fail')
-    ], string='RC Taste')
+    ], string='RC Taste', default='pass')
     rc_color = fields.Selection([
         ('pass', 'Pass'),
         ('fail', 'Fail')
-    ], string='RC Color')
+    ], string='RC Color', default='pass')
     
     # RC Adulteration Test
     rc_soda = fields.Selection([
         ('positive', 'Positive'),
         ('negative', 'Negative')
-    ], string='RC Soda')
+    ], string='RC Soda', default='negative')
     rc_formalin = fields.Selection([
         ('positive', 'Positive'),
         ('negative', 'Negative')
-    ], string='RC Formalin')
+    ], string='RC Formalin', default='negative')
     rc_salt = fields.Selection([
         ('positive', 'Positive'),
         ('negative', 'Negative')
-    ], string='RC Salt')
+    ], string='RC Salt', default='negative')
     rc_sugar = fields.Selection([
         ('positive', 'Positive'),
         ('negative', 'Negative')
-    ], string='RC Sugar')
+    ], string='RC Sugar', default='negative')
     rc_hydrogen_peroxide = fields.Selection([
         ('positive', 'Positive'),
         ('negative', 'Negative')
-    ], string='RC Hydrogen Peroxide')
+    ], string='RC Hydrogen Peroxide', default='negative')
     rc_vegetable_fat = fields.Selection([
         ('positive', 'Positive'),
         ('negative', 'Negative')
-    ], string='RC Vegetable Fat')
+    ], string='RC Vegetable Fat', default='negative')
     rc_starch = fields.Selection([
         ('positive', 'Positive'),
         ('negative', 'Negative')
-    ], string='RC Starch')
+    ], string='RC Starch', default='negative')
     rc_urea = fields.Selection([
         ('positive', 'Positive'),
         ('negative', 'Negative')
-    ], string='RC Urea')
+    ], string='RC Urea', default='negative')
     
     # RC Chemical & Physical Tests
     rc_fat = fields.Float(string='RC Fat (%)', digits=(5, 2))
@@ -336,11 +348,11 @@ class MilkDeliveryQCWizard(models.TransientModel):
     rc_alcohol = fields.Selection([
         ('pass', 'Pass'),
         ('fail', 'Fail')
-    ], string='RC Alcohol')
+    ], string='RC Alcohol', default='pass')
     rc_cob = fields.Selection([
         ('pass', 'Pass'),
         ('fail', 'Fail')
-    ], string='RC COB (Clot on Boiling)')
+    ], string='RC COB (Clot on Boiling)', default='pass')
     rc_ph = fields.Float(string='RC pH', digits=(5, 2))
     
     @api.onchange('check_fc')
@@ -407,7 +419,7 @@ class MilkDeliveryQCWizard(models.TransientModel):
                         'uom_id': line.uom_id.id,
                     }))
             return chemical_data
-        
+
         # Create QC records for each selected chamber
         qc_records = []
         
@@ -415,101 +427,245 @@ class MilkDeliveryQCWizard(models.TransientModel):
             # Prepare FC chemical consumption data
             fc_chemical_data = prepare_chemical_consumption_data() if self.fc_chemical_consumption else []
             
-            fc_qc = self.env['milk.delivery.qc'].create({
+            # Check if FC chamber is empty
+            fc_is_empty = self.milk_transfer_id.chamber_fc_is_empty if self.milk_transfer_id else False
+
+            # Base QC data (Section A - always filled)
+            fc_qc_vals = {
                 'milk_transfer_id': self.milk_transfer_id.id,
                 'chamber_type': 'fc',
+                'is_chamber_empty': fc_is_empty,
                 'chamber_clean': self.fc_chamber_clean,
                 'custick': self.fc_custick,
-                'smell': self.fc_smell,
-                'taste': self.fc_taste,
-                'color': self.fc_color,
-                'soda': self.fc_soda,
-                'formalin': self.fc_formalin,
-                'salt': self.fc_salt,
-                'sugar': self.fc_sugar,
-                'hydrogen_peroxide': self.fc_hydrogen_peroxide,
-                'vegetable_fat': self.fc_vegetable_fat,
-                'starch': self.fc_starch,
-                'urea': self.fc_urea,
-                'fat': self.fc_fat,
-                'clr': self.fc_clr,
-                'snf': self.fc_snf,
-                'acidity': self.fc_acidity,
-                'alcohol': self.fc_alcohol,
-                'cob': self.fc_cob,
-                'ph': self.fc_ph,
                 'chemical_consumption': self.fc_chemical_consumption,
                 'qc_chemical_consumption_id': self.qc_chemical_consumption_id.id if self.fc_chemical_consumption else False,
                 'chemical_consumption_line_ids': fc_chemical_data,
-            })
+            }
+
+            # Only add sections B, C, D if chamber is NOT empty
+            if not fc_is_empty:
+                fc_qc_vals.update({
+                    'smell': self.fc_smell,
+                    'taste': self.fc_taste,
+                    'color': self.fc_color,
+                    'soda': self.fc_soda,
+                    'formalin': self.fc_formalin,
+                    'salt': self.fc_salt,
+                    'sugar': self.fc_sugar,
+                    'hydrogen_peroxide': self.fc_hydrogen_peroxide,
+                    'vegetable_fat': self.fc_vegetable_fat,
+                    'starch': self.fc_starch,
+                    'urea': self.fc_urea,
+                    'fat': self.fc_fat,
+                    'clr': self.fc_clr,
+                    'snf': self.fc_snf,
+                    'acidity': self.fc_acidity,
+                    'alcohol': self.fc_alcohol,
+                    'cob': self.fc_cob,
+                    'ph': self.fc_ph,
+                })
+            else:
+                # Chamber is empty - explicitly set all test fields to False/0.0
+                fc_qc_vals.update({
+                    'smell': False,
+                    'taste': False,
+                    'color': False,
+                    'soda': False,
+                    'formalin': False,
+                    'salt': False,
+                    'sugar': False,
+                    'hydrogen_peroxide': False,
+                    'vegetable_fat': False,
+                    'starch': False,
+                    'urea': False,
+                    'fat': 0.0,
+                    'clr': 0.0,
+                    'snf': 0.0,
+                    'acidity': 0.0,
+                    'alcohol': False,
+                    'cob': False,
+                    'ph': 0.0,
+                })
+
+            fc_qc = self.env['milk.delivery.qc'].create(fc_qc_vals)
             qc_records.append(fc_qc.id)
         
         if self.check_mc:
             # Prepare MC chemical consumption data
             mc_chemical_data = prepare_chemical_consumption_data() if self.mc_chemical_consumption else []
             
-            mc_qc = self.env['milk.delivery.qc'].create({
+            # Check if MC chamber is empty
+            mc_is_empty = self.milk_transfer_id.chamber_mc_is_empty if self.milk_transfer_id else False
+
+            # Base QC data (Section A - always filled)
+            mc_qc_vals = {
                 'milk_transfer_id': self.milk_transfer_id.id,
                 'chamber_type': 'mc',
+                'is_chamber_empty': mc_is_empty,
                 'chamber_clean': self.mc_chamber_clean,
                 'custick': self.mc_custick,
-                'smell': self.mc_smell,
-                'taste': self.mc_taste,
-                'color': self.mc_color,
-                'soda': self.mc_soda,
-                'formalin': self.mc_formalin,
-                'salt': self.mc_salt,
-                'sugar': self.mc_sugar,
-                'hydrogen_peroxide': self.mc_hydrogen_peroxide,
-                'vegetable_fat': self.mc_vegetable_fat,
-                'starch': self.mc_starch,
-                'urea': self.mc_urea,
-                'fat': self.mc_fat,
-                'clr': self.mc_clr,
-                'snf': self.mc_snf,
-                'acidity': self.mc_acidity,
-                'alcohol': self.mc_alcohol,
-                'cob': self.mc_cob,
-                'ph': self.mc_ph,
                 'chemical_consumption': self.mc_chemical_consumption,
                 'qc_chemical_consumption_id': self.qc_chemical_consumption_id.id if self.mc_chemical_consumption else False,
                 'chemical_consumption_line_ids': mc_chemical_data,
-            })
+            }
+
+            # Only add sections B, C, D if chamber is NOT empty
+            if not mc_is_empty:
+                mc_qc_vals.update({
+                    'smell': self.mc_smell,
+                    'taste': self.mc_taste,
+                    'color': self.mc_color,
+                    'soda': self.mc_soda,
+                    'formalin': self.mc_formalin,
+                    'salt': self.mc_salt,
+                    'sugar': self.mc_sugar,
+                    'hydrogen_peroxide': self.mc_hydrogen_peroxide,
+                    'vegetable_fat': self.mc_vegetable_fat,
+                    'starch': self.mc_starch,
+                    'urea': self.mc_urea,
+                    'fat': self.mc_fat,
+                    'clr': self.mc_clr,
+                    'snf': self.mc_snf,
+                    'acidity': self.mc_acidity,
+                    'alcohol': self.mc_alcohol,
+                    'cob': self.mc_cob,
+                    'ph': self.mc_ph,
+                })
+            else:
+                # Chamber is empty - explicitly set all test fields to False/0.0
+                mc_qc_vals.update({
+                    'smell': False,
+                    'taste': False,
+                    'color': False,
+                    'soda': False,
+                    'formalin': False,
+                    'salt': False,
+                    'sugar': False,
+                    'hydrogen_peroxide': False,
+                    'vegetable_fat': False,
+                    'starch': False,
+                    'urea': False,
+                    'fat': 0.0,
+                    'clr': 0.0,
+                    'snf': 0.0,
+                    'acidity': 0.0,
+                    'alcohol': False,
+                    'cob': False,
+                    'ph': 0.0,
+                })
+
+            mc_qc = self.env['milk.delivery.qc'].create(mc_qc_vals)
             qc_records.append(mc_qc.id)
         
         if self.check_rc:
             # Prepare RC chemical consumption data
             rc_chemical_data = prepare_chemical_consumption_data() if self.rc_chemical_consumption else []
             
-            rc_qc = self.env['milk.delivery.qc'].create({
+            # Check if RC chamber is empty
+            rc_is_empty = self.milk_transfer_id.chamber_rc_is_empty if self.milk_transfer_id else False
+
+            # Base QC data (Section A - always filled)
+            rc_qc_vals = {
                 'milk_transfer_id': self.milk_transfer_id.id,
                 'chamber_type': 'rc',
+                'is_chamber_empty': rc_is_empty,
                 'chamber_clean': self.rc_chamber_clean,
                 'custick': self.rc_custick,
-                'smell': self.rc_smell,
-                'taste': self.rc_taste,
-                'color': self.rc_color,
-                'soda': self.rc_soda,
-                'formalin': self.rc_formalin,
-                'salt': self.rc_salt,
-                'sugar': self.rc_sugar,
-                'hydrogen_peroxide': self.rc_hydrogen_peroxide,
-                'vegetable_fat': self.rc_vegetable_fat,
-                'starch': self.rc_starch,
-                'urea': self.rc_urea,
-                'fat': self.rc_fat,
-                'clr': self.rc_clr,
-                'snf': self.rc_snf,
-                'acidity': self.rc_acidity,
-                'alcohol': self.rc_alcohol,
-                'cob': self.rc_cob,
-                'ph': self.rc_ph,
                 'chemical_consumption': self.rc_chemical_consumption,
                 'qc_chemical_consumption_id': self.qc_chemical_consumption_id.id if self.rc_chemical_consumption else False,
                 'chemical_consumption_line_ids': rc_chemical_data,
-            })
+            }
+
+            # Only add sections B, C, D if chamber is NOT empty
+            if not rc_is_empty:
+                rc_qc_vals.update({
+                    'smell': self.rc_smell,
+                    'taste': self.rc_taste,
+                    'color': self.rc_color,
+                    'soda': self.rc_soda,
+                    'formalin': self.rc_formalin,
+                    'salt': self.rc_salt,
+                    'sugar': self.rc_sugar,
+                    'hydrogen_peroxide': self.rc_hydrogen_peroxide,
+                    'vegetable_fat': self.rc_vegetable_fat,
+                    'starch': self.rc_starch,
+                    'urea': self.rc_urea,
+                    'fat': self.rc_fat,
+                    'clr': self.rc_clr,
+                    'snf': self.rc_snf,
+                    'acidity': self.rc_acidity,
+                    'alcohol': self.rc_alcohol,
+                    'cob': self.rc_cob,
+                    'ph': self.rc_ph,
+                })
+            else:
+                # Chamber is empty - explicitly set all test fields to False/0.0
+                rc_qc_vals.update({
+                    'smell': False,
+                    'taste': False,
+                    'color': False,
+                    'soda': False,
+                    'formalin': False,
+                    'salt': False,
+                    'sugar': False,
+                    'hydrogen_peroxide': False,
+                    'vegetable_fat': False,
+                    'starch': False,
+                    'urea': False,
+                    'fat': 0.0,
+                    'clr': 0.0,
+                    'snf': 0.0,
+                    'acidity': 0.0,
+                    'alcohol': False,
+                    'cob': False,
+                    'ph': 0.0,
+                })
+
+            rc_qc = self.env['milk.delivery.qc'].create(rc_qc_vals)
             qc_records.append(rc_qc.id)
         
+        # Create QC record for own milk chemical consumption if enabled
+        if self.own_chemical_consumption and self.qc_chemical_consumption_id:
+            own_milk_chemical_data = []
+            for line in self.qc_chemical_consumption_id.own_milk_consumption_line_ids:
+                own_milk_chemical_data.append((0, 0, {
+                    'test_name': line.name,
+                    'product_id': line.product_id.id,
+                    'quantity': line.quantity,
+                    'uom_id': line.uom_id.id,
+                }))
+
+            if own_milk_chemical_data:
+                own_milk_qc = self.env['milk.delivery.qc'].create({
+                    'milk_transfer_id': self.milk_transfer_id.id,
+                    'chamber_type': 'own_milk',
+                    'chemical_consumption': True,
+                    'qc_chemical_consumption_id': self.qc_chemical_consumption_id.id,
+                    'chemical_consumption_line_ids': own_milk_chemical_data,
+                    # Explicitly set all QC fields to False to prevent any defaults
+                    'chamber_clean': False,
+                    'custick': False,
+                    'smell': False,
+                    'taste': False,
+                    'color': False,
+                    'soda': False,
+                    'formalin': False,
+                    'salt': False,
+                    'sugar': False,
+                    'hydrogen_peroxide': False,
+                    'vegetable_fat': False,
+                    'starch': False,
+                    'urea': False,
+                    'fat': 0.0,
+                    'clr': 0.0,
+                    'snf': 0.0,
+                    'acidity': 0.0,
+                    'alcohol': False,
+                    'cob': False,
+                    'ph': 0.0,
+                })
+                qc_records.append(own_milk_qc.id)
+
         return {'type': 'ir.actions.act_window_close'}
 
 
@@ -523,9 +679,16 @@ class MilkDeliveryQC(models.Model):
     chamber_type = fields.Selection([
         ('fc', 'FC Chamber'),
         ('mc', 'MC Chamber'),
-        ('rc', 'RC Chamber')
+        ('rc', 'RC Chamber'),
+        ('own_milk', 'Own Milk Consumption')
     ], string='Chamber Type', required=True)
     
+    is_chamber_empty = fields.Boolean(
+        string='Chamber Was Empty',
+        default=False,
+        help="Indicates if the chamber was empty during QC (only section A was checked)"
+    )
+
     qc_date = fields.Datetime(string='QC Date', default=fields.Datetime.now, required=True)
     qc_by = fields.Many2one('res.users', string='QC By', default=lambda self: self.env.user, required=True)
     

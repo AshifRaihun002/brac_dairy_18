@@ -12,6 +12,7 @@
             <field name="payment_term_id" position="after">
                 <field name="is_producer_service" invisible="not is_producer_service" readonly="1" force_save="1"/>
                 <field name="producer_service_type" required="is_producer_service" invisible="not is_producer_service" readonly="state in ('sale', 'done')"/>
+                <field name="adjustment_type" required="is_producer_service" invisible="not is_producer_service" readonly="state in ('sale', 'done')"/>
                 <field name="total_month" required="producer_service_type == 'loan'" invisible="producer_service_type != 'loan'" readonly="state in ('sale', 'done')"/>
                 <field name="is_installment_generated" invisible="1"/>
             </field>
@@ -50,7 +51,8 @@
                 <field name="sale_order_id" readonly="1" force_save="1"/>
                 <field name="is_producer_service" invisible="not is_producer_service" readonly="1" force_save="1"/>
                 <field name="producer_service_type" invisible="not is_producer_service" readonly="1" force_save="1"/>
-                <field name="is_adjusted_with_bill" readonly="1" force_save="1"/>
+                <field name="adjustment_type" invisible="not is_producer_service" readonly="1" force_save="1"/>
+<!--                <field name="is_adjusted_with_bill" readonly="1" force_save="1"/>-->
             </xpath>
             <xpath expr="//notebook/page[@name='invoice_tab']" position="after">
                 <page name="installment_tab" string="Installments" invisible="producer_service_type != 'loan'">
