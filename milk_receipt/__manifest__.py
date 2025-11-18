@@ -10,7 +10,11 @@
     'author': "Mir Info System, Md Raihan Alam",
 
     'category': 'Uncategorized',
+<<<<<<< Updated upstream
     'version': '18.0.0.3.2',
+=======
+    'version': '18.0.0.3.0',
+>>>>>>> Stashed changes
     'license': 'LGPL-3',
 
     # any module necessary for this one to work correctly
