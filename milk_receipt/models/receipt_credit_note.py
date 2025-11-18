@@ -16,7 +16,7 @@ class ReceiptCreditNoteLine(models.Model):
         for vals in vals_list:
             if vals.get('name', 'New') == 'New':
                 vals['name'] = self.env['ir.sequence'].next_by_code('receipt.credit.note.line.seq') or 'New'
-        return super(ReceiptCreditNote, self).create(vals_list)
+        return super(ReceiptCreditNoteLine, self).create(vals_list)
 
     quantity = fields.Float(string='Quantity')
     avg_price = fields.Float(string='Average Price')
