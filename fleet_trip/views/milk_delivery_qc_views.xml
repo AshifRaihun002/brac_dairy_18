@@ -365,7 +365,7 @@
                         </group>
                     </group>
 
-                    <group string="B. Organoleptic" invisible="chamber_type == 'own_milk'">
+                    <group string="B. Organoleptic" invisible="chamber_type == 'own_milk' or is_chamber_empty">
                         <group>
                             <field name="smell"/>
                             <field name="taste"/>
@@ -374,8 +374,9 @@
                             <field name="color"/>
                         </group>
                     </group>
+                    <field name="is_chamber_empty" invisible="1"/>
 
-                    <group string="C. Adulteration Test" invisible="chamber_type == 'own_milk'">
+                    <group string="C. Adulteration Test" invisible="chamber_type == 'own_milk' or is_chamber_empty">
                         <group>
                             <field name="soda"/>
                             <field name="formalin"/>
@@ -390,7 +391,7 @@
                         </group>
                     </group>
 
-                    <group string="D. Chemical &amp; Physical Tests" invisible="chamber_type == 'own_milk'">
+                    <group string="D. Chemical &amp; Physical Tests" invisible="chamber_type == 'own_milk' or is_chamber_empty">
                         <group>
                             <field name="fat"/>
                             <field name="clr"/>

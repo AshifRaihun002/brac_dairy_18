@@ -427,99 +427,201 @@ class MilkDeliveryQCWizard(models.TransientModel):
             # Prepare FC chemical consumption data
             fc_chemical_data = prepare_chemical_consumption_data() if self.fc_chemical_consumption else []
             
-            fc_qc = self.env['milk.delivery.qc'].create({
+            # Check if FC chamber is empty
+            fc_is_empty = self.milk_transfer_id.chamber_fc_is_empty if self.milk_transfer_id else False
+
+            # Base QC data (Section A - always filled)
+            fc_qc_vals = {
                 'milk_transfer_id': self.milk_transfer_id.id,
                 'chamber_type': 'fc',
+                'is_chamber_empty': fc_is_empty,
                 'chamber_clean': self.fc_chamber_clean,
                 'custick': self.fc_custick,
-                'smell': self.fc_smell,
-                'taste': self.fc_taste,
-                'color': self.fc_color,
-                'soda': self.fc_soda,
-                'formalin': self.fc_formalin,
-                'salt': self.fc_salt,
-                'sugar': self.fc_sugar,
-                'hydrogen_peroxide': self.fc_hydrogen_peroxide,
-                'vegetable_fat': self.fc_vegetable_fat,
-                'starch': self.fc_starch,
-                'urea': self.fc_urea,
-                'fat': self.fc_fat,
-                'clr': self.fc_clr,
-                'snf': self.fc_snf,
-                'acidity': self.fc_acidity,
-                'alcohol': self.fc_alcohol,
-                'cob': self.fc_cob,
-                'ph': self.fc_ph,
                 'chemical_consumption': self.fc_chemical_consumption,
                 'qc_chemical_consumption_id': self.qc_chemical_consumption_id.id if self.fc_chemical_consumption else False,
                 'chemical_consumption_line_ids': fc_chemical_data,
-            })
+            }
+
+            # Only add sections B, C, D if chamber is NOT empty
+            if not fc_is_empty:
+                fc_qc_vals.update({
+                    'smell': self.fc_smell,
+                    'taste': self.fc_taste,
+                    'color': self.fc_color,
+                    'soda': self.fc_soda,
+                    'formalin': self.fc_formalin,
+                    'salt': self.fc_salt,
+                    'sugar': self.fc_sugar,
+                    'hydrogen_peroxide': self.fc_hydrogen_peroxide,
+                    'vegetable_fat': self.fc_vegetable_fat,
+                    'starch': self.fc_starch,
+                    'urea': self.fc_urea,
+                    'fat': self.fc_fat,
+                    'clr': self.fc_clr,
+                    'snf': self.fc_snf,
+                    'acidity': self.fc_acidity,
+                    'alcohol': self.fc_alcohol,
+                    'cob': self.fc_cob,
+                    'ph': self.fc_ph,
+                })
+            else:
+                # Chamber is empty - explicitly set all test fields to False/0.0
+                fc_qc_vals.update({
+                    'smell': False,
+                    'taste': False,
+                    'color': False,
+                    'soda': False,
+                    'formalin': False,
+                    'salt': False,
+                    'sugar': False,
+                    'hydrogen_peroxide': False,
+                    'vegetable_fat': False,
+                    'starch': False,
+                    'urea': False,
+                    'fat': 0.0,
+                    'clr': 0.0,
+                    'snf': 0.0,
+                    'acidity': 0.0,
+                    'alcohol': False,
+                    'cob': False,
+                    'ph': 0.0,
+                })
+
+            fc_qc = self.env['milk.delivery.qc'].create(fc_qc_vals)
             qc_records.append(fc_qc.id)
         
         if self.check_mc:
             # Prepare MC chemical consumption data
             mc_chemical_data = prepare_chemical_consumption_data() if self.mc_chemical_consumption else []
             
-            mc_qc = self.env['milk.delivery.qc'].create({
+            # Check if MC chamber is empty
+            mc_is_empty = self.milk_transfer_id.chamber_mc_is_empty if self.milk_transfer_id else False
+
+            # Base QC data (Section A - always filled)
+            mc_qc_vals = {
                 'milk_transfer_id': self.milk_transfer_id.id,
                 'chamber_type': 'mc',
+                'is_chamber_empty': mc_is_empty,
                 'chamber_clean': self.mc_chamber_clean,
                 'custick': self.mc_custick,
-                'smell': self.mc_smell,
-                'taste': self.mc_taste,
-                'color': self.mc_color,
-                'soda': self.mc_soda,
-                'formalin': self.mc_formalin,
-                'salt': self.mc_salt,
-                'sugar': self.mc_sugar,
-                'hydrogen_peroxide': self.mc_hydrogen_peroxide,
-                'vegetable_fat': self.mc_vegetable_fat,
-                'starch': self.mc_starch,
-                'urea': self.mc_urea,
-                'fat': self.mc_fat,
-                'clr': self.mc_clr,
-                'snf': self.mc_snf,
-                'acidity': self.mc_acidity,
-                'alcohol': self.mc_alcohol,
-                'cob': self.mc_cob,
-                'ph': self.mc_ph,
                 'chemical_consumption': self.mc_chemical_consumption,
                 'qc_chemical_consumption_id': self.qc_chemical_consumption_id.id if self.mc_chemical_consumption else False,
                 'chemical_consumption_line_ids': mc_chemical_data,
-            })
+            }
+
+            # Only add sections B, C, D if chamber is NOT empty
+            if not mc_is_empty:
+                mc_qc_vals.update({
+                    'smell': self.mc_smell,
+                    'taste': self.mc_taste,
+                    'color': self.mc_color,
+                    'soda': self.mc_soda,
+                    'formalin': self.mc_formalin,
+                    'salt': self.mc_salt,
+                    'sugar': self.mc_sugar,
+                    'hydrogen_peroxide': self.mc_hydrogen_peroxide,
+                    'vegetable_fat': self.mc_vegetable_fat,
+                    'starch': self.mc_starch,
+                    'urea': self.mc_urea,
+                    'fat': self.mc_fat,
+                    'clr': self.mc_clr,
+                    'snf': self.mc_snf,
+                    'acidity': self.mc_acidity,
+                    'alcohol': self.mc_alcohol,
+                    'cob': self.mc_cob,
+                    'ph': self.mc_ph,
+                })
+            else:
+                # Chamber is empty - explicitly set all test fields to False/0.0
+                mc_qc_vals.update({
+                    'smell': False,
+                    'taste': False,
+                    'color': False,
+                    'soda': False,
+                    'formalin': False,
+                    'salt': False,
+                    'sugar': False,
+                    'hydrogen_peroxide': False,
+                    'vegetable_fat': False,
+                    'starch': False,
+                    'urea': False,
+                    'fat': 0.0,
+                    'clr': 0.0,
+                    'snf': 0.0,
+                    'acidity': 0.0,
+                    'alcohol': False,
+                    'cob': False,
+                    'ph': 0.0,
+                })
+
+            mc_qc = self.env['milk.delivery.qc'].create(mc_qc_vals)
             qc_records.append(mc_qc.id)
         
         if self.check_rc:
             # Prepare RC chemical consumption data
             rc_chemical_data = prepare_chemical_consumption_data() if self.rc_chemical_consumption else []
             
-            rc_qc = self.env['milk.delivery.qc'].create({
+            # Check if RC chamber is empty
+            rc_is_empty = self.milk_transfer_id.chamber_rc_is_empty if self.milk_transfer_id else False
+
+            # Base QC data (Section A - always filled)
+            rc_qc_vals = {
                 'milk_transfer_id': self.milk_transfer_id.id,
                 'chamber_type': 'rc',
+                'is_chamber_empty': rc_is_empty,
                 'chamber_clean': self.rc_chamber_clean,
                 'custick': self.rc_custick,
-                'smell': self.rc_smell,
-                'taste': self.rc_taste,
-                'color': self.rc_color,
-                'soda': self.rc_soda,
-                'formalin': self.rc_formalin,
-                'salt': self.rc_salt,
-                'sugar': self.rc_sugar,
-                'hydrogen_peroxide': self.rc_hydrogen_peroxide,
-                'vegetable_fat': self.rc_vegetable_fat,
-                'starch': self.rc_starch,
-                'urea': self.rc_urea,
-                'fat': self.rc_fat,
-                'clr': self.rc_clr,
-                'snf': self.rc_snf,
-                'acidity': self.rc_acidity,
-                'alcohol': self.rc_alcohol,
-                'cob': self.rc_cob,
-                'ph': self.rc_ph,
                 'chemical_consumption': self.rc_chemical_consumption,
                 'qc_chemical_consumption_id': self.qc_chemical_consumption_id.id if self.rc_chemical_consumption else False,
                 'chemical_consumption_line_ids': rc_chemical_data,
-            })
+            }
+
+            # Only add sections B, C, D if chamber is NOT empty
+            if not rc_is_empty:
+                rc_qc_vals.update({
+                    'smell': self.rc_smell,
+                    'taste': self.rc_taste,
+                    'color': self.rc_color,
+                    'soda': self.rc_soda,
+                    'formalin': self.rc_formalin,
+                    'salt': self.rc_salt,
+                    'sugar': self.rc_sugar,
+                    'hydrogen_peroxide': self.rc_hydrogen_peroxide,
+                    'vegetable_fat': self.rc_vegetable_fat,
+                    'starch': self.rc_starch,
+                    'urea': self.rc_urea,
+                    'fat': self.rc_fat,
+                    'clr': self.rc_clr,
+                    'snf': self.rc_snf,
+                    'acidity': self.rc_acidity,
+                    'alcohol': self.rc_alcohol,
+                    'cob': self.rc_cob,
+                    'ph': self.rc_ph,
+                })
+            else:
+                # Chamber is empty - explicitly set all test fields to False/0.0
+                rc_qc_vals.update({
+                    'smell': False,
+                    'taste': False,
+                    'color': False,
+                    'soda': False,
+                    'formalin': False,
+                    'salt': False,
+                    'sugar': False,
+                    'hydrogen_peroxide': False,
+                    'vegetable_fat': False,
+                    'starch': False,
+                    'urea': False,
+                    'fat': 0.0,
+                    'clr': 0.0,
+                    'snf': 0.0,
+                    'acidity': 0.0,
+                    'alcohol': False,
+                    'cob': False,
+                    'ph': 0.0,
+                })
+
+            rc_qc = self.env['milk.delivery.qc'].create(rc_qc_vals)
             qc_records.append(rc_qc.id)
         
         # Create QC record for own milk chemical consumption if enabled
@@ -581,6 +683,12 @@ class MilkDeliveryQC(models.Model):
         ('own_milk', 'Own Milk Consumption')
     ], string='Chamber Type', required=True)
     
+    is_chamber_empty = fields.Boolean(
+        string='Chamber Was Empty',
+        default=False,
+        help="Indicates if the chamber was empty during QC (only section A was checked)"
+    )
+
     qc_date = fields.Datetime(string='QC Date', default=fields.Datetime.now, required=True)
     qc_by = fields.Many2one('res.users', string='QC By', default=lambda self: self.env.user, required=True)
     
