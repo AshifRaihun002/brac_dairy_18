@@ -234,12 +234,15 @@ class IncidentResolveWizard(models.TransientModel):
                 original_trip.message_post(body=f"This Trip aborted due to incident: {incident.name}")
                 # self.requisition_to_release_ids.milk_transfer_ids.action_cancel_stock_transfer()
                 for req in self.requisition_to_release_ids:
-                    req.message_post(body=f"Requisition are Cancelled due to incident: {incident.name}")
-                    req.write({'state':'confirmed'})
-                for challan in self.requisition_to_release_ids.milk_transfer_ids:
+                    req.message_post(body=f"Trip{original_trip.name} of Requisition is Cancelled due to incident: {incident.name}")
+                    # req.write({'state':'confirmed'})
+                for challan in original_trip.milk_transfer_ids:
                     challan.message_post(body=f"Cancelled due to incident: {incident.name}")
                     # challan.write({'trip_id':None,'overall_transfer_state':'cancel'})
                     challan.action_cancel_stock_transfer()
+        else:
+            original_trip.action_abort_trip()
+            original_trip.message_post(body=f"This Trip aborted due to incident: {incident.name}")
                 # self.requisition_to_release_ids.milk_transfer_ids.message_post(body=f"Cancelled due to incident: {incident.name}")
                 # self.requisition_to_release_ids.milk_transfer_ids.write({'trip_id':None,'overall_transfer_state':'cancel'})
                 # self.requisition_to_release_ids.message_post(body=f"Transfers are Cancelled due to incident: {incident.name}")

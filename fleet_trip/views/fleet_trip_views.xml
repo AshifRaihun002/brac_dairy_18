@@ -45,6 +45,10 @@
                 <field name="state" widget="badge" decoration-success="state == 'finished'"
                        decoration-info="state in ('in_progress', 'at_factory')"
                        decoration-warning="state == 'confirmed'"/>
+                <field name="fleet_status" widget="badge" statusbar_visible="draft,in_progress,finished"
+                       decoration-info="fleet_status == 'in_progress'" decoration-success="fleet_status == 'finished'"
+                       decoration-warning="fleet_status in ('cancelled')" decoration-danger="fleet_status in ('aborted')"
+                       groups="fleet_management.group_fleet_officer"/>
             </list>
         </field>
     </record>
@@ -82,8 +86,31 @@
                             invisible="state not in ('draft','confirmed','in_progress')"/>
 
                     <field name="state" widget="statusbar" statusbar_visible="draft,in_progress,awaiting_cip,finished"/>
+
+<!--                    <field name="fleet_status" widget="badge" statusbar_visible="draft,in_progress,finished"-->
+<!--                           decoration-info="fleet_status == 'in_progress'"-->
+<!--                           decoration-success="fleet_status == 'finished'"-->
+<!--                           decoration-warning="fleet_status in ('cancelled','aborted')"-->
+<!--                           groups="fleet_management.group_fleet_officer"/>-->
                 </header>
                 <sheet>
+                    <widget name="web_ribbon" title="Finished Trip" bg_color="bg-success"
+                            invisible="fleet_status not in 'finished'"/>
+                    <widget name="web_ribbon" title="Draft" bg_color="text-bg-secondary"
+                            invisible="fleet_status not in 'draft'"/>
+                    <widget name="web_ribbon" title="Confirmed" bg_color="bg-info"
+                            invisible="fleet_status not in 'confirmed'"/>
+                    <widget name="web_ribbon" title="Awaiting Gate Out" bg_color="bg-info"
+                            invisible="fleet_status not in 'awaiting_gate_out'"/>
+                    <widget name="web_ribbon" title="In Trip" bg_color="bg-info"
+                            invisible="fleet_status not in 'in_progress'"/>
+                    <widget name="web_ribbon" title="Finished" bg_color="bg-success"
+                            invisible="fleet_status not in 'finished'"/>
+                    <widget name="web_ribbon" title="Cancelled" bg_color="bg-warning"
+                            invisible="fleet_status not in 'cancelled'"/>
+                    <widget name="web_ribbon" title="Aborted" bg_color="bg-danger"
+                            invisible="fleet_status not in 'aborted'"/>
+
 
                     <div class="oe_button_box" name="button_box">
                         <button name="action_view_fuel_consumption"
