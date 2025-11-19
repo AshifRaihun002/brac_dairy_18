@@ -12,6 +12,12 @@
                         icon="fa-exclamation-triangle">
                     <field name="incident_count" widget="statinfo" string="Incidents"/>
                 </button>
+                <button name="action_view_accidents"
+                        type="object"
+                        class="oe_stat_button"
+                        icon="fa-exclamation-triangle">
+                    <field name="accident_count" widget="statinfo" string="Accidents"/>
+                </button>
             </xpath>
             <xpath expr="//field[@name='driver_id']" position="after">
                  <field name="created_from_incident_id" readonly="1"
@@ -30,6 +36,12 @@
                         class="oe_stat_button"
                         icon="fa-exclamation-triangle">
                     <field name="incident_count" widget="statinfo" string="Incidents"/>
+                </button>
+                <button name="action_view_accidents"
+                        type="object"
+                        class="oe_stat_button"
+                        icon="fa-exclamation-triangle">
+                    <field name="accident_count" widget="statinfo" string="Accidents"/>
                 </button>
             </xpath>
         </field>

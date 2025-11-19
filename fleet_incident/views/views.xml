@@ -25,7 +25,7 @@
                     <button name="action_resolve_incident_wizard"
                             string="Resolve Incident"
                             type="object"
-                            class="oe_highlight" invisible="state not in ('in_progress','awaiting_gate_in') or severity != 'critical'"/>
+                            class="oe_highlight" invisible="state not in ('in_progress','awaiting_gate_in') or accident_type != 'fatal'"/>
                     <button name="action_start_progress" string="Start Progress" type="object" invisible="state != 'reported'"/>
                     <button name="action_soft_resolve" string="Resolve Progress" type="object" invisible="state != 'in_progress' or severity == 'critical'"/>
                     <field name="state" widget="statusbar" statusbar_visible="reported,in_progress,resolved"/>
@@ -42,9 +42,11 @@
                             <field name="helper_id" readonly="1"/>
                         </group>
                         <group string="Incident Details">
+                            <field name="type" readonly="1"/>
                             <field name="reported_time"/>
                             <field name="location"/>
-                            <field name="severity" required="1"/>
+                            <field name="accident_type" required="1" widget="radio" invisible="type != 'accident'"/>
+                            <field name="incident_type" required="1" widget="radio" invisible="type != 'incident'"/>
                         </group>
                     </group>
                     <group string="Description">
