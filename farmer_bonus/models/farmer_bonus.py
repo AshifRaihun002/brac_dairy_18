@@ -48,17 +48,17 @@ class FarmerBonus(models.Model):
     ], string='State', default='draft', tracking=True)
 
     # bonus calculations
-    total_milk_collected = fields.Float(string='Total Milk Collected(L)', compute='_compute_total_milk_collected')
+    total_milk_collected = fields.Float(string='Total Milk Collected(L)', compute='_compute_total_milk_collected', store=True)
     total_milk_collected_days = fields.Integer(string='Total Milk Collected Days',
-                                               compute='_compute_total_milk_collected_days')
-    total_holidays = fields.Integer(string='Total Holidays', compute='_compute_total_holidays')
+                                               compute='_compute_total_milk_collected_days', store=True)
+    total_holidays = fields.Integer(string='Total Holidays', compute='_compute_total_holidays', store=True)
     bonus_per_liter = fields.Float(string='Bonus per Liter', related='chilling_center_id.bonus_amount')
 
     # New comprehensive bonus calculation fields
-    total_days_in_period = fields.Integer(string='Total Days in Period', compute='_compute_total_days_in_period')
-    absent_days = fields.Integer(string='Absent Days', compute='_compute_absent_days')
+    total_days_in_period = fields.Integer(string='Total Days in Period', compute='_compute_total_days_in_period', store=True)
+    absent_days = fields.Integer(string='Absent Days', compute='_compute_absent_days', store=True)
     present_plus_holiday_days = fields.Integer(string='Present + Holiday Days',
-                                               compute='_compute_present_plus_holiday_days')
+                                               compute='_compute_present_plus_holiday_days', store=True)
 
     # Eligibility fields - ALL stored for consistency and performance
     is_eligible = fields.Boolean(string='Eligible for Bonus', compute='_compute_eligibility', store=True)
@@ -79,9 +79,9 @@ class FarmerBonus(models.Model):
 
     # Previous month comparison
     previous_month_milk_collected = fields.Float(string='Previous Month Milk Collected(L)',
-                                                 compute='_compute_previous_month_milk_collected')
+                                                 compute='_compute_previous_month_milk_collected', store=True)
     followup_percentage = fields.Float(string='Followup Percentage', compute='_compute_followup_percentage',
-                                       help="Percentage of current month milk compared to previous month")
+                                       help="Percentage of current month milk compared to previous month", store=True)
 
     # Configuration fields (from company settings)
     minimum_procurement_days = fields.Integer(string='Minimum Procurement Days',
