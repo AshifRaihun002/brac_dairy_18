@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="milk_collection_report_template" model="report.paperformat">
+        <field name="name">Milk Challan Factory QC paper format</field>
+        <field name="format">A4</field>
+        <field name="orientation">Portrait</field>
+        <field name="margin_top">10</field>
+        <field name="margin_bottom">15</field>
+        <field name="margin_left">7</field>
+        <field name="margin_right">7</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">30</field>
+        <field name="dpi">90</field>
+        <field name="disable_shrinking" eval="False"/>
+    </record>
+
+    <!-- Report Action -->
+    <record id="action_milk_collection_report_template" model="ir.actions.report">
+        <field name="name">Daily Milk Collection Report</field>
+        <field name="model">milk.unloading</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">milk_receipt.daily_milk_received_statement_layout</field>
+        <field name="report_file">milk_receipt.daily_milk_received_statement_layout</field>
+        <field name="print_report_name">'Milk Collection Report - %s' % (object.name if object else '')</field>
+        <field name="paperformat_id" ref="milk_receipt.milk_collection_report_template"/>
+    </record>
+
+    <!-- QWeb Template -->
+    <template id="daily_milk_received_statement_layout">
+        <t t-call="web.basic_layout">
+            <!-- Report Title -->
+            <div class="page">
+                <style>
+                    body { font-size:10px; line-height:1.2; }
+                    table { border-collapse:collapse; width:100%; font-size:9px; margin-bottom:8px; }
+                    th, td { border:1px solid #000; padding:3px; text-align:center; vertical-align:middle; }
+                    .table-header { background-color:#d9d9d9; font-weight:bold; }
+                    .signature-box { font-size:9px; text-align:center; padding:10px; }
+                </style>
+
+                <div style="text-align:center; margin-bottom:5px;">
+                    <h3>
+                        <strong>BRAC Dairy &amp; Food Project</strong>
+                    </h3>
+                    <div style="font-size:11px;">
+                        Head Office: Brac at 66 - 66, Bir Uttam A.K. Khandakar Road, Mohakhali, Dhaka-1212
+                        <br/>
+                        Phn: +88 02-9844180-5550
+                    </div>
+                    <h4>
+                        <strong>
+                            <b>Daily Milk Received Statement Report</b>
+                        </strong>
+                    </h4>
+                    <t t-if="start_date and end_date">
+                        <span>
+                            From:
+                            <t t-esc="start_date"/>
+                            -
+                            To:
+                            <t t-esc="end_date"/>
+                        </span>
+                    </t>
+                </div>
+
+                <!-- Main Report Table -->
+                <table class="table table-sm o_main_table" style="width:100%; border-collapse: collapse;" border="1">
+                    <thead>
+                        <tr style="background:#e6e6e6; text-align:center; font-weight:bold;">
+                            <th>Date</th>
+                            <th>Received Date and Time</th>
+                            <th>Tanker No</th>
+                            <th>Challan No</th>
+                            <th>Name of Center</th>
+                            <th>Milk Received (CC)</th>
+                            <th>Fat% CC</th>
+                            <th>Clr CC</th>
+                            <th>Milk Received (FACTORY)</th>
+                            <th>Fat% FACTORY</th>
+                            <th>Clr FACTORY</th>
+                            <th>Rate (Per.ltr)</th>
+                            <th>Total Amount</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        <t t-foreach="docs" t-as="line">
+                            <t t-foreach="line.challan_ids" t-as="challan">
+
+                                <!-- Safely get vendor bill line -->
+                                <t t-set="bill_line" t-value="None"/>
+                                <t t-if="line.vendor_bills">
+                                    <t t-set="bill_line"
+                                       t-value="line.vendor_bills[0].line_ids and line.vendor_bills[0].line_ids[0] or None"/>
+                                </t>
+
+                                <tr>
+                                    <td>
+                                        <t t-esc="line.unloading_date_time.strftime('%d-%m-%Y')"/>
+                                    </td>
+                                    <td>
+                                        <t t-esc="challan.tanker_in_time"/>
+                                    </td>
+                                    <td>
+                                        <t t-esc="line.vehicle_id.license_plate"/>
+                                    </td>
+                                    <td>
+                                        <t t-esc="challan.name"/>
+                                    </td>
+                                    <td>
+                                        <t t-esc="challan.chilling_center_id.name"/>
+                                    </td>
+
+                                    <!-- Chilling center quantities -->
+                                    <td>
+                                        <t t-esc="'%.3f' % (challan.chilling_center_qty_ltr)"/>
+                                    </td>
+                                    <td>
+                                        <t t-esc="'%.3f' % (challan.fat_chilling_percent)"/>
+                                    </td>
+                                    <td>
+                                        <t t-esc="'%.3f' % (challan.clr_chilling)"/>
+                                    </td>
+
+                                    <!-- Factory quantities -->
+                                    <td>
+                                        <t t-esc="'%.3f' % (challan.factory_qty_ltr)"/>
+                                    </td>
+                                    <td>
+                                        <t t-esc="'%.3f' % (challan.fat_factory_percent)"/>
+                                    </td>
+                                    <td>
+                                        <t t-esc="'%.3f' % (challan.clr_factory)"/>
+                                    </td>
+
+                                    <!-- Vendor bill (Safe access even if empty) -->
+                                    <td>
+                                        <t t-esc="'%.3f' % (bill_line.price_unit) if bill_line else 0.0"/>
+                                    </td>
+                                    <td>
+                                        <t t-esc="'%.3f' % (bill_line.price_total) if bill_line else 0.0"/>
+                                    </td>
+                                </tr>
+
+                            </t>
+                        </t>
+                    </tbody>
+                </table>
+            </div>
+        </t>
+    </template>
+</odoo>
