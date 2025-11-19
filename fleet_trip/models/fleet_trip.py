@@ -390,6 +390,38 @@ class FuelConsumptionLine(models.Model):
     cash_fuel_taken = fields.Float(string='Cash Fuel Taken (Lt)')
 
 
+class ChangeVehicleDriver(models.Model):
+    _name = 'change.vehicle.driver'
+    _description = 'Change Vehicle Driver'
+    state=fields.Selection([('draft','Draft'),('done','Done')],default='draft')
+    vehicle_id = fields.Many2one('fleet.vehicle', string='Vehicle')
+    driver_id = fields.Many2one('hr.employee', string='Driver', domain=[('is_driver_helper', '=', True),('driver_designation', '=', 'driver'), ('driver_status', '=', 'available')])
+    helper_id = fields.Many2one('hr.employee', string='Helper', domain=[('is_driver_helper', '=', True),('driver_designation', '=', 'helper'), ('driver_status', '=', 'available')])
+    trip_id = fields.Many2one('fleet.trip', string='Trip', required=True)
+    reason = fields.Text(string='Reason', required=True)
+    update_log=fields.Many2one('fleet.vehicle.log',String='Update Log',readonly=True)
+
+
+    def update_trip(self):
+        self.ensure_one()
+        if self.driver_id:
+            self.trip_id.driver_id = self.driver_id
+        if self.helper_id:
+            self.trip_id.helper_id = self.helper_id
+        if self.vehicle_id:
+            self.trip_id.vehicle_id = self.vehicle_id
+        company_id = self.env.company.id
+        self.update_log=self.env['fleet.vehicle.log'].sudo().create({
+            'trip_id': self.trip_id.id,
+            'event_type': 'other',
+            'timestamp': fields.Datetime.now(),
+            'location_id': company_id,
+            'remarks':f"Change of Driver: {self.driver_id.name or 'N/A'}, Helper: {self.helper_id.name or 'N/A'}, Vehicle: {self.vehicle_id.name or 'N/A'}, Reason: {self.reason}"
+        })
+        self.state='done'
+
+
+
 class FleetTrip(models.Model):
     _name = 'fleet.trip'
     _description = 'Fleet Trip'
@@ -397,6 +429,38 @@ class FleetTrip(models.Model):
     _inherit = ['mail.thread', 'mail.activity.mixin']
     _rec_names_search = ['name', 'vehicle_id.name', 'vehicle_id.vehicle_code']
 
+
+    change_vehicle_driver_ids = fields.One2many('change.vehicle.driver', 'trip_id', string='Change Vehicle Driver')
+    change_vehicle_driver_count=fields.Integer(compute='_compute_change_vehicle_driver_count')
+
+    @api.depends('change_vehicle_driver_ids')
+    def _compute_change_vehicle_driver_count(self):
+        for record in self:
+            record.change_vehicle_driver_count = len(record.change_vehicle_driver_ids)
+
+    def change_vehicle_driver(self):
+        self.ensure_one()
+        return {
+            'name': 'Change Vehicle Driver',
+            'type': 'ir.actions.act_window',
+            'res_model': 'change.vehicle.driver',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'default_trip_id': self.id},
+        }
+
+    def action_view_change_vehicle_driver(self):
+        self.ensure_one()
+        return {
+            'name': 'Change Vehicle Driver',
+            'type': 'ir.actions.act_window',
+            'res_model': 'change.vehicle.driver',
+            'view_mode': 'list,form',
+            'domain': [('trip_id', '=', self.id)],
+            'context': {
+                'default_trip_id': self.id,
+            }
+        }
 
     # CIP Related Fields
     cip_count = fields.Integer('CIP Count', compute='_compute_cip_count')

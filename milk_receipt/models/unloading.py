@@ -479,7 +479,7 @@ class InheritSiloManagement(models.Model):
     current_snf_percent = fields.Float(string="SNF Silo (%)", store=True)
     current_temp = fields.Float(string="Temp Silo (°C)", store=True)
     current_fat_kg = fields.Float(string="Fat Silo (Kg)", store=True)
-    current_clr_kg = fields.Float(string="Specific Gravity", store=True)
+    current_clr_kg = fields.Float(string="Specific Gravity", digits=(12, 5), store=True)
     current_snf_kg = fields.Float(string="SNF Silo (Kg)", store=True)
 
     # def _add_weight(self, weight=0):

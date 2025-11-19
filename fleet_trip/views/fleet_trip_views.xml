@@ -57,11 +57,11 @@
                 <header>
                     <button name="action_confirm" string="Confirm" type="object" class="btn-primary"
                             invisible="state != 'draft'"/>
-<!--                    <button name="action_move_to_factory" string="Ready at Factory" type="object" class="btn-primary"-->
-<!--                            invisible="state != 'confirmed'"/>-->
-<!--                    <button name="action_gate_out" string="Confirm Gate Out" type="object" class="btn-primary"-->
-<!--                            invisible="state != 'at_factory'"-->
-<!--                            confirm="You are about to start this trip. This action cannot be undone. Do you want to proceed?"/>-->
+                    <!--                    <button name="action_move_to_factory" string="Ready at Factory" type="object" class="btn-primary"-->
+                    <!--                            invisible="state != 'confirmed'"/>-->
+                    <!--                    <button name="action_gate_out" string="Confirm Gate Out" type="object" class="btn-primary"-->
+                    <!--                            invisible="state != 'at_factory'"-->
+                    <!--                            confirm="You are about to start this trip. This action cannot be undone. Do you want to proceed?"/>-->
                     <!--                    <button name="action_gate_in" string="Confirm Gate In" type="object" class="btn-primary"-->
                     <!--                            invisible="state != 'in_progress'"/>-->
                     <button name="action_cancel" string="Cancel" type="object"
@@ -78,6 +78,9 @@
                     <button name="action_create_fuel_consumption" string="Create Fuel Consumption" type="object"
                             invisible="state not in  ('in_progress','awaiting_gate_in','awaiting_gross_weight','awaiting_qc')"
                             class="oe_highlight"/>
+                    <button name="change_vehicle_driver" string="Change Vehicle/Driver" type="object"
+                            invisible="state not in ('draft','confirmed','in_progress')"/>
+
                     <field name="state" widget="statusbar" statusbar_visible="draft,in_progress,awaiting_cip,finished"/>
                 </header>
                 <sheet>
@@ -89,6 +92,13 @@
                                 icon="fa-tint"
                                 invisible="fuel_consumption_count == 0">
                             <field name="fuel_consumption_count" widget="statinfo" string="Fuel Consumptions"/>
+                        </button>
+                        <button name="action_view_change_vehicle_driver" type="object"
+                                class="oe_stat_button"
+                                icon="fa-info"
+                                invisible="change_vehicle_driver_count == 0">
+                            <field name="change_vehicle_driver_count" widget="statinfo" string="Change Vehicle/Driver"/>
+
                         </button>
                     </div>
                     <div class="oe_title">
@@ -143,7 +153,7 @@
                             <field name="allowance_id"/>
                             <field name="driver_allowance" readonly="1"/>
                             <field name="helper_allowance" readonly="1"/>
-<!--                            <button name="action_compute_allowance" string="Compute Allowance" type="object"/>-->
+                            <!--                            <button name="action_compute_allowance" string="Compute Allowance" type="object"/>-->
 
                             <field name="distance_covered_from_odometer"/>
                         </group>
@@ -453,13 +463,13 @@
                     <div class="oe_title">
                         <h1>
                             <!-- The record's display name is the trip, so we show it here -->
-                            <field name="name"  placeholder="e.g., Q4 Driver Allowance"/>
+                            <field name="name" placeholder="e.g., Q4 Driver Allowance"/>
                         </h1>
                     </div>
                     <group>
                         <group>
-                            <field name="is_active"  widget="boolean_toggle"/>
-                            <field name="is_default"  widget="boolean_toggle"/>
+                            <field name="is_active" widget="boolean_toggle"/>
+                            <field name="is_default" widget="boolean_toggle"/>
                         </group>
 
                     </group>
@@ -472,16 +482,25 @@
                                     <field name="driver_allowance_per_km"/>
                                     <field name="helper_allowance_per_km"/>
                                     <!-- This field is needed for the widget but can be hidden -->
-<!--                                    <field name="currency_id" invisible="1"/>-->
+                                    <!--                                    <field name="currency_id" invisible="1"/>-->
                                 </list>
                             </field>
                             <div class="oe_grey" style="margin-top: 15px;">
                                 <strong>Instructions:</strong>
                                 <p>Define allowance rates based on distance slabs. The slabs must not overlap.</p>
                                 <ul>
-                                    <li><b>Example 1:</b> 0 km to 100 km @ $0.50/km</li>
-                                    <li><b>Example 2:</b> 100.01 km to 500 km @ $0.45/km</li>
-                                    <li><b>Example 3:</b> 500.01 km to 0 (infinity) @ $0.40/km</li>
+                                    <li>
+                                        <b>Example 1:</b>
+                                        0 km to 100 km @ $0.50/km
+                                    </li>
+                                    <li>
+                                        <b>Example 2:</b>
+                                        100.01 km to 500 km @ $0.45/km
+                                    </li>
+                                    <li>
+                                        <b>Example 3:</b>
+                                        500.01 km to 0 (infinity) @ $0.40/km
+                                    </li>
                                 </ul>
                             </div>
                         </page>
@@ -490,6 +509,47 @@
             </form>
         </field>
     </record>
+    <record id="view_change_vehicle_driver_form" model="ir.ui.view">
+        <field name="name">change.vehicle.driver.form</field>
+        <field name="model">change.vehicle.driver</field>
+        <field name="arch" type="xml">
+            <form string="Change Vehicle Driver">
+                <sheet>
+                    <group>
+                        <field name="state"/>
+                        <field name="vehicle_id" readonly="state != 'draft'"/>
+                        <field name="driver_id" readonly="state != 'draft'"/>
+                        <field name="helper_id" readonly="state != 'draft'"/>
+                        <field name="trip_id" readonly="state != 'draft'"/>
+                        <field name="reason" readonly="state != 'draft'"/>
+                        <field name="update_log"/>
+                    </group>
+                </sheet>
+                <footer>
+                    <button string="Confirm" type="object" confirm="Are you sure want to Change Trip Values?"
+                            name="update_trip" class="btn-primary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <odoo>
+        <record id="view_change_vehicle_driver_list" model="ir.ui.view">
+            <field name="name">change.vehicle.driver.list</field>
+            <field name="model">change.vehicle.driver</field>
+            <field name="arch" type="xml">
+                <list string="Change Vehicle Driver">
+                    <field name="vehicle_id" readonly="state != 'draft'"/>
+                    <field name="driver_id" readonly="state != 'draft'"/>
+                    <field name="helper_id" readonly="state != 'draft'"/>
+                    <field name="trip_id" readonly="state != 'draft'"/>
+                    <field name="reason" readonly="state != 'draft'"/>
+                    <field name="state" readonly="1"/>
+                    <field name="update_log"/>
+                </list>
+            </field>
+        </record>
+    </odoo>
+
 
     <!-- list View for Trip Allowance -->
     <record id="view_trip_allowance_list" model="ir.ui.view">
@@ -498,7 +558,7 @@
         <field name="arch" type="xml">
             <list string="Trip Allowances">
                 <!-- _rec_name is trip_id, so it shows by default -->
-<!--                <field name="trip_id"/>-->
+                <!--                <field name="trip_id"/>-->
                 <field name="name"/>
                 <field name="is_active"/>
                 <field name="is_default"/>
@@ -514,7 +574,8 @@
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">
                 Create a new Trip Allowance
-            </p><p>
+            </p>
+            <p>
                 Define distance-based allowance policies for your fleet trips.
             </p>
         </field>
@@ -525,9 +586,12 @@
     <!-- You can change the 'parent' to match your application's menu structure. -->
 
 
-    <menuitem id="menu_fleet_trip_root" name="Fleet Operations" groups="fleet_management.group_fleet_trip_menu" parent="fleet.menu_root" sequence="10"/>
-    <menuitem id="menu_fuel_consumption_root" name="Fuel Consumption" groups="fleet_management.group_fleet_fuel_menu" parent="fleet.menu_root" sequence="18"/>
-    <menuitem id="menu_allowance_root" name="Trip Allowance" groups="fleet_management.group_fleet_allowance_menu" parent="fleet.menu_root" sequence="15"/>
+    <menuitem id="menu_fleet_trip_root" name="Fleet Operations" groups="fleet_management.group_fleet_trip_menu"
+              parent="fleet.menu_root" sequence="10"/>
+    <menuitem id="menu_fuel_consumption_root" name="Fuel Consumption" groups="fleet_management.group_fleet_fuel_menu"
+              parent="fleet.menu_root" sequence="18"/>
+    <menuitem id="menu_allowance_root" name="Trip Allowance" groups="fleet_management.group_fleet_allowance_menu"
+              parent="fleet.menu_root" sequence="15"/>
     <menuitem
             id="menu_allowance"
             name="Trip Allowance"

@@ -121,6 +121,7 @@ class FleetVehicle(models.Model):
     state = fields.Selection([
         ('available', 'Ready for Trip'),
         ('in_trip', 'In Trip'),
+        ('in_breakdown', 'In Breakdown'),
         ('awaiting_gross_weight', 'Awaiting for Gross Weight'),
         ('awaiting_qc', 'Awaiting for QC'),
         ('awaiting_unloading', 'Awaiting for Unloading'),
