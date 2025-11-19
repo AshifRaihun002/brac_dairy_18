@@ -48,17 +48,17 @@ class FarmerBonus(models.Model):
     ], string='State', default='draft', tracking=True)
 
     # bonus calculations
-    total_milk_collected = fields.Float(string='Total Milk Collected(L)', compute='_compute_total_milk_collected')
+    total_milk_collected = fields.Float(string='Total Milk Collected(L)', compute='_compute_total_milk_collected', store=True)
     total_milk_collected_days = fields.Integer(string='Total Milk Collected Days',
-                                               compute='_compute_total_milk_collected_days')
-    total_holidays = fields.Integer(string='Total Holidays', compute='_compute_total_holidays')
+                                               compute='_compute_total_milk_collected_days', store=True)
+    total_holidays = fields.Integer(string='Total Holidays', compute='_compute_total_holidays', store=True)
     bonus_per_liter = fields.Float(string='Bonus per Liter', related='chilling_center_id.bonus_amount')
 
     # New comprehensive bonus calculation fields
-    total_days_in_period = fields.Integer(string='Total Days in Period', compute='_compute_total_days_in_period')
-    absent_days = fields.Integer(string='Absent Days', compute='_compute_absent_days')
+    total_days_in_period = fields.Integer(string='Total Days in Period', compute='_compute_total_days_in_period', store=True)
+    absent_days = fields.Integer(string='Absent Days', compute='_compute_absent_days', store=True)
     present_plus_holiday_days = fields.Integer(string='Present + Holiday Days',
-                                               compute='_compute_present_plus_holiday_days')
+                                               compute='_compute_present_plus_holiday_days', store=True)
 
     # Eligibility fields - ALL stored for consistency and performance
     is_eligible = fields.Boolean(string='Eligible for Bonus', compute='_compute_eligibility', store=True)
@@ -79,9 +79,9 @@ class FarmerBonus(models.Model):
 
     # Previous month comparison
     previous_month_milk_collected = fields.Float(string='Previous Month Milk Collected(L)',
-                                                 compute='_compute_previous_month_milk_collected')
+                                                 compute='_compute_previous_month_milk_collected', store=True)
     followup_percentage = fields.Float(string='Followup Percentage', compute='_compute_followup_percentage',
-                                       help="Percentage of current month milk compared to previous month")
+                                       help="Percentage of current month milk compared to previous month", store=True)
 
     # Configuration fields (from company settings)
     minimum_procurement_days = fields.Integer(string='Minimum Procurement Days',
@@ -250,13 +250,24 @@ class FarmerBonus(models.Model):
                 record.followup_percentage = 0.0
 
     @api.depends('present_plus_holiday_days', 'minimum_procurement_days', 'followup_percentage',
-                 'min_followup_percentage', 'farmer_id.registration_date', 'start_date')
+                 'min_followup_percentage', 'previous_month_milk_collected', 'total_milk_collected')
     def _compute_eligibility(self):
         """Compute bonus eligibility based on procurement days and followup percentage"""
         for record in self:
             reasons = []
             is_eligible = True
             requires_approval = False
+
+            # CRITICAL: Early exit for zero milk collection
+            # If farmer didn't supply any milk, they are ineligible (not just requiring approval)
+            if record.total_milk_collected <= 0:
+                is_eligible = False
+                requires_approval = False  # No point in approval - no milk = no bonus
+                reasons.append("No milk collected in the period - not eligible for bonus")
+                record.is_eligible = is_eligible
+                record.requires_approval = requires_approval
+                record.eligibility_reason = '\n'.join(reasons)
+                continue
 
             # Check minimum procurement days
             if record.present_plus_holiday_days < record.minimum_procurement_days:
@@ -265,29 +276,17 @@ class FarmerBonus(models.Model):
                 reasons.append(
                     f"Present + Holiday days ({record.present_plus_holiday_days}) is less than minimum required ({record.minimum_procurement_days})")
 
-            # Check if farmer is newly created (created in the current bonus period)
-            is_newly_created_farmer = False
-            if record.farmer_id and record.farmer_id.registration_date and record.start_date:
-                farmer_create_date = record.farmer_id.registration_date
-                bonus_start_date = fields.Date.from_string(record.start_date)
-
-                # If farmer was created in the current bonus month or after, they are considered newly created
-                # Calculate the start of the current bonus month
-                current_bonus_month_start = bonus_start_date.replace(day=1)
-
-                if farmer_create_date >= current_bonus_month_start:
-                    is_newly_created_farmer = True
-
-            # Check followup percentage only for farmers who are not newly created
-            if not is_newly_created_farmer:
+            # Check followup percentage only if there was previous month data
+            # If previous month = 0, farmer is either new or had no supply, so skip followup check
+            if record.previous_month_milk_collected > 0:
                 if record.followup_percentage < record.min_followup_percentage:
                     is_eligible = False
                     requires_approval = True
                     reasons.append(
                         f"Followup percentage ({record.followup_percentage:.2f}%) is less than minimum required ({record.min_followup_percentage}%)")
             else:
-                # Add note for newly created farmers
-                reasons.append("Newly created farmer - followup percentage requirement waived")
+                # No previous month data - skip followup percentage requirement
+                reasons.append("No previous month data - followup percentage requirement waived")
 
             record.is_eligible = is_eligible
             record.requires_approval = requires_approval

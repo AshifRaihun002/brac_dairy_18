@@ -10,7 +10,7 @@ from datetime import date
 
 class HrEmployee(models.Model):
     _inherit = 'hr.employee'
-    _rec_names_search = ['driver_id', 'name', 'pin_no']
+    _rec_names_search = ['name', 'pin']
 
     # --- Fields from your original model ---
     driver_id = fields.Char(string='Driver ID', default='New')
@@ -137,14 +137,12 @@ class HrEmployee(models.Model):
     remarks = fields.Text(string='Remarks / Comments')
 
     # --- Compute Methods ---
-    @api.depends('name', 'pin_no', 'driver_id')
+    @api.depends('name', 'pin')
     def _compute_display_name(self):
         for record in self:
             name_parts = [record.name or '']
-            if record.pin_no:
-                name_parts.append(f"({record.pin_no})")
-            if record.driver_id and record.driver_id!='New':
-                name_parts.append(f"({record.driver_id})")
+            if record.pin:
+                name_parts.append(f"({record.pin})")
             record.display_name = ' '.join(name_parts)
 
     @api.depends('join_date')
