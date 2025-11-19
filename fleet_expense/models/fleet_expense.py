@@ -206,6 +206,7 @@ class HrExpenseSheet(models.Model):
     adjustment_date = fields.Date(string='Adjustment Date', default=fields.Date.context_today)
 
     trip_id = fields.Many2one('fleet.trip', string='Trip')
+    incident_trip_id = fields.Many2one('fleet.trip', string='Incident Trip')
     related_iou_ids = fields.Many2many(
         'iou.request', string='Related IOUs',
         domain="[('employee_id', '=', employee_id)]"
@@ -438,7 +439,30 @@ class FleetTrip(models.Model):
         compute='_compute_expense_sheet_count',
         string='Expense Sheet Count'
     )
+    incident_sheet_id = fields.Many2one('hr.expense.sheet', string='Incident Expense Sheet',readonly=True)
 
+    def create_incident_expense_sheet(self):
+        """
+        Creates an incident expense sheet for the trip.
+        """
+        self.ensure_one()
+        if self.incident_sheet_id:
+            raise UserError(_("An incident expense sheet for this trip already exists."))
+        # Create the draft expense sheet
+        new_expense_sheet = self.env['hr.expense.sheet'].sudo().create({
+            'name': f"Incident Expense Sheet for Trip: {self.name}",
+            'employee_id': self.driver_id.id,
+            'incident_trip_id': self.id,
+        })
+        self.incident_sheet_id = new_expense_sheet.id
+        return {
+            'name': 'Expense Sheet',
+            'view_mode': 'form',
+            'res_model': 'hr.expense.sheet',
+            'res_id': new_expense_sheet.id,
+            'type': 'ir.actions.act_window',
+            'target': 'new',
+        }
     @api.depends('expense_sheet_ids')
     def _compute_expense_sheet_count(self):
         """

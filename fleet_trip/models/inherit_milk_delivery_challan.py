@@ -51,15 +51,15 @@ class MilkDeliveryChallan(models.Model):
     chamber_rc_is_fully_loaded = fields.Boolean(string="Chamber RC Fully Loaded",
                                                 compute='_compute_chamber_is_partially_loaded')
 
-    @api.constrains('chamber_fc_quantity_ltr', 'chamber_mc_quantity_ltr', 'chamber_rc_quantity_ltr')
-    def _check_chamber_quantity(self):
-        for rec in self:
-            if rec.chamber_fc_quantity_ltr + rec.chamber_fc_remaining_quantity_ltr > rec.tanker_id.fc_capacity:
-                raise ValidationError(_("FC Occupancy Exceeded"))
-            if rec.chamber_mc_quantity_ltr + rec.chamber_mc_remaining_quantity_ltr > rec.tanker_id.mc_capacity:
-                raise ValidationError(_("MC Occupancy Exceeded"))
-            if rec.chamber_rc_quantity_ltr + rec.chamber_rc_remaining_quantity_ltr > rec.tanker_id.rc_capacity:
-                raise ValidationError(_("RC Occupancy Exceeded"))
+    # @api.constrains('chamber_fc_quantity_ltr', 'chamber_mc_quantity_ltr', 'chamber_rc_quantity_ltr')
+    # def _check_chamber_quantity(self):
+    #     for rec in self:
+    #         if rec.chamber_fc_quantity_ltr + rec.chamber_fc_remaining_quantity_ltr > rec.tanker_id.fc_capacity:
+    #             raise ValidationError(_("FC Occupancy Exceeded"))
+    #         if rec.chamber_mc_quantity_ltr + rec.chamber_mc_remaining_quantity_ltr > rec.tanker_id.mc_capacity:
+    #             raise ValidationError(_("MC Occupancy Exceeded"))
+    #         if rec.chamber_rc_quantity_ltr + rec.chamber_rc_remaining_quantity_ltr > rec.tanker_id.rc_capacity:
+    #             raise ValidationError(_("RC Occupancy Exceeded"))
 
     @api.depends('area_id')
     def _compute_allowed_trip_ids(self):

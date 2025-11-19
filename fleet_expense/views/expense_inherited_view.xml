@@ -25,7 +25,8 @@
                     <field name="iou_adjustment_amount" force_save="1" invisible="not will_settle_with_iou"/>
                     <field name="adjustment_date" invisible="not will_settle_with_iou"/>
 
-                    <field name="trip_id"/>
+                    <field name="trip_id" invisible="incident_trip_id"/>
+                    <field name="incident_trip_id" invisible="trip_id"/>
                 </xpath>
                 <xpath expr="//page[@name='expenses']/field[@name='expense_line_ids']" position="replace">
                     <field name="expense_line_ids" nolabel="1" mode="list,kanban"
@@ -129,6 +130,11 @@
                             type="object"
                             class="oe_highlight"
                             invisible="state not in ('awaiting_gross_weight','awaiting_qc','finished')"/>
+                    <button name="create_incident_expense_sheet"
+                            string="Create Incident Expense Sheet"
+                            type="object"
+                            class="oe_highlight"
+                            invisible="state not in ('aborted') or incident_sheet_id"/>
                 </xpath>
 
                 <!-- Add a smart button to view the created expense sheet -->
@@ -140,6 +146,9 @@
                         >
                             <field name="expense_sheet_count" widget="statinfo" string="Expense Sheet"/>
                         </button>
+                </xpath>
+                <xpath expr="//field[@name='distance_covered_from_odometer']" position="after">
+                    <field name="incident_sheet_id" readonly="1"/>
                 </xpath>
             </field>
         </record>
