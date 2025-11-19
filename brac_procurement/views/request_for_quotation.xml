@@ -97,7 +97,7 @@
                                 <field name="name" required="1" readonly="1" force_save="1"/>
                                 <field name="initiator"/>
                                 <field invisible="1" name="is_review"/>
-                                <field force_save="1" name="purchase_type" readonly="true" widget="radio"/>
+                                <field force_save="1" name="purchase_type" readonly="state in ('done','cancel')" widget="radio"/>
                                 <field invisible="1" name="is_user_approver"/>
                                 <field force_save="1" name="department_name" readonly="0"/>
                                 <field name="procurement_id" readonly="1"/>
@@ -264,7 +264,7 @@
                                 <group>
                                     <field name="default_tender_criteria_ids"
                                            readonly="state in ('done', 'cancel', 'closed')"
-                                           string="Default Tender Submission Criteria" widget="many2many_checkboxes"/>
+                                           string="Default Submission Criteria" widget="many2many_checkboxes"/>
                                     <field name="brac_tender_submission_id"
                                            readonly="state in ('done', 'cancel', 'closed')">
                                         <list editable="bottom" string="Tender Submission Criteria">

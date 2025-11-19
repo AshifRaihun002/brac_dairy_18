@@ -142,7 +142,7 @@
                                                options="{'no_create': True}"
                                                domain="[('id', 'in', product_domain_ids)]"/>
                                         <field force_save="1" name="specification"
-                                               readonly="state == 'done'"/>
+                                               readonly="state == 'done'" width="160px;"/>
                                         <field column_invisible="1" force_save="1" name="uom_category_id"
                                                readonly="parent.is_review == True"/>
                                         <field domain="[('category_id', '=', uom_category_id)]" force_save="1"
@@ -154,6 +154,7 @@
                                         <field name="po_quantity" string="PO Qty"/>
                                         <field force_save="1" name="po_rec_qty" optional="show" readonly="1"
                                                string="Received Qty"/>
+                                        <field name="total_procure_qty" force_save="1" readonly="1" optional="show"/>
                                         <field name="lead_time" force_save="1" optional="hide"/>
                                         <field force_save="1" name="rfq_selected_qty" optional="hide" readonly="1"/>
                                         <field force_save="1" name="selected_qty" optional="hide" readonly="1"/>
@@ -161,6 +162,8 @@
                                         <field force_save="1" name="price_unit"
                                                readonly="state == 'done' or po_quantity > 0"/>
                                         <field name="last_po_id" readonly="1" force_save="1" optional="hide"/>
+                                        <field name="pro_state" readonly="1" force_save="1" optional="hide"/>
+                                        <field name="procurement_status" readonly="1" force_save="1" optional="hide"/>
                                         <field name="last_price_unit" readonly="1" force_save="1" optional="hide"/>
                                         <field name="last_po_line_id" readonly="1" force_save="1" column_invisible="1"/>
                                         <field name="last_po_vendor" readonly="1" force_save="1" optional="hide"/>
@@ -289,9 +292,9 @@
                         <button name="generate_procurement_process_line" type="object"
                                 string="Generate Procurement Process"/>
                         <button name="action_open_wizard_assigned_person"
-                        type="object"
-                        string="Assign Responsible Person"
-                        class="btn-primary"/>
+                                type="object"
+                                string="Assign Responsible Person"
+                                class="btn-primary"/>
                     </header>
                     <field name="requisition_id" string="Requisition" widget="many2one_clickable" width="100px;"/>
                     <field name="serial_no" readonly="1" force_save="1" width="120px;"/>
@@ -307,6 +310,8 @@
                     <field name="last_po_id" readonly="1" force_save="1" optional="hide"/>
                     <field name="subtotal" width="50px;"/>
                     <field name="state" widget="badge" width="50px;"/>
+                    <field name="pro_state" readonly="1" force_save="1" optional="hide"/>
+                    <field name="procurement_status" readonly="1" force_save="1" width="50px;"/>
                     <field name="responsible_person" width="80px"/>
                     <field name="stage_id" width="40px;"/>
                     <field name="company_id" optional="hide"/>
@@ -315,6 +320,68 @@
                     <field name="purchase_type" readonly="1" force_save="1" optional="hide"/>
                     <field name="rfq_product_qty" optional="hide"/>
                 </list>
+            </field>
+        </record>
+
+        <record id="view_brac_purchase_requisition_line_search" model="ir.ui.view">
+            <field name="name">brac.purchase.requisition.line.search</field>
+            <field name="model">brac.purchase.requisition.line</field>
+            <field name="arch" type="xml">
+                <search string="Search Purchase Requisition Lines">
+                    <!-- Basic Search Fields -->
+                    <field name="requisition_id" string="Requisition"/>
+                    <field name="product_id" string="Product"/>
+                    <field name="serial_no" string="SR No"/>
+                    <field name="specification"/>
+                    <field name="responsible_person"/>
+                    <field name="product_cat_id" string="Product Category"/>
+
+                    <!-- Predefined Filters Section -->
+                    <filter string="Available for Procurement" name="available_for_procurement"
+                            domain="[('procurement_status', 'in', ['pending', 'partial'])]"/>
+
+                    <separator/>
+
+                    <!-- Procurement Status Filters -->
+                    <filter string="Pending" name="pending"
+                            domain="[('procurement_status', '=', 'pending')]"/>
+                    <filter string="Partial" name="partial"
+                            domain="[('procurement_status', '=', 'partial')]"/>
+                    <filter string="Complete" name="complete"
+                            domain="[('procurement_status', '=', 'full')]"/>
+
+                    <separator/>
+
+                    <!-- Process State Filters -->
+                    <filter string="Not Processed" name="not_processed"
+                            domain="[('is_processed', '=', False)]"/>
+                    <filter string="Processed" name="processed"
+                            domain="[('is_processed', '=', True)]"/>
+                    <filter string="Selected" name="selected"
+                            domain="[('selected', '=', True)]"/>
+
+                    <!-- Group By Section -->
+                    <group expand="0" string="Group By">
+                        <filter string="Requisition" name="group_requisition"
+                                context="{'group_by': 'requisition_id'}"/>
+                        <filter string="Product" name="group_product"
+                                context="{'group_by': 'product_id'}"/>
+                        <filter string="Category" name="group_category"
+                                context="{'group_by': 'product_cat_id'}"/>
+                        <filter string="Procurement Status" name="group_procurement_status"
+                                context="{'group_by': 'procurement_status'}"/>
+                        <filter string="Responsible Person" name="group_responsible"
+                                context="{'group_by': 'responsible_person'}"/>
+                        <filter string="UoM" name="group_uom"
+                                context="{'group_by': 'uom_id'}"/>
+                        <filter string="Stage" name="group_stage"
+                                context="{'group_by': 'stage_id'}"/>
+                    </group>
+
+                    <!-- Custom Filters with Context for Action Buttons -->
+                    <filter string="Can Generate Process" name="can_generate_process"
+                            domain="[('procurement_status', 'in', ['pending', 'partial']), ('is_processed', '=', False), ('requisition_id.state', '=', 'done')]"/>
+                </search>
             </field>
         </record>
 
@@ -332,6 +399,7 @@
             <field name="res_model">brac.purchase.requisition.line</field>
             <field name="view_mode">list,form</field>
             <field name="view_id" ref="view_brac_purchase_requisition_line_tree"/>
+            <field name="search_view_id" ref="view_brac_purchase_requisition_line_search"/>
             <field name="context">{'search_default_filter_draft': 1}</field>
             <field name="help" type="html">
                 <p class="o_view_nocontent_smiling_face">
