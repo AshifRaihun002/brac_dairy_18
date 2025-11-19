@@ -136,6 +136,19 @@ class PurchaseOrderLine(models.Model):
         self._onchange_quotation_line_id()
         self._onchange_requisition_line_id()
 
+    @api.onchange('product_qty')
+    def _check_qo_quantity_validation(self):
+        for rec in self:
+            if rec.quotation_line_id:
+                qo_line = rec.quotation_line_id
+
+                allowed_qty = qo_line.approve_qty - qo_line.total_po_qty
+
+                if rec.product_qty > allowed_qty:
+                    raise ValidationError(_(
+                        "The ordered quantity (%s) exceeds the remaining quota from the quotation (%s remaining)."
+                    ) % (rec.product_qty, allowed_qty))
+
     @api.depends(
         'product_qty', 'product_uom', 'company_id', 'quotation_line_id',
         'framework_agreement_line_id', 'requisition_line_id'
