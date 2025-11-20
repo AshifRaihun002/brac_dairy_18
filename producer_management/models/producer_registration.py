@@ -103,7 +103,7 @@ class ProducerRegistration(models.Model):
     local_cows = fields.Integer(string="Local Cows", tracking=True, default=0)
     heifer = fields.Integer(string="Heifer", tracking=True, default=0)
     calf = fields.Integer(string="Calf", tracking=True, default=0)
-    total_cows = fields.Integer(string="Total Cows", compute='_compute_total_cows', store=True)
+    total_cows = fields.Integer(string="Total Cattle", compute='_compute_total_cows', store=True)
     registration_date = fields.Date(string="Registration Date", tracking=True)
     country_id = fields.Many2one('res.country', string="Country",
                                  default=_get_default_county, tracking=True)
@@ -129,6 +129,8 @@ class ProducerRegistration(models.Model):
 
     producer_code = fields.Char(string="Producer Code", tracking=True)
     milk_sale_of_previous_company = fields.Char(string="Milk Sale of Previous Company", tracking=True)
+
+    bulls = fields.Integer(string="Bulls", tracking=True, default=0)
 
     @api.constrains('bank_information', 'mobile_banking')
     def _check_bank_and_mobile_banking(self):
@@ -174,10 +176,10 @@ class ProducerRegistration(models.Model):
                 if len(record.nid_number) not in (10, 13, 17):
                     raise UserError(_("NID number must be 10, 13, or 17 digits long!"))
 
-    @api.depends('cross', 'local_cows', 'heifer', 'calf')
+    @api.depends('cross', 'local_cows', 'heifer', 'calf', 'bulls')
     def _compute_total_cows(self):
         for record in self:
-            record.total_cows = record.cross + record.local_cows + record.heifer + record.calf
+            record.total_cows = record.cross + record.local_cows + record.heifer + record.calf + record.bulls
 
     # def action_sent_back(self, notes='', company_id=None):
     #     self.ensure_one()
@@ -388,6 +390,7 @@ class ProducerRegistration(models.Model):
                 'registration_id': rec.id,
                 'image_1920': rec.producer_image or False,
                 'cross': rec.cross or 0,
+                'bulls': rec.bulls or 0,
                 'local_cows': rec.local_cows or 0,
                 'heifer': rec.heifer or 0,
                 'calf': rec.calf or 0,

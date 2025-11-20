@@ -7,6 +7,7 @@ class ProducerTransfer(models.Model):
     _description = "Producer Transfer"
     # _rec_name = "producer_id"
     _inherit = ["mail.thread", "mail.activity.mixin"]
+    _order = "id desc"
 
     name = fields.Char(
         string="Transfer Reference",
@@ -24,9 +25,9 @@ class ProducerTransfer(models.Model):
         check_company=True
     )
 
-    producer_code = fields.Char(string="Producer Code", related='producer_id.producer_code', store=True, readonly=True)
-    legacy_id = fields.Char(string="Legacy ID", compute='_compute_legacy_id', store=True, readonly=True)
-    new_legacy_id = fields.Char(string="New Legacy ID")
+    producer_code = fields.Char(string="System Code", related='producer_id.producer_code', store=True, readonly=True)
+    legacy_id = fields.Char(string="Producer Code", compute='_compute_legacy_id', store=True, readonly=True)
+    new_legacy_id = fields.Char(string="New Producer Code")
 
     mobile = fields.Char(string="Mobile", related='producer_id.mobile', store=True, readonly=True)
 
@@ -98,11 +99,11 @@ class ProducerTransfer(models.Model):
         string="Producer Transfer Approval History",
     )
 
-    @api.constrains('new_legacy_id')
-    def _check_new_legacy_id(self):
-        for rec in self:
-            if rec.new_legacy_id and rec.new_legacy_id == rec.legacy_id:
-                raise UserError(_("New Legacy ID must be different from the current Legacy ID!"))
+    # @api.constrains('new_legacy_id')
+    # def _check_new_legacy_id(self):
+    #     for rec in self:
+    #         if rec.new_legacy_id and rec.new_legacy_id == rec.legacy_id:
+    #             raise UserError(_("New Legacy ID must be different from the current Legacy ID!"))
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -169,14 +170,25 @@ class ProducerTransfer(models.Model):
                 raise UserError("Only draft or confirmed transfers can be cancelled.")
 
     def action_approve(self):
+        if len(self) > 1:
+            stages = self.mapped('approval_stage_id')
+            if len(stages) != 1:
+                raise UserError(_("You can only bulk approve records that are in the same approval stage!"))
+
+            current_stage = stages[0]
+            if not current_stage.approve_in_bulk:
+                raise UserError(_("Bulk approval is not allowed for this stage. Please approve one by one!"))
+
+            if self.env.user not in current_stage.user_ids:
+                raise UserError(_("You are not allowed to approve this stage!"))
+
         for rec in self:
-            rec.ensure_one()
             current_stage = rec.approval_stage_id
             if not current_stage:
-                raise UserError("No approval stage configured.")
+                raise UserError("No approval stage configured!")
 
             if rec.env.user not in current_stage.user_ids:
-                raise UserError("You are not allowed to approve this stage.")
+                raise UserError("You are not allowed to approve this stage!")
 
             next_stage = rec.env['approval.line'].search([
                 ('approval_type', '=', 'pt'),
@@ -195,6 +207,21 @@ class ProducerTransfer(models.Model):
                     'is_approved': True,
                     'state': 'approved'
                 })
+
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {
+                'title': _('Success'),
+                'message': _('Congratulations! This transfer request has been approved successfully!'),
+                'type': 'success',
+                'sticky': False,
+                'next': {
+                    'type': 'ir.actions.client',
+                    'tag': 'soft_reload',
+                },
+            }
+        }
 
     def action_go_back_approval(self):
         """Send Back to previous approval stage"""
@@ -317,6 +344,13 @@ class ProducerTransfer(models.Model):
                 body=_("Producer %s transferred to %s (%s).") %
                      (rec.producer_id.name, rec.new_chilling_center_id.name, rec.new_collection_point_id.name)
             )
+
+    def unlink(self):
+        for rec in self:
+            if rec.state not in ('draft', 'cancel'):
+                raise UserError("Only draft or cancelled records can be deleted!")
+
+        return super(ProducerTransfer, self).unlink()
 
 
 class ProducerTransferRejectWizard(models.TransientModel):

@@ -117,7 +117,8 @@ class ResPartner(models.Model):
     local_cows = fields.Integer (string="Local Cows", tracking=True, default=0)
     heifer = fields.Integer (string="Heifer", tracking=True, default=0)
     calf = fields.Integer (string="Calf", tracking=True, default=0)
-    total_cows = fields.Integer (string="Total Cows", compute='_compute_total_cows', store=True)
+    bulls = fields.Integer (string="Bulls", tracking=True, default=0)
+    total_cows = fields.Integer (string="Total Cattle", compute='_compute_total_cows', store=True)
     update_cattle_info = fields.Boolean(string="Update Cattle Info", default=False, compute='_compute_update_cattle_info')
     update_payment_info = fields.Boolean(string="Update Payment Info", default=False, compute='_compute_update_payment_info')
     registration_date = fields.Date(string="Registration Date", related='registration_id.registration_date', store=True)
@@ -152,6 +153,9 @@ class ResPartner(models.Model):
     approved_date = fields.Date(string="Approved Date", tracking=True)
     milk_sale_of_previous_company = fields.Char(string="Milk Sale of Previous Company", tracking=True)
 
+    producer_history_change_line_ids = fields.One2many('producer.status.change.history', 'producer_id',
+                                                       string="Producer Status Change History")
+
     @api.depends_context('uid')
     def _compute_update_payment_info(self):
         for record in self:
@@ -166,10 +170,10 @@ class ResPartner(models.Model):
                 "producer_management.group_update_cattle_info"
             )
 
-    @api.depends('cross', 'local_cows', 'heifer', 'calf')
+    @api.depends('cross', 'local_cows', 'heifer', 'calf', 'bulls')
     def _compute_total_cows(self):
         for record in self:
-            record.total_cows = record.cross + record.local_cows + record.heifer + record.calf
+            record.total_cows = record.cross + record.local_cows + record.heifer + record.calf + record.bulls
 
     @api.constrains('chilling_center_producer_code')
     def _check_chilling_center_producer_code(self):
@@ -449,3 +453,14 @@ class ProducerTransferHistory(models.Model):
     destination_collection_point_id = fields.Many2one('stock.warehouse', string='New Collection Point')
     previous_legacy_id = fields.Char(string='Previous Legacy ID')
     new_legacy_id = fields.Char(string='New Legacy ID')
+
+
+class ProducerStatusChangeHistory(models.Model):
+    _name = 'producer.status.change.history'
+    _description = 'Producer Status Change History'
+
+    producer_id = fields.Many2one('res.partner', string='Producer')
+    type = fields.Selection([('activate', 'Activate'), ('deactivate', 'Deactivate')], string='Type')
+    date = fields.Date(string='Date')
+    remarks = fields.Text(string='Remarks')
+    status_change_id = fields.Many2one('producer.status.change', string='Reference')
