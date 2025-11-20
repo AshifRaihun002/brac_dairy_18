@@ -14,14 +14,14 @@ class StockPicking(models.Model):
     name_of_transporter = fields.Char(string='Name of the Transporter')
     transport_category = fields.Many2one('transport.category', string='Transport Category')
     vat_challan_no = fields.Char(string='VAT Challan No.', default='')
-    invoice_number = fields.Char(string='Invoice Number', default='', copy=False)
+    invoice_number = fields.Char(string='Invoice Number', default='')
     invoice_date = fields.Date(string='Invoice Date', default=fields.Date.today())
     manufacturer_id = fields.Many2one('res.partner', string='Manufacturer')
     inspection_date = fields.Date(string='Inspection Date', default=fields.Date.today())
     vehicle_number = fields.Char(string='Vehicle Number')
     way_bill_no = fields.Char(string='Way Bill No.')
     way_bill_date = fields.Date(string='Way Bill Date.')
-    dc_no = fields.Char(string='DC No.', default='')
+    dc_no = fields.Char(string='DC No.', default='', copy=False)
     dc_date = fields.Date(string='DC Date')
     file_no = fields.Char(string='File No.')
     vendor_qc_rating_ids = fields.One2many(
@@ -32,17 +32,17 @@ class StockPicking(models.Model):
     )
     receive_summary_ids = fields.One2many('receive.summary', 'picking_id', string='Receive Summary')
 
-    @api.constrains('invoice_number')
+    @api.constrains('dc_no')
     def _check_unique_number(self):
         for record in self:
             if record.picking_type_code == 'incoming':
-                if record.invoice_number:
+                if record.dc_no:
                     exist = self.search([
-                        ('invoice_number', '=', record.invoice_number),
+                        ('dc_no', '=', record.dc_no),
                         ('id', '!=', record.id)
                     ], limit=1)
                     if exist:
-                        raise ValidationError(_('Invoice Number "%s" already exists!') % record.invoice_number)
+                        raise ValidationError(_('DC Number "%s" already exists!') % record.dc_no)
 
     @api.model
     def default_get(self, field_list):

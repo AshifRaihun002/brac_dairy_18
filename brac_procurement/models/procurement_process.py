@@ -975,15 +975,15 @@ class ProcurementProcess(models.Model):
             #                           })
 
             # Validate price
-            if line.price_unit > fa_line.price_unit:
-                raise ValidationError(_(
-                    "Unit price for product %(product)s exceeds Framework Agreement price!\n"
-                    "Your price: %(your_price)s, FA price: %(fa_price)s"
-                ) % {
-                                          'product': line.product_id.display_name,
-                                          'your_price': line.price_unit,
-                                          'fa_price': fa_line.price_unit
-                                      })
+            # if line.price_unit > fa_line.price_unit:
+            #     raise ValidationError(_(
+            #         "Unit price for product %(product)s exceeds Framework Agreement price!\n"
+            #         "Your price: %(your_price)s, FA price: %(fa_price)s"
+            #     ) % {
+            #                               'product': line.product_id.display_name,
+            #                               'your_price': line.price_unit,
+            #                               'fa_price': fa_line.price_unit
+            #                           })
 
             # Prepare PO line values
             line_vals = {

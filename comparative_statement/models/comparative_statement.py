@@ -636,6 +636,7 @@ class CSQuotationLine(models.Model):
             po_lines = self.env['purchase.order.line'].search(
                 [
                     ('product_id', '=', rec.product_id.id),
+                    ('order_id.partner_id', '=', rec.vendor_id.id),
                     ('order_id.state', 'in', ['purchase', 'done']),
                     ('order_id.date_approve', '!=', False),
                 ],

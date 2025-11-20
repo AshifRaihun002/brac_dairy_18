@@ -231,7 +231,7 @@ class FrameworkAgreement(models.Model):
                 'default_procurement_method': self.rfq_id.procurement_method,
                 'default_rfq_id': self.rfq_id.id,
                 'default_currency_id': self.quotation_order_id.foreign_currency_id.id if self.has_foreign else self.quotation_order_id.local_currency_id.id,
-                'default_purchase_type': self.rfq_id.req_ids.purchase_type,
+                'default_purchase_type': self.rfq_id.purchase_type,
                 'default_purchase_process': 'foreign_purchase' if self.has_foreign else 'local_purchase',
                 'default_local_currency': self.local_currency if self.has_foreign else 0.0,
                 'default_framework_agreement_id': self.id,

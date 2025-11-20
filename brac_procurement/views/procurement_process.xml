@@ -43,7 +43,7 @@
                                 class="oe_highlight"
                                 string="Purchase Order For FA"
                                 type="object"
-                                invisible="procurement_method != 'framework_purchase' or state == 'done' or
+                                invisible="procurement_method != 'framework_purchase' or state in  ('done','cancel') or
                                  not can_create_fa_po or not fa_order_id"/>
                         <button
                                 name="create_po_from_single_source"
@@ -135,8 +135,6 @@
                                    readonly="state in ['done']" force_save="1"/>
                             <field name="rfq_id"  invisible="1"/>
                             <field name="company_id" readonly="1" force_save="1"/>
-                            <field name="fa_order_id" invisible="procurement_method != 'framework_purchase'"/>
-                            <field name="fa_vendor_name" invisible="fa_order_id == False" readonly="1" force_save="1"/>
                             <field name="single_so_order_id" invisible="procurement_method != 'dp-ss'"/>
                             <field name="doc_file" filename="doc_filename" invisible="procurement_method != 'dp-ss'"/>
                             <field name="repeat_purchase_percentage" readonly="1" force_save="1"
@@ -144,6 +142,8 @@
                         </group>
                         <group>
                             <field name="procurement_method" readonly="state in ('done', 'confirm')"/>
+                            <field name="fa_order_id" invisible="procurement_method != 'framework_purchase'"/>
+                            <field name="fa_vendor_name" invisible="fa_order_id == False" readonly="1" force_save="1"/>
                         </group>
                         <group>
                             <field name="remarks" readonly="state=='done'"/>
