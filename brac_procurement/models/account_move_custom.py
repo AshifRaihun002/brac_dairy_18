@@ -1,7 +1,7 @@
 from odoo import api, fields, models, _
 from odoo.exceptions import ValidationError
 from odoo.exceptions import UserError
-from datetime import datetime
+from datetime import datetime, timedelta
 
 
 class ResAccountMove(models.Model):
@@ -31,6 +31,27 @@ class ResAccountMove(models.Model):
             if rec.approval_config_id:
                 rec.stage_id = self.env["approval.line"].search([('config_id', '=', rec.approval_config_id.id)],
                                                                 limit=1).id
+
+    @api.depends('needed_terms', 'invoice_date')
+    def _compute_invoice_date_due(self):
+        today = fields.Date.context_today(self)
+
+        for move in self:
+
+            if move.needed_terms:
+                # Reproduce original Odoo logic (without calling super)
+                move.invoice_date_due = max(
+                    (line['date_maturity'] for line in move.needed_terms.keys() if line),
+                    default=today,
+                )
+                continue
+
+            if move.invoice_date:
+                # Auto add 30 days
+                move.invoice_date_due = move.invoice_date + timedelta(days=30)
+                continue
+
+            move.invoice_date_due = today
 
     @api.depends('custom_conversion_rate', 'line_ids.price_unit', 'line_ids.debit', 'line_ids.credit')
     def _recompute_dynamic_lines(self, recompute_tax_base_amount=False):

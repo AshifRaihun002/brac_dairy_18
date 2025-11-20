@@ -112,7 +112,10 @@
                             </p>
                             <p>
                                 <strong>Requisition No:</strong>
-                                <t t-esc="doc.order_line.requisition_id.name"/>
+                                <t t-foreach="doc.order_line.requisition_id" t-as="req">
+                                    <t t-esc="req.name"/>
+                                    <t t-if="not loop.last">,</t>
+                                </t>
                                 <br/>
                                 <strong>Requisition Date:</strong>
                                 <t t-if="doc.order_line.requisition_id.requisition_date">

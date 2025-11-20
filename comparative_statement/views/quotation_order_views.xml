@@ -191,6 +191,7 @@
                 <header>
                     <button name="action_technical_evaluation" type="object" string="Technical Evaluation Approve"/>
                     <button name="confirm" type="object" string="Approve"/>
+                    <button name="action_approved" type="object" string="Negotiated"/>
                 </header>
                 <field name="rfq_id"/>
                 <field name="name"/>
@@ -267,6 +268,16 @@
         <field name="state">code</field>
         <field name="code">
             action = records.confirm()
+        </field>
+    </record>
+
+    <record id="action_approve_quotation_order" model="ir.actions.server">
+        <field name="name">Negotiated</field>
+        <field name="model_id" ref="comparative_statement.model_quotation_order"/>
+        <field name="binding_model_id" ref="comparative_statement.model_quotation_order"/>
+        <field name="state">code</field>
+        <field name="code">
+            action = record.action_approved()
         </field>
     </record>
 
