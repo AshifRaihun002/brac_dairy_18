@@ -123,6 +123,9 @@
             <list string="Producer Status Changes" decoration-success="state == 'approved'"
                   decoration-danger="state in ['cancelled', 'rejected']" decoration-warning="state == 'draft'"
                   decoration-info="state == 'in_progress'">
+                <header>
+                    <button name="action_approve" string="Approve" type="object" class="btn-success"/>
+                </header>
                 <field name="name"/>
                 <field name="producer_id"/>
                 <field name="operation_type"/>

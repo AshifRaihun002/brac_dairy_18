@@ -38,6 +38,11 @@ class Upazila(models.Model):
     district_id = fields.Many2one('misl.district', string="District", required=True, tracking=True)
     division_id = fields.Many2one('misl.division', string="Division", tracking=True)
 
+    @api.depends('name', 'district_id.name')
+    def _compute_display_name(self):
+        for rec in self:
+            rec.display_name = f"{rec.name or ''} - ({rec.district_id.name or ''})"
+
     @api.onchange('district_id')
     def _onchange_district(self):
         for rec in self:

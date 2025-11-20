@@ -28,7 +28,7 @@ class ProducerStatusChange(models.Model):
         tracking=True
     )
     producer_code = fields.Char(
-        string="Producer Code",
+        string="System Code",
         related="producer_id.producer_code",
         store=True,
         readonly=True
@@ -370,7 +370,18 @@ class ProducerStatusChange(models.Model):
 
 
     def action_approve(self):
-        """Approve current stage and move to next or complete"""
+        if len(self) > 1:
+            stages = self.mapped('approval_stage_id')
+            if len(stages) != 1:
+                raise UserError(_("You can only bulk approve records that are in the same approval stage!"))
+
+            current_stage = stages[0]
+            if not current_stage.approve_in_bulk:
+                raise UserError(_("Bulk approval is not allowed for this stage. Please approve one by one!"))
+
+            if self.env.user not in current_stage.user_ids:
+                raise UserError(_("You are not allowed to approve this stage!"))
+
         for rec in self:
             current_stage = rec.approval_stage_id
             if not current_stage:
@@ -402,6 +413,21 @@ class ProducerStatusChange(models.Model):
                     'approved_date': fields.Datetime.now()
                 })
                 rec._execute_operation()
+
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {
+                'title': _('Success'),
+                'message': _('Congratulations! This request has been approved successfully!'),
+                'type': 'success',
+                'sticky': False,
+                'next': {
+                    'type': 'ir.actions.client',
+                    'tag': 'soft_reload',
+                },
+            }
+        }
 
     def action_go_back_approval(self):
         """Send Back to previous approval stage"""
@@ -519,6 +545,18 @@ class ProducerStatusChange(models.Model):
             elif rec.operation_type == 'deactivate':
                 rec.producer_id.write({'active_status': 'inactive'})
 
+            rec._create_status_change_history(rec.operation_type)
+
+    def _create_status_change_history(self, operation_type):
+        for rec in self:
+            rec.env['producer.status.change.history'].sudo().create({
+                'producer_id': rec.producer_id.id,
+                'type': operation_type,
+                'date': fields.Date.context_today(self),
+                'remarks': rec.reason,
+                'status_change_id': rec.id,
+            })
+
     def action_view_producer(self):
         """View the producer record"""
         self.ensure_one()
@@ -543,6 +581,13 @@ class ProducerStatusChange(models.Model):
                 ])
                 if existing_requests:
                     raise UserError(f"There is already a pending request for producer {rec.producer_id.name}")
+
+    def unlink(self):
+        for rec in self:
+            if rec.state != 'draft':
+                raise UserError("You can only delete draft requests!")
+
+        return super(ProducerStatusChange, self).unlink()
 
 
 class ProducerStatusChangeRejectWizard(models.TransientModel):

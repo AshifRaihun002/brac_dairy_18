@@ -24,7 +24,7 @@ class ModelFarmer(models.Model):
         domain="[('is_farmer', '=', True), ('active_status', '=', 'active'), ('is_model_farmer', '=', False), ('company_id', '=', company_id)]",
         tracking=True
     )
-    farmer_code = fields.Char(string="Farmer Code", related='farmer_id.producer_code', store=True, readonly=True)
+    farmer_code = fields.Char(string="System Code", related='farmer_id.producer_code', store=True, readonly=True)
 
     company_id = fields.Many2one(
         "res.company",
@@ -179,11 +179,11 @@ class ModelFarmer(models.Model):
     update_model_farmer_info = fields.Boolean(string="Update Model Farmer Info", default=False, compute="_compute_update_model_farmer_info")
 
     @api.depends_context('uid')
+    @api.depends('state')
     def _compute_update_model_farmer_info(self):
         for record in self:
-            record.update_model_farmer_info = self.env.user.has_group(
-                "producer_management.group_update_model_farmer_application_info"
-            )
+                record.update_model_farmer_info = self.env.user.has_group(
+                "producer_management.group_update_model_farmer_application_info") and record.state != 'draft'
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -218,7 +218,7 @@ class ModelFarmer(models.Model):
             if rec.state == 'draft':
                 # Validate mandatory criteria before confirming
                 if rec.tree_water_access != 'done':
-                    raise UserError("9. Tree water access must be marked as 'Done' before confirming.")
+                    raise UserError("9. Free water access must be marked as 'Done' before confirming.")
                 if rec.un_tie_up != 'done':
                     raise UserError("10. Un tie up must be marked as 'Done' before confirming.")
                 rec.state = 'confirmed'
@@ -276,13 +276,25 @@ class ModelFarmer(models.Model):
                 rec.farmer_id.sudo().write({'is_model_farmer': True})
 
     def action_approve(self):
+        if len(self) > 1:
+            stages = self.mapped('approval_stage_id')
+            if len(stages) != 1:
+                raise UserError(_("You can only bulk approve records that are in the same approval stage!"))
+
+            current_stage = stages[0]
+            if not current_stage.approve_in_bulk:
+                raise UserError(_("Bulk approval is not allowed for this stage. Please approve one by one!"))
+
+            if self.env.user not in current_stage.user_ids:
+                raise UserError(_("You are not allowed to approve this stage!"))
+
         for rec in self:
             if rec.state != 'submit_for_approval':
-                raise UserError("Only records submitted for approval can be approved.")
+                raise UserError("Only records submitted for approval can be approved!")
 
             current_stage = rec.approval_stage_id
             if not current_stage:
-                raise UserError("No approval stage configured for this operation.")
+                raise UserError("No approval stage configured for this operation!")
 
             next_stage = rec.env['approval.line'].sudo().search([
                 ('approval_type', '=', 'model_farmer'),
@@ -290,7 +302,7 @@ class ModelFarmer(models.Model):
             ], order='sequence', limit=1)
 
             if rec.env.user not in current_stage.user_ids:
-                raise UserError("You are not allowed to approve this stage.")
+                raise UserError("You are not allowed to approve this stage!")
 
             if next_stage:
                 # Move to next approval stage
@@ -305,6 +317,21 @@ class ModelFarmer(models.Model):
                     'state': 'approved',
                 })
                 rec.sudo()._execute_model_farmer_approval()
+
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {
+                'title': _('Success'),
+                'message': _('Congratulations! This model farmer application has been approved successfully!'),
+                'type': 'success',
+                'sticky': False,
+                'next': {
+                    'type': 'ir.actions.client',
+                    'tag': 'soft_reload',
+                },
+            }
+        }
 
     def action_view_farmer(self):
         """View the farmer record"""
@@ -425,6 +452,13 @@ class ModelFarmer(models.Model):
                     'approval_stage_id': first_stage.id if first_stage else False,
                     'state': 'confirmed'
                 })
+
+    def unlink(self):
+        for rec in self:
+            if rec.state not in ('draft', 'cancel'):
+                raise UserError("Only draft records can be deleted!")
+
+        return super(ModelFarmer, self).unlink()
 
 
 class ModelFarmerRejectWizard(models.TransientModel):

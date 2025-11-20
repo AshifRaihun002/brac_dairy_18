@@ -19,7 +19,7 @@ class MilkRejection(models.Model):
     fat = fields.Float(string="Fat (%)", tracking=True)
     clr = fields.Float(string="CLR (%)", tracking=True)
     quantity = fields.Float(string="Quantity", tracking=True)
-    reason = fields.Selection([('adulteration', 'Adulteration'), ('temperature', 'Temperature'),
+    reason = fields.Selection([('temperature', 'Temperature'),
                                ('acidity', 'Acidity Low'), ('bad_smell', 'Bad Smell'),
                                ('soda', 'Soda (+Ve)'), ('formalin', 'Formalin (+Ve)'),
                                ('salt', 'Salt (+Ve)'), ('sugar', 'Sugar (+Ve)'),
