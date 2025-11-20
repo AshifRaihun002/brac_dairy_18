@@ -57,7 +57,7 @@
                                    domain="['|', '|', ('is_farmer', '=', True), ('is_society_manager', '=', True), ('active_status', '=', 'active'), ('company_id', '=', chilling_center_id)]"/>
                             <field name="producer_code"/>
                             <field name="date" readonly="state == 'confirm'"/>
-                            <field name="shift" widget="selection_badge" readonly="state == 'confirm'"/>
+                            <field name="shift" widget="selection_badge" readonly="state == 'confirm'" required="1"/>
                             <field name="fat" readonly="state == 'confirm'"/>
                             <field name="clr" readonly="state == 'confirm'"/>
                             <field name="quantity" readonly="state == 'confirm'"/>

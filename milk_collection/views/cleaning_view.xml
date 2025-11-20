@@ -70,7 +70,7 @@
         <field name="name">milk.cleaning.form</field>
         <field name="model">milk.cleaning</field>
         <field name="arch" type="xml">
-            <form string="Milk Cleaning" duplicate="false">
+            <form string="Daily CIP &amp; Cleaning" duplicate="false">
                 <header>
                     <button name="button_submit" string="Submit" type="object" class="btn-outline-info" icon="fa-check"
                             invisible="state != 'draft'"/>
@@ -82,7 +82,7 @@
                 </header>
                 <sheet>
                     <div class="oe_title">
-                        <label for="name">Milk Cleaning Reference</label>
+                        <label for="name">Cleaning Reference</label>
                         <h1>
                             <field name="name"/>
                         </h1>
@@ -155,7 +155,7 @@
     </record>
 
     <record id="action_milk_cleaning" model="ir.actions.act_window">
-        <field name="name">Milk Cleaning</field>
+        <field name="name">Daily CIP &amp; Cleaning</field>
         <field name="res_model">milk.cleaning</field>
         <field name="view_mode">list,form</field>
         <field name="help" type="html">
@@ -170,7 +170,7 @@
               web_icon="milk_collection,static/description/icon.png"/>
 
     <menuitem id="menu_milk_cleaning"
-              name="Milk Cleaning"
+              name="Daily CIP &amp; Cleaning"
               parent="menu_milk_collection_root"
               action="action_milk_cleaning"
               sequence="10"/>
