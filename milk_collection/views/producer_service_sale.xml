@@ -97,6 +97,6 @@
     <menuitem id="menu_producer_service_sale"
               action="action_sale_producer_service"
               name="Producer Service Sale"
-              parent="sale.sale_menu_root"
-              sequence="6"/>
+              parent="producer_management.menu_form_root"
+              sequence="51"/>
 </odoo>
