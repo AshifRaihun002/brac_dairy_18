@@ -583,7 +583,7 @@
                 <field name="commission_addition" optional="hide" sum="Total Commission"/>
                 <field name="ai_bill_incentive" optional="hide" sum="Total AI Bill Incentive"/>
                 <field name="other_addition" optional="hide" sum="Total Other Addition"/>
-                <field name="total_addition" optional="show" sum="Total Addition"/>
+                <field name="total_addition" sum="Total Addition"/>
                 <field name="loan_deduction" optional="hide" sum="Total Loan Deduction"/>
                 <field name="passbook_deduction" optional="hide" sum="Total Passbook Deduction"/>
                 <field name="cattle_feed_deduction" optional="hide" sum="Total Cattle Feed Deduction"/>

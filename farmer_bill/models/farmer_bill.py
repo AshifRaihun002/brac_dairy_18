@@ -80,27 +80,56 @@ class FarmerBill(models.Model):
                 ('addition_type', '!=', 'ai_bill_incentive'),
             ])
 
+            total_available = line.total_amount + line.carrying_cost_addition + line.commission_addition + line.ai_bill_incentive
+
             if add_ded_records:
                 other_add = sum(add_ded_records.filtered(
                     lambda r: r.type == 'addition' and r.addition_type == 'other_addition').mapped('amount'))
                 other_ded = sum(add_ded_records.filtered(
                     lambda r: r.type == 'deduction' and r.deduction_type == 'other_deduction').mapped('amount'))
-                add_ded_records.sudo().write({'farmer_bill_line_id': line.id, 'farmer_bill_id': self.id})
 
+                total_available += other_add
                 line.other_addition = other_add
-                line.other_deduction = other_ded
 
+                # Apply other deductions first -> Farhan
+                apply_other_ded = min(other_ded, total_available)
+                line.other_deduction = apply_other_ded
+                total_available -= apply_other_ded
+
+                applied_amount = apply_other_ded
+                for rec in add_ded_records.filtered(
+                        lambda r: r.type == 'deduction' and r.deduction_type == 'other_deduction'):
+                    if applied_amount <= 0:
+                        break
+                    allocate = min(rec.amount, applied_amount)
+                    rec.sudo().write({'farmer_bill_line_id': line.id, 'farmer_bill_id': self.id})
+                    applied_amount -= allocate
+
+                add_ded_records.filtered(lambda r: r.type == 'addition' and r.addition_type == 'other_addition').sudo().write(
+                    {'farmer_bill_line_id': line.id, 'farmer_bill_id': self.id})
+
+            # External and Internal Loans -> Farhan
             loan_installments = LoanInstallment.search([
                 ('partner_id', '=', line.producer_id.id),
                 ('chilling_center_id', '=', line.chilling_center_id.id),
                 ('date', '<=', self.date_end),
                 ('status', '!=', 'adjusted'),
             ], order='date asc')
-            if loan_installments:
-                loan_ded = sum(loan_installments.mapped('remaining_amount'))
-                line.loan_deduction = loan_ded
-                loan_installments.sudo().write({'farmer_bill_line_id': line.id, 'farmer_bill_id': self.id})
 
+            if loan_installments and total_available > 0:
+                total_loan = sum(loan_installments.mapped('remaining_amount'))
+                apply_loan = min(total_loan, total_available)
+                line.loan_deduction = apply_loan
+                total_available -= apply_loan
+
+                for loan in loan_installments:
+                    if apply_loan <= 0:
+                        break
+                    allocate = min(loan.remaining_amount, apply_loan)
+                    loan.sudo().write({'farmer_bill_line_id': line.id, 'farmer_bill_id': self.id})
+                    apply_loan -= allocate
+
+            # Producer Services -> Farhan
             other_services = AccountMove.search([
                 ('partner_id', '=', line.producer_id.id),
                 ('is_producer_service', '=', True),
@@ -112,13 +141,25 @@ class FarmerBill(models.Model):
                 ('company_id', '=', line.chilling_center_id.id),
             ], order='date asc')
 
-            service_map = {}
-            for move in other_services:
-                t = move.producer_service_type
-                service_map[t] = service_map.get(t, 0.0) + move.amount_residual
+            service_map = {
+                'passbook': 0.0,
+                'cattle_feed': 0.0,
+                'vaccine': 0.0,
+                'milk_procurement_products': 0.0,
+                'deworming': 0.0,
+                'ai': 0.0,
+                'medicine': 0.0
+            }
 
-            if other_services:
-                other_services.sudo().write({'farmer_bill_line_id': line.id, 'farmer_bill_id': self.id})
+            remaining_amount = total_available
+
+            for move in other_services:
+                if remaining_amount <= 0:
+                    break
+                amt_to_apply = min(move.amount_residual, remaining_amount)
+                service_map[move.producer_service_type] += amt_to_apply
+                remaining_amount -= amt_to_apply
+                move.sudo().write({'farmer_bill_line_id': line.id, 'farmer_bill_id': self.id})
 
             line.passbook_deduction = service_map.get('passbook', 0.0)
             line.cattle_feed_deduction = service_map.get('cattle_feed', 0.0)
@@ -128,6 +169,7 @@ class FarmerBill(models.Model):
             line.ai_deduction = service_map.get('ai', 0.0)
             line.medicine_deduction = service_map.get('medicine', 0.0)
 
+            # Can Loan -> Farhan
             service_installments = ProducerServiceInstallment.search([
                 ('partner_id', '=', line.producer_id.id),
                 ('chilling_center_id', '=', line.chilling_center_id.id),
@@ -136,10 +178,18 @@ class FarmerBill(models.Model):
                 ('status', '!=', 'adjusted'),
             ], order='date asc')
 
-            if service_installments:
-                loan_service_ded = sum(service_installments.mapped('amount'))
-                line.service_loan_deduction = loan_service_ded
-                service_installments.sudo().write({'farmer_bill_line_id': line.id, 'farmer_bill_id': self.id})
+            if service_installments and total_available > 0:
+                total_service_loan = sum(service_installments.mapped('amount'))
+                apply_service_loan = min(total_service_loan, total_available)
+                line.service_loan_deduction = apply_service_loan
+                total_available -= apply_service_loan
+
+                for rec in service_installments:
+                    if apply_service_loan <= 0:
+                        break
+                    allocate = min(rec.amount, apply_service_loan)
+                    rec.sudo().write({'farmer_bill_line_id': line.id, 'farmer_bill_id': self.id})
+                    apply_service_loan -= allocate
 
         self.is_bill_generated = True
         self.message_post(body=_("Bill totals generated with detailed breakdown of additions and deductions!"))
@@ -492,14 +542,14 @@ class FarmerBillLine(models.Model):
     total_bonus = fields.Float(string="Total Bonus", compute="_compute_totals", store=True,
                                help="Total Bonus in this billing period")
     total_amount = fields.Float(string="Total Amount", compute="_compute_totals", store=True,
-                                help="Total Amount in this billing period")
+                                help="Total Raw Milk Amount in this billing period")
     pi_checked = fields.Boolean(string='PI Checked', default=False)
     qty_checked = fields.Boolean(string='Quantity Checked', default=False)
     quality_checked = fields.Boolean(string='Quality Checked', default=False)
 
-    carrying_cost_addition = fields.Float(string="Carrying Cost Addition", default=0.0)
-    commission_addition = fields.Float(string="Commission Addition", default=0.0)
-    incentive_addition = fields.Float(string="Milk Purchase Incentive Addition", default=0.0)
+    carrying_cost_addition = fields.Float(string="Carrying Cost Addition", default=0.0, compute="_compute_totals", store=True)
+    commission_addition = fields.Float(string="Commission Addition", default=0.0, compute="_compute_totals", store=True)
+    incentive_addition = fields.Float(string="Milk Purchase Incentive Addition", default=0.0) # not using after first training
     ai_bill_incentive = fields.Float(string="AI Bill Incentive", default=0.0)
     other_addition = fields.Float(string="Other Additions", default=0.0)
 
@@ -582,7 +632,7 @@ class FarmerBillLine(models.Model):
     def _compute_totals(self):
         MilkLine = self.env['milk.collection.line'].sudo()
         for line in self:
-            qty = bonus = amt = 0.0
+            qty = bonus = amt = carrying = commission = 0.0
             if line.producer_id and line.farmer_bill_id.date_start and line.farmer_bill_id.date_end:
                 records = MilkLine.search([
                     ('partner_id', '=', line.producer_id.id),
@@ -593,25 +643,19 @@ class FarmerBillLine(models.Model):
                 qty = sum(records.mapped('quantity'))
                 bonus = sum(records.mapped('bonus_amount'))
                 amt = sum(records.mapped('amount'))
+                carrying = sum(records.mapped('carrying_amount'))
+                commission = sum(records.mapped('commission_amount'))
+
             line.total_milk_qty = qty
             line.total_bonus = bonus
             line.total_amount = amt
+            line.carrying_cost_addition = carrying
+            line.commission_addition = commission
 
     def _generate_carrying_commission_incentive(self):
-        MilkLine = self.env['milk.collection.line'].sudo()
         Incentive = self.env['additional.addition.deduction'].sudo()
         for line in self:
             if line.producer_id and line.farmer_bill_id.date_start and line.farmer_bill_id.date_end:
-                records = MilkLine.search([
-                    ('partner_id', '=', line.producer_id.id),
-                    ('collection_date', '>=', line.farmer_bill_id.date_start),
-                    ('collection_date', '<=', line.farmer_bill_id.date_end),
-                    ('state', '=', 'complete')
-                ])
-                if records:
-                    line.carrying_cost_addition = sum(records.mapped('carrying_amount'))
-                    line.commission_addition = sum(records.mapped('commission_amount'))
-
                 incentives = Incentive.search([
                     ('producer_id', '=', line.producer_id.id),
                     ('chilling_center_id', '=', line.chilling_center_id.id),
