@@ -351,6 +351,80 @@ class LetterOfCredit(models.Model):
             'target': 'current',
         }
 
+    def action_lc_open(self):
+        """Action to set LC state to 'lc_open' and update vendor information"""
+        self.ensure_one()
+
+        if not self.lc_number:
+            raise ValidationError(
+                _("Please provide L/C Number for opening the Letter of Credit.")
+            )
+
+        # Check if there are any purchase orders in purchase/done state
+        done_po = self.po_id.filtered(
+            lambda po: po.state in ("purchase", "done")
+        )
+
+        if not done_po:
+            raise ValidationError(_("You must have at least one purchase order in 'Purchase' or 'Done' state."))
+
+        # Process each purchase order to update vendor information
+        for po in done_po:
+            po_partner = po.partner_id
+
+            if po_partner:
+                vals = {
+                    "name": f"#{self.lc_number}",
+                    "property_product_pricelist": po_partner.property_product_pricelist.id if po_partner.property_product_pricelist else False,
+                    "credit_limit": po_partner.credit_limit,
+                    "property_purchase_currency_id": self.currency_id.id,  # Use LC's currency for vendor
+                    "total_due": po_partner.total_due,
+                    "total_overdue": po_partner.total_overdue,
+                    "user_id": po_partner.user_id.id if po_partner.user_id else False,
+                    "trust": po_partner.trust,
+                    "company_type": po_partner.company_type,
+                }
+
+                # Create new partner with context to bypass constraints
+                new_partner = po_partner.with_context(creating_lc_partner=True).copy(vals)
+
+                # Update PO - set new partner and currency from LC
+                update_vals = {
+                    'partner_id': new_partner.id,
+                }
+
+                # Only update currency if this is a foreign purchase
+                if self.purchase_process == 'foreign_purchase':
+                    update_vals['currency_id'] = self.currency_id.id
+
+                po.write(update_vals)
+
+                # Update related pickings with new partner
+                if po.picking_ids:
+                    po.picking_ids.write({'partner_id': new_partner.id})
+
+                # Set stock locations for new partner
+                if po_partner.property_stock_customer:
+                    new_partner.with_context(creating_lc_partner=True).write({
+                        'property_stock_customer': po_partner.property_stock_customer.id
+                    })
+                if po_partner.property_stock_supplier:
+                    new_partner.with_context(creating_lc_partner=True).write({
+                        'property_stock_supplier': po_partner.property_stock_supplier.id
+                    })
+
+        # Update LC state to lc_open
+        self.write({'state': 'lc_open'})
+
+        # Post message in chatter
+        self.message_post(
+            body=_(
+                "Letter of Credit opened. Vendor information updated for related purchase orders."
+            )
+        )
+
+        return True
+
     def action_open_vendor_bill_wizard(self):
         return {
             'type': 'ir.actions.act_window',
@@ -657,7 +731,7 @@ class LetterOfCredit(models.Model):
         self.write({'state': 'draft'})
 
     def action_done(self):
-        if self.filtered(lambda lc: lc.state != "confirm"):
+        if self.filtered(lambda lc: lc.state != "lc_open"):
             raise ValidationError(
                 _("You can only complete the L/C once it has been LC Document.")
             )
@@ -772,47 +846,16 @@ class LetterOfCredit(models.Model):
         if not done_po:
             raise ValidationError(_("You must have at least one purchase order."))
 
+        # Only update currency for foreign purchases without changing vendor
         for po in done_po:
-            po_partner = po.partner_id
+            update_vals = {}
 
-            if po_partner:
-                vals = {
-                    "name": f"{po_partner.name} #{self.lc_number}",
-                    "property_product_pricelist": po_partner.property_product_pricelist.id if po_partner.property_product_pricelist else False,
-                    "credit_limit": po_partner.credit_limit,
-                    "property_purchase_currency_id": self.currency_id.id,  # Use LC's currency for vendor
-                    "total_due": po_partner.total_due,
-                    "total_overdue": po_partner.total_overdue,
-                    "user_id": po_partner.user_id.id if po_partner.user_id else False,
-                    "trust": po_partner.trust,
-                    "company_type": po_partner.company_type,
-                }
+            # Only update currency if this is a foreign purchase
+            if self.purchase_process == 'foreign_purchase' and po.currency_id != self.currency_id:
+                update_vals['currency_id'] = self.currency_id.id
 
-                # Create new partner with context to bypass constraints
-                new_partner = po_partner.with_context(creating_lc_partner=True).copy(vals)
-
-                # Update PO - set new partner and currency from LC
-                update_vals = {
-                    'partner_id': new_partner.id,
-                    'partner_id': new_partner.id
-                }
-
-                # Only update currency if this is a foreign purchase
-                if self.purchase_process == 'foreign_purchase':
-                    update_vals['currency_id'] = self.currency_id.id
-
+            if update_vals:
                 po.write(update_vals)
-                po.picking_ids.write({'partner_id': new_partner.id})
-
-                # Set stock locations for new partner
-                if po_partner.property_stock_customer:
-                    new_partner.with_context(creating_lc_partner=True).write({
-                        'property_stock_customer': po_partner.property_stock_customer.id
-                    })
-                if po_partner.property_stock_supplier:
-                    new_partner.with_context(creating_lc_partner=True).write({
-                        'property_stock_supplier': po_partner.property_stock_supplier.id
-                    })
 
         keep_lc_offer = (
             self.env["ir.config_parameter"].sudo().get_param("brac_lc_process.keep_lc_offer")
