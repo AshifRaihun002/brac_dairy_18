@@ -1,0 +1,306 @@
+<odoo>
+
+    <record id="brac_rfq_vendor_report_template" model="report.paperformat">
+        <field name="name">Request For Quotation vendor paper Format</field>
+        <!--(A0 to A9, B0 to B10, Legal, Letter, Tabloid or custom), in default A4 format. -->
+        <field name="format">A4</field>
+        <field name="orientation">Portrait</field>
+        <field name="margin_top">0</field>
+        <field name="margin_bottom">15</field>
+        <field name="margin_left">7</field>
+        <field name="margin_right">7</field>
+        <field name="header_line" eval="False"/>
+        <field name="header_spacing">50</field>
+        <field name="dpi">90</field>
+        <field name="disable_shrinking" eval="False"/>
+    </record>
+
+    <template id="request_for_vendor_quotation_external_layout_standard">
+
+        <!-- HEADER -->
+        <div t-attf-class="header o_company_#{company.id}_layout" t-att-style="report_header_style">
+            <div class="row">
+                <div class="col-3">
+                    <img t-if="company.logo" t-att-src="image_data_uri(company.logo)" style="max-height: 45px;"
+                         alt="Logo"/>
+                </div>
+                <div class="col-9 text-end" style="margin-top:22px;" t-if="company.report_header"
+                     t-field="company.report_header"/>
+            </div>
+
+            <div t-if="company.logo or company.report_header" class="row zero_min_height">
+                <div class="col-12">
+                    <div style="border-bottom: 1px solid black;"/>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-6" name="company_address">
+                    <ul class="list-unstyled">
+                        <li t-if="company.is_company_details_empty">
+                            <span t-field="company.partner_id"
+                                  t-options='{"widget": "contact", "fields": ["address", "name"], "no_marker": true}'/>
+                        </li>
+                        <li t-else="">
+                            <span t-field="company.company_details"/>
+                        </li>
+                        <li t-if="forced_vat">
+                            <t t-esc="company.country_id.vat_label or 'Tax ID'"/>:
+                            <span t-esc="forced_vat"/>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- BODY WRAPPER (must contain MAIN) -->
+        <div t-attf-class="article o_report_layout_standard o_company_#{company.id}_layout {{'o_report_layout_background' if company.layout_background in ['Geometric', 'Custom'] else '' }}"
+             t-attf-style="background-image: url({{ 'data:image/png;base64,%s' % company.layout_background_image.decode('utf-8') if company.layout_background_image and company.layout_background == 'Custom' else '/base/static/img/bg_background_template.jpg' if company.layout_background == 'Geometric' else ''}});"
+             t-att-data-oe-model="o and o._name"
+             t-att-data-oe-id="o and o.id"
+             t-att-data-oe-lang="o and o.env.context.get('lang')">
+
+            <div class="pt-5">
+                <t t-call="web.address_layout"/>
+            </div>
+
+            <!-- REQUIRED FIX -->
+            <main>
+                <t t-raw="0"/>
+            </main>
+
+        </div>
+
+        <!-- FOOTER -->
+        <div t-attf-class="footer o_standard_footer o_company_#{company.id}_layout">
+            <div class="col-12">
+                <p class="text-center">
+                    Page:
+                    <span class="page"/>
+                    of
+                    <span class="topage"/>
+                </p>
+            </div>
+        </div>
+
+    </template>
+
+
+    <template id="request_for_quotation_vendor_external_layout">
+        <t t-if="not o" t-set="o" t-value="doc"/>
+
+        <t t-if="not company">
+            <t t-if="company_id">
+                <t t-set="company" t-value="company_id"/>
+            </t>
+            <t t-elif="o and 'company_id' in o and o.company_id.sudo()">
+                <t t-set="company" t-value="o.company_id.sudo()"/>
+            </t>
+            <t t-else="">
+                <t t-set="company" t-value="res_company"/>
+            </t>
+        </t>
+
+        <t t-call="web.html_container">
+            <t t-call="brac_procurement.request_for_vendor_quotation_external_layout_standard">
+                <t t-raw="0"/>
+            </t>
+        </t>
+    </template>
+
+
+    <template id="report_request_for_quotation_vendor">
+        <t t-call="brac_procurement.request_for_quotation_vendor_external_layout">
+            <main>
+                <t t-foreach="docs" t-as="o">
+                    <div class="page">
+                        <div class="row">
+                            <div class="col-3">
+                                <img width="120px" height="60px"
+                                     t-attf-src="/brac_procurement/static/src/logo.png"
+                                     alt="Logo"/>
+                            </div>
+                            <div class="col-6 text-center" style="display:flex; align-items:center;">
+                                <h4>BRAC DAIRY AND FOOD PROJECT</h4>
+                                <strong>Head Office:</strong>
+                                <span t-field="o.company_id.street"/>,<span t-field="o.company_id.street2"/>,
+                                <span t-field="o.company_id.country_id.name"/>,<span t-field="o.company_id.zip"/>,
+                                <span t-field="o.company_id.phone"/>
+                                <br/>
+                                <strong>Factory:</strong>
+                                <span t-field="o.company_id.factory_address.street"/>,
+                                <span t-field="o.company_id.factory_address.phone"/>
+                                <p>Request For Quotation(RFQ)</p>
+                            </div>
+                            <br/>
+                        </div>
+                        <div class="row">
+                            <div class="col-9">
+                                <p>
+                                    <strong>Ref:</strong>
+                                    <t t-esc="o.rfq_id.name"/>
+                                </p>
+                                <strong>Party Name:</strong>
+                                <t t-esc="o.vendor_id.name"/>
+                                <br/>
+                                <strong>Party Address:</strong>
+                                <t t-esc="o.vendor_id.street"/>
+                                <br/>
+                                <strong>city:</strong>
+                                <t t-esc="o.vendor_id.city"/>
+                                <br/>
+                                <strong>Phone:</strong>
+                                <t t-esc="o.vendor_id.phone"/>
+                                <br/>
+                                <p>
+                                    <strong>Subject:</strong>
+                                    <t t-esc="o.rfq_id.subject"/>
+                                </p>
+                            </div>
+                            <div class="col-3 text-right" style="font-size: 18px;">
+                                <span>PR No:
+                                    <span t-field="o.rfq_id.req_ids"/>
+                                </span>
+                                <br/>
+                                <span style="font-size: 18px;">
+                                    <strong>Last date of Quotation Submission:</strong>
+                                    <span t-field="o.rfq_id.tender_submission_date"/>
+                                </span>
+                                <br/>
+                                <t t-esc="dict(o.rfq_id._fields['state'].selection).get(o.rfq_id.state)"/>
+                            </div>
+
+                        </div>
+                        <div class="col-12">
+                            <div>
+                                <p>
+                                    <t t-esc="o.rfq_id.body"/>
+                                </p>
+
+                                <table style="width: 100%; border-collapse: collapse;" class="table table-sm">
+                                    <thead>
+                                        <tr>
+                                            <th style="border: 1px solid #000; padding: 8px; text-align: left;">SL
+                                            </th>
+                                            <th style="border: 1px solid #000; padding: 8px; text-align: left;">
+                                                Lot Number
+                                            </th>
+                                            <th style="border: 1px solid #000; padding: 8px; text-align: left;">
+                                                Item Name
+                                            </th>
+                                            <th style="border: 1px solid #000; padding: 8px; text-align: left;min-width:200px;">
+                                                Specification
+                                            </th>
+                                            <th style="border: 1px solid #000; padding: 8px; text-align: left;">
+                                                UOM
+                                            </th>
+                                            <th style="border: 1px solid #000; padding: 8px; text-align: left;">
+                                                Quantity
+                                            </th>
+                                            <th style="border: 1px solid #000; padding: 8px; text-align: left;">Unit
+                                                Price
+                                                (Insert Currency<br/>with VAT &amp; Tax)
+                                            </th>
+                                            <th style="border: 1px solid #000; padding: 8px; text-align: left;">
+                                                Total
+                                                Price
+                                                (Insert Currency<br/>with VAT &amp; Tax)
+                                            </th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <t t-set="serial_no" t-value="0"/>
+                                        <t t-foreach="o.rfq_id.line_ids" t-as="line">
+                                            <tr>
+                                                <td style="border: 1px solid #000; padding: 8px;">
+                                                    <t t-esc="serial_no + 1"/>
+                                                </td>
+                                                <td style="border: 1px solid #000; padding: 8px;">
+                                                    <t t-esc="line.lot_number"/>
+                                                </td>
+                                                <td style="border: 1px solid #000; padding: 8px;">
+                                                    <t t-esc="line.product_id.name"/>
+                                                </td>
+                                                <td style="border: 1px solid #000; padding: 8px;">
+                                                    <t t-esc="line.specification"/>
+                                                </td>
+                                                <td style="border: 1px solid #000; padding: 8px;">
+                                                    <t t-esc="line.uom_id.name"/>
+                                                </td>
+                                                <td style="border: 1px solid #000; padding: 8px;">
+                                                    <t t-esc="line.product_uom_qty"/>
+                                                </td>
+                                                <td style="border: 1px solid #000; padding: 8px;">
+                                                    <!-- <t t-esc="line.price_unit"/> -->
+                                                </td>
+                                                <td style="border: 1px solid #000; padding: 8px;">
+                                                    <!-- <t t-esc="line.subtotal"/> -->
+                                                </td>
+                                            </tr>
+                                            <t t-set="serial_no" t-value="serial_no + 1"/>
+                                        </t>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="row mt-3">
+                            <div class="col-12">
+                                <h6>
+                                    <U>
+                                        <b>Terms &amp; Condition</b>
+                                    </U>
+                                </h6>
+                                <div>
+                                    <t t-esc="o.rfq_id.description"/>
+                                    <t t-esc="o.rfq_id.tender_doc"/>
+                                    <t t-if="o.rfq_id.per_security">
+                                        <h5>Performance Security</h5>
+                                        <t t-esc="o.rfq_id.per_security_doc"/>
+                                    </t>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-12 pt-5">
+                                Thanking You,
+                                <br/>
+                                From BRAC DAIRY AND FOOD PROJECT
+                            </div>
+                        </div>
+                        <div class="row pt-1">
+                            <t t-foreach="o.rfq_id.terms_condition_id.assign_user_id" t-as="assign_person">
+                                <div class="col-6 pt-5">
+                                    <t t-if="assign_person.digitized_signature">
+                                        <img t-att-src="image_data_uri(assign_person.digitized_signature)"
+                                             style="max-height: 2cm; max-width: 6cm"/>
+                                    </t>
+                                    <div style="border-bottom: 2px dotted black; width:200px;"></div>
+                                    <u>
+                                        <h6 class="mt-2">
+                                            <t t-esc="assign_person.name" class="text-uppercase"/>
+                                        </h6>
+                                    </u>
+                                    <t t-esc="assign_person.job_id.name"/>
+                                </div>
+                            </t>
+                        </div>
+                    </div>
+                </t>
+            </main>
+        </t>
+    </template>
+
+    <record id="action_report_request_for_quotation_vendor" model="ir.actions.report">
+        <field name="name">Request For Quotation (Vendor)</field>
+        <field name="model">rfq.vendor.assignment</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">brac_procurement.report_request_for_quotation_vendor</field>
+        <field name="report_file">brac_procurement.report_request_for_quotation_vendor</field>
+        <field name="print_report_name">'Request For Quotation- %s' % (object.rfq_id.name)</field>
+        <field name="binding_model_id" ref="model_rfq_vendor_assignment"/>
+        <field name="paperformat_id" ref="brac_procurement.brac_rfq_vendor_report_template"/>
+        <field name="binding_type">report</field>
+    </record>
+
+</odoo>

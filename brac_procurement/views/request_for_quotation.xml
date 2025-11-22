@@ -220,7 +220,7 @@
                                         <button name="send_email" type="object" string="Send Email" class="oe_highlight"
                                                 invisible="0"/>
                                         <button name="print_rfq" type="object" string="Print RFQ" class="oe_highlight"
-                                                invisible="1"/>
+                                                invisible="0"/>
                                     </list>
                                     <form>
                                         <group>

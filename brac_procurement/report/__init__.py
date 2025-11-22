@@ -8,4 +8,5 @@ from . import purchase_register_report
 from . import report_notification_award_letter
 from . import replenishment_report
 from . import purchase_bill_reprot
+from . import ref_vendr_report_based_vendor
 

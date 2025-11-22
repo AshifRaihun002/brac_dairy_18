@@ -459,7 +459,7 @@ class ComparativeStatement(models.Model):
                 }
 
     def additional_product_report_data(
-            self, qo_line, product_name, vendor_name, vendor_totals, price_subtotal, addition_cost
+            self, qo_line, product_name, vendor_name, vendor_totals, price_subtotal, addition_cost, last_price_unit
     ):
         """Handle additional cost lines."""
         self.ensure_one()
@@ -476,6 +476,7 @@ class ComparativeStatement(models.Model):
         product_info["vendors"].append({
             "vendor": vendor_name,
             "quoted_price": "-",  # always dash for additional cost
+            "last_po_price": last_price_unit,  # Add last PO price
             "negotiated_price": qo_line.price_unit,
             "price_subtotal": price_subtotal,
         })
@@ -491,15 +492,16 @@ class ComparativeStatement(models.Model):
         addition_cost = {}
         vendor_position = []
 
-        for qo_id in self.quotation_order_ids.sorted(key=lambda q: q.price_total): # qo order ids
+        for qo_id in self.quotation_order_ids.sorted(key=lambda q: q.price_total):  # qo order ids
             vendor_name = qo_id.vendor_id.name
             cs_position = qo_id.cs_position
             vendor_position.append(cs_position)
 
-            for qo_line in qo_id.qo_vender_ids: #quotation line
+            for qo_line in qo_id.qo_vender_ids:  # quotation line
                 product_name = qo_line.product_id.name
                 cs_line = self.quotation_ids.filtered(lambda l: l.qo_line.id == qo_line.id)
                 last_price_unit = cs_line.last_po_line_id.price_unit if cs_line and cs_line.last_po_line_id else 0
+
                 # append vendor line
                 price_subtotal = (
                     qo_line.approve_qty * qo_line.price_unit
@@ -513,13 +515,15 @@ class ComparativeStatement(models.Model):
                 quoted_price = qo_line.lot_id.price_unit if qo_line.lot_id else 0
 
                 if qo_line.is_addition_cost:
-                    self.additional_product_report_data(qo_line, product_name, vendor_name, vendor_totals, price_subtotal, addition_cost)
+                    self.additional_product_report_data(
+                        qo_line, product_name, vendor_name, vendor_totals,
+                        price_subtotal, addition_cost, last_price_unit  # Pass last_price_unit
+                    )
                     continue
 
                 product_info = product_wise_data.setdefault(product_name, {
                     "product": product_name,
                     "product_qty": qo_line.product_qty,
-                    "last_price_unit": last_price_unit,
                     "vendors": [],
                     "remarks": qo_line.remark,
                     "recomment_vendors": [],
@@ -527,7 +531,8 @@ class ComparativeStatement(models.Model):
 
                 product_info["vendors"].append({
                     "vendor": vendor_name,
-                    "quoted_price": quoted_product_price.old_price,
+                    "quoted_price": quoted_product_price.old_price if quoted_product_price else quoted_price,
+                    "last_po_price": last_price_unit,  # Add last PO price here
                     "negotiated_price": qo_line.price_unit,
                     "price_subtotal": price_subtotal
                 })
@@ -550,6 +555,7 @@ class ComparativeStatement(models.Model):
             pdata["lowest_quotated_supplier"] = {
                 "vendor": lowest_vendor["vendor"],
                 "quoted_price": lowest_vendor["quoted_price"],
+                "last_po_price": lowest_vendor["last_po_price"],  # Include last PO price in lowest vendor
                 "negotiated_price": lowest_vendor["negotiated_price"],
                 "price_subtotal": lowest_vendor["price_subtotal"],
             }

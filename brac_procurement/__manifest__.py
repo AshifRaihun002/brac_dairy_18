@@ -2,7 +2,7 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 {
     'name': 'Brac Purchase Requisition',
-    'version': '18.0.1.7.3',
+    'version': '18.0.1.7.4',
 
     'category': 'Purchase',
     'summary': ' Purchase Requisition in Odoo 18',
@@ -70,6 +70,7 @@
         'views/single_source_justification_view.xml',
         'report/brac_purchase_requisition_report_template.xml',  # Report custom paper formate template
         'report/report_purchase_requisition.xml',  # QWeb template file
+        'report/rfq_vendor_wise_report_file.xml',
 
         'report/replenishment_report_templates.xml',
         # 'report/replenishment_report_views.xml',  # Report action file
