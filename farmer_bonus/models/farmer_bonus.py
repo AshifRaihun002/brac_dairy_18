@@ -218,21 +218,62 @@ class FarmerBonus(models.Model):
         readonly=True
     )
 
-    @api.depends('start_date', 'end_date')
+    @api.depends('start_date', 'end_date', 'farmer_id.approved_date')
     def _compute_total_days_in_period(self):
-        """Compute total days in the bonus period"""
+        """Compute total days in the bonus period, adjusted for farmer's approval date if joined mid-period
+
+        Example:
+        - Bonus Period: Jan 1 - Jan 31 (31 days)
+        - Farmer approved: Jan 15
+        - Total days in period = 17 days (Jan 15 - Jan 31)
+        - Absence deduction only calculated for these 17 days, not the full 31 days
+        """
         for record in self:
             if record.start_date and record.end_date:
-                record.total_days_in_period = (record.end_date - record.start_date).days + 1
+                # If farmer joined mid-period, count only from approval date
+                if record.farmer_id.approved_date and record.farmer_id.approved_date > record.start_date:
+                    # Farmer approved after period started - count from approval date
+                    effective_start = record.farmer_id.approved_date
+                    if effective_start <= record.end_date:
+                        record.total_days_in_period = (record.end_date - effective_start).days + 1
+                    else:
+                        # Approved after period ended
+                        record.total_days_in_period = 0
+                else:
+                    # Farmer was already approved at period start - count full period
+                    record.total_days_in_period = (record.end_date - record.start_date).days + 1
             else:
                 record.total_days_in_period = 0
 
-    @api.depends('total_days_in_period', 'total_milk_collected_days', 'total_holidays')
+    @api.depends('total_days_in_period', 'total_milk_collected_days', 'total_holidays', 'farmer_id.approved_date', 'start_date', 'end_date')
     def _compute_absent_days(self):
-        """Compute absent days = Total days - (Collection days + Holiday days)"""
+        """Compute absent days = Total days (adjusted for approval) - (Collection days + Holiday days)"""
         for record in self:
-            record.absent_days = max(0,
-                                     record.total_days_in_period - record.total_milk_collected_days - record.total_holidays)
+            # Determine effective start date (approval date or period start, whichever is later)
+            if record.start_date and record.end_date:
+                effective_start = record.start_date
+                if record.farmer_id.approved_date and record.farmer_id.approved_date > record.start_date:
+                    effective_start = record.farmer_id.approved_date
+
+                # Count holidays only from effective start date
+                adjusted_holidays = 0
+                if record.chilling_center_id:
+                    holidays = self.env['farmer.holiday'].search([
+                        '|', ('company_id', '=', record.chilling_center_id.id),
+                        ('company_id', '=', False),
+                        ('date_from', '<=', record.end_date),
+                        ('date_to', '>=', effective_start),
+                        ('active', '=', True)
+                    ])
+                    for holiday in holidays:
+                        holiday_start = max(holiday.date_from, effective_start)
+                        holiday_end = min(holiday.date_to, record.end_date)
+                        adjusted_holidays += (holiday_end - holiday_start).days + 1
+
+                # Calculate absent days only for the period the farmer should have been active
+                record.absent_days = max(0, record.total_days_in_period - record.total_milk_collected_days - adjusted_holidays)
+            else:
+                record.absent_days = 0
 
     @api.depends('total_milk_collected_days', 'total_holidays')
     def _compute_present_plus_holiday_days(self):
@@ -250,13 +291,24 @@ class FarmerBonus(models.Model):
                 record.followup_percentage = 0.0
 
     @api.depends('present_plus_holiday_days', 'minimum_procurement_days', 'followup_percentage',
-                 'min_followup_percentage', 'previous_month_milk_collected', 'total_milk_collected')
+                 'min_followup_percentage', 'previous_month_milk_collected', 'total_milk_collected',
+                 'farmer_id.approved_date', 'start_date', 'end_date')
     def _compute_eligibility(self):
         """Compute bonus eligibility based on procurement days and followup percentage"""
         for record in self:
             reasons = []
             is_eligible = True
             requires_approval = False
+
+            # Check if farmer joined mid-period
+            joined_mid_period = False
+            if record.farmer_id.approved_date and record.start_date:
+                if record.farmer_id.approved_date > record.start_date:
+                    joined_mid_period = True
+                    reasons.append(
+                        f"Farmer approved mid-period on {record.farmer_id.approved_date.strftime('%d-%b-%Y')} "
+                        f"- eligibility and deductions calculated from approval date onwards"
+                    )
 
             # CRITICAL: Early exit for zero milk collection
             # If farmer didn't supply any milk, they are ineligible (not just requiring approval)
