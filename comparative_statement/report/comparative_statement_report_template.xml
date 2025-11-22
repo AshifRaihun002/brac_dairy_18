@@ -37,12 +37,11 @@
                                     <th rowspan="2" class="text-center" style="font-weight: bold;">SL</th>
                                     <th rowspan="2" class="text-center" style="font-weight: bold;">Product</th>
                                     <th rowspan="2" class="text-center" style="font-weight: bold;">Qty.</th>
-                                    <th rowspan="2" class="text-center" style="font-weight: bold,">Last PO Price</th>
                                     <t t-set="visible" t-value="[]"/>
                                     <t t-foreach="report_data['report_data']" t-as="product">
                                         <t t-foreach="product['vendors']" t-as="item">
                                             <t t-if="item['vendor'] not in visible">
-                                                <th colspan="4" class="text-center" style="font-weight: bold;">
+                                                <th colspan="5" class="text-center" style="font-weight: bold;">
                                                     <t t-esc="item['vendor']"/>
                                                     <t t-set="visible" t-value="visible + [item['vendor']]"/>
                                                 </th>
@@ -55,6 +54,7 @@
                                 <tr style="text-align: center;">
                                     <t t-foreach="visible" t-as="vendor">
                                         <th class="text-center">Quoted</th>
+                                        <th class="text-center">Last PO Price</th>
                                         <th class="text-center">Negotiated</th>
                                         <th class="text-center">Remark</th>
                                         <th class="text-center">Subtotal</th>
@@ -76,15 +76,15 @@
                                         <td class="text-center">
                                             <t t-esc="product['product_qty']"/>
                                         </td>
-                                        <td class="text-center">
-                                            <t t-esc="product['last_price_unit']"/>
-                                        </td>
                                         <t t-foreach="visible" t-as="vendor">
                                             <t t-if="'vendors' in product and any(vendor_data['vendor'] == vendor for vendor_data in product['vendors'])">
                                                 <t t-set="vendor_data"
                                                    t-value="[v for v in product['vendors'] if v['vendor'] == vendor][0]"/>
                                                 <td class="text-end">
                                                     <t t-esc="vendor_data['quoted_price']"/>
+                                                </td>
+                                                <td class="text-end">
+                                                    <t t-esc="vendor_data['last_po_price']"/>
                                                 </td>
                                                 <td class="text-end">
                                                     <t t-esc="vendor_data['negotiated_price']"/>
@@ -173,7 +173,7 @@
                                         Position
                                     </td>
                                     <t t-foreach="report_data['vendor_position']" t-as="position">
-                                        <td colspan="4">
+                                        <td colspan="5">
                                             <t t-esc="position"/>
                                         </td>
                                     </t>

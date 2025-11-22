@@ -1142,7 +1142,8 @@ class RfqVendorAssignment(models.Model):
         return rfq.with_context(vendor_assignment_id=self.vendor_id.id).action_send_rfq_email()
 
     def print_rfq(self):
-        self.rfq_id.vendor_assignment_id = self.vendor_id
+        self.ensure_one()
+        # Simply return the report action - no need to modify the rfq_id
         return self.env.ref('brac_procurement.action_report_request_for_quotation_vendor').report_action(self)
 
 

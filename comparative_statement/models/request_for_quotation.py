@@ -19,7 +19,7 @@ class RFQOrders(models.Model):
 
             ('draft', 'Draft'),
             ('confirm', 'Confirm'),
-            ('technical_evaluation', "Technical Evaluation"),
+            ('technical_evaluation', "Pending For Negotiation"),
             ('done', "Approved"),
             ('cancel', 'Rejected'),
         ], default='draft', string='Quotation Status', tracking=True, compute='_compute_quotation_state',

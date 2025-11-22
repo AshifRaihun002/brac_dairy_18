@@ -9,10 +9,17 @@ class PriceNegotiationRFQ(models.TransientModel):
     _description = "RFQ Price Negotiation"
 
     rfq_id = fields.Many2one('request.for.quotation', string='RFQ', required=True)
+    purchase_process = fields.Selection(
+        [
+            ('local_purchase', 'Local'),
+            ('foreign_purchase', 'Foreign')
+        ], string='Currency Type', default='local_purchase', required=True
+    )
     negotiation_line_ids = fields.One2many(
         'price.negotiation.rfq.line', 'negotiation_id',
         string='Negotiation Lines'
     )
+
 
     @api.model
     def default_get(self, fields_list):
@@ -21,6 +28,8 @@ class PriceNegotiationRFQ(models.TransientModel):
 
         if context.get('default_rfq_id'):
             rfq_id = context.get('default_rfq_id')
+            purchase_process = context.get('default_purchase_process')
+
             negotiable_lines = context.get('negotiable_lines', [])
 
             # Get RFQ record
@@ -29,14 +38,20 @@ class PriceNegotiationRFQ(models.TransientModel):
             # Get all negotiable quotation lines
             quotation_lines = self.env['quotation.line'].browse(negotiable_lines)
 
+
             # Create negotiation lines grouped by product
             negotiation_lines = []
             for line in quotation_lines:
+                if line.cs_quotation_order_ids and line.cs_quotation_order_ids.state == 'cancel':
+                    continue
                 # Get comparative statement status
                 css = self.env['comparative.statement'].search([
                     ('rfq_line_id', '=', line.lot_id.id),
                     ('state', '!=', 'cancel')
                 ], limit=1)
+
+                quotation_order = line.cs_quotation_order_ids
+                line_purchase_process = quotation_order.purchase_process if quotation_order else purchase_process
 
                 # Calculate foreign prices if applicable
                 local_currency = line.local_price_unit_currency_id
@@ -51,6 +66,7 @@ class PriceNegotiationRFQ(models.TransientModel):
                     'vendor_name': line.cs_quotation_order_ids.vendor_id.name if line.cs_quotation_order_ids.vendor_id else '',
                     'quotation_order_name': line.cs_quotation_order_ids.name,
                     'current_price': line.price_unit,
+                    'purchase_process': line_purchase_process,  # Each line shows its specific purchase process
                     'new_price': line.price_unit,  # Default to current price
                     'product_qty': line.product_qty,
                     'approve_qty': line.approve_qty,
@@ -148,6 +164,12 @@ class PriceNegotiationRFQLine(models.TransientModel):
     # Specification fields
     specification = fields.Text(string='Specification', readonly=True)
     vendor_specification = fields.Text(string='Vendor Specification')
+    purchase_process = fields.Selection(
+        [
+            ('local_purchase', 'Local'),
+            ('foreign_purchase', 'Foreign')
+        ], string='Currency Type', default='local_purchase', required=True
+    )
 
     # Status fields
     cs_status = fields.Selection([
