@@ -185,7 +185,7 @@
                 <field name="end_date"/>
                 <field name="gross_bonus" options="{'currency_field': 'currency_id'}" sum="Total Gross Bonus" optional="show"/>
                 <field name="absence_deduction" options="{'currency_field': 'currency_id'}" sum="Total Deductions" optional="show"/>
-                <field name="unpaid_dues_amount" options="{'currency_field': 'currency_id'}" sum="Total Unpaid Dues" optional="show"/>
+<!--                <field name="unpaid_dues_amount" options="{'currency_field': 'currency_id'}" sum="Total Unpaid Dues" optional="show"/>-->
                 <field name="net_bonus" options="{'currency_field': 'currency_id'}" sum="Total Net Bonus" optional="show"/>
                 <field name="amount_to_pay" options="{'currency_field': 'currency_id'}" sum="Total Amount to Pay" decoration-bf="1"/>
 <!--                <field name="move_id" optional="show" string="Journal Entry"/>-->

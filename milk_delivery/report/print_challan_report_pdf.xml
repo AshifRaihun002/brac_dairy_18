@@ -123,7 +123,7 @@
                                 <strong>Loading Time:</strong>
                             </td>
                             <td>
-                                <span t-field="o.tanker_load_time" t-options="{'precision': 2}"/>
+                                <span t-field="o.tanker_load_time" t-options="{'precision': 2, 'widget': 'float_time'}"/>
                             </td>
                             <td>
                                 <strong>Challan No:</strong>

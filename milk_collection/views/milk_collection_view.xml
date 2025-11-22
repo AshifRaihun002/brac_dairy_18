@@ -124,15 +124,18 @@
                             <field name="active" invisible="1"/>
                         </group>
 
-                        <group string="Collection Details">
-                            <field name="total_milk_quantity"/>
-                            <field name="total_price"/>
-                            <field name="avg_price"/>
-                            <field name="avg_rate"/>
-                            <field name="avg_fat"/>
-                            <field name="avg_clr"/>
-                            <field name="avg_snf"/>
-                            <field name="total_number_of_can"/>
+                        <group string="Collection Summary">
+                            <group string="Total">
+                                <field name="total_milk_quantity"/>
+                                <field name="total_milk_quantity_kg"/>
+                                <field name="total_price"/>
+                            </group>
+                            <group string="Average">
+                                <field name="avg_price"/>
+                                <field name="avg_fat"/>
+                                <field name="avg_clr"/>
+                                <field name="avg_snf"/>
+                            </group>
                         </group>
                     </group>
 
@@ -179,9 +182,9 @@
                                     <field name="milk_purchase_incentive_per_ltr" optional="hide" readonly="1" force_save="1"/>
                                     <field name="milk_purchase_incentive_amount" optional="hide" sum="Total Milk Purchase Incentive Amount"/>
                                     <field name="quantity_kg" optional="hide" sum="Total Quantity (Kg)"/>
-                                    <field name="fat_kg" optional="hide"/>
-                                    <field name="clr_kg" optional="hide"/>
-                                    <field name="snf_kg" optional="hide"/>
+                                    <field name="fat_kg" optional="hide" sum="Total Fat (Kg)"/>
+                                    <field name="clr_kg" optional="hide" sum="Total CLR (Kg)"/>
+                                    <field name="snf_kg" optional="hide" sum="Total SNF (Kg)"/>
                                     <field name="bill_move_id" optional="hide" readonly="1" force_save="1"/>
                                     <field name="bonus_move_id" optional="hide" readonly="1" force_save="1"/>
                                     <field name="incentive_move_id" optional="hide" readonly="1" force_save="1"/>

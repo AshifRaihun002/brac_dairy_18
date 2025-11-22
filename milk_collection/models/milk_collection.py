@@ -28,12 +28,13 @@ class MilkCollection(models.Model):
                              tracking=True)
 
     total_milk_quantity = fields.Float(string="Total Milk Quantity (Ltr)", compute="_compute_total_amount", store=True)
-    avg_fat = fields.Float(string="Average Fat (Ltr)", compute="_compute_total_amount", store=True)
-    avg_clr = fields.Float(string="Average CLR (Ltr)", compute="_compute_total_amount", store=True)
-    avg_snf = fields.Float(string="Average SNF (Ltr)", compute="_compute_total_amount", store=True)
+    total_milk_quantity_kg = fields.Float(string="Total Milk Quantity (KG)", compute="_compute_total_amount", store=True)
+    avg_fat = fields.Float(string="Average Fat", compute="_compute_total_amount", store=True)
+    avg_clr = fields.Float(string="Average CLR", compute="_compute_total_amount", store=True)
+    avg_snf = fields.Float(string="Average SNF", compute="_compute_total_amount", store=True)
     avg_price = fields.Float(string="Average Price (Ltr)", compute="_compute_total_amount", store=True)
     total_price = fields.Float(string="Total Price (Ltr)", compute="_compute_total_amount", store=True)
-    avg_rate = fields.Float(string="Average Rate (Ltr)", compute="_compute_total_amount", store=True)
+    avg_rate = fields.Float(string="Average Rate (Ltr)")
     total_number_of_can = fields.Float(string="Total Number of Can", compute="_compute_total_amount", store=True)
     chemical_consumption_line_ids = fields.One2many('milk.chemical.consumption.line', 'collection_id',
                                                     string="Chemical Consumption Lines")
@@ -119,27 +120,35 @@ class MilkCollection(models.Model):
         }
 
     @api.depends('milk_collection_line_ids.quantity',
-                 'milk_collection_line_ids.fat',
-                 'milk_collection_line_ids.clr',
-                 'milk_collection_line_ids.snf',
-                 'milk_collection_line_ids.rate_per_ltr',
+                 'milk_collection_line_ids.quantity_kg',
+                 'milk_collection_line_ids.fat_kg',
+                 'milk_collection_line_ids.clr_kg',
+                 'milk_collection_line_ids.snf_kg',
                  'milk_collection_line_ids.amount',
                  'milk_collection_line_ids.total_can')
     def _compute_total_amount(self):
         for rec in self:
             lines = rec.milk_collection_line_ids
             total_qty = sum(lines.mapped('quantity')) or 0
+            total_qty_kg = sum(lines.mapped('quantity_kg')) or 0
             total_amt = sum(lines.mapped('amount')) or 0
             total_can = sum(lines.mapped('total_can')) or 0
+
+            total_fat_kg = sum(lines.mapped('fat_kg')) or 0
+            total_clr_kg = sum(lines.mapped('clr_kg')) or 0
+            total_snf_kg = sum(lines.mapped('snf_kg')) or 0
 
             rec.total_milk_quantity = total_qty
             rec.total_price = total_amt
             rec.total_number_of_can = total_can
-            rec.avg_fat = (sum(l.fat * l.quantity for l in lines) / total_qty) if total_qty else 0.0
-            rec.avg_clr = (sum(l.clr * l.quantity for l in lines) / total_qty) if total_qty else 0.0
-            rec.avg_snf = (sum(l.snf * l.quantity for l in lines) / total_qty) if total_qty else 0.0
-            rec.avg_rate = (total_amt / total_qty) if total_qty else 0.0
-            rec.avg_price = (sum(l.rate_per_ltr for l in lines) / len(lines)) if lines else 0.0
+            rec.total_milk_quantity_kg = total_qty_kg
+
+            rec.avg_fat = (total_fat_kg / total_qty_kg) * 100 if total_qty_kg else 0
+            rec.avg_clr = total_clr_kg / total_qty_kg if total_qty_kg else 0
+            rec.avg_snf = (total_snf_kg / total_qty_kg) * 100 if total_qty_kg else 0
+
+            rec.avg_price = total_amt / total_qty if total_qty else 0
+
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -802,7 +811,7 @@ class MilkCollectionLine(models.Model):
         for line in self:
             if line.quantity_kg and line.fat and line.clr and line.snf:
                 line.fat_kg = (line.fat * line.quantity_kg) / 100
-                line.clr_kg = (line.clr * line.quantity_kg) / 100
+                line.clr_kg = (line.clr * line.quantity_kg)
                 line.snf_kg = (line.snf * line.quantity_kg) / 100
             else:
                 line.fat_kg = 0
