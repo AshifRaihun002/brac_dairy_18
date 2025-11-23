@@ -99,7 +99,7 @@ class ExcessBonusReportWizard(models.TransientModel):
         # Prepare header information
         header = {
             'report_title': 'Excess Bonus Report',
-            'chilling_center_code': getattr(company, 'code', company.name) or company.name,
+            'chilling_center_code': getattr(company, 'cc_code', company.name) or company.name,
             'chilling_center_name': company.name,
             'region': company.region_id.name if company.region_id else '',
             'area': company.area_id.name if company.area_id else '',
@@ -233,7 +233,8 @@ class ExcessBonusReportWizard(models.TransientModel):
             farmers_data.append({
                 'farmer_id': farmer.id,
                 'name': farmer.name,
-                'code': farmer.producer_code or farmer.chilling_center_producer_code or '',
+                'code': farmer.producer_code or '',
+                'chilling_center_producer_code': farmer.chilling_center_producer_code or '',
                 'mobile': farmer.mobile or '',
                 'cp_id': cp_id,
                 'cp_code': cp_code,
