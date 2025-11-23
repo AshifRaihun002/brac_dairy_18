@@ -9,13 +9,13 @@
                     <group>
                         <group string="Location Selection">
                             <field name="region_id"
-                                   placeholder="Select Region..."
                                    options="{'no_create': True, 'no_open': True}"/>
                             <field name="area_id"
-                                   placeholder="All Areas (Leave empty for all)"
                                    options="{'no_create': True, 'no_open': True}"/>
                             <field name="chilling_center_id"
-                                   placeholder="All Chilling Centers (Leave empty for all)"
+                                   options="{'no_create': True, 'no_open': True}"/>
+                            <field name="collection_point_id"
+                                   placeholder="Select Collection Point"
                                    options="{'no_create': True, 'no_open': True}"/>
                         </group>
                         <group string="Period Selection">
@@ -130,11 +130,33 @@
                         }
                     </style>
 
-                    <!-- Report Info Header -->
-                    <div style="margin-bottom: 5px; font-size: 8px;">
-                        <strong>CC Code: <t t-esc="header.get('chilling_center_code', '')"/></strong>
-                        <span style="margin-left: 20px;"><strong>CC Name: <t t-esc="header.get('chilling_center_name', '')"/></strong></span>
-                        <span style="margin-left: 20px;"><strong>Date From: <t t-esc="header.get('period_start', '')"/> To:<t t-esc="header.get('period_end', '')"/></strong></span>
+                    <!-- Location Information Header -->
+                    <div style="margin-bottom: 10px; font-size: 10px;">
+                        <table style="border: none; width: 100%;">
+                            <tr style="border: none;">
+                                <td style="border: none; width: 50%; padding: 2px;">
+                                    <strong>Name Of Chilling Center : </strong>
+                                    <t t-esc="header.get('chilling_center_name', '')"/>
+                                </td>
+                                <td style="border: none; width: 50%; padding: 2px;">
+                                    <strong>COLLECTION POINT : </strong>
+                                    <t t-esc="header.get('collection_point_name', '')"/>
+                                    <t t-if="header.get('collection_point_code')">
+                                        (<t t-esc="header.get('collection_point_code', '')"/>)
+                                    </t>
+                                </td>
+                            </tr>
+                            <tr style="border: none;">
+                                <td style="border: none; width: 50%; padding: 2px;">
+                                    <strong>Name Of Area : </strong>
+                                    <t t-esc="header.get('area', '')"/>
+                                </td>
+                                <td style="border: none; width: 50%; padding: 2px;">
+                                    <strong>Name Of Region : </strong>
+                                    <t t-esc="header.get('region', '')"/>
+                                </td>
+                            </tr>
+                        </table>
                     </div>
 
                     <!-- Data by Collection Point -->

@@ -12,17 +12,21 @@ class BonusMasterRollWizard(models.TransientModel):
     _name = 'bonus.master.roll.wizard'
     _description = 'Bonus Master Roll Wizard'
 
-    # Cascading Selections - Region → Area → Chilling Center
+    # Cascading Selections - Region → Area → Chilling Center → Collection Point
     region_id = fields.Many2one('region.region', string='Region', required=True,
                                 help="Select the region to filter areas and chilling centers")
 
-    area_id = fields.Many2one('area.area', string='Area',
+    area_id = fields.Many2one('area.area', string='Area', required=True,
                              domain="[('region_id', '=', region_id)]",
-                             help="Select the area to filter chilling centers (leave empty for all areas)")
+                             help="Select the area to filter chilling centers")
 
-    chilling_center_id = fields.Many2one('res.company', string='Chilling Center',
+    chilling_center_id = fields.Many2one('res.company', string='Chilling Center', required=True,
                                          domain="[('is_chilling_center', '=', True), ('area_id', '=', area_id)]",
-                                         help="Select chilling center (leave empty for all in selected area/region)")
+                                         help="Select chilling center")
+
+    collection_point_id = fields.Many2one('stock.warehouse', string='Collection Point', required=True,
+                                          domain="[('company_id', '=', chilling_center_id)]",
+                                          help="Select collection point within the chilling center")
 
     # Bonus Period Selection
     bonus_time_range_id = fields.Many2one('bonus.time.range', string='Bonus Period',
@@ -46,8 +50,19 @@ class BonusMasterRollWizard(models.TransientModel):
         if self.area_id:
             if self.chilling_center_id and self.chilling_center_id.area_id != self.area_id:
                 self.chilling_center_id = False
+                self.collection_point_id = False
         else:
             self.chilling_center_id = False
+            self.collection_point_id = False
+
+    @api.onchange('chilling_center_id')
+    def _onchange_chilling_center_id(self):
+        """Clear collection point when chilling center changes"""
+        if self.chilling_center_id:
+            if self.collection_point_id and self.collection_point_id.company_id != self.chilling_center_id:
+                self.collection_point_id = False
+        else:
+            self.collection_point_id = False
 
     def action_print_bonus_master_roll(self):
         """Generate the Bonus Master Roll PDF report"""
@@ -78,9 +93,11 @@ class BonusMasterRollWizard(models.TransientModel):
         header = {
             'report_title': 'Bonus Master Roll',
             'region': self.region_id.name,
-            'area': self.area_id.name if self.area_id else 'All Areas',
-            'chilling_center_code': ', '.join(companies.mapped('cc_code')) if companies else '',
-            'chilling_center_name': ', '.join(companies.mapped('name')) if companies else '',
+            'area': self.area_id.name,
+            'chilling_center_code': self.chilling_center_id.cc_code or '',
+            'chilling_center_name': self.chilling_center_id.name,
+            'collection_point_code': self.collection_point_id.code or '',
+            'collection_point_name': self.collection_point_id.name,
             'bonus_period': bonus_period.name,
             'period_start': bonus_period.date_start.strftime('%d-%b-%Y'),
             'period_end': bonus_period.date_end.strftime('%d-%b-%Y'),
@@ -105,19 +122,8 @@ class BonusMasterRollWizard(models.TransientModel):
         }
 
     def _get_target_companies(self):
-        """Get the list of companies/chilling centers based on selections"""
-        if self.chilling_center_id:
-            return self.chilling_center_id
-        elif self.area_id:
-            return self.env['res.company'].search([
-                ('is_chilling_center', '=', True),
-                ('area_id', '=', self.area_id.id)
-            ])
-        else:
-            return self.env['res.company'].search([
-                ('is_chilling_center', '=', True),
-                ('region_id', '=', self.region_id.id)
-            ])
+        """Get the chilling center (now required)"""
+        return self.chilling_center_id
 
     def _get_months_in_period(self, start_date, end_date):
         """Get list of unique months in the bonus period (without previous month)"""
@@ -165,14 +171,13 @@ class BonusMasterRollWizard(models.TransientModel):
             farmer = bonuses[0].farmer_id
             cp = farmer.collection_point_id
 
-            if not cp:
-                cp_code = 'NO_CP'
-                cp_name = 'No Collection Point'
-                cp_id = False
-            else:
-                cp_code = cp.code or cp.name or f'CP_{cp.id}'
-                cp_name = cp.name
-                cp_id = cp.id
+            # Skip farmers not belonging to the selected CP
+            if cp != self.collection_point_id:
+                continue
+
+            cp_code = cp.code or cp.name or f'CP_{cp.id}'
+            cp_name = cp.name
+            cp_id = cp.id
 
             # Initialize CP if not exists
             if not cp_data[cp_code]['code']:
