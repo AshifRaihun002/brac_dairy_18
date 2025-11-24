@@ -607,7 +607,7 @@ class CSQuotationLine(models.Model):
         selection=[('responsive', 'Responsive'), ('non_responsive', "Non-Responsive")],
         default='responsive', string='Vendor Status'
     )
-    award_status = fields.Selection(related='qo_line.cs_status', string='Award Status', store=True)
+    award_status = fields.Selection(related='qo_line.cs_status', string='Award Status', store=False)
     line_state = fields.Selection(
         selection=[('in_ptn', 'PTN'), ('not_ptn', "Not In PTN")], default='not_ptn', string='PTN Status'
     )

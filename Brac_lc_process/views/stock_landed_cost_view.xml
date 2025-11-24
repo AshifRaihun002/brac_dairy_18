@@ -14,7 +14,7 @@
             </button>
 
             <button name="button_validate" position="after">
-                <button name="post_actual_cost" string="Post Actual Cost" state="done" class="oe_highlight" invisible="state in ['actual','draft','cancel']"
+                <button name="post_actual_cost" string="Post Actual Cost" state="done" class="oe_highlight" invisible="1"
                         type="object"/>
             </button>
 
@@ -44,8 +44,7 @@
             <xpath expr="//list/field[@name='price_unit']" position="after">
                 <field name="state" column_invisible="1"/>
                 <field name="is_only_actual" column_invisible="1"/>
-                <field name="price_unit_actual"
-                       required="state == 'done'" readonly="state in ('draft','actual')"/>
+                <field name="price_unit_actual" column_invisible="1"/>
             </xpath>
 
             <xpath expr="//list/field[@name='product_id']" position="attributes">
