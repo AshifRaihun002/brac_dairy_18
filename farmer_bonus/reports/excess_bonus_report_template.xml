@@ -7,12 +7,12 @@
         <field name="page_height">0</field>
         <field name="page_width">0</field>
         <field name="orientation">Landscape</field>
-        <field name="margin_top">40</field>
+        <field name="margin_top">20</field>
         <field name="margin_bottom">20</field>
         <field name="margin_left">5</field>
         <field name="margin_right">5</field>
         <field name="header_line" eval="False" />
-        <field name="header_spacing">35</field>
+        <field name="header_spacing">15</field>
         <field name="dpi">90</field>
     </record>
     <!-- Report Definition -->
@@ -32,9 +32,9 @@
             <t t-call="web.basic_layout">
                 <div class="header">
                     <div class="text-center" style="margin-bottom: 5px;">
-                        <h4 style="margin: 0; font-size: 13px; font-weight: bold;">BRAC Dairy&amp;Food Project.</h4>
-                        <p style="margin: 0; font-size: 10px;">Head Office:Brac at 66 - 66, Bir Uttam A. K Khandakar Road, Mohakhali,Dhaka-1212,Phn:+88 02-9844180-5550.</p>
-                        <h5 style="margin: 2px 0 0 0; font-size: 11px; font-weight: bold;">EXCESS BONUS REPORT</h5>
+                        <h4 style="margin: 0; font-size: 15px; font-weight: bold;">BRAC Dairy &amp; Food Project.</h4>
+                        <p style="margin: 0; font-size: 11px;">Head Office: Brac at 66 - 66, Bir Uttam A. K Khandakar Road, Mohakhali, Dhaka-1212,Phn: +88 02-9844180-5550.</p>
+                        <h5 style="margin: 2px 0 0 0; font-size: 13px; font-weight: bold;">EXCESS BONUS REPORT</h5>
                     </div>
                 </div>
                 <div class="page" style="font-size: 9px;">
@@ -105,6 +105,7 @@
                                     <!-- Row 1: Main Headers -->
                                     <tr>
                                         <th rowspan="2" style="width: 3%;">S.NO</th>
+                                        <th rowspan="2" style="width: 6%;">SYSTEM<br/>CODE</th>
                                         <th rowspan="2" style="width: 6%;">PRODUCER<br/>CODE</th>
                                         <th rowspan="2" style="width: 10%;">PRODUCER NAME</th>
                                         <th rowspan="2" style="width: 5%;">CATEGORY</th>
@@ -134,7 +135,7 @@
                                     </tr>
                                     <!-- Row 3: Collection Point Header -->
                                     <tr>
-                                        <t t-set="total_cols" t-value="8 + months_count"/>
+                                        <t t-set="total_cols" t-value="9 + months_count"/>
                                         <td t-att-colspan="total_cols" class="text-left category-header">
                                             CP: <t t-esc="cp_code"/> - <t t-esc="cp_name"/>
                                         </td>
@@ -145,8 +146,10 @@
                                         <tr>
                                             <!-- S.NO -->
                                             <td><t t-esc="farmer_index + 1"/></td>
-                                            <!-- Producer Code -->
+                                            <!-- System Code -->
                                             <td><t t-esc="farmer.get('code', '')"/></td>
+                                            <!-- Producer Code (chilling_center_producer_code) -->
+                                            <td><t t-esc="farmer.get('chilling_center_producer_code', '')"/></td>
                                             <!-- Producer Name -->
                                             <td class="text-left" style="padding-left: 3px;">
                                                 <t t-esc="farmer.get('name', '')"/>
@@ -201,7 +204,7 @@
                                     <t t-set="cp_total_excess" t-value="sum([f.get('excess', 0) for f in cp_farmers])"/>
 
                                     <tr style="font-weight: bold; background-color: #f0f0f0;">
-                                        <td colspan="4" class="text-right" style="padding-right: 5px;">CP TOTAL</td>
+                                        <td colspan="5" class="text-right" style="padding-right: 5px;">CP TOTAL</td>
 
                                         <!-- Month-wise totals (Ltr only) -->
                                         <t t-foreach="months" t-as="month">
@@ -241,7 +244,7 @@
                         <tbody>
                             <tr style="font-weight: bold; background-color: #d0d0d0;">
                                 <!-- Match the column structure of the main table -->
-                                <td colspan="4" class="text-right" style="padding-right: 5px; width: 24%;">GRAND TOTAL</td>
+                                <td colspan="5" class="text-right" style="padding-right: 5px; width: 30%;">GRAND TOTAL</td>
 
                                 <!-- Month-wise totals for grand total (Ltr only) -->
                                 <t t-foreach="months" t-as="month">

@@ -7,12 +7,12 @@
         <field name="page_height">0</field>
         <field name="page_width">0</field>
         <field name="orientation">Landscape</field>
-        <field name="margin_top">40</field>
+        <field name="margin_top">20</field>
         <field name="margin_bottom">20</field>
         <field name="margin_left">5</field>
         <field name="margin_right">5</field>
         <field name="header_line" eval="False" />
-        <field name="header_spacing">35</field>
+        <field name="header_spacing">15</field>
         <field name="dpi">90</field>
     </record>
 
@@ -34,9 +34,9 @@
             <t t-call="web.basic_layout">
                 <div class="header">
                     <div class="text-center" style="margin-bottom: 5px;">
-                        <h4 style="margin: 0; font-size: 13px; font-weight: bold;">BRAC Dairy&amp;Food Project.</h4>
-                        <p style="margin: 0; font-size: 10px;">Head Office:Brac at 66 - 66, Bir Uttam A. K Khandakar Road, Mohakhali,Dhaka-1212,Phn:+88 02-9844180-5550.</p>
-                        <h5 style="margin: 2px 0 0 0; font-size: 11px; font-weight: bold;">BONUS REPORT</h5>
+                        <h4 style="margin: 0; font-size: 15px; font-weight: bold;">BRAC Dairy &amp; Food Project.</h4>
+                        <p style="margin: 0; font-size: 11px;">Head Office: Brac at 66 - 66, Bir Uttam A. K Khandakar Road, Mohakhali, Dhaka-1212,Phn: +88 02-9844180-5550.</p>
+                        <h5 style="margin: 2px 0 0 0; font-size: 13px; font-weight: bold;">BONUS COMPARE REPORT</h5>
                     </div>
                 </div>
 
@@ -79,8 +79,8 @@
 
                     <!-- Report Info Header -->
                     <div style="margin-bottom: 5px; font-size: 8px;">
-                        <strong>CC Code: <t t-esc="header.get('chilling_centers', '')"/></strong>
-                        <span style="margin-left: 20px;"><strong>CC Name: <t t-esc="header.get('area', '')"/></strong></span>
+                        <strong>CC Code: <t t-esc="header.get('chilling_center_code', '')"/></strong>
+                        <span style="margin-left: 20px;"><strong>CC Name: <t t-esc="header.get('chilling_center_name', '')"/></strong></span>
                         <span style="margin-left: 20px;"><strong>Date From: <t t-esc="header.get('period_start', '')"/> To:<t t-esc="header.get('period_end', '')"/></strong></span>
                     </div>
 
@@ -95,8 +95,9 @@
                                 <tr>
                                     <th rowspan="3" style="width: 3%;">S.NO</th>
                                     <th rowspan="3" style="width: 15%;">NAME OF THE<br/>FARMER</th>
-                                    <th rowspan="3" style="width: 5%;">MEMBER<br/>CODE</th>
-                                    <th t-att-colspan="len(header.get('months', []))" style="width: 28%;">TOTAL QUNATITY OF MILK</th>
+                                    <th rowspan="3" style="width: 5%;">SYSTEM<br/>CODE</th>
+                                    <th rowspan="3" style="width: 5%;">PRODUCER<br/>CODE</th>
+                                    <th t-att-colspan="len(header.get('months', []))" style="width: 28%;">TOTAL QUANTITY OF MILK</th>
                                     <th colspan="6" style="width: 36%;">COMPARE</th>
                                     <th rowspan="3" style="width: 5%;">REMARKS</th>
                                 </tr>
@@ -124,7 +125,7 @@
                                     <th style="width: 4%;">NO OF DAYS<br/>MILK POURED</th>
                                 </tr>
                                 <tr style="background-color: #f0f0f0;">
-                                    <td t-att-colspan="3 + len(header.get('months', [])) + 6 + 1" class="text-left" style="font-weight: bold; padding-left: 5px;">
+                                    <td t-att-colspan="4 + len(header.get('months', [])) + 6 + 1" class="text-left" style="font-weight: bold; padding-left: 5px;">
                                         CP: <t t-esc="cp_info.get('code', '')"/> (<t t-esc="cp_info.get('name', '')"/>)
                                     </td>
                                 </tr>
@@ -139,8 +140,11 @@
                                         <!-- Farmer Name -->
                                         <td class="text-left" style="padding-left: 3px;"><t t-esc="farmer.get('name', '')"/></td>
 
-                                        <!-- Member Code -->
+                                        <!-- System Code -->
                                         <td><t t-esc="farmer.get('code', '')"/></td>
+
+                                        <!-- Producer Code (chilling_center_producer_code) -->
+                                        <td><t t-esc="farmer.get('chilling_center_producer_code', '')"/></td>
 
                                         <!-- Monthly Collections -->
                                         <t t-foreach="months_list" t-as="month">
@@ -157,11 +161,11 @@
                                             <t t-set="prev_collection" t-value="farmer.get('monthly_collections', {}).get(months_list[0], 0)"/>
                                             <t t-set="first_collection" t-value="farmer.get('monthly_collections', {}).get(months_list[1], 0)"/>
 
-                                            <!-- Percentage -->
+                                            <!-- Percentage (Followup Percentage: current / previous * 100) -->
                                             <td class="text-right">
                                                 <t t-if="prev_collection &gt; 0">
-                                                    <t t-set="pct_change_1" t-value="(first_collection - prev_collection) / prev_collection * 100"/>
-                                                    <t t-esc="'{:.2f}'.format(pct_change_1)"/>
+                                                    <t t-set="followup_pct_1" t-value="(first_collection / prev_collection) * 100"/>
+                                                    <t t-esc="'{:.2f}'.format(followup_pct_1)"/>
                                                 </t>
                                             </td>
                                             <!-- Days -->
@@ -185,11 +189,11 @@
                                             <t t-set="first_collection" t-value="farmer.get('monthly_collections', {}).get(months_list[1], 0)"/>
                                             <t t-set="second_collection" t-value="farmer.get('monthly_collections', {}).get(months_list[2], 0)"/>
 
-                                            <!-- Percentage -->
+                                            <!-- Percentage (Followup Percentage: current / previous * 100) -->
                                             <td class="text-right">
                                                 <t t-if="first_collection &gt; 0">
-                                                    <t t-set="pct_change_2" t-value="(second_collection - first_collection) / first_collection * 100"/>
-                                                    <t t-esc="'{:.2f}'.format(pct_change_2)"/>
+                                                    <t t-set="followup_pct_2" t-value="(second_collection / first_collection) * 100"/>
+                                                    <t t-esc="'{:.2f}'.format(followup_pct_2)"/>
                                                 </t>
                                             </td>
                                             <!-- Days -->
@@ -213,11 +217,11 @@
                                             <t t-set="second_collection" t-value="farmer.get('monthly_collections', {}).get(months_list[2], 0)"/>
                                             <t t-set="third_collection" t-value="farmer.get('monthly_collections', {}).get(months_list[3], 0)"/>
 
-                                            <!-- Percentage -->
+                                            <!-- Percentage (Followup Percentage: current / previous * 100) -->
                                             <td class="text-right">
                                                 <t t-if="second_collection &gt; 0">
-                                                    <t t-set="pct_change_3" t-value="(third_collection - second_collection) / second_collection * 100"/>
-                                                    <t t-esc="'{:.2f}'.format(pct_change_3)"/>
+                                                    <t t-set="followup_pct_3" t-value="(third_collection / second_collection) * 100"/>
+                                                    <t t-esc="'{:.2f}'.format(followup_pct_3)"/>
                                                 </t>
                                             </td>
                                             <!-- Days -->
@@ -243,7 +247,7 @@
 
                                 <!-- Quantity Total Row -->
                                 <tr style="font-weight: bold; background-color: #f0f0f0;">
-                                    <td colspan="3" class="text-right" style="padding-right: 5px;">QUANTITY TOTAL</td>
+                                    <td colspan="4" class="text-right" style="padding-right: 5px;">QUANTITY TOTAL</td>
                                     <t t-foreach="header.get('months', [])" t-as="month">
                                         <t t-set="month_total" t-value="sum([f.get('monthly_collections', {}).get(month, 0) for f in cp_info.get('farmers', [])])"/>
                                         <td class="text-right">

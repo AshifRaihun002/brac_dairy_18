@@ -511,7 +511,15 @@ class FarmerBonusBatch(models.Model):
         # }
 
     def _generate_batch_lines(self):
-        """Generate batch lines by grouping bonuses by farmer"""
+        """Generate batch lines by grouping bonuses by farmer
+        
+        For non-eligible batches: Create lines for ALL farmers who have bonuses in the time range,
+        even if they don't have non-eligible bonuses in this batch. This ensures farmers with
+        only eligible bonuses but with deductions get a line (for deduction approval).
+        Only link bonuses from the current batch to avoid double-counting.
+        
+        For eligible/all batches: Only create lines for farmers who have bonuses in this batch.
+        """
         self.ensure_one()
         
         # Clear existing batch lines
@@ -519,11 +527,33 @@ class FarmerBonusBatch(models.Model):
         
         # Group bonuses by farmer
         farmer_bonuses = {}
-        for bonus in self.bonus_ids:
-            farmer_id = bonus.farmer_id.id
-            if farmer_id not in farmer_bonuses:
-                farmer_bonuses[farmer_id] = []
-            farmer_bonuses[farmer_id].append(bonus.id)
+        
+        if self.generation_type == 'non_eligible':
+            # Step 1: Get all farmers who have ANY bonuses in the time range
+            all_period_bonuses = self.env['farmer.bonus'].search([
+                ('start_date', '>=', self.bonus_time_range_id.date_start),
+                ('end_date', '<=', self.bonus_time_range_id.date_end),
+                ('state', '!=', 'cancelled'),
+                ('chilling_center_id', 'in', self.chilling_center_ids.ids),
+            ])
+            
+            # Get unique farmers from all period bonuses
+            all_farmers_in_period = set(all_period_bonuses.mapped('farmer_id.id'))
+            
+            # Step 2: For each farmer, only link bonuses from THIS batch (self.bonus_ids)
+            for farmer_id in all_farmers_in_period:
+                # Get bonuses for this farmer from the current batch only
+                farmer_bonuses_in_batch = self.bonus_ids.filtered(lambda b: b.farmer_id.id == farmer_id)
+                
+                # Create entry even if no bonuses in this batch (deductions will be computed)
+                farmer_bonuses[farmer_id] = farmer_bonuses_in_batch.ids
+        else:
+            # For eligible/all batches, only use bonuses from this batch
+            for bonus in self.bonus_ids:
+                farmer_id = bonus.farmer_id.id
+                if farmer_id not in farmer_bonuses:
+                    farmer_bonuses[farmer_id] = []
+                farmer_bonuses[farmer_id].append(bonus.id)
         
         # Create batch lines
         batch_line_vals = []
@@ -553,6 +583,16 @@ class FarmerBonusBatch(models.Model):
             # Trigger computation by accessing one field - Odoo will compute all depends in batch
             _ = created_lines.mapped('dues_deduction')
             
+            # For non-eligible batches, only remove lines that have ZERO non-eligible amount
+            # Keep lines with deductions even if they have no actual non-eligible bonuses
+            # This allows deductions to be approved and disbursed separately
+            if self.generation_type == 'non_eligible':
+                lines_to_remove = created_lines.filtered(lambda l: l.non_eligible_amount == 0)
+                if lines_to_remove:
+                    _logger.info(f"Batch {self.id}: Removing {len(lines_to_remove)} batch lines with zero non-eligible amount")
+                    lines_to_remove.unlink()
+                    created_lines = created_lines - lines_to_remove
+
             # Initialize batch approval stage if there are lines requiring approval
             lines_needing_approval = created_lines.filtered(lambda l: l.non_eligible_amount > 0 and not l.non_eligible_approved)
             if lines_needing_approval and not self.batch_approval_stage_id:
@@ -568,8 +608,6 @@ class FarmerBonusBatch(models.Model):
             dues_processed_count = 0
             total_dues_paid = 0.0
 
-            import logging
-            _logger = logging.getLogger(__name__)
 
             # Filter lines that need dues payment BEFORE looping (more efficient)
             lines_with_dues = created_lines.filtered(

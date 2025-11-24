@@ -12,12 +12,9 @@
                             <field name="region_id" 
                                    placeholder="Select Region..."
                                    options="{'no_create': True, 'no_open': True}"/>
-                            <field name="area_id" 
-                                   placeholder="All Areas (Leave empty for all)"
+                            <field name="area_id" required="1"
                                    options="{'no_create': True, 'no_open': True}"/>
-                            <field name="chilling_center_ids" 
-                                   widget="many2many_tags"
-                                   options="{'no_create': True, 'no_open': True}"/>
+                            <field name="chilling_center_id"  required="1" options="{'no_create': True, 'no_open': True}"/>
                         </group>
                         <group string="Period Selection">
                             <field name="bonus_time_range_id" domain="[('purpose', '=', 'bonus')]"

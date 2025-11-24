@@ -22,14 +22,10 @@ class BonusCompareReportWizard(models.TransientModel):
                              domain="[('region_id', '=', region_id)]",
                              help="Select the area to filter chilling centers (leave empty for all areas)")
     
-    chilling_center_ids = fields.Many2many('res.company', 'bonus_compare_wizard_company_rel',
-                                          'wizard_id', 'company_id',
-                                          string='Chilling Centers',
-                                          # domain="[('is_chilling_center', '=', True), "
-                                          #       "('area_id', '=', area_id if area_id else False) if area_id "
-                                          #       "else ('region_id', '=', region_id)]",
-                                          help="Select chilling centers (leave empty for all in selected area/region)")
-    
+    chilling_center_id = fields.Many2one('res.company', string='Chilling Center',
+                                         domain="[('is_chilling_center', '=', True), ('area_id', '=', area_id)]",
+                                         help="Select chilling center (leave empty for all in selected area/region)")
+
     # Bonus Period Selection
     bonus_time_range_id = fields.Many2one('bonus.time.range', string='Bonus Period',
                                          required=True,
@@ -50,14 +46,25 @@ class BonusCompareReportWizard(models.TransientModel):
 
     @api.onchange('region_id')
     def _onchange_region_id(self):
-        """Clear area and chilling centers when region changes"""
-        self.area_id = False
-        self.chilling_center_ids = False
+        """Clear area and chilling center when region changes"""
+        if self.region_id:
+            # Reset area if it doesn't belong to the new region
+            if self.area_id and self.area_id.region_id != self.region_id:
+                self.area_id = False
+                self.chilling_center_id = False
+        else:
+            self.area_id = False
+            self.chilling_center_id = False
 
     @api.onchange('area_id')
     def _onchange_area_id(self):
-        """Clear chilling centers when area changes"""
-        self.chilling_center_ids = False
+        """Clear chilling center when area changes"""
+        if self.area_id:
+            # Reset chilling center if it doesn't belong to the new area
+            if self.chilling_center_id and self.chilling_center_id.area_id != self.area_id:
+                self.chilling_center_id = False
+        else:
+            self.chilling_center_id = False
 
     def action_generate_report(self):
         """Generate the bonus comparison report data"""
@@ -162,7 +169,9 @@ class BonusCompareReportWizard(models.TransientModel):
             'report_title': 'Bonus Comparison Report',
             'region': self.region_id.name,
             'area': self.area_id.name if self.area_id else 'All Areas',
-            'chilling_centers': ', '.join(companies.mapped('name')) if self.chilling_center_ids else 'All Centers',
+            'chilling_center_code': ', '.join(companies.mapped('cc_code')) if companies else '',
+            'chilling_center_name': ', '.join(companies.mapped('name')) if companies else '',
+            'chilling_centers': ', '.join(companies.mapped('name')) if self.chilling_center_id else 'All Centers',
             'bonus_period': bonus_period.name,
             'period_start': bonus_period.date_start.strftime('%d-%b-%Y'),
             'period_end': bonus_period.date_end.strftime('%d-%b-%Y'),
@@ -199,8 +208,8 @@ class BonusCompareReportWizard(models.TransientModel):
 
     def _get_target_companies(self):
         """Get the list of companies/chilling centers based on selections"""
-        if self.chilling_center_ids:
-            return self.chilling_center_ids
+        if self.chilling_center_id:
+            return self.chilling_center_id
         elif self.area_id:
             return self.env['res.company'].search([
                 ('is_chilling_center', '=', True),
@@ -357,22 +366,24 @@ class BonusCompareReportWizard(models.TransientModel):
             if month not in monthly_collections:
                 monthly_collections[month] = 0.0
         
-        # Calculate month-to-month percentages
+        # Calculate month-to-month followup percentages
+        # Formula: (current_month / previous_month) * 100
         month_to_month_pct = {}
         for i in range(len(months_list) - 1):
-            current_month = months_list[i]
-            next_month = months_list[i + 1]
-            
+            previous_month = months_list[i]
+            current_month = months_list[i + 1]
+
+            previous_val = monthly_collections[previous_month]
             current_val = monthly_collections[current_month]
-            next_val = monthly_collections[next_month]
-            
-            if current_val > 0:
-                pct_change = ((next_val - current_val) / current_val) * 100
+
+            # Followup percentage: (current / previous) * 100
+            if previous_val > 0:
+                followup_pct = (current_val / previous_val) * 100
             else:
-                pct_change = 0.0 if next_val == 0 else 100.0
-            
-            month_to_month_pct[f"{current_month}-{next_month}"] = round(pct_change, 2)
-        
+                followup_pct = 0.0
+
+            month_to_month_pct[f"{previous_month}-{current_month}"] = round(followup_pct, 2)
+
         # Total collection across all months
         total_collection = sum(monthly_collections.values())
         
@@ -404,7 +415,8 @@ class BonusCompareReportWizard(models.TransientModel):
         return {
             'farmer_id': farmer.id,
             'name': farmer.name,
-            'code': farmer.producer_code or farmer.chilling_center_producer_code or '',
+            'code': farmer.producer_code or '',
+            'chilling_center_producer_code': farmer.chilling_center_producer_code or '',
             'mobile': farmer.mobile or '',
             'address': farmer.contact_address or '',
             'monthly_collections': dict(monthly_collections),

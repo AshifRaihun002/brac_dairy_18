@@ -5,14 +5,29 @@
         <field name="model">bonus.master.roll.wizard</field>
         <field name="arch" type="xml">
             <form string="Bonus Master Roll Report">
-                <group>
+                <sheet>
                     <group>
-                        <field name="bonus_time_range_id" options="{'no_create': True}" required="1"/>
+                        <group string="Location Selection">
+                            <field name="region_id"
+                                   options="{'no_create': True, 'no_open': True}"/>
+                            <field name="area_id"
+                                   options="{'no_create': True, 'no_open': True}"/>
+                            <field name="chilling_center_id"
+                                   options="{'no_create': True, 'no_open': True}"/>
+                            <field name="collection_point_id"
+                                   placeholder="Select Collection Point"
+                                   options="{'no_create': True, 'no_open': True}"/>
+                        </group>
+                        <group string="Period Selection">
+                            <field name="bonus_time_range_id" domain="[('purpose', '=', 'bonus')]"
+                                   placeholder="Select Bonus Period..."
+                                   options="{'no_create': True, 'no_open': True}"/>
+                        </group>
                     </group>
-                </group>
+                </sheet>
                 <footer>
                     <button name="action_print_bonus_master_roll"
-                            string="Print Bonus Master Roll"
+                            string="Generate Report"
                             type="object"
                             class="btn-primary"/>
                     <button string="Cancel"
@@ -40,102 +55,240 @@
               action="action_bonus_master_roll_wizard"
               sequence="101"/>
 
+    <record id="paperformat_bonus_master_roll_landscape" model="report.paperformat">
+        <field name="name">Bonus Master Roll Landscape</field>
+        <field name="default" eval="True" />
+        <field name="format">A4</field>
+        <field name="page_height">0</field>
+        <field name="page_width">0</field>
+        <field name="orientation">Landscape</field>
+        <field name="margin_top">20</field>
+        <field name="margin_bottom">20</field>
+        <field name="margin_left">5</field>
+        <field name="margin_right">5</field>
+        <field name="header_line" eval="False" />
+        <field name="header_spacing">15</field>
+        <field name="dpi">90</field>
+    </record>
+
     <record id="action_bonus_master_roll_report" model="ir.actions.report">
         <field name="name">Bonus Master Roll</field>
-        <field name="model">farmer.bonus.batch.line</field>
-        <field name="report_type">qweb-html</field>
+        <field name="model">bonus.master.roll.wizard</field>
+        <field name="report_type">qweb-pdf</field>
         <field name="report_name">farmer_bonus.bonus_master_roll_template</field>
         <field name="report_file">farmer_bonus.bonus_master_roll_template</field>
-        <field name="print_report_name">'Bonus_Master_Roll_' + time.strftime("%Y_%m_%d")</field>
+        <field name="binding_model_id" ref="model_bonus_master_roll_wizard"/>
+        <field name="paperformat_id" ref="farmer_bonus.paperformat_bonus_master_roll_landscape"/>
+        <field name="binding_type">report</field>
     </record>
 
     <template id="bonus_master_roll_template">
-        <t t-call="web.basic_layout">
-            <main class="page">
-                <style>
-                    body { font-size: 10px; }
-                    table { border-collapse: collapse; width: 100%; font-size: 9px; }
-                    th, td { border: 1px solid #000; padding: 3px; text-align: center; }
-                    th { background-color: #d9d9d9; font-weight: bold; }
-                    h3, h4 { margin: 2px 0; }
-                </style>
-
-                <!-- Header -->
-                <div style="text-align:center;">
-                    <h3><strong>BRAC Dairy &amp; Food Project</strong></h3>
-                    <div>
-                        Head Office: 66-66, Bir Uttam A.K. Khandakar Road, Mohakhali, Dhaka-1212<br/>
-                        Phn: +88 02-9844180-5550
+        <t t-call="web.html_container">
+            <t t-call="web.basic_layout">
+                <div class="header">
+                    <div class="text-center" style="margin-bottom: 5px;">
+                        <h4 style="margin: 0; font-size: 15px; font-weight: bold;">BRAC Dairy &amp; Food Project.</h4>
+                        <p style="margin: 0; font-size: 11px;">Head Office: Brac at 66 - 66, Bir Uttam A. K Khandakar Road, Mohakhali, Dhaka-1212,Phn: +88 02-9844180-5550.</p>
+                        <h5 style="margin: 2px 0 0 0; font-size: 13px; font-weight: bold;">BONUS MASTER ROLL</h5>
                     </div>
-                    <h4><strong>BONUS MASTER ROLL</strong></h4>
                 </div>
 
-                <!-- Report Filters -->
-                <table style="margin-top:10px; border:none;">
-                    <tr>
-                        <td><strong>Bonus Time Range:</strong></td>
-                        <td><t t-esc="bonus_time_range_name or ''"/></td>
-                    </tr>
-                </table>
+                <div class="page" style="font-size: 9px;">
+                    <style>
+                        @page {
+                            size: A4 landscape;
+                            margin: 5mm 5mm;
+                        }
+                        .page {
+                            font-family: 'Courier New', monospace;
+                        }
+                        table {
+                            width: 100%;
+                            border-collapse: collapse;
+                            font-size: 9px;
+                        }
+                        th, td {
+                            border: 1px solid #000;
+                            padding: 2px 3px;
+                            text-align: center;
+                        }
+                        th {
+                            background-color: #fff;
+                            font-weight: bold;
+                        }
+                        .text-left { text-align: left !important; }
+                        .text-right { text-align: right !important; }
+                        .text-center { text-align: center !important; }
+                        .signature-section {
+                            margin-top: 30px;
+                            page-break-inside: avoid;
+                        }
+                        .signature-line {
+                            border-top: 1px solid #000;
+                            width: 200px;
+                            margin: 50px auto 5px auto;
+                        }
+                    </style>
 
-                <!-- Data Table -->
-                <table style="margin-top:10px;">
-                    <thead>
-                        <tr>
-                            <th>S.No</th>
-                            <th>Farmer Name</th>
-                            <th>Farmer Code</th>
-                            <th>Mobile No</th>
-                            <th>Chilling Center</th>
+                    <!-- Location Information Header -->
+                    <div style="margin-bottom: 10px; font-size: 10px;">
+                        <table style="border: none; width: 100%;">
+                            <tr style="border: none;">
+                                <td style="border: none; width: 50%; padding: 2px;">
+                                    <strong>Name Of Chilling Center : </strong>
+                                    <t t-esc="header.get('chilling_center_name', '')"/>
+                                </td>
+                                <td style="border: none; width: 50%; padding: 2px;">
+                                    <strong>COLLECTION POINT : </strong>
+                                    <t t-esc="header.get('collection_point_name', '')"/>
+                                    <t t-if="header.get('collection_point_code')">
+                                        (<t t-esc="header.get('collection_point_code', '')"/>)
+                                    </t>
+                                </td>
+                            </tr>
+                            <tr style="border: none;">
+                                <td style="border: none; width: 50%; padding: 2px;">
+                                    <strong>Name Of Area : </strong>
+                                    <t t-esc="header.get('area', '')"/>
+                                </td>
+                                <td style="border: none; width: 50%; padding: 2px;">
+                                    <strong>Name Of Region : </strong>
+                                    <t t-esc="header.get('region', '')"/>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
 
-                            <!-- Dynamic Month Headers -->
-                            <t t-foreach="all_periods" t-as="month">
-                                <th><t t-esc="month"/></th>
-                            </t>
+                    <!-- Data by Collection Point -->
+                    <t t-foreach="cp_data.items()" t-as="cp_item">
+                        <t t-set="cp_code" t-value="cp_item[0]"/>
+                        <t t-set="cp_info" t-value="cp_item[1]"/>
 
-                            <th>Total</th>
-                            <th>Signature</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <t t-set="count" t-value="0"/>
-                        <t t-foreach="lines" t-as="line">
-                            <t t-set="count" t-value="count + 1"/>
-                            <tr>
-                                <td><t t-esc="count"/></td>
-                                <td><t t-esc="line['farmer_name']"/></td>
-                                <td><t t-esc="line['farmer_code']"/></td>
-                                <td><t t-esc="line['mobile']"/></td>
-                                <td><t t-esc="line['chilling_center']"/></td>
+                        <!-- Farmers Table -->
+                        <table style="margin-bottom: 10px;">
+                            <thead>
+                                <tr>
+                                    <th rowspan="2" style="width: 3%;">S.NO</th>
+                                    <th rowspan="2" style="width: 15%;">NAME OF THE<br/>FARMER</th>
+                                    <th rowspan="2" style="width: 7%;">MOBILE<br/>NO</th>
+                                    <th rowspan="2" style="width: 6%;">SYSTEM<br/>CODE</th>
+                                    <th rowspan="2" style="width: 6%;">PRODUCER<br/>CODE</th>
+                                    <th t-att-colspan="len(header.get('months', []))" style="width: 30%;">MONTH NAME</th>
+                                    <th rowspan="2" style="width: 8%;">TOTAL TK</th>
+                                    <th rowspan="2" style="width: 15%;">SIGNATURE</th>
+                                </tr>
+                                <tr>
+                                    <!-- Month Headers -->
+                                    <t t-foreach="header.get('months', [])" t-as="month">
+                                        <th><t t-esc="month"/></th>
+                                    </t>
+                                </tr>
+                                <tr style="background-color: #f0f0f0;">
+                                    <td t-att-colspan="5 + len(header.get('months', [])) + 2" class="text-left" style="font-weight: bold; padding-left: 5px;">
+                                        CP: <t t-esc="cp_info.get('code', '')"/> (<t t-esc="cp_info.get('name', '')"/>)
+                                    </td>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-foreach="cp_info.get('farmers', [])" t-as="farmer">
+                                    <t t-set="months_list" t-value="header.get('months', [])"/>
+                                    <tr>
+                                        <!-- S.NO -->
+                                        <td><t t-esc="farmer_index + 1"/></td>
 
-                                <!-- Dynamic Month Values -->
-                                <t t-foreach="all_periods" t-as="month">
-                                    <td><t t-esc="'%.2f' % (line['month_amounts'].get(month, 0.0))"/></td>
+                                        <!-- Farmer Name -->
+                                        <td class="text-left" style="padding-left: 3px;"><t t-esc="farmer.get('name', '')"/></td>
+
+                                        <!-- Mobile No -->
+                                        <td><t t-esc="farmer.get('mobile', '')"/></td>
+
+                                        <!-- System Code -->
+                                        <td><t t-esc="farmer.get('code', '')"/></td>
+
+                                        <!-- Producer Code -->
+                                        <td><t t-esc="farmer.get('chilling_center_producer_code', '')"/></td>
+
+                                        <!-- Monthly Gross Bonus Amounts -->
+                                        <t t-foreach="months_list" t-as="month">
+                                            <t t-set="amount" t-value="farmer.get('monthly_amounts', {}).get(month, 0)"/>
+                                            <td class="text-right">
+                                                <t t-if="amount &gt; 0">
+                                                    <t t-esc="'{:,.2f}'.format(amount)"/>
+                                                </t>
+                                            </td>
+                                        </t>
+
+                                        <!-- Total Amount -->
+                                        <td class="text-right">
+                                            <t t-if="farmer.get('total_amount', 0) &gt; 0">
+                                                <t t-esc="'{:,.2f}'.format(farmer.get('total_amount', 0))"/>
+                                            </t>
+                                        </td>
+
+                                        <!-- Signature -->
+                                        <td></td>
+                                    </tr>
                                 </t>
 
-                                <td><t t-esc="'%.2f' % line['total_amount']"/></td>
-                                <td></td>
+                                <!-- Amount Total Row -->
+                                <tr style="font-weight: bold; background-color: #f0f0f0;">
+                                    <td colspan="5" class="text-right" style="padding-right: 5px;">AMOUNT TOTAL</td>
+                                    <t t-foreach="header.get('months', [])" t-as="month">
+                                        <t t-set="month_total" t-value="sum([f.get('monthly_amounts', {}).get(month, 0) for f in cp_info.get('farmers', [])])"/>
+                                        <td class="text-right">
+                                            <t t-if="month_total &gt; 0">
+                                                <t t-esc="'{:,.2f}'.format(month_total)"/>
+                                            </t>
+                                        </td>
+                                    </t>
+                                    <td class="text-right">
+                                        <t t-set="cp_total" t-value="sum([f.get('total_amount', 0) for f in cp_info.get('farmers', [])])"/>
+                                        <t t-if="cp_total &gt; 0">
+                                            <t t-esc="'{:,.2f}'.format(cp_total)"/>
+                                        </t>
+                                    </td>
+                                    <td></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </t>
+
+                    <!-- Signature Section -->
+                    <div class="signature-section">
+                        <table class="table table-borderless" style="border: none; margin-top: 40px;">
+                            <tr style="border: none;">
+                                <td style="border: none; width: 33%; text-align: center; vertical-align: bottom;">
+                                    <div class="signature-line"></div>
+                                    <div style="margin-top: 5px; font-weight: bold;">Chilling Center Incharge</div>
+                                </td>
+                                <td style="border: none; width: 34%;"></td>
+                                <td style="border: none; width: 33%; text-align: center; vertical-align: bottom;">
+                                    <div class="signature-line"></div>
+                                    <div style="margin-top: 5px; font-weight: bold;">Accounts</div>
+                                </td>
                             </tr>
-                        </t>
-                    </tbody>
-                    <tfoot>
-                        <tr>
-                            <th colspan="5">Total</th>
-                            <t t-foreach="all_periods" t-as="month">
-                                <th>
-                                    <t t-set="month_sum" t-value="sum(l['month_amounts'].get(month,0.0) for l in lines)"/>
-                                    <t t-esc="'%.2f' % month_sum"/>
-                                </th>
-                            </t>
-                            <th>
-                                <t t-set="grand_total" t-value="sum(l['total_amount'] for l in lines)"/>
-                                <t t-esc="'%.2f' % grand_total"/>
-                            </th>
-                            <th></th>
-                        </tr>
-                    </tfoot>
-                </table>
-            </main>
+                        </table>
+
+                        <table class="table table-borderless" style="border: none; margin-top: 40px;">
+                            <tr style="border: none;">
+                                <td style="border: none; width: 33%; text-align: center; vertical-align: bottom;">
+                                    <div class="signature-line"></div>
+                                    <div style="margin-top: 5px; font-weight: bold;">Area Manager</div>
+                                </td>
+                                <td style="border: none; width: 34%;"></td>
+                                <td style="border: none; width: 33%; text-align: center; vertical-align: bottom;">
+                                    <div class="signature-line"></div>
+                                    <div style="margin-top: 5px; font-weight: bold;">Region Manager</div>
+                                </td>
+                            </tr>
+                        </table>
+
+                        <div style="text-align: center; margin-top: 30px; font-size: 9px; font-style: italic;">
+                            *This is System generated report
+                        </div>
+                    </div>
+                </div>
+            </t>
         </t>
     </template>
 </odoo>

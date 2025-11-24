@@ -393,12 +393,12 @@ class FarmerBonusBatchLine(models.Model):
             
             line.all_period_bonus_ids = all_bonuses
     
-    @api.depends('bonus_ids', 'bonus_ids.is_eligible', 'total_deductions', 'period_total_deductions', 
+    @api.depends('bonus_ids', 'bonus_ids.is_eligible', 'total_deductions', 'period_total_deductions',
                  'batch_id.generation_type', 'farmer_id')
     def _compute_has_non_eligible(self):
         """Check if line has any non-eligible bonuses or has deductions
         
-        For non-eligible batches: Check period-wide deductions (includes all batches)
+        For non-eligible batches: ALWAYS mark as having non-eligible if there are period deductions
         For eligible/all batches: Check only current batch bonuses
         """
         for line in self:
@@ -407,12 +407,13 @@ class FarmerBonusBatchLine(models.Model):
             
             # Check for deductions based on batch type
             if line.batch_id.generation_type == 'non_eligible':
-                # For non-eligible batches, check period-wide deductions
+                # For non-eligible batches, ALWAYS check period deductions
+                # This allows deduction-only lines (no actual non-eligible bonuses) to be approved
                 has_deductions = line.period_total_deductions > 0
             else:
                 # For eligible/all batches, check only current batch deductions
                 has_deductions = line.total_deductions > 0
-            
+
             line.has_non_eligible = has_non_eligible_bonuses or has_deductions
 
     @api.depends('bonus_ids.gross_bonus', 'bonus_ids.net_bonus', 'bonus_ids.absence_deduction',
@@ -422,11 +423,14 @@ class FarmerBonusBatchLine(models.Model):
         """Compute bonus amount totals
         
         Logic: 
-        - Eligible amount = sum of eligible bonuses (before dues deduction)
-        - Non-eligible amount = sum of non-eligible bonuses + deductions
-        - For NON-ELIGIBLE batches: Use period_total_deductions (ALL deductions from the period)
-        - For ELIGIBLE/ALL batches: Use only deductions from current batch bonuses
-        - This way, deductions are always handled in the non-eligible approval flow
+        - For NON-ELIGIBLE batches:
+          * Eligible amount = 0 (eligible bonuses already paid in eligible batch)
+          * Non-eligible amount = non-eligible bonuses + period_total_deductions
+          * ALWAYS include period_total_deductions even if no non-eligible bonuses
+          * This allows deductions to be approved separately for farmers with only eligible bonuses
+        - For ELIGIBLE/ALL batches:
+          * Eligible amount = sum of eligible bonuses (before dues deduction)
+          * Non-eligible amount = non-eligible bonuses + deductions from this batch
         """
         for line in self:
             bonuses = line.bonus_ids
@@ -441,21 +445,28 @@ class FarmerBonusBatchLine(models.Model):
             absence_deductions = sum(bonuses.mapped('absence_deduction'))
             line.total_deductions = absence_deductions
 
-            # Calculate eligible amount (use pre_due_bonus - amount before dues deduction)
-            line.eligible_amount = sum(eligible_bonuses.mapped('pre_due_bonus'))
+            # Calculate eligible amount based on batch type
+            if line.batch_id.generation_type == 'non_eligible':
+                # For non-eligible batches, eligible amount is 0 (already paid in eligible batch)
+                line.eligible_amount = 0.0
+            else:
+                # For eligible/all batches, calculate from eligible bonuses
+                line.eligible_amount = sum(eligible_bonuses.mapped('pre_due_bonus'))
 
             # Calculate non-eligible amount INCLUDING deductions
             base_non_eligible = sum(non_eligible_bonuses.mapped('amount_to_pay'))
             
-            # For non-eligible batches: Use period-wide deductions
+            # For non-eligible batches: ALWAYS include period deductions
+            # This allows farmers with only eligible bonuses to get their deductions back via approval
             # For eligible/all batches: Use only current batch deductions
             if line.batch_id.generation_type == 'non_eligible':
-                # Use period_total_deductions which includes ALL bonuses in the period
+                # ALWAYS include period deductions in non-eligible batches
+                # This allows deduction amounts to be approved and disbursed separately
                 deductions_to_include = line.period_total_deductions
             else:
                 # Use only deductions from current batch line
                 deductions_to_include = line.total_deductions
-            
+
             # Original non-eligible amount = non-eligible bonuses + deductions
             # This is the limit for manual adjustment
             line.original_non_eligible_amount = base_non_eligible + deductions_to_include
