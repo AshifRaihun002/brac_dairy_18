@@ -9,7 +9,7 @@
     'author': "MISL",
 
     'category': 'Uncategorized',
-    'version': '18.0.1.0.4',
+    'version': '18.0.1.0.5',
     'license': 'LGPL-3',
 
     'depends': ['base', 'mail', 'account', 'accountant', 'purchase'],
@@ -23,6 +23,7 @@
         'views/account_move_view.xml',
         'views/account_payment_view.xml',
         'views/product_category_view.xml',
+        'views/inter_company_fund_transfer_view.xml',
         'wizard/account_payment_register_view.xml',
         'wizard/payment_wizard_view.xml',
         'wizard/sent_back_wizard_view.xml',

@@ -8,3 +8,4 @@ from . import account_payment
 from . import product_category
 from . import stock_move
 from . import res_partner
+from . import inter_company_fund_transfer

@@ -31,6 +31,16 @@
                         </div>
                     </div>
                 </setting>
+
+                <setting id="inter_company_fund_transfer_journal" string="Inter-Company Fund Transfer Journal">
+                    <div class="content-group">
+                        <div class="row">
+                            <label for="fund_transfer_journal_id" class="col-lg-4 o_light_label"/>
+                            <field name="fund_transfer_journal_id" class="w-50"
+                                   options="{'no_create': True, 'no_edit': True}"/>
+                        </div>
+                    </div>
+                </setting>
             </xpath>
         </field>
     </record>
