@@ -113,6 +113,34 @@ class QuotationOrder(models.Model):
     reject_reason = fields.Text(string='Reject Reason')
     make_draft_reson = fields.Text(string='Make Draft Qotation Reason')
     foreign_price_total = fields.Float(string='Foreign Total', compute='_compute_foreign_price_total',currency_field="currency_id",)
+    is_awarded = fields.Boolean(string="Awarded", compute='_compute_award_status', store=True)
+    award_status = fields.Selection([
+        ('not_awarded', 'Not Awarded'),
+        ('partially_awarded', 'Partially Awarded'),
+        ('fully_awarded', 'Fully Awarded')
+    ], string='Award Status', compute='_compute_award_status', store=True)
+
+    @api.depends('qo_vender_ids.is_award')
+    def _compute_award_status(self):
+        for record in self:
+            if not record.qo_vender_ids:
+                record.is_awarded = False
+                record.award_status = 'not_awarded'
+            else:
+                awarded_lines = record.qo_vender_ids.filtered(lambda line: line.is_award == True)
+                total_lines = len(record.qo_vender_ids)
+                awarded_count = len(awarded_lines)
+
+                # Set is_awarded (True if at least one line is awarded)
+                record.is_awarded = awarded_count > 0
+
+                # Set award status
+                if awarded_count == 0:
+                    record.award_status = 'not_awarded'
+                elif awarded_count == total_lines:
+                    record.award_status = 'fully_awarded'
+                else:
+                    record.award_status = 'partially_awarded'
 
     def set_to_draft(self):
         if self.state == 'done':
@@ -838,6 +866,21 @@ class QOLine(models.Model):
     approve_note = fields.Text(string="Approve Note")
     purchase_order_line_ids = fields.One2many('purchase.order.line', 'quotation_line_id')
     total_po_qty = fields.Float(string='PO Quantity', compute='compute_total_po_qty', store=True)
+    foreign_currency_id = fields.Many2one(
+        'res.currency',
+        string='Foreign Currency',
+        compute='_compute_foreign_currency_id',
+        store=True,
+        tracking=True
+    )
+
+    @api.depends('cs_quotation_order_ids.foreign_currency_id')
+    def _compute_foreign_currency_id(self):
+        for record in self:
+            if record.cs_quotation_order_ids and record.cs_quotation_order_ids.foreign_currency_id:
+                record.foreign_currency_id = record.cs_quotation_order_ids.foreign_currency_id
+            else:
+                record.foreign_currency_id = False
 
     @api.depends('purchase_order_line_ids.product_qty', 'purchase_order_line_ids.order_id.state')
     def compute_total_po_qty(self):

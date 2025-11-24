@@ -119,6 +119,8 @@
                             <field name="advance_amount" invisible="not is_advance_payment"
                                    readonly="advance_type != 'fix_amount' or state in ('done', 'cancel')"
                                    force_save="1"/>
+                            <field name="is_awarded" force_save="1" readonly="1"/>
+                            <field name="award_status" force_save="1" readonly="1"/>
                         </group>
                     </group>
                     <notebook>
@@ -150,6 +152,7 @@
                                     <field column_invisible="parent.purchase_process == 'local_purchase'" force_save="1"
                                            name="foreign_price_unit" optional="show"
                                            readonly="parent.state in ('done', 'confirm', 'cancel','technical_evaluation')"/>
+                                    <field name="foreign_currency_id" force_save="1" readonly="1"/>
                                     <field column_invisible="parent.purchase_process == 'local_purchase'" force_save="1"
                                            name="foreign_price_unit_currency_id" optional="hide"
                                            readonly="parent.state in ('done', 'confirm', 'cancel')"/>
@@ -231,7 +234,8 @@
                 <field name="quotation_date"/>
                 <field name="expected_delivery_days"/>
                 <field name="payment_terms"/>
-                <field name="state" readonly="1" statusbar_visible="draft,confirm,done"/>
+                <field name="state" readonly="1" statusbar_visible="draft,confirm,done" widget="badge"/>
+                <field name="award_status" force_save="1" readonly="1" widget="badge"/>
             </list>
         </field>
     </record>
@@ -249,6 +253,8 @@
                 <field name="product_qty" readonly="1" force_save="1"/>
                 <field name="approve_qty" readonly="is_award == True" force_save="1"/>
                 <field name="price_unit" readonly="1" force_save="1"/>
+                <field name="foreign_price_unit" readonly="1" force_save="1" widget="monetary" options="{'currency_field': 'foreign_currency_id'}"/>
+                <field name="foreign_currency_id" readonly="1" force_save="1"/>
                 <field name="unit_of_measure" readonly="1" force_save="1"/>
                 <field name="approve_note" readonly="is_award" force_save="1"/>
                 <field name="is_award" readonly="1" force_save="1"/>
