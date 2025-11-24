@@ -69,7 +69,8 @@ class QuotationOrder(models.Model):
     ], default='draft', string='State', tracking=True)
     price_history_ids = fields.One2many('price.history', 'qo_id', string='Price History')
     evaluation_criteria_ids = fields.One2many('quotation.evaluation.criteria', 'quotation_id')
-    tender_submission_criteria_ids = fields.One2many('quotation.tender.submission.criteria', 'quotation_id', string='Quotation Submisition Criteria',)
+    tender_submission_criteria_ids = fields.One2many('quotation.tender.submission.criteria', 'quotation_id',
+                                                     string='Quotation Submisition Criteria', )
     po_count = fields.Integer(string='Purchase Order count', default=0, compute='compute_po_count')
     is_create_po = fields.Boolean(string="Create Purchase Order", compute='compute_po_count')
     need_update = fields.Boolean(string='CS Need update', default=True)
@@ -104,11 +105,14 @@ class QuotationOrder(models.Model):
     price_total = fields.Float(string='Total Price', compute='_compute_price', store=True)
     cs_position = fields.Char(string='CS Position', compute='compute_qo_update_position')
     is_advance_payment = fields.Boolean(string='Advance Payment', default=False)
-    advance_type = fields.Selection([('fix_amount', 'Fix Amount'), ('percentage', 'Percentage')], default='fix_amount', string='Advance Type')
+    advance_type = fields.Selection([('fix_amount', 'Fix Amount'), ('percentage', 'Percentage')], default='fix_amount',
+                                    string='Advance Type')
     advance_percentage = fields.Float(string='Advance Percentage', default=0.0)
-    advance_amount = fields.Float(string='Advance Amount', default=1.0, compute='onchange_is_advance_payment', store=True)
+    advance_amount = fields.Float(string='Advance Amount', default=1.0, compute='onchange_is_advance_payment',
+                                  store=True)
     reject_reason = fields.Text(string='Reject Reason')
     make_draft_reson = fields.Text(string='Make Draft Qotation Reason')
+    foreign_price_total = fields.Float(string='Foreign Total', compute='_compute_foreign_price_total',currency_field="currency_id",)
 
     def set_to_draft(self):
         if self.state == 'done':
@@ -135,7 +139,6 @@ class QuotationOrder(models.Model):
             'target': 'new',
             'context': {'active_id': self.id},
         }
-
 
     @api.onchange('purchase_process')
     def onchange_purchase_process(self):
@@ -191,6 +194,23 @@ class QuotationOrder(models.Model):
             rec.additional_cost = additional_cost
             rec.price_total = price_total_without_additional_cost + additional_cost
 
+    @api.depends('qo_vender_ids', 'qo_vender_ids.product_qty',
+                 'qo_vender_ids.foreign_price_unit',
+                 'qo_vender_ids.foreign_price_subtotal')
+    def _compute_foreign_price_total(self):
+        for rec in self:
+            total = 0.0
+            for line in rec.qo_vender_ids:
+                total += line.foreign_price_subtotal
+
+            rec.foreign_price_total = total
+
+            if rec.foreign_currency_id:
+                currency_name = rec.foreign_currency_id.name
+                rec._fields['foreign_price_total'].string = f"Foreign Total ({currency_name})"
+            else:
+                rec._fields['foreign_price_total'].string = "Foreign Total"
+
     def action_additional_cost(self):
         self.ensure_one()
         return {
@@ -208,7 +228,8 @@ class QuotationOrder(models.Model):
     def _compute_available_vendors(self):
         for record in self:
             if record.rfq_id:
-                created_vendor_ids = record.rfq_id.quotation_order_ids.filtered(lambda x: x.state != 'cancel').mapped('vendor_id').ids
+                created_vendor_ids = record.rfq_id.quotation_order_ids.filtered(lambda x: x.state != 'cancel').mapped(
+                    'vendor_id').ids
                 vendor_ids = record.rfq_id.vendor_assignment_ids.mapped('vendor_id').ids
                 # Remove already created vendors
                 available_vendor_ids = list(set(vendor_ids) - set(created_vendor_ids))
@@ -526,7 +547,7 @@ class QuotationOrder(models.Model):
             'context': {
                 'default_qo_id': self.id,
                 'negotiable_lines': negotiable_lines,
-                'negotiable_lines_status': negotiable_lines_status,# Pass negotiable line IDs to the wizard
+                'negotiable_lines_status': negotiable_lines_status,  # Pass negotiable line IDs to the wizard
             },
         }
 
@@ -571,7 +592,7 @@ class QuotationOrder(models.Model):
             'context': {
                 'default_quotation_order_id': self.id,
                 'default_rfq_id': self.rfq_id.id,
-                'default_concern_dept':self.rfq_id.concern_dept.id,
+                'default_concern_dept': self.rfq_id.concern_dept.id,
                 'default_vendor_name': self.vendor_id.id,
                 'default_has_foreign': True if self.purchase_process != 'local_purchase' else False,
                 'default_local_currency': self.local_currency if self.purchase_process != 'local_purchase' else 0.0,
@@ -691,11 +712,12 @@ class QuotationOrder(models.Model):
                 'default_local_currency': self.local_currency,
                 'default_currency_id': self.foreign_currency_id.id if self.purchase_process == 'foreign_purchase' else self.env.user.company_id.currency_id.id,
                 'default_quotation_order_id': self.id,
-                'default_purchase_type': purchase_type[0].purchase_type if len(purchase_type)>0 else self.rfq_id.purchase_type,
+                'default_purchase_type': purchase_type[0].purchase_type if len(
+                    purchase_type) > 0 else self.rfq_id.purchase_type,
                 'default_concern_dept': self.rfq_id.concern_dept.id if self.rfq_id.concern_dept else False,
                 'default_is_advance_payment': True if self.is_advance_payment else False,
-                'default_advance_type': 'fix_amount' if self.is_advance_payment and self.advance_type=='fix_amount' else 'percentage',
-                'default_advance_percentage': self.advance_percentage if self.is_advance_payment and self.advance_type=='percentage' else 0.0,
+                'default_advance_type': 'fix_amount' if self.is_advance_payment and self.advance_type == 'fix_amount' else 'percentage',
+                'default_advance_percentage': self.advance_percentage if self.is_advance_payment and self.advance_type == 'percentage' else 0.0,
                 'default_advance_amount': self.advance_amount if self.is_advance_payment else 0.0,
                 'default_order_line': [(0, 0, {
                     'lot_id': line.lot_id.id,
@@ -705,7 +727,7 @@ class QuotationOrder(models.Model):
                     'product_qty': line.approve_qty - line.total_po_qty,
                     'product_uom': line.unit_of_measure.id,
                     'price_unit': line.price_unit if self.purchase_process == 'local_purchase' else line.foreign_price_unit,
-                    'vat_and_ait':line.vat_and_ait,
+                    'vat_and_ait': line.vat_and_ait,
                     # 'foreign_price_subtotal': line.foreign_price_subtotal,
                     'name': line.specification,
                     'quotation_line_id': line.id,
@@ -776,11 +798,12 @@ class QOLine(models.Model):
     product_id = fields.Many2one('product.product', string='Product')
     specification = fields.Text(string='Specification')
     vendor_specification = fields.Text(string='Vendor Specification')
-    product_qty = fields.Float(string='Quantity',)
+    product_qty = fields.Float(string='Quantity', )
     approve_qty = fields.Float(string='Approved Quantity')
     unit_of_measure = fields.Many2one('uom.uom', string='Unit of Measure')
     price_unit = fields.Float(string='Unit Price', tracking=True)
-    local_price_unit_currency_id = fields.Many2one('res.currency', string='Local Currency', default=lambda self: self.env.company.currency_id, tracking=True)
+    local_price_unit_currency_id = fields.Many2one('res.currency', string='Local Currency',
+                                                   default=lambda self: self.env.company.currency_id, tracking=True)
     foreign_price_unit = fields.Float(string='Foreign Unit Price', tracking=True)
     foreign_price_unit_currency_id = fields.Many2one('res.currency', string='Foreign Currency', tracking=True)
     vat_and_ait = fields.Selection(
