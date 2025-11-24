@@ -20,7 +20,6 @@ class PriceNegotiationRFQ(models.TransientModel):
         string='Negotiation Lines'
     )
 
-
     @api.model
     def default_get(self, fields_list):
         res = super(PriceNegotiationRFQ, self).default_get(fields_list)
@@ -37,7 +36,6 @@ class PriceNegotiationRFQ(models.TransientModel):
 
             # Get all negotiable quotation lines
             quotation_lines = self.env['quotation.line'].browse(negotiable_lines)
-
 
             # Create negotiation lines grouped by product
             negotiation_lines = []
@@ -117,18 +115,27 @@ class PriceNegotiationRFQ(models.TransientModel):
                     _("Cannot negotiate product '%s' - comparative statement is already approved.") % qo_line.product_id.name)
                 continue
 
-            # Determine if there are any changes
-            qo_line.write({
-                'price_unit': wizard_line.new_price,
-            })
+            vals = {}
+
+            purchase_process = qo_line.cs_quotation_order_ids.purchase_process
+
+            if purchase_process == 'foreign_purchase':
+                vals['foreign_price_unit'] = wizard_line.new_foreign_price
+            else:
+                vals['price_unit'] = wizard_line.new_price
+
+            qo_line.write(vals)
             # Create price history record for price changes
             if wizard_line.new_price == qo_line.price_unit:
                 self.env['price.history'].sudo().create({
                     'qo_id': qo_line.cs_quotation_order_ids.id,
                     'qo_line_id': qo_line.id,
                     'user': self.env.user.id,
+                    'purchase_process':wizard_line.purchase_process,
                     'old_price': wizard_line.current_price,
                     'new_price': wizard_line.new_price,
+                    'old_foreign_price': wizard_line.current_foreign_price,
+                    'new_foreign_price': wizard_line.new_foreign_price,
                     'comment': wizard_line.remark or _("Price negotiated from RFQ level"),
                 })
 
@@ -144,8 +151,8 @@ class PriceNegotiationRFQLine(models.TransientModel):
         required=False, store=True
     )
     product_id = fields.Many2one('product.product', string='Product')
-    quotation_order_id = fields.Many2one('quotation.order', string='Quotation Order',)
-    vendor_id = fields.Many2one('res.partner', string='Vendor',)
+    quotation_order_id = fields.Many2one('quotation.order', string='Quotation Order', )
+    vendor_id = fields.Many2one('res.partner', string='Vendor', )
     vendor_name = fields.Char(string='Vendor Name', related='vendor_id.name')
     quotation_order_name = fields.Char(string='Quotation Reference')
 
@@ -156,7 +163,7 @@ class PriceNegotiationRFQLine(models.TransientModel):
     new_foreign_price = fields.Float(string='New Foreign Price')
 
     # Quantity fields
-    product_qty = fields.Float(string='Quantity',)
+    product_qty = fields.Float(string='Quantity', )
     approve_qty = fields.Float(string='Approved Quantity')
     unit_of_measure = fields.Many2one('uom.uom', string='Unit of Measure')
     total_po_qty = fields.Float(string='Total PO Quantity', readonly=True)
@@ -207,15 +214,13 @@ class PriceNegotiationRFQLine(models.TransientModel):
     price_difference = fields.Float(string='Price Difference', compute='_compute_price_difference', readonly=True)
     price_difference_percent = fields.Float(string='Difference %', compute='_compute_price_difference', readonly=True)
 
-
-
     @api.depends('current_price', 'new_price')
     def _compute_price_difference(self):
         for record in self:
             if record.current_price and record.current_price != 0:
                 record.price_difference = record.new_price - record.current_price
                 record.price_difference_percent = ((
-                                                               record.new_price - record.current_price) / record.current_price) * 100
+                                                           record.new_price - record.current_price) / record.current_price) * 100
             else:
                 record.price_difference = 0.0
                 record.price_difference_percent = 0.0

@@ -69,3 +69,11 @@ class PriceHistory(models.Model):
     old_price = fields.Float(string='Old Price')
     new_price = fields.Float(string='New Price')
     comment = fields.Text(string="Comment")
+    old_foreign_price = fields.Float(string='Old Foreign Price')
+    new_foreign_price = fields.Float(string='New Foreign Price')
+    purchase_process = fields.Selection(
+        [
+            ('local_purchase', 'Local'),
+            ('foreign_purchase', 'Foreign')
+        ], string='Currency Type', default='local_purchase', required=True
+    )
