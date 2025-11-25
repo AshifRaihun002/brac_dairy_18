@@ -152,6 +152,7 @@ class WeightManagement(models.Model):
     ], string='Status', default='in_gross_weight', readonly=True, tracking=True)
 
     def action_confirm_gross_weight(self):
+        qc_sudo=self.env['milk.qc.check'].sudo()
         for rec in self:
             if not rec.gross_weight > 0:
                 raise UserError(_("Gross weight must be greater than 0."))
@@ -159,6 +160,11 @@ class WeightManagement(models.Model):
             rec.state = 'done'
             rec.trip_id.state = 'awaiting_qc'
             rec.trip_id.weight_management_id = rec.id
+            qc_sudo.create({
+                'trip_id': rec.trip_id.id,
+                'weight_management_id': rec.id,
+            })
+
 
     # def action_confirm_tare_weight(self):
     #     # will enhance while unloading
@@ -173,6 +179,8 @@ class WeightManagement(models.Model):
             # rec.challan_ids = [6, 0, rec.trip_id.milk_transfer_ids.ids]
             if rec.challan_ids:
                 rec.challan_ids = [[6, 0, []]]
+            if not rec.trip_id.milk_transfer_ids:
+                raise UserError(_("No challan found for this trip."))
             rec.challan_ids = rec.trip_id.milk_transfer_ids.ids
 
     vehicle_id = fields.Many2one(
@@ -182,6 +190,7 @@ class WeightManagement(models.Model):
         readonly=True,
         store=True
     )
+    company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company)
 
     driver_id = fields.Many2one(
         'hr.employee',

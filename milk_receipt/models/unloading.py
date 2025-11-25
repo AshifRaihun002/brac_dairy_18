@@ -308,19 +308,19 @@ class MilkUnloading(models.Model):
         #         line.silo_id.current_stock_kgs += line.unloaded_qty_kgs
 
         # Record the final tare weight of the empty truck in the main weight management record
-        last_weight = 0
-        if self.unloading_line_ids:
-            # The 'final_tare_weight' of the last unloaded compartment is the
-            # final empty weight of the entire tanker.
-            last_line = self.unloading_line_ids.sorted('id')[-1]
-            last_weight = last_line.final_tare_weight
-
-        if last_weight > 0 and self.weight_management_id:
-            self.env['tare.weight.management'].create({
-                'weight_management_id': self.weight_management_id.id,
-                'weight_kgs': last_weight,
-            })
-            # This will trigger the re-computation of `total_tare_weight` on weight.management
+        # last_weight = 0
+        # if self.unloading_line_ids:
+        #     # The 'final_tare_weight' of the last unloaded compartment is the
+        #     # final empty weight of the entire tanker.
+        #     last_line = self.unloading_line_ids.sorted('id')[-1]
+        #     last_weight = last_line.final_tare_weight
+        #
+        # if last_weight > 0 and self.weight_management_id:
+        #     self.env['tare.weight.management'].create({
+        #         'weight_management_id': self.weight_management_id.id,
+        #         'weight_kgs': last_weight,
+        #     })
+        #     # This will trigger the re-computation of `total_tare_weight` on weight.management
 
         # Step 4.4.7: Update the trip's status to move it to the next stage
         self.trip_id.state = 'awaiting_cip'
@@ -938,6 +938,8 @@ class InheritTareWeightManagement(models.Model):
             unloading_silo_qc_line = rec._calculate_silo_adjusted_weight()
             if rec.is_partial_unloading:
                 rec.weight_management_id.trip_id.state = 'awaiting_unloading'
+            else:
+                rec.unloading_id.action_confirm_unload()
             # else:
             #     rec.weight_management_id.trip_id.state = 'awaiting_cip'
             # rec.milk_unloading_line_id.final_tare_weight = rec.weight_kgs

@@ -12,11 +12,11 @@
                 <form string="Receipt Credit Note">
                     <header>
                         <button name="action_generate" string="Generate Lines"
-                            invisible="state != 'draft'" type="object" class="oe_highlight"/>
+                                invisible="state != 'draft'" type="object" class="oe_highlight"/>
                         <button name="create_journal_entry" string="Confirm &amp; Create Entries"
-                            invisible="state != 'draft'" type="object" class="oe_highlight"/>
+                                invisible="state != 'draft'" type="object" class="oe_highlight"/>
                         <button name="action_draft" string="Set to Draft"
-                            invisible="state != 'confirm'" type="object"/>
+                                invisible="state != 'confirm'" type="object"/>
                         <field name="state" widget="statusbar" statusbar_visible="draft,confirm,settled"/>
                     </header>
                     <sheet>
@@ -50,7 +50,31 @@
                                         <field name="avg_price"/>
                                         <field name="amount" sum="Total Amount"/>
                                         <field name="cc_move_id"/>
+                                        <field name="vendor_bill_ids" widget="many2many_tags"/>
                                     </list>
+                                    <form string="Line Form">
+                                        <group>
+                                            <field name="chilling_center_id"/>
+                                            <field name="date"/>
+                                            <field name="name"/>
+                                            <field name="quantity"/>
+                                            <field name="avg_price"/>
+                                            <field name="cc_move_id"/>
+                                        </group>
+                                        <notebook>
+                                            <page string="CC Vendor Bills">
+                                                <field name="vendor_bill_ids">
+                                                    <list>
+                                                        <field name="name"/>
+                                                        <field name="date"/>
+                                                        <field name="invoice_id"/>
+
+                                                    </list>
+                                                </field>
+
+                                            </page>
+                                        </notebook>
+                                    </form>
                                 </field>
                             </page>
                             <page string="Related Documents">
@@ -68,6 +92,21 @@
         <!--
         list View for Receipt Credit Note
         -->
+        <record id="view_sales_settings_inherit_cn" model="ir.ui.view">
+            <field name="name">milk.receipt.config.settings.cn</field>
+            <field name="model">res.config.settings</field>
+            <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+            <field name="arch" type="xml">
+                <block id="connectors_setting_container" position="after">
+                    <block title="Credit Note Configuration" name="cn_setting_container">
+                        <setting id="fc_receivable_account" string="factory Receivable Account"
+                                 help="Set the receivable account for the factory">
+                            <field name="factory_receivable_account_id" options="{'no_create': True}"/>
+                        </setting>
+                    </block>
+                </block>
+            </field>
+        </record>
         <record id="view_receipt_credit_note_list" model="ir.ui.view">
             <field name="name">receipt.credit.note.list</field>
             <field name="model">receipt.credit.note</field>

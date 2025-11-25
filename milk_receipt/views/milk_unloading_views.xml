@@ -148,9 +148,9 @@
                             <field name="is_fc_unloaded" invisible="1"/>
                             <field name="is_mc_unloaded" invisible="1"/>
                             <field name="is_rc_unloaded" invisible="1"/>
-                            <field name="compartment_fc" readonly="is_fc_unloaded"/>
-                            <field name="compartment_mc" readonly="is_mc_unloaded"/>
-                            <field name="compartment_rc" readonly="is_rc_unloaded"/>
+                            <field name="compartment_fc" invisible="is_fc_unloaded"/>
+                            <field name="compartment_mc" invisible="is_mc_unloaded"/>
+                            <field name="compartment_rc" invisible="is_rc_unloaded"/>
                             <field name="is_weighted" readonly="1"/>
                         </group>
                         <group>
@@ -158,8 +158,8 @@
                             <field name="silo_capacity" readonly="1"/>
                             <field name="silo_available_space" readonly="1"/>
                             <field name="weight_log_id"/>
-                            <field name="initial_tare_weight"/>
-                            <field name="final_tare_weight"/>
+                            <field name="initial_tare_weight" invisible="1"/>
+                            <field name="final_tare_weight" readonly="1"/>
                             <field name="unloaded_qty_kgs" readonly="1"/>
                         </group>
                     </group>
