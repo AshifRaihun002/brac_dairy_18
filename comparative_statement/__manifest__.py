@@ -37,6 +37,7 @@
         'views/cs_send_back.xml',
         'views/purchase_order.xml',
         'views/noal_process_brac.xml',
+        'views/lc_payment_term.xml',
 
         'wizard/price_negotiation.xml',
         'wizard/addition_cost_wizard_view.xml',

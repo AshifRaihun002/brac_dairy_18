@@ -21,20 +21,11 @@ class LandedCostTemplate(models.Model):
         string="Landed Cost Template",
         index="trigram",
         copy=False,
-        readonly=True,
+        readonly=False,
         required=True,
         default=lambda s: _("New"),
     )
 
-    product_id = fields.Many2one(
-        "product.product",
-        string="Product",
-        copy=True,
-        index=True,
-        tracking=True,
-        required=True,
-        domain="[('landed_cost_ok', '=', False), '|', ('company_id', '=?', company_id), ('company_id', '=', False)]",
-    )
     user_id = fields.Many2one(
         "res.users",
         string="Responsible",
@@ -75,20 +66,15 @@ class LandedCostTemplate(models.Model):
     )
 
     display_name = fields.Char(
-        compute="_compute_display_name",
+        compute="_compute_display_name", string='Reference',
         store=True,
     )
 
     _sql_constraints = [
         (
-            "name",
-            "unique (name)",
-            "The name of the Landed Cost Template must be unique!",
-        ),
-        (
-            "product_company_uniq",
-            "unique(product_id, company_id)",
-            "The product must be unique per company!",
+            "name_company_uniq",
+            "unique(name, company_id)",
+            "The Landed Cost Template name must be unique per company!",
         ),
     ]
 
@@ -104,7 +90,6 @@ class LandedCostTemplate(models.Model):
     def _onchange_company(self):
         """Reset lines and product when changing the company"""
         self.cost_lines = False
-        self.product_id = False
 
     def copy(self, default=None):
         """Override the copy method to provide default naming and log messages."""
@@ -130,13 +115,15 @@ class LandedCostTemplate(models.Model):
     #         # Assign a custom display name based on the name and product information
     #         rec.display_name = f"[{rec.name}] Estimated {rec.product_id.name} Landed Cost"
 
+    @api.depends('name', 'company_id')
     def _compute_display_name(self):
-        """Return custom display name for records."""
-        return [
-            (rec.id, f"[{rec.name}] Estimated {rec.product_id.name} Landed Cost")
-            for rec in self
-        ]
-
+        for record in self:
+            if record.name and record.company_id:
+                record.display_name = f"[{record.name}] Estimated {record.company_id.name} Landed Cost"
+            elif record.name:
+                record.display_name = record.name
+            else:
+                record.display_name = False
 
 
 class LandedCostTemplateLine(models.Model):
@@ -194,7 +181,7 @@ class LandedCostTemplateLine(models.Model):
     _sql_constraints = [
         (
             "product_template_uniq",
-            "unique(product_id, template_id)",
+            "unique(template_id)",
             "The product must be unique per Landed Cost Template!",
         ),
     ]
