@@ -13,6 +13,7 @@ class MilkDeliveryChallan(models.Model):
     _inherit = 'milk.transfer'
     tanker_entry_id = fields.Many2one('tanker.entry.in', string='Tanker Entry')
 
+
 class InheritFleetTrip(models.Model):
     _inherit = 'fleet.trip'
     gate_in_id = fields.Many2one('tanker.entry.in', string='Gate In')
@@ -64,7 +65,7 @@ class TankerEntry(models.Model):
 
     )
 
-    movement_type = fields.Selection( string='Movement Type', related='trip_id.movement_type', store=True)
+    movement_type = fields.Selection(string='Movement Type', related='trip_id.movement_type', store=True)
 
     # Quality Control
     quality_check_ids = fields.One2many('quality.check.custom', 'tanker_entry_id', string='Quality Checks')
@@ -115,22 +116,25 @@ class TankerEntry(models.Model):
     def _compute_chilling_centers(self):
         for rec in self:
             rec.chilling_centers = rec.trip_id.chilling_center_ids
+
     milk_transfer_ids = fields.One2many(
         'milk.transfer',
         'tanker_entry_id',
         compute='_compute_transfer_ids'
     )
+
     @api.depends('trip_id')
     def _compute_transfer_ids(self):
         for rec in self:
             rec.milk_transfer_ids = rec.trip_id.milk_transfer_ids
 
+    fc_lock_no = fields.Char('FC Lock No', related='vehicle_id.fc_current_lock_number', store=True)
+    mc_lock_no = fields.Char('MC Lock No', related='vehicle_id.mc_current_lock_number', store=True)
+    rc_lock_no = fields.Char('RC Lock No', related='vehicle_id.rc_current_lock_number', store=True)
 
-
-    fc_lock_no = fields.Char('FC Lock No',related='vehicle_id.fc_current_lock_number',store=True)
-    mc_lock_no = fields.Char('MC Lock No',related='vehicle_id.mc_current_lock_number',store=True)
-    rc_lock_no = fields.Char('RC Lock No',related='vehicle_id.rc_current_lock_number',store=True)
-
+    fc_remarks = fields.Char('FC Remarks')
+    mc_remarks = fields.Char('MC Remarks')
+    rc_remarks = fields.Char('RC Remarks')
 
     outlet_seal_no = fields.Char(
         string='Outlet Seal Number',
@@ -165,7 +169,7 @@ class TankerEntry(models.Model):
     rc_seal_ok = fields.Boolean(string='RC Seal OK', default=False)
     outlet_seal_ok = fields.Boolean(string='Outlet Seal OK', default=False)
     log_id = fields.Many2one('fleet.vehicle.log', string='Log')
-
+    company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company)
 
     def action_confirm(self):
         self.ensure_one()
@@ -176,44 +180,51 @@ class TankerEntry(models.Model):
                                            event_type='gate_in', time_stamp=self.gate_entry_datetime,
                                            remarks=f'Automated Gate In at {self.env.company.name}')
         self.log_id = in_log.id
-        self.trip_id.write({'state': 'awaiting_gross_weight', 'trip_end_time': self.gate_entry_datetime, 'gate_in_id': self.id})
+        self.trip_id.write(
+            {'state': 'awaiting_gross_weight', 'trip_end_time': self.gate_entry_datetime, 'gate_in_id': self.id})
         self.trip_id.driver_id.write({'driver_status': 'available'})
         self.trip_id.helper_id.write({'driver_status': 'available'})
         self.trip_id._assign_subroute_from_stops()
         self.vehicle_id.write({'state': 'awaiting_gross_weight'})
         # self.write({'state': 'confirm'})
-        self.write({'state': 'awaiting_qc'})
+        self.write({'state': 'done'})
+        if not self.trip_id.milk_transfer_ids:
+            raise UserError(_("No challan found for this trip."))
+        self.env['weight.management'].sudo().create({
+            'trip_id': self.trip_id.id,
+            'company_id': self.env.company.id,
+        })
 
-#     # Computed methods
-#     @api.depends('dispatch_datetime', 'entry_datetime')
-#     def _compute_time_difference(self):
-#         for record in self:
-#             if record.dispatch_datetime and record.entry_datetime:
-#                 diff = record.entry_datetime - record.dispatch_datetime
-#                 hours, remainder = divmod(diff.total_seconds(), 3600)
-#                 minutes = remainder // 60
-#                 record.time_difference = f"{int(hours):02d}:{int(minutes):02d}"
-#             else:
-#                 record.time_difference = "00:00"
-#
-#     @api.depends('entry_datetime')
-#     def _compute_time_taken(self):
-#         # This would need integration with gate-out system
-#         # Placeholder implementation
-#         for record in self:
-#             record.time_taken = "00:00"  # To be implemented
-#
-#     @api.depends('compartment_line_ids.seal_check')
-#     def _compute_all_seals_ok(self):
-#         for record in self:
-#             if record.compartment_line_ids:
-#                 record.all_seals_ok = all(
-#                     line.seal_check == 'yes' for line in record.compartment_line_ids
-#                 )
-#             else:
-#                 record.all_seals_ok = False
-#
-#     # Override create method to generate sequence
+    #     # Computed methods
+    #     @api.depends('dispatch_datetime', 'entry_datetime')
+    #     def _compute_time_difference(self):
+    #         for record in self:
+    #             if record.dispatch_datetime and record.entry_datetime:
+    #                 diff = record.entry_datetime - record.dispatch_datetime
+    #                 hours, remainder = divmod(diff.total_seconds(), 3600)
+    #                 minutes = remainder // 60
+    #                 record.time_difference = f"{int(hours):02d}:{int(minutes):02d}"
+    #             else:
+    #                 record.time_difference = "00:00"
+    #
+    #     @api.depends('entry_datetime')
+    #     def _compute_time_taken(self):
+    #         # This would need integration with gate-out system
+    #         # Placeholder implementation
+    #         for record in self:
+    #             record.time_taken = "00:00"  # To be implemented
+    #
+    #     @api.depends('compartment_line_ids.seal_check')
+    #     def _compute_all_seals_ok(self):
+    #         for record in self:
+    #             if record.compartment_line_ids:
+    #                 record.all_seals_ok = all(
+    #                     line.seal_check == 'yes' for line in record.compartment_line_ids
+    #                 )
+    #             else:
+    #                 record.all_seals_ok = False
+    #
+    #     # Override create method to generate sequence
     @api.model_create_multi
     def create(self, val_lists):
         for vals in val_lists:

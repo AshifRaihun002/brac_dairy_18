@@ -59,7 +59,7 @@
                             </group>
                             <group string="Weight Summary">
                                 <field name="gross_weight" readonly="state != 'in_gross_weight'"/>
-                                <field name="total_tare_weight" readonly="1" force_save="1"/>
+                                <field name="total_tare_weight" readonly="1" force_save="1" invisible=" not weight_line_ids"/>
                                 <field name="dc_weight" readonly="1"/>
                                 <field name="net_weight" readonly="1"/>
                             </group>
@@ -67,11 +67,11 @@
                         <group>
                             <group string="Tanker weight Information">
                                 <field name="is_fc_filled"/>
-                                <field name="fc_weight" invisible="not is_fc_filled"/>
+                                <field name="fc_weight" readonly="1"/>
                                 <field name="is_mc_filled"/>
-                                <field name="mc_weight" invisible="not is_mc_filled"/>
+                                <field name="mc_weight" readonly="1"/>
                                 <field name="is_rc_filled"/>
-                                <field name="rc_weight" invisible="not is_rc_filled"/>
+                                <field name="rc_weight" readonly="1"/>
                             </group>
                         </group>
                         <notebook>

@@ -148,9 +148,9 @@
                             <field name="is_fc_unloaded" invisible="1"/>
                             <field name="is_mc_unloaded" invisible="1"/>
                             <field name="is_rc_unloaded" invisible="1"/>
-                            <field name="compartment_fc" readonly="is_fc_unloaded"/>
-                            <field name="compartment_mc" readonly="is_mc_unloaded"/>
-                            <field name="compartment_rc" readonly="is_rc_unloaded"/>
+                            <field name="compartment_fc" invisible="is_fc_unloaded"/>
+                            <field name="compartment_mc" invisible="is_mc_unloaded"/>
+                            <field name="compartment_rc" invisible="is_rc_unloaded"/>
                             <field name="is_weighted" readonly="1"/>
                         </group>
                         <group>
@@ -158,8 +158,8 @@
                             <field name="silo_capacity" readonly="1"/>
                             <field name="silo_available_space" readonly="1"/>
                             <field name="weight_log_id"/>
-                            <field name="initial_tare_weight"/>
-                            <field name="final_tare_weight"/>
+                            <field name="initial_tare_weight" invisible="1"/>
+                            <field name="final_tare_weight" readonly="1"/>
                             <field name="unloaded_qty_kgs" readonly="1"/>
                         </group>
                     </group>
@@ -241,19 +241,19 @@
                 <field name="compartment_fc" readonly="1"/>
                 <field name="compartment_mc" readonly="1"/>
                 <field name="compartment_rc" readonly="1"/>
-                <field name="unloading_id"/>
+                <field name="unloading_id" optional="hide"/>
+                <field name="weight" sum="CC Total Weight (Kg)" widget="float"/>
+                <field name="weight_ltr" sum="CC Total Weight (Ltr)" widget="float" optional="hide"/>
+                <field name="adjusted_factory_weight" sum="Factory Total Weight (Kg)" widget="float"/>
+                <field name="adjusted_factory_weight_lts" sum="Factory Total Weight (Ltr)" widget="float" optional="hide"/>
+                <field name="factory_fat" sum="Avg. Factory Fat" widget="float"/>
+                <field name="factory_snf" sum="Avg. Factory SNF" widget="float"/>
+                <field name="factory_fat_percent" widget="float"/>
+                <field name="factory_snf_percent" widget="float"/>
                 <field name="state" widget="badge"/>
-                <field name="date"/>
-                <field name="silo_id"/>
-                <field name="plant_id"/>
-                <field name="weight" sum="CC Total Weight (Kg)"/>
-                <field name="weight_ltr" sum="CC Total Weight (Ltr)"/>
-                <field name="adjusted_factory_weight" sum="Factory Total Weight (Kg)"/>
-                <field name="adjusted_factory_weight_lts" sum="Factory Total Weight (Ltr)"/>
-                <field name="factory_fat" avg="Avg. Factory Fat"/>
-                <field name="factory_snf" avg="Avg. Factory SNF"/>
-                <field name="factory_fat_percent" avg="Avg. Factory Fat %"/>
-                <field name="factory_snf_percent" avg="Avg. Factory SNF %"/>
+                <field name="date" widget="date"/>
+                <field name="silo_id" optional="hide"/>
+                <field name="plant_id" optional="hide"/>
             </list>
         </field>
     </record>

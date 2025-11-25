@@ -308,19 +308,19 @@ class MilkUnloading(models.Model):
         #         line.silo_id.current_stock_kgs += line.unloaded_qty_kgs
 
         # Record the final tare weight of the empty truck in the main weight management record
-        last_weight = 0
-        if self.unloading_line_ids:
-            # The 'final_tare_weight' of the last unloaded compartment is the
-            # final empty weight of the entire tanker.
-            last_line = self.unloading_line_ids.sorted('id')[-1]
-            last_weight = last_line.final_tare_weight
-
-        if last_weight > 0 and self.weight_management_id:
-            self.env['tare.weight.management'].create({
-                'weight_management_id': self.weight_management_id.id,
-                'weight_kgs': last_weight,
-            })
-            # This will trigger the re-computation of `total_tare_weight` on weight.management
+        # last_weight = 0
+        # if self.unloading_line_ids:
+        #     # The 'final_tare_weight' of the last unloaded compartment is the
+        #     # final empty weight of the entire tanker.
+        #     last_line = self.unloading_line_ids.sorted('id')[-1]
+        #     last_weight = last_line.final_tare_weight
+        #
+        # if last_weight > 0 and self.weight_management_id:
+        #     self.env['tare.weight.management'].create({
+        #         'weight_management_id': self.weight_management_id.id,
+        #         'weight_kgs': last_weight,
+        #     })
+        #     # This will trigger the re-computation of `total_tare_weight` on weight.management
 
         # Step 4.4.7: Update the trip's status to move it to the next stage
         self.trip_id.state = 'awaiting_cip'
@@ -381,10 +381,10 @@ class AdjustedUnloadingValues(models.Model):
     cc_temp = fields.Float(string="CC Temp")
     cc_acidity = fields.Float(string="CC Acidity")
 
-    weight_ltr = fields.Float(string="Challan Weight (Lts)")
-    weight = fields.Float(string="Challan Weight (Kgs)")
-    adjusted_factory_weight = fields.Float(string="Adjusted Factory Weight (Kgs)")
-    adjusted_factory_weight_lts = fields.Float(string="Adjusted Factory Weight (Lts)")
+    weight_ltr = fields.Float(string="CC Weight (Lts)")
+    weight = fields.Float(string="CC Weight (Kgs)")
+    adjusted_factory_weight = fields.Float(string="Adj Fact Weight (Kgs)")
+    adjusted_factory_weight_lts = fields.Float(string="Adj Fact Weight (Lts)")
     weight_diff = fields.Float(string="Weight Difference", compute='_calculate_difference')
 
     def action_confirm_adjustment(self):
@@ -615,7 +615,7 @@ class InheritTareWeightManagement(models.Model):
     unloading_id = fields.Many2one('milk.unloading', string="Unloading", related='trip_id.unloading_id')
     is_partial_unloading = fields.Boolean(string="Partial Unloading", related='unloading_id.is_partial_unload')
     milk_unloading_line_ids = fields.One2many('milk.unloading.line', 'weight_log_id', string='Milk Unloading Line',
-                                              compute='_compute_milk_unloading_line_ids')
+                                              compute='_compute_milk_unloading_line_ids',store=True)
     # silo_id = fields.Many2one('silo.management', string="Destination Silo", related='milk_unloading_line_id.silo_id')
     compartment_fc = fields.Boolean(string="FC", default=False, compute='_compute_compartment')
     compartment_mc = fields.Boolean(string="MC", default=False, compute='_compute_compartment')
@@ -938,6 +938,8 @@ class InheritTareWeightManagement(models.Model):
             unloading_silo_qc_line = rec._calculate_silo_adjusted_weight()
             if rec.is_partial_unloading:
                 rec.weight_management_id.trip_id.state = 'awaiting_unloading'
+            else:
+                rec.unloading_id.action_confirm_unload()
             # else:
             #     rec.weight_management_id.trip_id.state = 'awaiting_cip'
             # rec.milk_unloading_line_id.final_tare_weight = rec.weight_kgs
@@ -1025,6 +1027,7 @@ class MilkUnloadingLine(models.Model):
     #         rec.initial_tare_weight = rec.weight_management_id.total_tare_weight if rec.weight_management_id.total_tare_weight else rec.weight_management_id.gross_weight
 
     def action_confirm_unloading(self):
+        tare_weight_sudo = self.env['tare.weight.management'].sudo()
         for rec in self:
             rec._validate_chambers()
             if rec.compartment_fc:
@@ -1036,7 +1039,13 @@ class MilkUnloadingLine(models.Model):
 
             if rec.unloading_id.is_fully_unload:
                 rec.unloading_id.state = 'done'
+
                 rec.weight_management_id.is_fully_unloaded = True
+                tare_weight_sudo.create({
+                    'trip_id': rec.unloading_id.trip_id.id,
+                    'weight_time': fields.Datetime.now(),
+                    'unloading_id': rec.unloading_id.id,
+                })
             if rec.unloading_id.is_partial_unload:
                 rec.unloading_id.state = 'in_progress'
             rec.unloading_id.trip_id.state = 'awaiting_tare_weight'

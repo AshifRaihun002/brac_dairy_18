@@ -28,7 +28,6 @@
                             <group>
                                 <field name="qc_datetime"/>
                                 <field name="dispatch_datetime"/>
-                                <field name="ownership_type"/>
                             </group>
                         </group>
                         <group string="Tanker Weights">

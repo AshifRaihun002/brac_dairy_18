@@ -41,10 +41,18 @@
                                     <field name="outlet_seal_no" readonly="1"/>
                                 </group>
                                 <group string="Seal Verification">
-                                    <field name="fc_seal_ok"/>
-                                    <field name="mc_seal_ok"/>
-                                    <field name="rc_seal_ok"/>
-                                    <field name="outlet_seal_ok"/>
+                                    <group>
+                                        <field name="fc_seal_ok"/>
+                                        <field name="mc_seal_ok"/>
+                                        <field name="rc_seal_ok"/>
+                                        <field name="outlet_seal_ok"/>
+                                    </group>
+                                    <group>
+                                        <field name="fc_remarks"/>
+                                        <field name="mc_remarks"/>
+                                        <field name="rc_remarks"/>
+
+                                    </group>
                                 </group>
                             </group>
                         </page>
