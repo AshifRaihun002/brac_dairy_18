@@ -360,12 +360,13 @@ class FleetCIP(models.Model):
         - If > 48 hours: Full CIP required again
         """
 
-        # self.ensure_one()
+        ## self.ensure_one()
         # trips=self.search([]).fleet_trip_id
         # vehicles=trips.vehicle_id
-        # latest_trips=vehicles.mapped('trip_ids').sorted(key=lambda x: x.trip_start_time, reverse=True)[0]
-        # need_cip_ids=trips.ids-latest_trips.ids
-        #
+        # all_latest_trips=vehicles.mapped('trip_ids').sorted(key=lambda x: x.trip_start_time, reverse=True)
+        # latest_trips = all_latest_trips[:1]
+        # need_cip_ids = list(set(trips.ids) - set(latest_trips.ids))
+
         vehicles = self.env['fleet.vehicle'].search([
             ('fleet_body_type', '=', 'tanker'),
             ('state', '=', 'available'),
@@ -373,6 +374,13 @@ class FleetCIP(models.Model):
         ])
         
         now = fields.Datetime.now()
+
+        for rec in self:
+            if rec.trip_id:
+               if not rec.vehicle_id.last_cip_time:
+                   self.trip_id.write({
+                       'cip_status': 'unknown',
+                   })
         
         for vehicle in vehicles:
             if not vehicle.last_cip_time:
@@ -398,7 +406,7 @@ class FleetCIP(models.Model):
                     body=_("Vehicle requires full CIP process (>48 hours since last CIP)."),
                     subject=_("CIP Required")
                 )
-            elif time_since_cip > 24 and time_since_cip < 48:
+            elif time_since_cip > 24 and time_since_cip <= 48:
                 # Requires sterilization only
                 vehicle.write({
                     'cip_status': 'requires_sterilization'
