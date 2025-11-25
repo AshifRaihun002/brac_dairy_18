@@ -658,7 +658,9 @@ class PurchaseOrderLine(models.Model):
     @api.constrains("vat_and_ait", "taxes_id")
     def _check_vat_and_ait_tax(self):
         for line in self:
-            if line.vat_and_ait == "excluding_vat_tax" and not line.taxes_id:
+            if (line.vat_and_ait == "excluding_vat_tax"
+                    and line.order_id.purchase_process == "local_purchase"
+                    and not line.taxes_id):
                 raise ValidationError(_(
                     "VAT & TAX is set to 'Excluded' for product '%s', "
                     "but no taxes are set. Please add taxes."

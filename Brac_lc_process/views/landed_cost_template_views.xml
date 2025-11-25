@@ -8,7 +8,7 @@
             <list string="Landed Cost Template" default_order="id desc">
                 <field name="company_id" readonly="1" force_save="1" optional="hide"/>
                 <field name="name" string="Reference"/>
-                <field name="product_id"/>
+                <field name="display_name"/>
                 <field name="user_id" optional="show" widget='many2one_avatar_user'/>
                 <field name="template_date" optional="show"/>
                 <field name="currency_id" optional="show" readonly="1" force_save="1"/>
@@ -24,13 +24,13 @@
             <form string="Landed Cost Template">
                 <sheet>
                     <h1>
-                        <field name="name"/>
+                        <field name="name" force_save="1" readonly="1" required="1"/>
                     </h1>
                     <field name="company_id"/>
                     <group>
                         <group name="lc_info">
-                            <field name="product_id"/>
                             <field name="template_date"/>
+                            <field name="display_name"/>
                         </group>
                         <group name="additional_details">
                             <field name="user_id" domain="[('share', '=', False)]" options="{'no_create': True}"/>
@@ -82,7 +82,6 @@
                         domain="[('my_activity_date_deadline', '&gt;', context_today().strftime('%Y-%m-%d'))]"/>
                 <group expand="0" string="Group By">
                     <filter string="Responsible User" name="user" context="{'group_by': 'user_id'}"/>
-                    <filter string="Product" name="product_id" context="{'group_by': 'product_id'}"/>
                     <filter string="Company" name="company" groups="base.group_multi_company"
                             context="{'group_by': 'company_id'}"/>
                 </group>

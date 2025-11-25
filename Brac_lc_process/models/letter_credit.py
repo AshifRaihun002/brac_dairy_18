@@ -163,13 +163,11 @@ class LetterOfCredit(models.Model):
                                               compute="_compute_incoming_picking_count")
 
     def get_lc_cost_line_values(self):
-        """Auto-fill those fields that are related to the LC product"""
+        """Auto-fill LC cost lines from general LC templates (company-based)."""
         self.ensure_one()
-        lc_product_ids = self.lc_lines.mapped('product_id')
-        if not lc_product_ids:
-            return
 
-        lc_templates = self.env['landed.cost.template'].search([('product_id', 'in', lc_product_ids.ids)])
+        # Fetch all templates for the company of this LC
+        lc_templates = self.env['landed.cost.template'].search([('company_id', '=', self.company_id.id)])
         if not lc_templates:
             return
 
@@ -179,8 +177,7 @@ class LetterOfCredit(models.Model):
                 lc_cost_line_vals.append((
                     0, 0, {
                         'lc_id': self.id,
-                        'lc_product_id': template.product_id.id,
-                        'product_id': line.product_id.id,
+                        'product_id': line.product_id.id,  # still keep product if cost line uses it
                         'landed_cost_type': line.landed_cost_type,
                         'split_method': line.split_method,
                         'account_id': line.account_id.id,
@@ -1398,12 +1395,6 @@ class LetterCreditCostLine(models.Model):
     ]
 
     lc_id = fields.Many2one("letter.credit", string="LC Reference", ondelete="cascade", required=True, index=True)
-
-    lc_product_id = fields.Many2one(
-        "product.product",
-        string="LC Product",
-        domain=[("type", "=", "consu")],
-    )
 
     product_id = fields.Many2one(
         "product.product",

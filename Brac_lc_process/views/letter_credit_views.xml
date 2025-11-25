@@ -277,8 +277,7 @@
                                        invisible="1"/>
                             </group>
                             <field name="lc_cost_line_ids">
-                                <list editable="bottom" create="True">
-                                    <field name="lc_product_id" options="{'no_create': True}"/>
+                                <list editable="bottom" create="True">`
                                     <field name="product_id" options="{'no_create': True}"/>
                                     <field name="landed_cost_type"/>
                                     <field name="split_method"/>

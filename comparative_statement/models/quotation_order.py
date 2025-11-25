@@ -120,6 +120,12 @@ class QuotationOrder(models.Model):
         ('fully_awarded', 'Fully Awarded')
     ], string='Award Status', compute='_compute_award_status', store=True)
 
+    lc_payment_term_id = fields.Many2one(
+        'lc.payment.term',
+        string='LC Payment Term',
+        tracking=True
+    )
+
     @api.depends('qo_vender_ids.is_award')
     def _compute_award_status(self):
         for record in self:

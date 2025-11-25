@@ -92,12 +92,13 @@
                                    force_save="1"/>
                             <field force_save="1" invisible="purchase_process == 'local_purchase'" name="local_currency"
                                    readonly="state in ('done', 'cancel') or purchase_process == 'local_purchase'"
-                                   string="Conversion Rate"/>
+                                   string="Conversion Rate" options="{'no_create': True, 'no_open': True}"/>
                             <field invisible="purchase_process == 'local_purchase'" name="local_currency_id"
                                    readonly="1" force_save="1"/>
                             <field invisible="purchase_process == 'local_purchase'" name="foreign_currency_id"
                                    force_save="1"
-                                   readonly="state in ('done', 'cancel') or purchase_process == 'local_purchase'"/>
+                                   readonly="state in ('done', 'cancel') or purchase_process == 'local_purchase'"
+                                   options="{'no_create': True, 'no_open': True}"/>
                             <field invisible="1" name="noal_count"/>
                             <field name="price_total_without_additional_cost"
                                    invisible="qo_vender_ids.is_addition_cost != 'True'"/>
@@ -108,6 +109,8 @@
                             <field name="foreign_price_total"
                                    widget="monetary"
                                    options="{'currency_field': 'foreign_currency_id'}"/>
+                            <field name="lc_payment_term_id"
+                                   invisible=" purchase_process != 'foreign_purchase'" options="{'no_create': True, 'no_open': True}"/>
                         </group>
                         <group string="Advance Payment">
                             <field name="is_advance_payment" readonly="state in ('done', 'cancel')" force_save="1"/>
@@ -253,7 +256,8 @@
                 <field name="product_qty" readonly="1" force_save="1"/>
                 <field name="approve_qty" readonly="is_award == True" force_save="1"/>
                 <field name="price_unit" readonly="1" force_save="1"/>
-                <field name="foreign_price_unit" readonly="1" force_save="1" widget="monetary" options="{'currency_field': 'foreign_currency_id'}"/>
+                <field name="foreign_price_unit" readonly="1" force_save="1" widget="monetary"
+                       options="{'currency_field': 'foreign_currency_id'}"/>
                 <field name="foreign_currency_id" readonly="1" force_save="1"/>
                 <field name="unit_of_measure" readonly="1" force_save="1"/>
                 <field name="approve_note" readonly="is_award" force_save="1"/>
