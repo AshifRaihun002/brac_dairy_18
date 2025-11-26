@@ -7,3 +7,4 @@ from . import stock_landed_cost
 from . import stock_picking
 from . import custom_account_move
 # from . import user_custom
+from  . import lc_shipment

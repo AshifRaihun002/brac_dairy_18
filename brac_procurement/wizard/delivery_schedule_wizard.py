@@ -40,6 +40,7 @@ class DeliveryScheduleWizard(models.TransientModel):
     receive_date = fields.Datetime(string='Last date of delivery', required=True)
     delivery_place = fields.Many2one('stock.warehouse', string='Delivery Location', auto_join=True)
     uom_id = fields.Many2one('uom.uom', string='Unit of Measure', compute='_compute_uom_id', store=True)
+    remarks = fields.Text(string='Remarks',)
 
     @api.onchange('assign_person')
     def _person_phone(self):
@@ -86,6 +87,7 @@ class DeliveryScheduleWizard(models.TransientModel):
             'accepted_date': self.accepted_date,
             'receive_date': self.receive_date,
             'delivery_place': self.delivery_place.id,
+            'remarks':self.remarks,
         })
 
 
@@ -119,6 +121,7 @@ class PurchaseDeliveryScheduleWizard(models.TransientModel):
     quantity = fields.Float('Scheduled Quantity', required=True)
     date = fields.Date('Last date of delivery', required=True)
     delivery_place = fields.Many2one('stock.warehouse', string='Delivery Location', auto_join=True)
+    remarks = fields.Text(string='Remarks', )
 
     def action_delivery_schedule(self):
         self.ensure_one()

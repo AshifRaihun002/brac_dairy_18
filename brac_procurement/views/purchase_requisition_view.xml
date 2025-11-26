@@ -210,6 +210,7 @@
                                         <field column_invisible="1" name="accepted_date"/>
                                         <field name="receive_date"/>
                                         <field name="delivery_place"/>
+                                        <field name="remarks"/>
                                         <field column_invisible="1" force_save="1" name="requisition_id" readonly="1"/>
                                         <field column_invisible="1" force_save="1" name="requisition_line"
                                                readonly="1"/>

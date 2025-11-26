@@ -188,6 +188,7 @@
                                         <field name="uom_id" required="1"/>
                                         <field name="receive_date" required="1"/>
                                         <field name="delivery_place" required="1"/>
+                                        <field name="remarks"/>
                                     </list>
                                 </field>
                             </page>

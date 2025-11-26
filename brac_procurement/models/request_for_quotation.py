@@ -150,6 +150,7 @@ class RequestForQuotationDeliverySchedule(models.Model):
     receive_date = fields.Datetime(string='Delivery Date', required=True)
     delivery_place = fields.Many2one('stock.warehouse', string='Delivery Location', auto_join=True)
     uom_id = fields.Many2one('uom.uom', string='Unit of Measure', store=True)
+    remarks = fields.Text(string='Remarks', )
 
     @api.constrains('product_id', 'delivery_qty')
     def _check_product_and_qty(self):

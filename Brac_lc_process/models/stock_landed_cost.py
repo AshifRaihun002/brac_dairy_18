@@ -25,6 +25,7 @@ class StockLandedCost(models.Model):
     )
 
     lc_id = fields.Many2one('letter.credit', string='Letter of Credit')
+    shipment_id = fields.Many2one('lc.shipment', string='LC Shipment Landed Cost')
 
     # date = fields.Date(
     #     states={"done": [("readonly", True)], "actual": [("readonly", True)]}
@@ -45,10 +46,9 @@ class StockLandedCost(models.Model):
         if not self.picking_ids:
             return []
 
-        products = self.picking_ids.move_line_ids.product_id
+        # Search only by company
         landed_cost_templates = self.env["landed.cost.template"].search(
             [
-                ("product_id", "in", products.ids),
                 "|",
                 ("company_id", "=", self.company_id.id),
                 ("company_id", "=", False),

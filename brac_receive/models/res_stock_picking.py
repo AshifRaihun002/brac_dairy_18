@@ -124,16 +124,16 @@ class StockPicking(models.Model):
             raise ValidationError(_("Receiving Quantity must be Gretter than Zero"))
         super(StockPicking, self).store_confirm()
 
-    def _create_backorder(self):
-        backorders = super()._create_backorder()
+    def _create_backorder(self, **kwargs):
+        backorders = super()._create_backorder(**kwargs)
 
         # Create ReceiveSummary records for the backorders
         for backorder in backorders:
             for move in backorder.move_ids:
                 purchase_line = move.purchase_line_id
-                purchase_order = move.purchase_line_id.order_id if move.purchase_line_id else False
+                purchase_order = purchase_line.order_id if purchase_line else False
 
-                receive_summary_vals = {
+                vals = {
                     'product_id': move.product_id.id,
                     'po_id': purchase_order.id if purchase_order else False,
                     'po_line_id': purchase_line.id if purchase_line else False,
@@ -145,7 +145,7 @@ class StockPicking(models.Model):
                     'move_id': move.id,
                 }
 
-                self.env['receive.summary'].create(receive_summary_vals)
+                self.env['receive.summary'].create(vals)
 
         return backorders
 
