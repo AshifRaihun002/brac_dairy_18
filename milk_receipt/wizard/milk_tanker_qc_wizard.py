@@ -2,8 +2,6 @@ import io
 import base64
 import xlsxwriter
 from odoo import models, fields, api
-from odoo.addons.test_convert.tests.test_env import record
-
 
 class MilkTankerQCWizard(models.TransientModel):
     _name = 'milk.tanker.qc.wizard'
