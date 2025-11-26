@@ -704,12 +704,13 @@ class QuotationOrder(models.Model):
         ], limit=1)
 
         lines_with_remaining_qty = [
-            line for line in self.qo_vender_ids if line.product_qty > line.total_po_qty
+            line for line in self.qo_vender_ids
+            if (line.approve_qty - line.total_po_qty) > 0
         ]
 
         if not lines_with_remaining_qty:
             raise ValidationError(
-                _("A Purchase Order cannot be created as all quantities in the Quotation Order are already fulfilled.")
+                _("A Purchase Order cannot be created because all awarded product quantities have already been fully ordered.")
             )
 
         # if existing_po:
@@ -871,7 +872,7 @@ class QOLine(models.Model):
     remark = fields.Text(string="Remark")
     approve_note = fields.Text(string="Approve Note")
     purchase_order_line_ids = fields.One2many('purchase.order.line', 'quotation_line_id')
-    total_po_qty = fields.Float(string='PO Quantity', compute='compute_total_po_qty', store=True)
+    total_po_qty = fields.Float(string='PO Quantity', compute='compute_total_po_qty', store=False)
     foreign_currency_id = fields.Many2one(
         'res.currency',
         string='Foreign Currency',
