@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Form view for the Purchase Order Report Wizard -->
+    <record id="milk_tanker_qc_wizard_form_view" model="ir.ui.view">
+        <field name="name">Milk Tanker QC and Quantity Report</field>
+        <field name="model">milk.tanker.qc.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <field name="start_date"/>
+                        <field name="end_date"/>
+                        <field name="fact_qc_ids" widget="many2many_tags"/>
+                        <field name="company_id" invisible="1"/>
+                    </group>
+                </sheet>
+                <footer>
+                    <button class="btn-info" name="print_xl" string="XLSX" type="object"/>
+                    <button class="btn-secondary" special="cancel" string="Cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Action to open the wizard -->
+    <record id="action_milk_tanker_qc_wizard" model="ir.actions.act_window">
+        <field name="name">Milk Tanker QC and Quantity Report</field>
+        <field name="res_model">milk.tanker.qc.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="milk_tanker_qc_wizard_form_view"/>
+        <field name="target">new</field>
+    </record>
+
+    <!-- Menu item to access the wizard -->
+    <menuitem id="milk_tanker_qc_wizard_report_menu" name="Milk Tanker QC and Quantity Report" action="action_milk_tanker_qc_wizard"
+              parent="milk_receipt.milk_receipt_report" sequence="53"/>
+</odoo>
