@@ -570,6 +570,7 @@ class MilkTransfer(models.Model):
             'partner_id': customer.id,
             'invoice_date': fields.Date.context_today(self),
             'invoice_origin': self.name,
+            'company_id': self.chilling_center_id.id,
             'invoice_line_ids': [(0, 0, {
                 'product_id': milk_product.id,
                 'name': product_description,

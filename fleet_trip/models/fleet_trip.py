@@ -510,7 +510,8 @@ class FleetTrip(models.Model):
                 continue
 
             if not trip.time_since_last_cip:
-                trip.cip_status = 'requires_full_cip'
+                # trip.cip_status = 'requires_full_cip'
+                trip.cip_status = 'unknown'
             elif trip.time_since_last_cip < 24:
                 trip.cip_status = 'clean'
             elif trip.time_since_last_cip > 24 and trip.time_since_last_cip < 48:
@@ -537,12 +538,14 @@ class FleetTrip(models.Model):
         return {
             'name': 'Create CIP',
             'type': 'ir.actions.act_window',
-            'res_model': 'fleet.vehicle.cip',
+            # 'res_model': 'fleet.vehicle.cip',
+            'res_model': 'fleet.cip',
             'view_mode': 'form',
-            'target': 'new',
+            'target': 'current',
             'context': {
                 'default_vehicle_id': self.vehicle_id.id,
-                'default_trip_id': self.id,
+                # 'default_trip_id': self.id,
+                'default_fleet_trip_id': self.id,
             }
         }
 
