@@ -15,7 +15,7 @@ Long description of module's purpose
     # Check https://github.com/odoo/odoo/blob/15.0/odoo/addons/base/data/ir_module_category_data.xml
     # for the full list
     'category': 'Uncategorized',
-    'version': '18.0.3.6',
+    'version': '18.0.3.8',
     'license': 'LGPL-3',
     'depends': ['base', 'fleet_management', 'milk_delivery', 'report_xlsx'],
 
@@ -23,7 +23,7 @@ Long description of module's purpose
     'data': [
         'data/ir_sequence.xml',
         'security/ir.model.access.csv',
-        'security/fleet_vehicle_cip_security.xml',
+        # 'security/fleet_vehicle_cip_security.xml',
         'views/fleet_trip_views.xml',
         'views/fleet_trip_cip_views.xml',
         'views/inherit_milk_delivery.xml',

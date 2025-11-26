@@ -1,0 +1,54 @@
+<odoo>
+    <!-- Action -->
+    <record id="action_lc_payment_term" model="ir.actions.act_window">
+        <field name="name">LC Payment Terms</field>
+        <field name="res_model">lc.payment.term</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- Menu under Purchase Config -->
+    <menuitem id="menu_lc_payment_term"
+              name="LC Payment Terms"
+              parent="purchase.menu_purchase_config"
+              action="action_lc_payment_term"
+              sequence="19"/>
+
+    <!-- Tree View -->
+    <record id="view_lc_payment_term_tree" model="ir.ui.view">
+        <field name="name">lc.payment.term.tree</field>
+        <field name="model">lc.payment.term</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="display_name" string="Reference"/>
+                <field name="type"/>
+                <field name="currency_id"/>
+                <field name="lc_duration_days"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Form View -->
+    <record id="view_lc_payment_term_form" model="ir.ui.view">
+        <field name="name">lc.payment.term.form</field>
+        <field name="model">lc.payment.term</field>
+        <field name="arch" type="xml">
+            <form string="LC Payment Term">
+                <sheet>
+                    <group>
+                        <field name="name" required="1" readonly="1" force_save="1"/>
+                        <field name="type"/>
+                        <field name="display_name" string="Reference"/>
+                        <field name="currency_id"/>
+                        <field name="lc_duration_days"/>
+                    </group>
+
+                    <group>
+                        <field name="description"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+</odoo>

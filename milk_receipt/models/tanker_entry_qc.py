@@ -28,39 +28,39 @@ class InheritMilkTransfer(models.Model):
     factory_sugar = fields.Selection([
         ('positive', 'Positive'),
         ('negative', 'Negative'),
-    ], string='Factory Sugar')
+    ],default='negative', string='Factory Sugar')
     factory_salt = fields.Selection([
         ('positive', 'Positive'),
         ('negative', 'Negative'),
-    ], string='Factory Salt')
+    ],default='negative', string='Factory Salt')
     factory_starch = fields.Selection([
         ('positive', 'Positive'),
         ('negative', 'Negative'),
-    ], string='Factory Starch')
+    ],default='negative', string='Factory Starch')
     factory_formalin = fields.Selection([
         ('positive', 'Positive'),
         ('negative', 'Negative'),
-    ], string='Factory Formalin')
+    ],default='negative', string='Factory Formalin')
     factory_urea = fields.Selection([
         ('positive', 'Positive'),
         ('negative', 'Negative'),
-    ], string='Factory Urea')
+    ],default='negative', string='Factory Urea')
     factory_hydrogen_peroxide = fields.Selection([
         ('positive', 'Positive'),
         ('negative', 'Negative'),
-    ], string='Factory Hydrogen Peroxide')
+    ],default='negative', string='Factory Hydrogen Peroxide')
     factory_alcohol = fields.Selection([
         ('positive', 'Positive'),
         ('negative', 'Negative'),
-    ], string='Factory Alcohol')
+    ],default='negative', string='Factory Alcohol')
     factory_br = fields.Selection([
         ('positive', 'Positive'),
         ('negative', 'Negative'),
-    ], string='Factory Br')
+    ],default='negative', string='Factory Br')
     factory_extra_fat = fields.Selection([
         ('positive', 'Positive'),
         ('negative', 'Negative'),
-    ], string='Factory Extra Fat')
+    ],default='negative', string='Factory Extra Fat')
 
     # acidity_factory = fields.Float(compute='_compute_factory_qc')
     # fat_factory_percent = fields.Float(compute='_compute_factory_qc')
@@ -221,61 +221,61 @@ class MilkChallanFactoryQc(models.Model):
 
     # --- Core Measurements ---
     milk_vol = fields.Float(string='Milk Volume (Ltr)', help="Total volume of milk in the challan, in Liters.")
-    fat_cc_percent = fields.Float(string='Chilling Center FAT %', digits=(16, 4),
+    fat_cc_percent = fields.Float(string='Chilling Center FAT %', digits=(16, 2),
                                   help="FAT percentage as per the collection center.")
     clr_cc = fields.Float(string='Chilling Center CLR', help="Corrected Lactometer Reading from the collection center.")
 
-    snf_cc = fields.Float(string='Chilling Center SNF %', digits=(16, 4),
+    snf_cc = fields.Float(string='Chilling Center SNF %', digits=(16, 2),
                           help="SNF percentage as per the collection center.")
 
     # --- Total Calculated Values ---
-    total_fat_cc = fields.Float(string='Total Chilling Center FAT', digits=(16, 4),
+    total_fat_cc = fields.Float(string='Total Chilling Center FAT', digits=(16, 2),
                                 help="Total FAT calculated from collection center data (Milk Vol * FAT CC %).")
     total_clr_cc = fields.Float(string='Total Chilling Center CLR',
                                 help="Total CLR calculated from collection center data (Milk Vol * CLR CC).")
-    total_snf_cc = fields.Float(string='Total Chilling Center SNF', digits=(16, 4),
+    total_snf_cc = fields.Float(string='Total Chilling Center SNF', digits=(16, 2),
                                 help="Total SNF calculated from collection center data (Milk Vol * SNF CC %).")
     # --- Adjusted QC Values (Factory measurements) ---
-    adjusted_fat_percentage = fields.Float(string='Adjusted FAT %', digits=(16, 4),
+    adjusted_fat_percentage = fields.Float(string='Adjusted FAT %', digits=(16, 2),
                                            help="FAT percentage measured at the factory.")
     adjusted_clr_percentage = fields.Float(string='Adjusted CLR', help="CLR percentage measured at the factory.",
-                                           digits=(16, 4))
-    adjusted_snf_percentage = fields.Float(string='Adjusted SNF %', digits=(16, 4),
+                                           digits=(16, 2))
+    adjusted_snf_percentage = fields.Float(string='Adjusted SNF %', digits=(16, 2),
                                            help="SNF percentage measured at the factory.")
 
-    adjusted_total_fat = fields.Float(string='Adjusted Total FAT', digits=(16, 4),
+    adjusted_total_fat = fields.Float(string='Adjusted Total FAT', digits=(16, 2),
                                       help="Total FAT calculated from factory measurements.")
-    adjusted_total_clr = fields.Float(string='Adjusted Total CLR', digits=(16, 4),
+    adjusted_total_clr = fields.Float(string='Adjusted Total CLR', digits=(16, 2),
                                       help="Total CLR calculated from factory measurements.")
-    adjusted_total_snf = fields.Float(string='Adjusted Total SNF', digits=(16, 4),
+    adjusted_total_snf = fields.Float(string='Adjusted Total SNF', digits=(16, 2),
                                       help="Total SNF calculated from factory measurements.")
 
     # --- Difference Analysis ---
-    fat_diff = fields.Float(string='FAT Difference', digits=(16, 4),
+    fat_diff = fields.Float(string='FAT Difference', digits=(16, 2),
                             help="Difference between collection center FAT and factory adjusted FAT.")
-    clr_diff = fields.Float(string='CLR Difference', digits=(16, 4),
+    clr_diff = fields.Float(string='CLR Difference', digits=(16, 2),
                             help="Difference between collection center CLR and factory adjusted CLR.")
 
-    snf_diff = fields.Float(string='SNF Difference', digits=(16, 4),
+    snf_diff = fields.Float(string='SNF Difference', digits=(16, 2),
                             help="Difference between collection center SNF and factory adjusted SNF.")
 
-    fat_difference_percent = fields.Float(string='FAT Difference %', digits=(16, 4),
+    fat_difference_percent = fields.Float(string='FAT Difference %', digits=(16, 2),
                                           help="Percentage difference between collection center FAT and factory adjusted FAT %.",
                                           compute='_compute_difference_percent')
-    clr_difference_percent = fields.Float(string='CLR Difference %', digits=(16, 4),
+    clr_difference_percent = fields.Float(string='CLR Difference %', digits=(16, 2),
                                           compute='_compute_difference_percent',
                                           help="Percentage difference between collection center CLR and factory adjusted CLR %.")
-    snf_difference_percent = fields.Float(string='SNF Difference %', digits=(16, 4),
+    snf_difference_percent = fields.Float(string='SNF Difference %', digits=(16, 2),
                                           help="Percentage difference between collection center SNF and factory adjusted SNF %.",
                                           compute='_compute_difference_percent')
 
-    acidity = fields.Float(string='Acidity', digits=(16, 4), default=0,
+    acidity = fields.Float(string='Acidity', digits=(16, 2), default=0,
                            help="Acidity level of the milk.")
     alcohol = fields.Selection([
         ('positive', 'Positive'),
         ('negative', 'Negative')
     ], string='Alcohol', help="Alcohol content of the milk.")
-    temp = fields.Float(string='Temperature', digits=(16, 4), default=0,
+    temp = fields.Float(string='Temperature', digits=(16, 2), default=0,
                         help="Temperature of the milk.")
     sugar = fields.Selection([
         ('positive', 'Positive'),
@@ -313,7 +313,7 @@ class MilkChallanFactoryQc(models.Model):
     # --- State and Notes ---
     @api.depends('adjusted_fat_percentage', 'fat_diff', 'fat_cc_percent', 'clr_cc', 'clr_diff', 'adjusted_total_clr',
                  'snf_cc', 'snf_diff',
-                 'adjusted_total_snf', 'milk_vol','adjusted_total_fat')
+                 'adjusted_total_snf', 'milk_vol', 'adjusted_total_fat')
     def _compute_difference_percent(self):
         for record in self:
             record.fat_difference_percent = record.fat_diff / record.adjusted_total_fat * 100
@@ -390,34 +390,29 @@ class MilkQCCheck(models.Model):
 
     # This field is added as per your field description.
     # For better data normalization, consider moving this to the fleet.vehicle model.
-    ownership_type = fields.Selection([
-        ('company', 'Company'),
-        ('party', 'Party'),
-        ('supplier', 'Supplier')
-    ], string='C/P/S', required=True, help="Indicates if the vehicle is Company, Party, or Supplier owned.")
 
     # --- First Chamber (FC) QC Fields ---
     fc_is_tested = fields.Boolean(string="Test FC?", default=False,
                                   help="Check this if the First Chamber contains milk and needs QC.")
     fc_seal_no = fields.Char(string="FC Seal No", related='vehicle_id.fc_current_lock_number', )
     fc_mbrt = fields.Integer(string="FC MBR")
-    fc_sp_gr = fields.Float(string="FC SP GR", digits=(16, 4))
-    fc_fat = fields.Float(string="FC Factory FAT %", digits=(16, 4))
-    fc_clr = fields.Float(string="FC Factory CLR", digits=(16, 4))
-    fc_snf = fields.Float(string="FC Factory SNF %", compute='_compute_snf', digits=(16, 4))
-    fc_acidity = fields.Float(string="FC Acidity %", digits=(16, 4))
-    fc_alcohol = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="FC Alcohol")
+    fc_sp_gr = fields.Float(string="FC SP GR", digits=(16, 2))
+    fc_fat = fields.Float(string="FC Factory FAT %", digits=(16, 2))
+    fc_clr = fields.Float(string="FC Factory CLR", digits=(16, 2))
+    fc_snf = fields.Float(string="FC Factory SNF %", compute='_compute_snf', digits=(16, 2))
+    fc_acidity = fields.Float(string="FC Acidity %", digits=(16, 2))
+    fc_alcohol = fields.Selection([('positive', 'Positive'),('negative', 'Negative')],default='negative', string="FC Alcohol")
     fc_temp = fields.Float(string="FC Temp (°C)")
     fc_quantity = fields.Float(string="FC Quantity (Ltr)", compute='_compartment_quantity', store=True)
-    fc_sugar_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="FC Sugar Test")
-    fc_starch_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="FC Starch Test")
-    fc_salt_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="FC Salt Test")
-    fc_formalin_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="FC Formalin Test")
-    fc_urea_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="FC Urea Test")
-    fc_hydrogen_peroxide_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')],
+    fc_sugar_test = fields.Selection([('positive', 'Positive'),('negative', 'Negative')],default='negative', string="FC Sugar Test")
+    fc_starch_test = fields.Selection([('positive', 'Positive'),('negative', 'Negative')],default='negative', string="FC Starch Test")
+    fc_salt_test = fields.Selection([('positive', 'Positive'),('negative', 'Negative')],default='negative', string="FC Salt Test")
+    fc_formalin_test = fields.Selection([('positive', 'Positive'),('negative', 'Negative')],default='negative', string="FC Formalin Test")
+    fc_urea_test = fields.Selection([('positive', 'Positive'),('negative', 'Negative')],default='negative', string="FC Urea Test")
+    fc_hydrogen_peroxide_test = fields.Selection([('positive', 'Positive'),('negative', 'Negative')],default='negative',
                                                  string="FC Hydrogen Peroxide Test")
-    fc_br_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="BR Test")
-    fc_extra_fat = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="FC Extra Fat Test")
+    fc_br_test = fields.Selection([('positive', 'Positive'),('negative', 'Negative')],default='negative', string="BR Test")
+    fc_extra_fat = fields.Selection([('positive', 'Positive'),('negative', 'Negative')],default='negative', string="FC Extra Fat Test")
 
     fc_result = fields.Selection([('pass', 'Pass'), ('fail', 'Fail')], string="FC Result", copy=False)
     fc_adjusted = fields.Boolean(string="FC Adjusted", default=False)
@@ -426,23 +421,23 @@ class MilkQCCheck(models.Model):
                                   help="Check this if the Middle Chamber contains milk and needs QC.")
     mc_seal_no = fields.Char(string="MC Seal No", related='vehicle_id.mc_current_lock_number', )
     mc_mbrt = fields.Integer(string="MC MBR")
-    mc_sp_gr = fields.Float(string="MC SP GR", digits=(16, 4))
-    mc_fat = fields.Float(string="MC Factory FAT %", digits=(16, 4))
-    mc_clr = fields.Float(string="MC Factory CLR", digits=(16, 4))
-    mc_snf = fields.Float(string="MC Factory SNF %", compute='_compute_snf', digits=(16, 4))
+    mc_sp_gr = fields.Float(string="MC SP GR", digits=(16, 2))
+    mc_fat = fields.Float(string="MC Factory FAT %", digits=(16, 2))
+    mc_clr = fields.Float(string="MC Factory CLR", digits=(16, 2))
+    mc_snf = fields.Float(string="MC Factory SNF %", compute='_compute_snf', digits=(16, 2))
     mc_acidity = fields.Float(string="MC Acidity %")
-    mc_alcohol = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="MC Alcohol")
+    mc_alcohol = fields.Selection([('positive', 'Positive'),('negative', 'Negative')],default='negative', string="MC Alcohol")
     mc_temp = fields.Float(string="MC Temp (°C)")
     mc_quantity = fields.Float(string="MC Quantity (Ltr)", compute='_compartment_quantity', store=True)
-    mc_sugar_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="MC Sugar Test")
-    mc_salt_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="MC Salt Test")
-    mc_starch_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="MC Starch Test")
-    mc_formalin_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="MC Formalin Test")
-    mc_urea_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="MC Urea Test")
-    mc_hydrogen_peroxide_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')],
+    mc_sugar_test = fields.Selection([('positive', 'Positive'),('negative', 'Negative')],default='negative', string="MC Sugar Test")
+    mc_salt_test = fields.Selection([('positive', 'Positive'),('negative', 'Negative')],default='negative', string="MC Salt Test")
+    mc_starch_test = fields.Selection([('positive', 'Positive'),('negative', 'Negative')],default='negative', string="MC Starch Test")
+    mc_formalin_test = fields.Selection([('positive', 'Positive'),('negative', 'Negative')],default='negative', string="MC Formalin Test")
+    mc_urea_test = fields.Selection([('positive', 'Positive'),('negative', 'Negative')],default='negative', string="MC Urea Test")
+    mc_hydrogen_peroxide_test = fields.Selection([('positive', 'Positive'),('negative', 'Negative')],default='negative',
                                                  string="MC Hydrogen Peroxide Test")
-    mc_br_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="BR Test")
-    mc_extra_fat = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="MC Extra Fat Test")
+    mc_br_test = fields.Selection([('positive', 'Positive'),('negative', 'Negative')],default='negative', string="BR Test")
+    mc_extra_fat = fields.Selection([('positive', 'Positive'),('negative', 'Negative')],default='negative', string="MC Extra Fat Test")
 
     mc_result = fields.Selection([('pass', 'Pass'), ('fail', 'Fail')], string="MC Result", copy=False)
     mc_adjusted = fields.Boolean(string="MC Adjusted", default=False)
@@ -451,23 +446,23 @@ class MilkQCCheck(models.Model):
                                   help="Check this if the Rear Chamber contains milk and needs QC.")
     rc_seal_no = fields.Char(string="RC Seal No", related='vehicle_id.rc_current_lock_number', )
     rc_mbrt = fields.Integer(string="RC MBR")
-    rc_sp_gr = fields.Float(string="RC SP GR", digits=(16, 4))
-    rc_fat = fields.Float(string="RC Factory FAT %", digits=(16, 4))
-    rc_clr = fields.Float(string="RC Factory CLR", digits=(16, 4))
-    rc_snf = fields.Float(string="RC Factory SNF %", compute='_compute_snf', digits=(16, 4))
+    rc_sp_gr = fields.Float(string="RC SP GR", digits=(16, 2))
+    rc_fat = fields.Float(string="RC Factory FAT %", digits=(16, 2))
+    rc_clr = fields.Float(string="RC Factory CLR", digits=(16, 2))
+    rc_snf = fields.Float(string="RC Factory SNF %", compute='_compute_snf', digits=(16, 2))
     rc_acidity = fields.Float(string="RC Acidity %")
-    rc_alcohol = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="RC Alcohol")
+    rc_alcohol = fields.Selection([('positive', 'Positive'),('negative', 'Negative')],default='negative', string="RC Alcohol")
     rc_temp = fields.Float(string="RC Temp (°C)")
     rc_quantity = fields.Float(string="RC Quantity (Ltr)", compute='_compartment_quantity', store=True)
-    rc_sugar_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="RC Sugar Test")
-    rc_salt_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="RC Salt Test")
-    rc_starch_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="RC Starch Test")
-    rc_formalin_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="RC Formalin Test")
-    rc_urea_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="RC Urea Test")
-    rc_hydrogen_peroxide_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')],
+    rc_sugar_test = fields.Selection([('positive', 'Positive'),('negative', 'Negative')],default='negative', string="RC Sugar Test")
+    rc_salt_test = fields.Selection([('positive', 'Positive'),('negative', 'Negative')],default='negative', string="RC Salt Test")
+    rc_starch_test = fields.Selection([('positive', 'Positive'),('negative', 'Negative')],default='negative', string="RC Starch Test")
+    rc_formalin_test = fields.Selection([('positive', 'Positive'),('negative', 'Negative')],default='negative', string="RC Formalin Test")
+    rc_urea_test = fields.Selection([('positive', 'Positive'),('negative', 'Negative')],default='negative', string="RC Urea Test")
+    rc_hydrogen_peroxide_test = fields.Selection([('positive', 'Positive'),('negative', 'Negative')],default='negative',
                                                  string="RC Hydrogen Peroxide Test")
-    rc_br_test = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="RC BR Test")
-    rc_extra_fat = fields.Selection([('positive', 'Positive'), ('negative', 'Negative')], string="RC Extra Fat Test")
+    rc_br_test = fields.Selection([('positive', 'Positive'),('negative', 'Negative')],default='negative', string="RC BR Test")
+    rc_extra_fat = fields.Selection([('positive', 'Positive'),('negative', 'Negative')],default='negative', string="RC Extra Fat Test")
 
     rc_result = fields.Selection([('pass', 'Pass'), ('fail', 'Fail')], string="RC Result", copy=False)
     rc_adjusted = fields.Boolean(string="RC Adjusted", default=False)
@@ -504,7 +499,8 @@ class MilkQCCheck(models.Model):
                     'total_fat_cc'] = challan.chamber_fc_quantity_ltr * challan.fat_chilling_percent / 100
 
                 fc_cc_details[challan.chilling_center_id]['snf_cc'] = challan.snf_chilling_percent
-                fc_cc_details[challan.chilling_center_id]['total_snf_cc'] = challan.chamber_fc_quantity_ltr * challan.snf_chilling_percent / 100
+                fc_cc_details[challan.chilling_center_id][
+                    'total_snf_cc'] = challan.chamber_fc_quantity_ltr * challan.snf_chilling_percent / 100
 
                 total_fc_cc_fat += challan.chamber_fc_quantity_ltr * challan.fat_chilling_percent / 100  # J
                 total_fc_cc_snf += challan.chamber_fc_quantity_ltr * challan.snf_chilling_percent / 100
@@ -626,7 +622,8 @@ class MilkQCCheck(models.Model):
 
                 total_mc_cc_snf += challan.chamber_mc_quantity_ltr * challan.snf_chilling_percent / 100
                 mc_cc_details[challan.chilling_center_id]['snf_cc'] = challan.snf_chilling_percent
-                mc_cc_details[challan.chilling_center_id]['total_snf_cc'] = challan.chamber_mc_quantity_ltr * challan.snf_chilling_percent / 100
+                mc_cc_details[challan.chilling_center_id][
+                    'total_snf_cc'] = challan.chamber_mc_quantity_ltr * challan.snf_chilling_percent / 100
 
                 mc_cc_details[challan.chilling_center_id]['clr_cc'] = challan.clr_chilling
                 mc_cc_details[challan.chilling_center_id][
@@ -732,7 +729,8 @@ class MilkQCCheck(models.Model):
                 total_rc_cc_snf += challan.chamber_rc_quantity_ltr * challan.snf_chilling_percent / 100
 
                 rc_cc_details[challan.chilling_center_id]['snf_cc'] = challan.snf_chilling_percent
-                rc_cc_details[challan.chilling_center_id]['total_snf_cc'] = challan.chamber_rc_quantity_ltr * challan.snf_chilling_percent / 100
+                rc_cc_details[challan.chilling_center_id][
+                    'total_snf_cc'] = challan.chamber_rc_quantity_ltr * challan.snf_chilling_percent / 100
 
                 rc_cc_details[challan.chilling_center_id]['clr_cc'] = challan.clr_chilling
                 rc_cc_details[challan.chilling_center_id][
@@ -882,6 +880,7 @@ class MilkQCCheck(models.Model):
         - Updates QC record and vehicle status.
         - Routes to "Reject Milk" process if any compartment fails.
         """
+        unloading_sudo = self.env['milk.unloading'].sudo()
         for rec in self:
             if not rec.fc_is_tested and not rec.mc_is_tested and not rec.rc_is_tested:
                 raise UserError(_("You must select at least one chamber to test."))
@@ -903,6 +902,11 @@ class MilkQCCheck(models.Model):
                     raise UserError(_("You Must confirm QC for RC"))
                 if not rec.rc_result:
                     raise UserError(_("You Must identify RC if pass or fail"))
+
+            unloading_sudo.create({
+                'trip_id': rec.trip_id.id,
+                'factory_qc_id': rec.id,
+            })
 
             # Validate First Chamber if tested
             # if rec.fc_is_tested:

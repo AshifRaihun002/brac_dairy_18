@@ -31,7 +31,7 @@
                                    decoration-success="cip_status == 'clean'"
                                    decoration-warning="cip_status == 'requires_sterilization'"
                                    decoration-danger="cip_status == 'requires_full_cip'"
-                                   decoration-muted="cip_status == 'unknown'"/>
+                                   decoration-muted="cip_status == 'unknown'" force_save="1"/>
                             <button name="action_check_cip_status" string="Check CIP Status" type="object" class="btn-primary"/>
                         </group>
                     </group>

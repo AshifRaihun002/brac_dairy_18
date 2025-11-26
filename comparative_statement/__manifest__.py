@@ -14,7 +14,7 @@
     # for the full list
     'category': 'comparative_statement',
 
-    'version': '18.0.1.6.3',
+    'version': '18.0.1.6.4',
     # any module necessary for this one to work correctly
     'depends': ['product', 'brac_procurement', 'brac_dairy_report_header'],
 
@@ -37,6 +37,7 @@
         'views/cs_send_back.xml',
         'views/purchase_order.xml',
         'views/noal_process_brac.xml',
+        'views/lc_payment_term.xml',
 
         'wizard/price_negotiation.xml',
         'wizard/addition_cost_wizard_view.xml',
