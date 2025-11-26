@@ -273,7 +273,7 @@ class FleetCIP(models.Model):
             
             # Validate vehicle state
             if rec.fleet_trip_id.state != 'awaiting_cip':
-                raise UserError(_("Vehicle must be in 'Awaiting CIP' state to start cleaning."))
+                raise UserError(_("Vehicle Trip must be in 'Awaiting CIP' state to start cleaning."))
             
             rec.write({
                 'state': 'in_progress',
@@ -375,12 +375,12 @@ class FleetCIP(models.Model):
         
         now = fields.Datetime.now()
 
-        for rec in self:
-            if rec.trip_id:
-               if not rec.vehicle_id.last_cip_time:
-                   self.trip_id.write({
-                       'cip_status': 'unknown',
-                   })
+        # for rec in self:
+        #     if rec.trip_id:
+        #        if not rec.vehicle_id.last_cip_time:
+        #            self.trip_id.write({
+        #                'cip_status': 'unknown',
+        #            })
         
         for vehicle in vehicles:
             if not vehicle.last_cip_time:
