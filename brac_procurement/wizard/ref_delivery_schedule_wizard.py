@@ -43,6 +43,7 @@ class RFQDeliveryScheduleWizard(models.TransientModel):
     receive_date = fields.Datetime(string='Last date of delivery', required=True)
     delivery_place = fields.Many2one('stock.warehouse', string='Delivery Location', auto_join=True)
     uom_id = fields.Many2one('uom.uom', string='Unit of Measure', compute='_compute_uom_id', store=True)
+    remarks = fields.Text(string='Remarks', )
 
     @api.onchange('assign_person')
     def _onchange_assign_person(self):
@@ -90,4 +91,5 @@ class RFQDeliveryScheduleWizard(models.TransientModel):
             'accepted_date': self.accepted_date,
             'receive_date': self.receive_date,
             'delivery_place': self.delivery_place.id,
+            'remarks': self.remarks,
         })

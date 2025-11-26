@@ -298,6 +298,20 @@ class LetterOfCredit(models.Model):
         compute="_compute_custom_duty_journal_count",
     )
 
+    shipment_ids = fields.One2many(
+        "lc.shipment",
+        "lc_id",
+        string="Shipments",
+        copy=False
+    )
+
+
+
+    shipment_count = fields.Integer(
+        string="Shipment Count",
+        compute="_compute_shipment_count"
+    )
+
     @api.depends('lc_cost_line_ids.amount')
     def _compute_total_landed_cost(self):
         for record in self:
@@ -1130,6 +1144,64 @@ class LetterOfCredit(models.Model):
     #             'view_mode': 'form',
     #         }
 
+    def _compute_shipment_count(self):
+        for lc in self:
+            lc.shipment_count = len(lc.shipment_ids)
+
+    def action_create_shipment(self):
+        self.ensure_one()
+
+        # Prepare wizard lines with available quantities
+        wizard_lines = []
+        for line in self.lc_lines:
+            if line.remaining_qty > 0:
+                wizard_lines.append((0, 0, {
+                    'lc_line_id': line.id,
+                    'quantity': 0.0  # Default to 0
+                }))
+
+        if not wizard_lines:
+            raise UserError(_("No products available for shipment."))
+
+        # Create and return wizard action
+        wizard = self.env['lc.shipment.wizard'].create({
+            'lc_id': self.id,
+            'shipment_line_ids': wizard_lines
+        })
+
+        return {
+            'name': _('Create LC Shipment'),
+            'view_mode': 'form',
+            'res_model': 'lc.shipment.wizard',
+            'res_id': wizard.id,
+            'type': 'ir.actions.act_window',
+            'target': 'new',
+            'context': self.env.context,
+        }
+
+    def action_view_shipments(self):
+        self.ensure_one()
+        action = {
+            'name': _('LC Shipments'),
+            'type': 'ir.actions.act_window',
+            'res_model': 'lc.shipment',
+            'view_mode': 'list,form',
+            'domain': [('lc_id', '=', self.id)],
+            'context': {
+                'default_lc_id': self.id,
+                'create': True,
+                'edit': True,
+            },
+        }
+
+        # If there's only one shipment, open it in form view directly
+        if self.shipment_count == 1:
+            action['view_mode'] = 'form'
+            action['res_id'] = self.shipment_ids[0].id
+            action['views'] = [(False, 'form')]
+
+        return action
+
     def action_create_lc_payment_entry(self):
         for record in self:
             if not record.partner_id:
@@ -1317,6 +1389,23 @@ class LetterCreditLine(models.Model):
         store=True,
         currency_field='company_currency_id'
     )
+    remaining_qty = fields.Float(
+        string="Remaining Quantity",
+        compute='_compute_remaining_qty',
+        store=True,
+        digits='Product Unit of Measure'
+    )
+
+    shipped_qty = fields.Float(
+        string="Shipped Quantity",
+        default=0.0,
+        digits='Product Unit of Measure'
+    )
+
+    @api.depends('product_qty', 'shipped_qty')
+    def _compute_remaining_qty(self):
+        for line in self:
+            line.remaining_qty = line.product_qty - line.shipped_qty
 
     @api.depends('product_qty', 'price_unit')
     def _compute_amount(self):

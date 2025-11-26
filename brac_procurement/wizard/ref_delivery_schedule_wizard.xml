@@ -24,6 +24,7 @@
                             <field name="assigned_date"/>
                             <field name="accepted_date"/>
                             <field name="delivery_place" required="1"/>
+                            <field name="remarks"/>
                         </group>
                     </sheet>
                     <footer>

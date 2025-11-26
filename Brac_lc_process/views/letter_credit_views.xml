@@ -71,6 +71,12 @@
                     <!--                            invisible="state in ('draft', 'done','lc_document','cancel',)"-->
                     <!--                            groups="pasha_lc_process.group_lc_manager"/>-->
 
+                    <button name="action_create_shipment"
+                            string="Create Shipment"
+                            type="object"
+                            class="btn-primary" invisible="state in ('cancel','draft')"
+                    />
+
                     <button name="action_draft"
                             string="Set to Draft"
                             type="object"
@@ -192,6 +198,13 @@
                                     invisible="custom_duty_journal_count == 0">
                                 <field name="custom_duty_journal_count" widget="statinfo" string="Custom Duty Entry"/>
                             </button>
+                            <button name="action_view_shipments"
+                                    type="object"
+                                    class="oe_stat_button"
+                                    icon="fa-truck"
+                                    invisible="shipment_count == 0">
+                                <field name="shipment_count" widget="statinfo" string="Shipments"/>
+                            </button>
                         </div>
 
                     </div>
@@ -249,6 +262,7 @@
                                     <field name="requisition_id" readonly="1" force_save="1"/>
                                     <field name="product_qty" string="Quantity"/>
                                     <field name="price_unit" readonly="1" force_save="1"/>
+                                    <field name="shipped_qty" string="Shipped" readonly="1" widget="float"/>
                                     <field name="foreign_currency" readonly="1" force_save="1"/>
                                     <field name="foreign_price_subtotal" readonly="1" force_save="1"/>
                                     <field name="product_uom" string="UoM" groups="uom.group_uom"/>

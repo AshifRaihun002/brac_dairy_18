@@ -217,7 +217,7 @@ class PurchaseRequisitionLine(models.Model):
     last_line_serial = fields.Integer(string="Last Line Serial", default=0)
 
     product_domain_ids = fields.Binary(compute='_compute_product_domain_ids')
-    total_procure_qty = fields.Float(string='Procure Quantity', compute='compute_total_procure_qty', store=True)
+    total_procure_qty = fields.Float(string='Procure Quantity', compute='compute_total_procure_qty', store=False)
     procurement_status = fields.Selection(
         selection=[
             ('pending', 'Pending'),
@@ -701,6 +701,7 @@ class PurchaseRequisitionDeliverySchedule(models.Model):
     receive_date = fields.Date(string='Last Date of Delivery', required=True)
     delivery_place = fields.Many2one('stock.warehouse', string='Delivery Location', auto_join=True)
     uom_id = fields.Many2one('uom.uom', string='Unit of Measure', store=True)
+    remarks = fields.Text(string='Remarks', )
 
     # Overriding the unlink() method to add custom functionality
 

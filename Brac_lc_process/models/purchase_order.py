@@ -377,6 +377,7 @@ class CurrencyRateInherited(models.Model):
 
         # Try to resolve purchase order from context (any source)
         po = None
+        lc_shipment = None
 
         # Check if directly from purchase.order
         if self.env.context.get('active_model') == 'purchase.order':
@@ -392,9 +393,17 @@ class CurrencyRateInherited(models.Model):
             letter = self.env['letter.credit'].browse(self.env.context.get('active_id'))
             po = letter.po_id if letter else None
 
+        elif self.env.context.get('active_model') == 'lc.shipment':
+            lc_shipment = self.env['lc.shipment'].browse(self.env.context.get('active_id'))
+
         # If PO found and matches currency logic, apply local_currency conversion
         if po and from_amount and to_currency.id == po.company_id.currency_id.id:
             to_amount = from_amount * po.local_currency
+            res = to_currency.round(to_amount) if round else to_amount
+
+        elif lc_shipment and from_amount and to_currency.id == lc_shipment.company_id.currency_id.id:
+            # Use LC Shipment's related local_currency (via lc_id)
+            to_amount = from_amount * lc_shipment.local_currency
             res = to_currency.round(to_amount) if round else to_amount
 
         return res
