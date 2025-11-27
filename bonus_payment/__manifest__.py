@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Farmer Payment Management',
-    'version': '18.0.1.1.1',
+    'version': '18.0.1.1.3',
     'category': 'Accounting/Payment',
     'summary': 'Payment processing for farmer bonus and Bill batches with journal reconciliation',
     'description': """
@@ -41,7 +41,9 @@
         'views/menu_views.xml',
         'views/farmer_bonus_batch_views.xml',
         'views/res_config_settings.xml',
-        'views/farmer_bill_view.xml'
+        'views/farmer_bill_view.xml',
+        'wizard/views_bonus_payment_advice_wizard.xml',
+        'report/payment_report.xml'
     ],
     'demo': [],
     'installable': True,
