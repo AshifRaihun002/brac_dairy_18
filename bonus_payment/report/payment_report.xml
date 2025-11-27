@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_bonus_payment_report" model="ir.actions.report">
+        <field name="name">Payment Report</field>
+        <field name="model">bonus.payment</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">bonus_payment.payment_report_template</field>
+        <field name="report_file">bonus_payment.payment_report_template</field>
+        <field name="print_report_name">"Payment Report - ${object.name}"</field>
+        <field name="binding_model_id" ref="model_bonus_payment"/>
+        <field name="binding_type">report</field>
+    </record>
+
+<template id="payment_report_template">
+    <t t-call="web.html_container">
+        <t t-foreach="docs" t-as="o">
+
+            <t t-set="title">Payment Report - <t t-esc="o.name"/></t>
+
+            <head>
+                <title><t t-esc="title"/></title>
+            </head>
+
+            <div class="page">
+                <style>
+                    body { font-size: 10px; line-height: 1.2; }
+                    table { border-collapse: collapse; width: 100%; font-size: 9px; }
+                    th, td { border: 1px solid #000; padding: 4px; text-align: center; }
+                    .table-header { background-color: #d9d9d9; font-weight: bold; }
+                    .signature { margin-top: 30px; font-size: 10px; }
+                    .signature td { border: 0px !important; padding-top: 20px; }
+                </style>
+
+                <!-- HEADER -->
+                <div style="text-align:center; margin-bottom:8px;">
+                    <h3><strong>BRAC Dairy &amp; Food Project</strong></h3>
+                    <div style="font-size:11px;">
+                        Head Office: Brac at 66 - 66, Mohakhali, Dhaka-1212<br/>
+                        Phone: +88 02-9844180-5550
+                    </div>
+                    <h4><strong>Payment Report</strong></h4>
+                </div>
+
+                <!-- SUMMARY INFO -->
+                <table style="margin-bottom:10px; border:0;">
+                    <tr>
+                        <td><strong>Payment Reference:</strong></td>
+                        <td><span t-field="o.name"/></td>
+                        <td><strong>Payment Date:</strong></td>
+                        <td><span t-field="o.payment_date"/></td>
+                    </tr>
+                </table>
+
+                <!-- PAYMENT TABLE -->
+                <table>
+                    <thead>
+                        <tr class="table-header">
+                            <th>S.No</th>
+                            <th>Farmer</th>
+                            <th>Chilling Center</th>
+                            <th>Payment Method</th>
+                            <th>Account Number</th>
+                            <th>Bank</th>
+                            <th>Bkash Number</th>
+                            <th>Paying Amount</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        <t t-set="counter" t-value="0"/>
+                        <t t-foreach="o.payment_line_ids" t-as="line">
+                            <t t-set="counter" t-value="counter + 1"/>
+
+                            <tr>
+                                <td><t t-esc="counter"/></td>
+                                <td><t t-esc="line.partner_id.name"/></td>
+                                <td><t t-esc="line.company_id.name"/></td>
+                                <td><t t-esc="line.active_payment_method"/></td>
+                                <td><t t-esc="line.account_number or ''"/></td>
+                                <td><t t-esc="line.bank_id.name or ''"/></td>
+                                <td><t t-esc="line.bkash_account_number or ''"/></td>
+                                <td><t t-esc="'%.2f' % line.amount"/></td>
+                            </tr>
+                        </t>
+                    </tbody>
+
+                    <tfoot>
+                        <tr class="table-header">
+                            <td colspan="7">Total</td>
+                            <td><t t-esc="'%.2f' % sum(p.amount for p in o.payment_line_ids)"/></td>
+<!--                            <td colspan="4"></td>-->
+                        </tr>
+                    </tfoot>
+                </table>
+
+                <!-- SIGNATURE BLOCK -->
+<!--                <table class="signature" style="width:100%; margin-top:20px;">-->
+<!--                    <tr>-->
+<!--                        <td style="width:33%;">Prepared By:<br/><br/>______________________</td>-->
+<!--                        <td style="width:33%;">Checked By:<br/><br/>______________________</td>-->
+<!--                        <td style="width:33%;">Approved By:<br/><br/>______________________</td>-->
+<!--                    </tr>-->
+<!--                </table>-->
+
+            </div>
+        </t>
+    </t>
+</template>
+</odoo>

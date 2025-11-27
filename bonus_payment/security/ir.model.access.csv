@@ -6,3 +6,4 @@ access_bonus_payment_line_user,bonus.payment.line.user,model_bonus_payment_line,
 access_bonus_payment_line_manager,bonus.payment.line.manager,model_bonus_payment_line,account.group_account_manager,1,1,1,1
 access_bonus_payment_line_accountant,bonus.payment.line.accountant,model_bonus_payment_line,account.group_account_user,1,1,1,0
 access_bonus_payment_company_summary_user,bonus.payment.company.summary.user,model_bonus_payment_company_summary,base.group_user,1,1,1,1
+bonus_payment.access_bonus_payment_bank_advice_wizard,access_bonus_payment_bank_advice_wizard,bonus_payment.model_bonus_payment_bank_advice_wizard,base.group_user,1,1,1,1

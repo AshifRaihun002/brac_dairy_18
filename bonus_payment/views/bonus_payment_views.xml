@@ -7,8 +7,13 @@
         <field name="arch" type="xml">
             <form string="Bonus Payment">
                 <header>
-                    <button name="action_load_batch_lines" string="Load Batch Lines" type="object" 
-                            invisible="state == 'paid' or not bonus_batch_ids" 
+                    <button name="action_print_bank_advice"
+                            type="object"
+                            class="btn-primary"
+                            string="Print Bank Advice"/>
+
+                    <button name="action_load_batch_lines" string="Load Batch Lines" type="object"
+                            invisible="state == 'paid' or not bonus_batch_ids"
                             class="btn-primary" icon="fa-refresh"
                             help="Load payment lines from selected bonus batches"/>
                     <button name="action_confirm" string="Confirm Payment" type="object" 
