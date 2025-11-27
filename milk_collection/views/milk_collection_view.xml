@@ -305,6 +305,11 @@
                     <field name="producer_service_count" widget="statinfo" string="Producer Services"/>
                 </button>
             </div>
+
+            <xpath expr="//sheet/group[1]/group[2]/field[@name='category_id']" position="after">
+                <field name="is_dropout_producer" widget="boolean_toggle" readonly="1" force_save="1"
+                       invisible="not is_dropout_producer"/>
+            </xpath>
         </field>
     </record>
 

@@ -17,6 +17,7 @@ class SaleOrder(models.Model):
                                                string='Service Type', tracking=True)
     adjustment_type = fields.Selection([('cash', 'Cash'), ('milk_bill', 'Milk Bill')], string='Adjustment Type', tracking=True)
     total_month = fields.Integer(string='Total Month', tracking=True, default=1)
+    total_weeks = fields.Integer(string='Total Weeks', default=1, tracking=True)
     is_installment_generated = fields.Boolean(string='Installment Generated', default=False)
     installment_ids = fields.One2many('producer.service.installment', 'sale_order_id', string='Installments')
 
@@ -34,23 +35,23 @@ class SaleOrder(models.Model):
         if not self.is_producer_service or self.producer_service_type != 'loan':
             raise UserError(_("This order is not a producer service loan!"))
 
-        if self.total_month <= 0:
-            raise UserError(_("Total months must be greater than 0."))
+        if self.total_weeks <= 0:
+            raise UserError(_("Total weeks must be greater than 0."))
 
         if self.amount_total <= 0:
             raise UserError(_("Order amount must be greater than 0."))
 
         self.installment_ids.unlink()
 
-        total_weeks = self.total_month * 4  # strictly 4 weeks per month
+        total_weeks = self.total_weeks
         base_amount = round(self.amount_total / total_weeks, 2)
 
         installments = []
         total_created = 0.0
         current_date = self.date_order.date() if self.date_order else fields.Date.today()
 
-        for week in range(total_weeks):
-            if week == total_weeks - 1:
+        for index in range(total_weeks):
+            if index == total_weeks - 1:
                 amount = round(self.amount_total - total_created, 2)
             else:
                 amount = base_amount
@@ -66,12 +67,6 @@ class SaleOrder(models.Model):
             })
 
             current_date += timedelta(days=7)
-
-            if (week + 1) % 4 == 0:
-                if current_date.month == 12:
-                    current_date = date(current_date.year + 1, 1, 1)
-                else:
-                    current_date = date(current_date.year, current_date.month + 1, 1)
 
         self.env['producer.service.installment'].sudo().create(installments)
         self.is_installment_generated = True

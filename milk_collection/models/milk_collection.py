@@ -12,7 +12,9 @@ class MilkCollection(models.Model):
     _order = 'date desc'
 
     def _get_default_warehouse(self):
-        return self.env['stock.warehouse'].search([('company_id', '=', self.env.company.id)], limit=1)
+        return self.env['stock.warehouse'].search([('company_id', '=', self.env.company.id),
+                                                   ('is_main_collection_point', '=', True)],
+                                                  limit=1)
 
     name = fields.Char(string='Milk Collection Reference', required=True, default='New', readonly=True, copy=False)
     date = fields.Date(string='Date', required=True, default=fields.Date.context_today, tracking=True)
@@ -305,52 +307,54 @@ class MilkCollection(models.Model):
     def _create_milk_picking(self):
         chilling_center = self.chilling_center_id
         milk_source_loc = chilling_center.milk_source_location_id
-        lines_by_location = {}
+        milk_destination_warehouse = self.env['stock.warehouse'].sudo().search([('company_id', '=', chilling_center.id),
+                                                                                ('is_main_collection_point', '=', True)],
+                                                                               limit=1)
+        if not milk_destination_warehouse:
+            raise UserError(_("Main Collection Point not found!"))
 
-        for line in self.milk_collection_line_ids:
-            if not line.location_id:
-                raise UserError(
-                    _("Please set a Cooling Tanker (location) for line: %s") % (line.name or line.partner_id.name))
-            lines_by_location.setdefault(line.location_id, []).append(line)
+        picking = self.env['stock.picking'].sudo().create({
+            'picking_type_id': milk_destination_warehouse.in_type_id.id,
+            'location_id': milk_source_loc.id,
+            'location_dest_id': milk_destination_warehouse.lot_stock_id.id,
+            'origin': self.name,
+            'milk_collection_id': self.id
+        })
 
-        pickings = []
-        for location, lines in lines_by_location.items():
-            picking = self.env['stock.picking'].sudo().create({
-                'picking_type_id': self.warehouse_id.in_type_id.id,
-                'location_id': milk_source_loc.id,
-                'location_dest_id': location.id,
-                'origin': self.name,
-                'milk_collection_id': self.id
-            })
+        total_qty = sum(line.quantity for line in self.milk_collection_line_ids)
+        lines = self.milk_collection_line_ids
 
-            total_qty = sum(line.quantity for line in lines)
-            move = self.env['stock.move'].sudo().create({
-                'name': _("Milk Collected"),
-                'product_id': lines[0].product_id.id,
-                'product_uom_qty':total_qty,
-                'quantity': total_qty,
-                'product_uom': lines[0].product_id.uom_id.id,
-                'location_id': milk_source_loc.id,
-                'location_dest_id': location.id,
-                'picking_id': picking.id,
-            })
+        move = self.env['stock.move'].sudo().create({
+            'name': _("Milk Collected"),
+            'product_id': lines[0].product_id.id,
+            'product_uom_qty':total_qty,
+            'quantity': total_qty,
+            'product_uom': lines[0].product_id.uom_id.id,
+            'location_id': milk_source_loc.id,
+            'location_dest_id': milk_destination_warehouse.lot_stock_id.id,
+            'picking_id': picking.id,
+        })
 
-            picking.move_ids_without_package = [(6, 0, [move.id])]
-            picking.sudo().button_validate()
-            pickings.append(picking)
+        picking.move_ids_without_package = [(6, 0, [move.id])]
+        picking.sudo().button_validate()
 
-        return pickings
+        return picking
 
     def _create_chemical_consumption_picking(self):
         if not self.chemical_consumption_line_ids:
             return
 
         chilling_center = self.chilling_center_id
-        chem_source_loc = self.warehouse_id.lot_stock_id
+        main_cp = self.env['stock.warehouse'].sudo().search([('company_id', '=', chilling_center.id),
+                                                             ('is_main_collection_point', '=', True)], limit=1)
+        if not main_cp:
+            raise UserError(_("Main Collection Point not found!"))
+
+        chem_source_loc = main_cp.lot_stock_id
         chem_dest_loc = chilling_center.chemical_consumption_location_id
 
         picking = self.env['stock.picking'].sudo().create({
-            'picking_type_id': self.warehouse_id.int_type_id.id,
+            'picking_type_id': main_cp.int_type_id.id,
             'location_id': chem_source_loc.id,
             'location_dest_id': chem_dest_loc.id,
             'origin': f"Chemical Consumption - {self.name}",
@@ -380,11 +384,16 @@ class MilkCollection(models.Model):
             return
 
         chilling_center = self.chilling_center_id
-        chem_source_loc = self.warehouse_id.lot_stock_id
+        main_cp = self.env['stock.warehouse'].sudo().search([('company_id', '=', chilling_center.id),
+                                                             ('is_main_collection_point', '=', True)], limit=1)
+        if not main_cp:
+            raise UserError(_("Main Collection Point not found!"))
+
+        chem_source_loc = main_cp.lot_stock_id
         chem_dest_loc = chilling_center.chemical_consumption_location_id
 
         picking = self.env['stock.picking'].sudo().create({
-            'picking_type_id': self.warehouse_id.int_type_id.id,
+            'picking_type_id': main_cp.int_type_id.id,
             'location_id': chem_source_loc.id,
             'location_dest_id': chem_dest_loc.id,
             'origin': f"Volume Consumption - {self.name}",
@@ -907,6 +916,34 @@ class MilkCollectionLine(models.Model):
                     raise UserError(
                         f"Fat and CLR values must be between {minimum_fat} and {maximum_fat} and between {minimum_clr} and {maximum_clr}!")
 
+    @api.onchange('fat', 'clr')
+    def _onchange_fat_clr(self):
+        for line in self:
+            if not line.fat or not line.clr:
+                return
+
+            chart = line.chilling_center_id.active_price_chart_id
+            if not chart or not chart.line_ids:
+                return
+
+            minimum_fat = min(chart.line_ids.mapped('fat'))
+            maximum_fat = max(chart.line_ids.mapped('fat'))
+            minimum_clr = min(chart.line_ids.mapped('clr'))
+            maximum_clr = max(chart.line_ids.mapped('clr'))
+
+            if line.fat < minimum_fat or line.fat > maximum_fat or \
+                    line.clr < minimum_clr or line.clr > maximum_clr:
+                line.fat = line.clr = 0
+                return {
+                    'warning': {
+                        'title': "Invalid Fat/CLR",
+                        'message': (
+                            f"Fat must be {minimum_fat}–{maximum_fat} and "
+                            f"CLR must be {minimum_clr}–{maximum_clr}!"
+                        )
+                    }
+                }
+
     @api.constrains('quantity')
     def _check_quantity(self):
         for line in self:
@@ -962,6 +999,32 @@ class ResPartner(models.Model):
     milk_collection_count = fields.Integer(string="Milk Collection Count", compute='_compute_milk_collection_count', store=True)
     producer_service_ids = fields.One2many('producer.service', 'partner_id', string="Producer Services")
     producer_service_count = fields.Integer(string="Producer Service Count", compute='_compute_producer_service_count', store=True)
+
+    is_dropout_producer = fields.Boolean(string="Is Dropout Producer", default=False)
+
+    @api.model
+    def _cron_make_dropout_producer(self):
+        active_producers = self.sudo().search(['|', ('is_farmer', '=', True),
+                                                    ('is_society_manager', '=', True)])
+
+        for producer in active_producers:
+            last_collection = self.env['milk.collection.line'].sudo().search([
+                ('partner_id', '=', producer.id),
+                ('state', '=', 'complete')
+            ], order='collection_date desc', limit=1)
+
+            if not last_collection:
+                producer.is_dropout_producer = False
+                continue
+
+            last_collection_date = last_collection.collection_date
+            today = fields.Date.context_today(self)
+            days_since_last_collection = (today - last_collection_date).days
+            if days_since_last_collection > 360:
+                producer.is_dropout_producer = True
+                producer.message_post(
+                    body=f"{producer.name} has been marked as dropout producer by the system!",
+                )
 
     @api.depends('producer_service_ids')
     def _compute_producer_service_count(self):
