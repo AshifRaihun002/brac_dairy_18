@@ -172,6 +172,7 @@
         <field name="arch" type="xml">
             <field name="code" position="after">
                 <field name="is_collection_point"/>
+                <field name="is_main_collection_point" invisible="is_collection_point == False"/>
                 <field name="area_id" options="{'no_create': True}" invisible="is_collection_point == False"/>
                 <field name="region_id" options="{'no_create': True}" invisible="is_collection_point == False"/>
             </field>
