@@ -10,10 +10,10 @@
                     <button class="oe_highlight btn btn-success"
                             invisible="state in ('confirm','approval_pending','done')" name="confirm" string="Confirm"
                             type="object"/>
-                    <button class="oe_highlight" invisible="state in ('done','cancel') or not is_user_approver"
+                    <button class="oe_highlight" invisible="state in ('done','cancel','draft') or not is_user_approver"
                             name="approve_fp" string="Approve" type="object"/>
                     <button class="oe_highlight btn btn-warning"
-                            invisible="state in ('confirm','done') or not is_user_approver" name="send_back_note"
+                            invisible="state in ('confirm','done','draft',) or not is_user_approver" name="send_back_note"
                             string="Send Back" type="object"/>
                     <button class="oe_highlight btn-warning"
                             invisible="state in ('confirm','approval_pending','done') or not is_user_approver"
@@ -93,7 +93,7 @@
                         <page string="Framework Agreement Lines">
                             <field name="line_ids"
                                    readonly="state=='done' or (state =='approval_pending' and not is_user_approver)">
-                                <list>
+                                <list create="true" edit="true" editable="bottom" readonly="parent.state == 'done'">
                                     <field column_invisible="1" name="rfq_line_ids"/>
                                     <field column_invisible="1" name="rfq_id"/>
                                     <field column_invisible="1" name="has_foreign"/>

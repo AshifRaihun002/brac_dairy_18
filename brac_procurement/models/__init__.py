@@ -25,3 +25,4 @@ from . import replenishment_schedule
 from . import repeat_purchase_config
 from . import res_hr_department
 from . import product_category_inherite
+
