@@ -1261,3 +1261,24 @@ class FarmerBonusBatchSummary(models.Model):
             else:
                 record.eligible_percentage = 0
                 record.non_eligible_percentage = 0
+
+
+
+class MilkCollection(models.Model):
+    _inherit = 'milk.collection'
+
+    @api.constrains('date')
+    def _check_bonus_date(self):
+        for record in self:
+            if record.date:
+                existing_bonus = self.env['farmer.bonus.batch'].sudo().search([
+                    ('bonus_time_range_id.date_start', '<=', record.date),
+                    ('bonus_time_range_id.date_end', '>=', record.date),
+                    ('chilling_center_ids', 'in', record.chilling_center_id.id),
+                    ('state', 'not in', ('draft', 'cancelled'))
+                ], limit=1)
+
+                if existing_bonus:
+                    raise UserError(_(
+                        "Milk collection on %s is not allowed because it falls within a farmer bonus (%s)!") %
+                                    (record.date.strftime('%d-%m-%Y'), existing_bonus.name))
