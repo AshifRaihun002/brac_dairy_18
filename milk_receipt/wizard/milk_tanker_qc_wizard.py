@@ -117,8 +117,8 @@ class MilkTankerQCWizard(models.TransientModel):
         # --- Main headers ---
         sheet.merge_range('A1:AU1', 'BRAC Dairy and Food project', header_format)
         sheet.merge_range('A2:AU2', 'Tanker wise Challan Fat,CLR & Qty. Calculation Status', header_format)
-        sheet.merge_range('A3:AU3', f'Month : {fields.Date.today().strftime("%B-%Y")}', title_format)
-        sheet.merge_range('AD3:AF3', f'Date : {fields.Date.today().strftime("%d.%m.%y")}', title_format)
+        sheet.merge_range('A3:AU3', f'Month : {fields.Date.today().strftime("%d.%m.%y")}', title_format)
+        # sheet.merge_range('AD4:AF4', f'Date : {fields.Date.today().strftime("%d.%m.%y")}', title_format)
 
         # --- Column headers ---
         headers = [
