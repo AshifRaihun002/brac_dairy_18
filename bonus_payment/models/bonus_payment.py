@@ -207,6 +207,15 @@ class BonusPayment(models.Model):
         store=True
     )
 
+    def action_print_bank_advice(self):
+        return {
+            'type': 'ir.actions.act_window',
+            'res_model': 'bonus.payment.bank.advice.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'default_payment_id': self.id},
+        }
+
     @api.onchange('bonus_time_range_id')
     def _onchange_bonus_time_range_id(self):
         """Clear bonus batches when bonus period changes"""
