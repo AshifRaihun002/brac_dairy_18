@@ -27,7 +27,7 @@
                     <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,in_progress,approved,cancel"/>
                 </header>
                 <sheet>
-                    <field name="producer_image" widget="image" class="oe_avatar" required="1"/>
+                    <field name="producer_image" widget="image" class="oe_avatar"/>
 
                     <div class="oe_button_box" name="button_box">
                         <button name="action_view_partner"
@@ -66,30 +66,30 @@
 
                     <group string="General Information">
                         <group>
-                            <field name="registration_date" required="1" readonly="state in ('approved', 'cancel')"/>
+                            <field name="registration_date" readonly="state in ('approved', 'cancel')"/>
                             <field name="producer_code" required="1" readonly="state in ('approved', 'cancel')"/>
                             <field name="collection_point_id" options="{'no_create_edit': True, 'no_create': True}"
-                                   domain="[('company_id', '=', company_id)]" required="1" readonly="state in ('approved', 'cancel')"/>
+                                   domain="[('company_id', '=', company_id)]" readonly="state in ('approved', 'cancel')"/>
                             <field name="father_husband_name" readonly="state in ('approved', 'cancel')"/>
-                            <field name="village" readonly="state in ('approved', 'cancel') or survey_id != False" required="1"/>
-                            <field name="post_office" readonly="state in ('approved', 'cancel')" required="1"/>
+                            <field name="village" readonly="state in ('approved', 'cancel') or survey_id != False"/>
+                            <field name="post_office" readonly="state in ('approved', 'cancel')"/>
                             <field name="upazila_id" options="{'no_create': True, 'no_create_edit': True}"
-                                   readonly="state in ('approved', 'cancel')" required="1"/>
+                                   readonly="state in ('approved', 'cancel')"/>
                             <field name="district_id" options="{'no_create': True, 'no_create_edit': True}"/>
                             <field name="division_id" options="{'no_create': True, 'no_create_edit': True}"/>
-                            <field name="nationality" readonly="1" force_save="1" required="1"/>
+                            <field name="nationality" readonly="1" force_save="1"/>
                             <field name="nominee_attachment" readonly="state in ('approved', 'cancel')"/>
                             <field name="nominee_name" readonly="state in ('approved', 'cancel')" />
                             <field name="spouse_name" readonly="state in ('approved', 'cancel')" />
                         </group>
 
                         <group>
-                            <field name="gender" readonly="state in ('approved', 'cancel')" required="1"/>
+                            <field name="gender" readonly="state in ('approved', 'cancel')"/>
                             <field name="blood_group" readonly="state in ('approved', 'cancel')"/>
                             <field name="religion" readonly="state in ('approved', 'cancel')"/>
                             <field name="marital_status" readonly="state in ('approved', 'cancel')"/>
-                            <field name="nid_number" required="1" readonly="state in ('approved', 'cancel')"/>
-                            <field name="mobile_number" required="1" readonly="state in ('approved', 'cancel')"/>
+                            <field name="nid_number" readonly="state in ('approved', 'cancel')"/>
+                            <field name="mobile_number" readonly="state in ('approved', 'cancel')"/>
                             <field name="dairy_milk_prod" readonly="state in ('approved', 'cancel')"/>
                             <field name="present_milking_cow" readonly="state in ('approved', 'cancel')"/>
                             <field name="remarks" readonly="state in ('approved', 'cancel')"/>

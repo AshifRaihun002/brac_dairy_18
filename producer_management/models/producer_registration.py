@@ -285,6 +285,30 @@ class ProducerRegistration(models.Model):
 
                 rec.approval_stage_id = first_stage.id
 
+                required_fields = [
+                    'producer_image',
+                    'registration_date',
+                    'collection_point_id',
+                    'village',
+                    'post_office',
+                    'upazila_id',
+                    'nationality',
+                    'gender',
+                    'nid_number',
+                    'mobile_number',
+                ]
+
+                missing_fields = []
+                for field in required_fields:
+                    if not rec[field]:
+                        field_label = rec._fields[field].string or field
+                        missing_fields.append(field_label)
+
+                if missing_fields:
+                    raise UserError(_(
+                        "Please fill all the required fields:\n• %s"
+                    ) % "\n• ".join(missing_fields))
+
                 if not rec.mobile_banking and not rec.bank_information:
                     raise UserError(_("Either Mobile Banking or Bank Information must be selected!"))
 
