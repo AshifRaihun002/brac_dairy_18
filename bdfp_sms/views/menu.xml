@@ -1,0 +1,18 @@
+<odoo>
+    <menuitem id="menu_bdfp_sms_root"
+              name="BDFP SMS"
+              groups="base.group_erp_manager"
+              web_icon="bdfp_sms,static/description/icon.png"/>
+
+    <menuitem id="menu_bdfp_sms_credential"
+              name="Credentials"
+              sequence="20"
+              parent="menu_bdfp_sms_root"
+              action="action_bdfp_sms_credential"/>
+
+    <menuitem id="menu_bdfp_sms_tracker"
+              name="Tracker"
+              parent="menu_bdfp_sms_root"
+              sequence="10"
+              action="action_bdfp_sms_tracker"/>
+</odoo>
