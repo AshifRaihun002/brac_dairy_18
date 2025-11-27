@@ -1,5 +1,9 @@
 from odoo import models, fields, api, _
 from odoo.exceptions import UserError
+import logging
+import re
+
+_logger = logging.getLogger(__name__)
 
 
 class FarmerBonusRange(models.Model):
@@ -80,7 +84,7 @@ class FarmerBill(models.Model):
                 ('addition_type', '!=', 'ai_bill_incentive'),
             ])
 
-            total_available = line.total_amount + line.carrying_cost_addition + line.commission_addition + line.ai_bill_incentive
+            total_available = line.total_amount + line.carrying_cost_addition + line.commission_addition + line.ai_bill_incentive + line.milk_incentive
 
             if add_ded_records:
                 other_add = sum(add_ded_records.filtered(
@@ -520,6 +524,12 @@ class FarmerBill(models.Model):
             for add_ded in line.add_deduction_ids.filtered(lambda a: a.state == 'confirmed' and not a.is_adjusted):
                 add_ded.action_adjust()
 
+            if line.chilling_center_id.is_sms_active:
+                try:
+                    line._send_sms()
+                except Exception as e:
+                    _logger.error(e)
+
         self.state = 'approved'
         self.message_post(body=_("All adjustments have been processed for Farmer Bill %s.") % self.name)
 
@@ -551,6 +561,7 @@ class FarmerBillLine(models.Model):
     commission_addition = fields.Float(string="Commission Addition", default=0.0, compute="_compute_totals", store=True)
     incentive_addition = fields.Float(string="Milk Purchase Incentive Addition", default=0.0) # not using after first training
     ai_bill_incentive = fields.Float(string="AI Bill Incentive", default=0.0)
+    milk_incentive = fields.Float(string="Milk Incentive", default=0.0)
     other_addition = fields.Float(string="Other Additions", default=0.0)
 
     loan_deduction = fields.Float(string="Loan Deduction", default=0.0)
@@ -654,6 +665,7 @@ class FarmerBillLine(models.Model):
 
     def _generate_carrying_commission_incentive(self):
         Incentive = self.env['additional.addition.deduction'].sudo()
+        MilkIncentive = self.env['milk.incentive.line'].sudo()
         for line in self:
             if line.producer_id and line.farmer_bill_id.date_start and line.farmer_bill_id.date_end:
                 incentives = Incentive.search([
@@ -668,10 +680,20 @@ class FarmerBillLine(models.Model):
                 if incentives:
                     line.ai_bill_incentive = sum(incentives.mapped('amount'))
 
-    @api.depends('carrying_cost_addition', 'commission_addition', 'ai_bill_incentive', 'other_addition')
+                milk_incentives = MilkIncentive.search([
+                    ('partner_id', '=', line.producer_id.id),
+                    ('company_id', '=', line.chilling_center_id.id),
+                    ('incentive_id.date', '>=', line.farmer_bill_id.date_start),
+                    ('incentive_id.date', '<=', line.farmer_bill_id.date_end),
+                    ('state', '=', 'confirm'),
+                ])
+                if milk_incentives:
+                    line.milk_incentive = sum(milk_incentives.mapped('amount'))
+
+    @api.depends('carrying_cost_addition', 'commission_addition', 'ai_bill_incentive', 'other_addition', 'milk_incentive')
     def _compute_total_addition(self):
         for line in self:
-            line.total_addition = line.carrying_cost_addition + line.commission_addition + line.ai_bill_incentive + line.other_addition
+            line.total_addition = line.carrying_cost_addition + line.commission_addition + line.ai_bill_incentive + line.other_addition + line.milk_incentive
 
     @api.depends('loan_deduction', 'other_deduction', 'passbook_deduction', 'cattle_feed_deduction', 'vaccine_deduction',
                  'milk_procurement_products_deduction', 'deworming_deduction', 'ai_deduction', 'medicine_deduction',
@@ -730,4 +752,43 @@ class FarmerBillLine(models.Model):
             'target': 'new',
         }
 
+    def _send_sms(self):
+        for record in self:
+            raw_mobile = record.producer_id.mobile or record.producer_id.phone or ""
+            clean_mobile = re.sub(r'\D', '', raw_mobile)
 
+            sms = self.env['bdfp.sms.tracker'].sudo().create(
+                {
+                    'partner_id': record.producer_id.id,
+                    'mobile': clean_mobile,
+                    'message': f'Hello {record.producer_id.name}, Your Milk Bill has been generated successfully. Milk Amount: {record.total_amount},'
+                               f'Total Deduction: {record.total_deduction}, Total Addition: {record.total_addition} '
+                               f'and Net Bill: {record.net_payable}. \n'
+                               f'Thank you for being with BRAC Dairy!'
+                }
+            )
+
+            try:
+                sms.sudo().send_sms()
+            except Exception as e:
+                _logger.error(e)
+
+
+class MilkCollection(models.Model):
+    _inherit = 'milk.collection'
+
+    @api.constrains('date')
+    def _check_milk_bill_date(self):
+        for record in self:
+            if record.date:
+                existing_bill = self.env['farmer.bill'].sudo().search([
+                    ('date_start', '<=', record.date),
+                    ('date_end', '>=', record.date),
+                    ('chilling_center_ids', 'in', record.chilling_center_id.id),
+                    ('state', 'in', ('approved', 'paid'))
+                ], limit=1)
+
+                if existing_bill:
+                    raise UserError(_(
+                        "Milk collection on %s is not allowed because it falls within a farmer bill (%s)!") %
+                                    (record.date.strftime('%d-%m-%Y'), existing_bill.name))

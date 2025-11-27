@@ -9,11 +9,11 @@
     'author': "MISL",
 
     'category': 'Uncategorized',
-    'version': '18.0.0.25',
+    'version': '18.0.0.26',
     'license': 'LGPL-3',
 
     'depends': ['base', 'mail', 'milk_collection', 'organizational_structure', 'loan_management', 'producer_management',
-                'farmer_bonus', 'account', 'account_accountant'],
+                'farmer_bonus', 'account', 'account_accountant', 'bdfp_sms'],
 
     'data': [
         'security/ir.model.access.csv',

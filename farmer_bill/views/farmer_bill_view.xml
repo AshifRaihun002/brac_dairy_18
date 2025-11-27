@@ -310,6 +310,7 @@
                                     <field name="carrying_cost_addition" optional="hide" sum="Total Carrying Cost"/>
                                     <field name="commission_addition" optional="hide" sum="Total Commission"/>
                                     <field name="ai_bill_incentive" optional="hide" sum="Total AI Bill Incentive"/>
+                                    <field name="milk_incentive" optional="hide" sum="Total Milk Incentive"/>
                                     <field name="other_addition" optional="hide" sum="Total Other Addition"/>
                                     <field name="total_addition" optional="show" sum="Total Addition"/>
 
@@ -369,6 +370,7 @@
                                                 <field name="carrying_cost_addition" readonly="1"/>
                                                 <field name="commission_addition" readonly="1"/>
                                                 <field name="ai_bill_incentive" readonly="1"/>
+                                                <field name="milk_incentive" readonly="1"/>
                                                 <field name="other_addition" readonly="1"/>
                                                 <field name="total_addition" readonly="1"/>
                                             </group>
@@ -490,6 +492,7 @@
                             <field name="carrying_cost_addition" readonly="1"/>
                             <field name="commission_addition" readonly="1"/>
                             <field name="ai_bill_incentive" readonly="1"/>
+                            <field name="milk_incentive" readonly="1"/>
                             <field name="other_addition" readonly="1"/>
                             <field name="total_addition" readonly="1"/>
                         </group>
@@ -582,6 +585,7 @@
                 <field name="carrying_cost_addition" optional="hide" sum="Total Carrying Cost"/>
                 <field name="commission_addition" optional="hide" sum="Total Commission"/>
                 <field name="ai_bill_incentive" optional="hide" sum="Total AI Bill Incentive"/>
+                <field name="milk_incentive" optional="hide" sum="Total Milk Incentive"/>
                 <field name="other_addition" optional="hide" sum="Total Other Addition"/>
                 <field name="total_addition" sum="Total Addition"/>
                 <field name="loan_deduction" optional="hide" sum="Total Loan Deduction"/>
@@ -610,6 +614,7 @@
                 <field name="carrying_cost_addition" sum="Total Carrying Cost"/>
                 <field name="commission_addition" sum="Total Commission"/>
                 <field name="ai_bill_incentive" sum="Total AI Bill Incentive"/>
+                <field name="milk_incentive" sum="Total Milk Incentive"/>
                 <field name="other_addition" sum="Total Other Addition"/>
                 <field name="total_addition" sum="Total Addition"/>
             </list>
@@ -669,7 +674,7 @@
     </record>
 
     <menuitem id="menu_bonus_time_range_farmer"
-              name="Time Range"
+              name="Time Range (Farmer Bill)"
               parent="menu_farmer_billing_root"
               action="action_bonus_time_range_farmer"
               groups="farmer_bill.farmer_bill_configuration_group"
