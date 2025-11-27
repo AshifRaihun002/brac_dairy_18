@@ -107,6 +107,11 @@ class CashRequisition(models.Model):
         string='Sending Chilling Center'
     )
 
+    def action_send_mail(self):
+        self.ensure_one()
+        mail_template = self.env.ref('cash_requisition.cash_requisition_mail_template')
+        mail_template.sudo().send_mail(self.id, force_send=True)
+
 
     @api.depends('account_move_ids')
     def _compute_journal_entry_count(self):
