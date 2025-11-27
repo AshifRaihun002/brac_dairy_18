@@ -11,21 +11,15 @@ Long description of module's purpose
     'author': "My Company",
     'website': "https://www.yourcompany.com",
 
-    # Categories can be used to filter modules in modules listing
-    # Check https://github.com/odoo/odoo/blob/15.0/odoo/addons/base/data/ir_module_category_data.xml
-    # for the full list
     'category': 'Uncategorized',
-    'version': '18.0.3.8',
+    'version': '18.0.3.9',
     'license': 'LGPL-3',
     'depends': ['base', 'fleet_management', 'milk_delivery', 'report_xlsx'],
 
-    # always loaded
     'data': [
         'data/ir_sequence.xml',
         'security/ir.model.access.csv',
-        # 'security/fleet_vehicle_cip_security.xml',
         'views/fleet_trip_views.xml',
-        'views/fleet_trip_cip_views.xml',
         'views/inherit_milk_delivery.xml',
         'views/fleet_trip_vehicle_log.xml',
         'views/inherited_hr_employee_view.xml',
@@ -41,11 +35,8 @@ Long description of module's purpose
         'wizard/dispatch_challan_summary_report_view.xml'
 
     ],
-    # only loaded in demonstration mode
     'demo': [
         'demo/demo.xml',
     ],
-    'migration_scripts': [
-        'migrations/18.0.1.0.0/pre-migration.py',
-    ],
+
 }

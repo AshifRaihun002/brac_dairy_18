@@ -1,8 +1,9 @@
 from email.policy import default
 
 from odoo import models, fields, api, _
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, AccessError, ValidationError
 
+# Model references will be checked at runtime
 
 # class ResCompany(models.Model):
 #     _inherit = 'res.company'
@@ -466,102 +467,6 @@ class FleetTrip(models.Model):
             }
         }
 
-    # CIP Related Fields
-    cip_count = fields.Integer('CIP Count', compute='_compute_cip_count')
-    last_cip_time = fields.Datetime('Last CIP Time', compute='_compute_last_cip_info', store=True)
-    last_cip_id = fields.Many2one('fleet.vehicle.cip', 'Last CIP', compute='_compute_last_cip_info', store=True)
-    time_since_last_cip = fields.Float('Hours Since Last CIP', compute='_compute_time_since_last_cip')
-    cip_status = fields.Selection([
-        ('clean', 'Clean'),
-        ('requires_sterilization', 'Requires Sterilization'),
-        ('requires_full_cip', 'Requires Full CIP'),
-        ('unknown', 'Unknown')
-    ], string='CIP Status', default='unknown', compute='_compute_cip_status', store=True)
-    cip_ids = fields.One2many('fleet.vehicle.cip', 'trip_id', 'CIP Records')
-
-    @api.depends('cip_ids')
-    def _compute_cip_count(self):
-        for trip in self:
-            trip.cip_count = len(trip.cip_ids)
-
-    @api.depends('cip_ids')
-    def _compute_last_cip_info(self):
-        for trip in self:
-            last_cip = self.env['fleet.vehicle.cip'].search([
-                ('trip_id', '=', trip.id)
-            ], order='create_date desc', limit=1)
-            trip.last_cip_id = last_cip.id if last_cip else False
-            trip.last_cip_time = last_cip.create_date if last_cip else False
-
-    @api.depends('last_cip_time')
-    def _compute_time_since_last_cip(self):
-        for trip in self:
-            if trip.last_cip_time:
-                delta = fields.Datetime.now() - fields.Datetime.from_string(trip.last_cip_time)
-                trip.time_since_last_cip = delta.total_seconds() / 3600  # Convert to hours
-            else:
-                trip.time_since_last_cip = 0.0
-
-    @api.depends('time_since_last_cip')
-    def _compute_cip_status(self):
-        for trip in self:
-            if trip.vehicle_id.fleet_body_type != 'tanker':
-                trip.cip_status = 'unknown'
-                continue
-
-            if not trip.time_since_last_cip:
-                # trip.cip_status = 'requires_full_cip'
-                trip.cip_status = 'unknown'
-            elif trip.time_since_last_cip < 24:
-                trip.cip_status = 'clean'
-            elif trip.time_since_last_cip > 24 and trip.time_since_last_cip < 48:
-                trip.cip_status = 'requires_sterilization'
-            else:
-                trip.cip_status = 'requires_full_cip'
-
-    def action_view_cip_records(self):
-        self.ensure_one()
-        return {
-            'name': 'CIP Records',
-            'type': 'ir.actions.act_window',
-            'res_model': 'fleet.vehicle.cip',
-            'view_mode': 'tree,form',
-            'domain': [('trip_id', '=', self.id)],
-            'context': {
-                'default_trip_id': self.id,
-                'default_vehicle_id': self.vehicle_id.id,
-            }
-        }
-
-    def action_create_cip(self):
-        self.ensure_one()
-        return {
-            'name': 'Create CIP',
-            'type': 'ir.actions.act_window',
-            # 'res_model': 'fleet.vehicle.cip',
-            'res_model': 'fleet.cip',
-            'view_mode': 'form',
-            'target': 'current',
-            'context': {
-                'default_vehicle_id': self.vehicle_id.id,
-                # 'default_trip_id': self.id,
-                'default_fleet_trip_id': self.id,
-            }
-        }
-
-    def action_check_cip_status(self):
-        self.ensure_one()
-        self._compute_cip_status()
-        return {
-            'type': 'ir.actions.client',
-            'tag': 'display_notification',
-            'params': {
-                'title': 'CIP Status',
-                'message': f'CIP Status: {dict(self._fields["cip_status"].selection).get(self.cip_status)}',
-                'sticky': False,
-                'type': 'info',
-            }
-        }
 
     # Computed fields
     trip_count = fields.Integer(compute='_compute_trip_count', string='Trip Count')

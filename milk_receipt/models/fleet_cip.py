@@ -42,16 +42,35 @@ class FleetCIP(models.Model):
 
         help="Last trip of the vehicle"
     )
+    # vehicle_id = fields.Many2one(
+    #     'fleet.vehicle',
+    #     string='Vehicle No.',
+    #     required=True,
+    #     tracking=True,
+    #     help="Vehicle that requires CIP"
+    # )
+    # , ('state', '=', 'awaiting_cip')
+
     vehicle_id = fields.Many2one(
         'fleet.vehicle',
         string='Vehicle No.',
-        related='fleet_trip_id.vehicle_id',
+        compute='_compute_vehicle_id',
+        inverse='_inverse_vehicle_id',
         store=True,
-        readonly=False,
         tracking=True,
-        help="The selected vehicle for CIP (related to Trip)"
+        help="Vehicle that requires CIP"
     )
-    # , ('state', '=', 'awaiting_cip')
+    
+    @api.depends('fleet_trip_id.vehicle_id')
+    def _compute_vehicle_id(self):
+        for record in self:
+            if record.fleet_trip_id and record.fleet_trip_id.vehicle_id:
+                record.vehicle_id = record.fleet_trip_id.vehicle_id
+    
+    def _inverse_vehicle_id(self):
+        # This method is called when vehicle_id is set directly
+        # We don't need to do anything special here as the vehicle should come from the trip
+        pass
     cip_operator_id = fields.Many2one(
         'hr.employee',
         string='CIP Operator',
@@ -282,8 +301,10 @@ class FleetCIP(models.Model):
 
     def action_confirm_completion(self):
         """Confirm CIP completion and update vehicle status"""
-        self.ensure_one()
         for rec in self:
+            # Update the vehicle's CIP information
+            if rec.vehicle_id and rec.state != 'completed':
+                rec.vehicle_id._update_cip_info(rec)
             if rec.state != 'in_progress':
                 raise UserError(_("Only in-progress CIP records can be completed."))
             
@@ -302,10 +323,14 @@ class FleetCIP(models.Model):
             rec.write({
                 'state': 'completed'
             })
-            
+
+            rec.fleet_trip_id._compute_cip_status()
+
             # Update vehicle status to 'Ready for Trip'
             rec.vehicle_id.write({
                 'state': 'available',
+                'last_cip_time': rec.cip_datetime,
+                'outlet_lock_number': rec.tanker_outlet_loc_no if rec.tanker_outlet_loc_no else rec.vehicle_id.outlet_lock_number,
                 'last_cip_time': rec.cip_datetime,
                 'outlet_lock_number': rec.tanker_outlet_loc_no if rec.tanker_outlet_loc_no else rec.vehicle_id.outlet_lock_number,
                 # Don't set last_cip_id as it expects a different model

@@ -6,15 +6,25 @@
         <field name="model">fleet.trip</field>
         <field name="inherit_id" ref="fleet_trip.view_fleet_trip_form"/>
         <field name="arch" type="xml">
-            
+
             <!-- Add CIP Smart Button -->
             <xpath expr="//div[@name='button_box']" position="inside">
-                <button name="action_view_cip_records" type="object" class="oe_stat_button" icon="fa-tint" invisible="fleet_body_type != 'tanker'">
+                <button name="action_view_cip_records" 
+                        type="object" 
+                        class="oe_stat_button" 
+                        icon="fa-tint"
+                        invisible="fleet_body_type != 'tanker' or not vehicle_id"
+                        string=""
+                        help="View CIP Records for this vehicle">
                     <field name="cip_count" widget="statinfo" string="CIP Records"/>
                 </button>
-                <button name="action_create_cip" type="object" class="oe_stat_button" icon="fa-shower"
+                <button name="action_create_cip" 
+                        type="object" 
+                        class="oe_stat_button" 
+                        icon="fa-shower"
                         invisible="fleet_body_type != 'tanker' or state not in ('draft', 'confirmed')"
-                        string="Create CIP"/>
+                        string="Create CIP"
+                        context="{'default_vehicle_id': vehicle_id.id}"/>
             </xpath>
 
             <!-- Add CIP Information Tab -->
@@ -32,7 +42,8 @@
                                    decoration-warning="cip_status == 'requires_sterilization'"
                                    decoration-danger="cip_status == 'requires_full_cip'"
                                    decoration-muted="cip_status == 'unknown'" force_save="1"/>
-                            <button name="action_check_cip_status" string="Check CIP Status" type="object" class="btn-primary"/>
+                            <button name="action_check_cip_status" string="Check CIP Status" type="object"
+                                    class="btn-primary"/>
                         </group>
                     </group>
 
@@ -41,33 +52,52 @@
                             <h4 style="color: #2c3e50; margin-top: 0;">Time-Based CIP Requirements:</h4>
                             <ul style="list-style-type: none; padding-left: 0;">
                                 <li style="padding: 8px 0; border-bottom: 1px solid #ecf0f1;">
-                                    <strong style="color: #27ae60;">✓ Less than 24 hours:</strong> Vehicle is clean and available for dispatch
+                                    <strong style="color: #27ae60;">✓ Less than 24 hours:</strong>
+                                    Vehicle is clean and available for dispatch
                                 </li>
                                 <li style="padding: 8px 0; border-bottom: 1px solid #ecf0f1;">
-                                    <strong style="color: #f39c12;">⚠ 24-48 hours:</strong> Sterilization required before dispatch
+                                    <strong style="color: #f39c12;">⚠ 24-48 hours:</strong>
+                                    Sterilization required before dispatch
                                 </li>
                                 <li style="padding: 8px 0;">
-                                    <strong style="color: #e74c3c;">✗ More than 48 hours:</strong> Full CIP process required
+                                    <strong style="color: #e74c3c;">✗ More than 48 hours:</strong>
+                                    Full CIP process required
                                 </li>
                             </ul>
                         </div>
                     </group>
 
                     <group string="All CIP Records">
-                        <field name="cip_ids" nolabel="1" mode="kanban" readonly="1">
+                        <field name="cip_ids" nolabel="1" mode="kanban" readonly="1" force_save="1">
                             <kanban>
                                 <field name="name"/>
+                                <field name="fleet_trip_id"/>
+                                <field name="cip_datetime"/>
                                 <templates>
                                     <t t-name="card">
                                         <div class="oe_kanban_global_click">
                                             <div class="o_kanban_record_top">
                                                 <div class="o_kanban_record_title">
+                                                    <field name="fleet_trip_id" widget="many2one_avatar"/>
+                                                </div>
+                                                <div class="o_kanban_record_subtitle">
+                                                    <field name="cip_datetime"/>
+                                                </div>
+                                            </div>
+                                            <div class="o_kanban_record_body">
+                                                <div class="o_kanban_record_title">
                                                     <field name="name"/>
                                                 </div>
                                                 <div class="o_kanban_record_bottom">
-                                                    <div>Status: <field name="state" widget="badge"/></div>
-                                                    <div>Date: <field name="cip_datetime"/></div>
-                                                    <div>Operator: <field name="cip_operator_id"/></div>
+                                                    <div>Status:
+                                                        <field name="state" widget="badge"/>
+                                                    </div>
+                                                    <div>Date:
+                                                        <field name="cip_datetime"/>
+                                                    </div>
+                                                    <div>Operator:
+                                                        <field name="cip_operator_id"/>
+                                                    </div>
                                                 </div>
                                             </div>
                                         </div>
@@ -89,7 +119,8 @@
         <field name="arch" type="xml">
             <xpath expr="//search" position="inside">
                 <separator/>
-                <filter string="Requires CIP" name="filter_requires_cip" domain="[('cip_status', 'in', ('requires_sterilization', 'requires_full_cip'))]"/>
+                <filter string="Requires CIP" name="filter_requires_cip"
+                        domain="[('cip_status', 'in', ('requires_sterilization', 'requires_full_cip'))]"/>
                 <filter string="Clean" name="filter_clean" domain="[('cip_status', '=', 'clean')]"/>
                 <filter string="Tanker Trips" name="filter_tanker_trips" domain="[('fleet_body_type', '=', 'tanker')]"/>
             </xpath>
