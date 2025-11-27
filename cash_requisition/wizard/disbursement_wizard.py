@@ -215,5 +215,9 @@ class SendingWizard(models.TransientModel):
         self.cash_requisition_id.sending_cc_id = self.sending_cc_id
         self.cash_requisition_id.with_context({'sending_cc_id': self.sending_cc_id.id}).sudo().button_receive()
         self.cash_requisition_id.state = 'received'
+        try:
+            self.cash_requisition_id.sudo().action_send_mail()
+        except:
+            self.cash_requisition_id.message_post(body=_("Email failed to send!"))
 
 

@@ -3,8 +3,8 @@
     <!-- Main Menu -->
     <menuitem id="menu_cash_requisition_root"
               name="Cash Requisition"
-              sequence="50"
-              web_icon="cash_requisition,static/description/icon.png"/>
+              sequence="21"
+              parent="accountant.menu_accounting"/>
 
     <!-- Cash Requisition Menu -->
     <menuitem id="menu_cash_requisition"
