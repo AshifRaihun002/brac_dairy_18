@@ -37,6 +37,7 @@ class FleetVehicle(models.Model):
     _inherit = 'fleet.vehicle'
     _rec_names_search = ['name', 'vehicle_code']
 
+
     _sql_constraints = [
         ('vehicle_code_unique', 'unique(vehicle_code)', 'Vehicle Code must be unique!'),
     ]
@@ -193,12 +194,14 @@ class FleetVehicle(models.Model):
 
                 vehicle.is_notified = True
 
-    @api.depends('name', 'vehicle_code')
+    @api.depends('name', 'vehicle_code','capacity')
     def _compute_display_name(self):
         for record in self:
             name_parts = [record.name or '']
             if record.vehicle_code:
-                name_parts.append(f"({record.vehicle_code})")
+                name_parts.append(f"-[{record.vehicle_code}]")
+            if record.capacity:
+                name_parts.append(f"-({record.capacity})")
             record.display_name = ' '.join(name_parts)
 
     @api.depends('fc_capacity', 'fc_occupied')

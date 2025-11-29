@@ -26,7 +26,12 @@
                     <field name="adjustment_date" invisible="not will_settle_with_iou"/>
 
                     <field name="trip_id" invisible="incident_trip_id"/>
-                    <field name="incident_trip_id" invisible="trip_id"/>
+                    <field name="trip_incident_id" invisible="trip_id"/>
+                    <field name="incident_trip_id" invisible="trip_id or not trip_incident_id"/>
+                    <field name="incident_expense_type" invisible="trip_id or not trip_incident_id"/>
+                    <field name="incident_type" invisible="incident_expense_type != 'incident'"/>
+                    <field name="accident_type" invisible="incident_expense_type != 'accident'"/>
+
                 </xpath>
                 <xpath expr="//page[@name='expenses']/field[@name='expense_line_ids']" position="replace">
                     <field name="expense_line_ids" nolabel="1" mode="list,kanban"
@@ -130,11 +135,11 @@
                             type="object"
                             class="oe_highlight"
                             invisible="state not in ('awaiting_gross_weight','awaiting_qc','finished')"/>
-                    <button name="create_incident_expense_sheet"
-                            string="Create Incident Expense Sheet"
-                            type="object"
-                            class="oe_highlight"
-                            invisible="state not in ('aborted') or incident_sheet_id"/>
+<!--                    <button name="create_incident_expense_sheet"-->
+<!--                            string="Create Incident Expense Sheet"-->
+<!--                            type="object"-->
+<!--                            class="oe_highlight"-->
+<!--                            invisible="state not in ('aborted') or incident_sheet_id"/>-->
                 </xpath>
 
                 <!-- Add a smart button to view the created expense sheet -->
@@ -147,9 +152,9 @@
                             <field name="expense_sheet_count" widget="statinfo" string="Expense Sheet"/>
                         </button>
                 </xpath>
-                <xpath expr="//field[@name='distance_covered_from_odometer']" position="after">
-                    <field name="incident_sheet_id" readonly="1"/>
-                </xpath>
+<!--                <xpath expr="//field[@name='distance_covered_from_odometer']" position="after">-->
+<!--                    <field name="incident_sheet_id" readonly="1"/>-->
+<!--                </xpath>-->
             </field>
         </record>
 
@@ -163,6 +168,23 @@
                     <field name="is_default"/>
                     <field name="company_id" groups="base.group_multi_company"/>
                 </list>
+            </field>
+        </record>
+        <record id="view_fleet_trip_incident_form_inherit_expense_sheet" model="ir.ui.view">
+            <field name="name">fleet.trip.incident.form.inherit.expense.sheet</field>
+            <field name="model">fleet.trip.incident</field>
+            <field name="inherit_id" ref="fleet_incident.view_fleet_trip_incident_form"/>
+            <field name="arch" type="xml">
+                <xpath expr="//header" position="inside">
+                    <button name="create_incident_expense_sheet"
+                            string="Create Expense Sheet"
+                            type="object"
+                            class="oe_highlight"
+                            invisible="expense_sheet_id or state != 'resolved'"/>
+                </xpath>
+                <xpath expr="//field[@name='investigated_reason']" position="after">
+                    <field name="expense_sheet_id" readonly="1"/>
+                </xpath>
             </field>
         </record>
 

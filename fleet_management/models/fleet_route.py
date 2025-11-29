@@ -60,6 +60,9 @@ class FleetRoute(models.Model):
     _name = 'fleet.route'
     _description = 'Fleet Route'
     _inherit = ['mail.thread', 'mail.activity.mixin']
+    _rec_names_search = ['route_name', 'name','code']
+
+
 
     route_name = fields.Char(string='Route Name', tracking=True)
     name = fields.Char(string='Route ID', copy=False,
@@ -118,6 +121,16 @@ class FleetRoute(models.Model):
     #             raise ValidationError(_("The Start Location must be a Factory."))
     #         if route.end_location_id and not route.end_location_id.is_factory:
     #             raise ValidationError(_("The End Location must be a Factory."))
+    @api.depends('name','code')
+    def _compute_display_name(self):
+        for record in self:
+            name_parts = [record.route_name or '']
+            if record.name:
+                name_parts.append(f"({record.name})")
+            if record.code:
+                name_parts.append(f"-[{record.code}]")
+            record.display_name = ' '.join(name_parts)
+
     @api.depends('stop_ids')
     def _compute_involved_locations(self):
         """

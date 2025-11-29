@@ -19,7 +19,7 @@ Long description of module's purpose
     'license': 'LGPL-3',
 
     # any module necessary for this one to work correctly
-    'depends': ['base', 'employee_iou', 'hr_expense', 'fleet_trip'],
+    'depends': ['base', 'employee_iou', 'hr_expense', 'fleet_trip','fleet_incident'],
 
     # always loaded
     'data': [
