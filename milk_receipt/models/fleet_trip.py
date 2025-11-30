@@ -84,7 +84,7 @@ class FleetTrip(models.Model):
             'type': 'ir.actions.act_window',
             'name': _('CIP Records'),
             'res_model': 'fleet.cip',
-            'view_mode': 'tree,form',
+            'view_mode': 'list,form',
             'domain': [('fleet_trip_id', '=', self.id)],
             'context': {
                 'default_fleet_trip_id': self.id,

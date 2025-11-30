@@ -475,10 +475,40 @@ class MilkCollection(models.Model):
         if not journal or not account:
             raise UserError(_("Please set a Bonus Journal and Payable Account for the Chilling Center!"))
 
-        total_bonus = sum(line.quantity * bonus_amount_per_ltr for line in self.milk_collection_line_ids)
+        if not self.milk_collection_line_ids:
+            raise UserError(_("No collection lines found!"))
 
-        expense_account = (self.milk_collection_line_ids[0].product_id.property_account_expense_id.id or
-                           self.milk_collection_line_ids[0].product_id.categ_id.property_account_expense_categ_id.id)
+        product = self.milk_collection_line_ids[0].product_id
+        expense_account = (
+                product.property_account_expense_id.id
+                or product.categ_id.property_account_expense_categ_id.id
+        )
+
+        line_vals = []
+        total_bonus = 0.0
+
+        for line in self.milk_collection_line_ids:
+            bonus_amount = line.quantity * bonus_amount_per_ltr
+            total_bonus += bonus_amount
+
+            line_vals.append((0, 0, {
+                'account_id': account.id,
+                'partner_id': line.partner_id.id,
+                'name': f"Milk Collection Deposit Refundable for {line.partner_id.name} - {self.name}",
+                'debit': 0.0,
+                'credit': bonus_amount,
+                'company_id': self.chilling_center_id.id,
+                'milk_collection_id': self.id,
+            }))
+
+        line_vals.append((0, 0, {
+            'account_id': expense_account,
+            'name': f"Milk Collection Bonus Expense - {self.name}",
+            'debit': total_bonus,
+            'credit': 0.0,
+            'company_id': self.chilling_center_id.id,
+            'milk_collection_id': self.id,
+        }))
 
         move = self.env['account.move'].sudo().create({
             'ref': f"{self.name} - Bonus Journal Entry",
@@ -487,24 +517,7 @@ class MilkCollection(models.Model):
             'company_id': self.chilling_center_id.id,
             'milk_collection_id': self.id,
             'is_collection_bonus': True,
-            'line_ids': [
-                (0, 0, {
-                    'account_id': account.id,
-                    'name': f"Milk Collection Bonus - {self.name}",
-                    'debit': 0.0,
-                    'credit': total_bonus,
-                    'company_id': self.chilling_center_id.id,
-                    'milk_collection_id': self.id
-                }),
-                (0, 0, {
-                    'account_id': expense_account,
-                    'name': f"Milk Collection Bonus - {self.name}",
-                    'debit': total_bonus,
-                    'credit': 0.0,
-                    'company_id': self.chilling_center_id.id,
-                    'milk_collection_id': self.id
-                }),
-            ],
+            'line_ids': line_vals,
         })
 
         self.milk_collection_line_ids.sudo().write({'bonus_move_id': move.id})

@@ -10,7 +10,7 @@
     'author': "Mir Info System, Md Raihan Alam",
 
     'category': 'Uncategorized',
-    'version': '18.0.0.3.9',
+    'version': '18.0.0.4.0',
     'license': 'LGPL-3',
 
     # any module necessary for this one to work correctly

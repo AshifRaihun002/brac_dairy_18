@@ -1386,7 +1386,7 @@ class FleetTrip(models.Model):
             'name': _('Trip Records'),
             'type': 'ir.actions.act_window',
             'res_model': 'fleet.trip',
-            'view_mode': 'tree,form',
+            'view_mode': 'list,form',
             'domain': [('vehicle_id', '=', self.vehicle_id.id)],
             'context': {
                 'default_vehicle_id': self.vehicle_id.id,
