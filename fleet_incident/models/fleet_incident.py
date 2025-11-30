@@ -322,6 +322,10 @@ class FleetTripIncident(models.Model):
         string="Reason",
         tracking=True
     )
+    investigated_reason = fields.Text(
+        string="Investigated Reason",
+        tracking=True
+    )
     reported_time = fields.Datetime(
         string="Reported Time",
         tracking=True,
