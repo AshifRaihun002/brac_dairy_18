@@ -12,7 +12,7 @@ Long description of module's purpose
     'website': "https://www.yourcompany.com",
 
     'category': 'Uncategorized',
-    'version': '18.0.4.0',
+    'version': '18.0.5.0',
     'license': 'LGPL-3',
     'depends': ['base', 'fleet_management', 'milk_delivery', 'report_xlsx'],
 
