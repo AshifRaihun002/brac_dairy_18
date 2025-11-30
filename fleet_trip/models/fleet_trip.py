@@ -1466,10 +1466,10 @@ class HrEmployee(models.Model):
     driver_trip_ids = fields.One2many('fleet.trip', 'driver_id', string='Trips as Driver')
     helper_trip_ids = fields.One2many('fleet.trip', 'helper_id', string='Trips as Helper')
 
-    # total_trip_count = fields.Integer(
-    #     compute='_compute_trip_details',
-    #     string='Total Trips'
-    # )
+    total_trip_count = fields.Integer(
+        compute='_compute_trip_details',
+        string='Total Trips'
+    )
     # total_paid_allowance_earned = fields.Float(
     #     compute='_compute_trip_details',
     #     string='Total Paid Allowance Earned',
