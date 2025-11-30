@@ -53,7 +53,7 @@ class FleetVehicle(models.Model):
             'name': 'CIP Records',
             'type': 'ir.actions.act_window',
             'res_model': 'fleet.cip',
-            'view_mode': 'tree,form',
+            'view_mode': 'list,form',
             'domain': [('vehicle_id', '=', self.id)],
             'context': {
                 'default_vehicle_id': self.id,

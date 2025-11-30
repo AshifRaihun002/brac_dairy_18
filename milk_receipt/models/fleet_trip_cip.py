@@ -86,9 +86,9 @@ class FleetTripCIP(models.Model):
         
         # Check if the model exists at runtime
         cip_model = self.env.get('fleet.cip')
-        if not cip_model:
-            raise UserError(_('CIP functionality is not available. Please install the required modules.'))
-            
+        # if not cip_model:
+        #     raise UserError(_('CIP functionality is not available. Please install the required modules.'))
+        #
         if not self.vehicle_id:
             raise UserError(_('No vehicle is assigned to this trip.'))
             
@@ -99,7 +99,7 @@ class FleetTripCIP(models.Model):
             'name': _('CIP Records'),
             'type': 'ir.actions.act_window',
             'res_model': 'fleet.cip',
-            'view_mode': 'tree,form',
+            'view_mode': 'list,form',
             'domain': [('fleet_trip_id', '=', self.id)],
             'context': {
                 'default_vehicle_id': self.vehicle_id.id,
