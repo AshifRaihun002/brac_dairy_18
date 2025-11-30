@@ -8,14 +8,18 @@
                     <h2>Farmer Loan Summary Report</h2>
                     <group col="2">
                         <field name="date"/>
-                        <field name="chilling_center_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                        <field name="chilling_center_ids"
+                               widget="many2many_tags"
+                               options="{'no_create': True, 'no_create_edit': True}"
+                               domain="[('is_chilling_center', '=', True)]"
+                               placeholder="Select Chilling Centers"/>
                     </group>
                     <footer>
-                        <button name="action_export_excel"
-                                string="Export Excel"
+                        <button name="action_export_pdf"
+                                string="Download PDF Report"
                                 type="object"
                                 class="btn btn-primary"
-                                icon="fa-download"/>
+                                icon="fa-file-pdf-o"/>
                         <button string="Cancel"
                                 class="btn btn-secondary"
                                 special="cancel"
@@ -33,8 +37,13 @@
         <field name="target">new</field>
     </record>
 
+    <menuitem id="menu_reporting"
+              name="Reporting"
+              parent="menu_loan_root"
+              sequence="60"/>
+
     <menuitem id="menu_loan_farmer_summary"
-              name="Farmer Loan Summary"
+              name="Farmer Wise Loan Summary"
               parent="menu_reporting"
               action="action_loan_farmer_summary_wizard"
               sequence="10"/>

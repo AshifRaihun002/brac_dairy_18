@@ -67,5 +67,5 @@ class StockBackorderConfirmation(models.TransientModel):
                         'received_qty': 0.0,
                         # 'dc_qty': 0.0,
                         'approved_qty': 0.0,
-                        'fail_qty': fail_qty,
+                        'fail_qty': 0,
                     })

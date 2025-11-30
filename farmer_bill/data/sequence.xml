@@ -9,6 +9,14 @@
         <field name="company_id" eval="False"/>
     </record>
 
+    <record id="seq_milk_incentive" model="ir.sequence">
+        <field name="name">Milk Incentive</field>
+        <field name="code">milk.incentive</field>
+        <field name="prefix">MI</field>
+        <field name="padding">5</field>
+        <field name="company_id" eval="False"/>
+    </record>
+
     <record id="seq_farmer_bill_line" model="ir.sequence">
         <field name="name">Farmer Bill Line</field>
         <field name="code">farmer.bill.line</field>

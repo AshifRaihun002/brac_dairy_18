@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+
+    <record id="ir_cron_dropout_producer" model="ir.cron">
+        <field name="name">Dropout Producer</field>
+        <field name="model_id" ref="model_res_partner"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_make_dropout_producer()</field>
+        <field name="interval_type">days</field>
+        <field name="interval_number">5</field>
+        <field name="active">False</field>
+    </record>
+
+</odoo>

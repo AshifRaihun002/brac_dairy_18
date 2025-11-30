@@ -59,14 +59,14 @@
         <field name="arch" type="xml">
             <form string="Batch Line">
                 <header>
-                    <button name="action_approve_non_eligible" string="Approve Non-Eligible" type="object"
-                            class="btn-primary" icon="fa-check"
-                            invisible="non_eligible_amount == 0 or non_eligible_approved or not approval_stage_id or state in ['completed']"/>
-                    <button name="action_reject_non_eligible" string="Reject Non-Eligible" type="object"
-                            class="btn-danger" icon="fa-times"
-                            invisible="non_eligible_amount == 0 or non_eligible_approved or not approval_stage_id or state in ['completed']"/>
-                    <button name="action_revoke_non_eligible_approval" string="Revoke Approval" type="object"
-                            class="btn-warning" icon="fa-undo" invisible="1"/>
+<!--                    <button name="action_approve_non_eligible" string="Approve Non-Eligible" type="object"-->
+<!--                            class="btn-primary" icon="fa-check"-->
+<!--                            invisible="non_eligible_amount == 0 or non_eligible_approved or not approval_stage_id or state in ['completed']"/>-->
+<!--                    <button name="action_reject_non_eligible" string="Reject Non-Eligible" type="object"-->
+<!--                            class="btn-danger" icon="fa-times"-->
+<!--                            invisible="non_eligible_amount == 0 or non_eligible_approved or not approval_stage_id or state in ['completed']"/>-->
+<!--                    <button name="action_revoke_non_eligible_approval" string="Revoke Approval" type="object"-->
+<!--                            class="btn-warning" icon="fa-undo" invisible="1"/>-->
 <!--                            invisible="not non_eligible_approved or state in ['completed']"/>-->
                     <field name="approval_stage_id" widget="statusbar" domain="[('approval_type', '=', 'farmer_bonus')]"/>
                     <field name="state" widget="statusbar" readonly="1"/>
@@ -136,6 +136,28 @@
                         <strong>✅ Non-Eligible Amount Approved:</strong> 
                         Non-eligible amount will be included in payment.
                     </div>
+
+                    <group string="Related Bonuses (All Period Bonuses)">
+                        <field name="all_period_bonus_ids" nolabel="1" readonly="1">
+                            <list string="All Period Bonuses" create="false" delete="false" edit="false"
+                                  decoration-success="is_eligible == True"
+                                  decoration-warning="is_eligible == False">
+                                <field name="name"/>
+                                <field name="month_name" string="Month"/>
+                                <field name="total_milk_collected" string="Milk Collection (L)" decoration-bf="1"/>
+                                <field name="total_milk_collected_days" string="Collection Days"/>
+                                <field name="is_eligible" string="Eligible"
+                                       decoration-success="is_eligible == True"
+                                       decoration-warning="is_eligible == False"/>
+                                <field name="eligibility_reason" string="Reason" optional="hide"/>
+                                <field name="gross_bonus" string="Gross Bonus" widget="monetary"/>
+                                <field name="absence_deduction" string="Deduction"
+                                       widget="monetary"
+                                       decoration-danger="absence_deduction > 0"/>
+                                <field name="net_bonus" string="Net Bonus" widget="monetary" decoration-bf="1"/>
+                            </list>
+                        </field>
+                    </group>
                     
                     <group>
                         <group>
@@ -175,8 +197,10 @@
                             <field name="non_eligible_amount" readonly="1" 
                                    widget="monetary" options="{'currency_field': 'currency_id'}"
                                    class="text-warning"/>
+<!--                            <field name="non_eligible_approved" widget="boolean_toggle"-->
+<!--                                   invisible="non_eligible_amount == 0"/>-->
                             <field name="non_eligible_approved" widget="boolean_toggle"
-                                   invisible="non_eligible_amount == 0"/>
+                                   invisible="1"/>
                         </group>
                     </group>
                     
@@ -218,7 +242,11 @@
                             <field name="total_gross_bonus" readonly="1" 
                                    widget="monetary" options="{'currency_field': 'currency_id'}"/>
                             <field name="total_deductions" readonly="1" 
-                                   widget="monetary" options="{'currency_field': 'currency_id'}"/>
+                                   widget="monetary" options="{'currency_field': 'currency_id'}"
+                                   help="Combined deductions from both eligible and non-eligible bonuses"/>
+                            <field name="period_total_deductions" readonly="1" optional="hide"
+                                   widget="monetary" options="{'currency_field': 'currency_id'}"
+                                   help="Period-wide deductions (for non-eligible batches)"/>
                         </group>
                         <group>
                             <field name="total_net_bonus" readonly="1" 
@@ -226,20 +254,7 @@
                         </group>
                     </group>
                     
-                    <group string="Related Bonuses">
-                        <field name="bonus_ids" nolabel="1" readonly="1">
-                            <list string="Related Bonuses" create="false" delete="false">
-                                <field name="name"/>
-                                <field name="start_date"/>
-                                <field name="end_date"/>
-                                <field name="is_eligible" widget="boolean_toggle"/>
-                                <field name="gross_bonus" widget="monetary"/>
-                                <field name="net_bonus" widget="monetary"/>
-                                <field name="amount_to_pay" widget="monetary" decoration-bf="1"/>
-                                <field name="state" widget="badge"/>
-                            </list>
-                        </field>
-                    </group>
+
                 </sheet>
             </form>
         </field>

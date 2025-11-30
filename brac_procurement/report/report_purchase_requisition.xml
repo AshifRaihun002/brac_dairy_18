@@ -48,25 +48,17 @@
         </div>
 
         <div t-attf-class="footer o_company_#{company.id}_layout {{report_type != 'pdf' and 'mt-auto'}}">
-            <div class="row border">
+            <div>
                 <div class="col-12">
-                    <table class="table table-bordered">
-                        <tbody>
-                            <tr>
-                                <td>Initiator:
-                                    <t t-esc="doc.initiator.name"/>
-                                </td>
-                                <td>Printing Date &amp; Time:
-                                    <t t-esc="current_time.strftime('%d/%m/%Y %I:%M %p')"/>
-                                </td>
-                                <td>Page:
-                                    <span class="page"/>
-                                    of
-                                    <span class="topage"/>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
+                    <div>
+                        <p class="text-center">
+                            Page:
+                            <span class="page"/>
+                            of
+                            <span class="topage"/>
+                        </p>
+
+                    </div>
                 </div>
             </div>
         </div>
@@ -238,9 +230,16 @@
                                     <th rowspan="2" colspan="2" t-attf-class="b-rm-l">
                                         <span t-esc="schedule_line.product_id.name"/>
                                     </th>
-                                    <th t-attf-class="b-rm-r b-rm-b">Assigned Person:
-                                        <span t-field="schedule_line.assign_person.name"/>
-                                    </th>
+                                    <t t-if="schedule_line.assign_person.name">
+                                        <th t-attf-class="b-rm-r b-rm-b">Assigned Person(own):
+                                            <span t-field="schedule_line.assign_person.name"/>
+                                        </th>
+                                    </t>
+                                    <t t-else="">
+                                        <th t-attf-class="b-rm-r b-rm-b">Assigned Person(outside):
+                                            <span t-field="schedule_line.outside_person"/>
+                                        </th>
+                                    </t>
                                     <th t-attf-class="b-rm-r b-rm-b">Delivery Person:
                                         <span t-field="schedule_line.delivery_person"/>
                                     </th>
@@ -268,7 +267,7 @@
                                 <tr>
                                     <th>SI</th>
                                     <th>Quantity</th>
-                                    <th>Item Receive Date</th>
+                                    <th>Last Date Of Delivery</th>
                                     <th colspan="4">Delivery Place</th>
                                 </tr>
                             </thead>

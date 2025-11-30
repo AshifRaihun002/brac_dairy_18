@@ -22,14 +22,19 @@
                     <span t-field="docs.company_id.factory_address.street"/>,
                     <span t-field="docs.company_id.factory_address.phone"/>
                 </div>
+                <t t-set="record_name" t-value="data.get('name', '')"/>
+
                 <div class="col-3 text-center">
-                    <img t-if="docs.name" class="float-right"
-                         style="width:300px;height:40px;"
-                         t-att-src="'report/barcode/?barcode_type=%s&amp;value=%s&amp;
-                                                                width=%s&amp;height=%s'%('EAN13',docs.name,265,80)"/>
-                    <br/>
-                    <span t-field="docs.name"/><br/>
-                    <span t-field="docs.state"/>
+                    <t t-if="record_name">
+                        <div/>
+                    </t>
+                    <t t-else="">
+                        <img class="float-right"
+                             style="width:300px;height:40px;"
+                             t-att-src="'report/barcode/?barcode_type=%s&amp;value=%s&amp;width=%s&amp;height=%s'%('Code128', docs and docs.name,265,80)"/>
+                        <br/>
+                        <span t-out="docs.name"/>
+                    </t>
                 </div>
             </div>
         </div>
@@ -49,23 +54,17 @@
         <div t-attf-class="footer o_company_#{company.id}_layout {{report_type != 'pdf' and 'mt-auto'}}">
             <div class="row border">
                 <div class="col-12">
-                    <table class="table table-bordered">
-                        <tbody>
-                            <tr>
-                                <td>User:
-                                    <t t-esc="env.user.name"/>
-                                </td>
-                                <td>Printing Date &amp; Time:
-                                    <t t-esc="current_time.strftime('%d/%m/%Y %I:%M %p')"/>
-                                </td>
-                                <td>Page:
-                                    <span class="page"/>
-                                    of
-                                    <span class="topage"/>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
+                    <div>
+
+
+                        <p class="text-center">Page:
+                            <span class="page"/>
+                            of
+                            <span class="topage"/>
+                        </p>
+
+
+                    </div>
                 </div>
             </div>
         </div>

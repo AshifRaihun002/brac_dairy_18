@@ -4,13 +4,13 @@
         <field name="name">fleet.trip.incident.list</field>
         <field name="model">fleet.trip.incident</field>
         <field name="arch" type="xml">
-            <list string="Trip Incidents" decoration-danger="severity=='critical'" decoration-warning="severity=='high'" decoration-info="severity=='medium'">
+            <list string="Trip Incidents" decoration-danger="type=='accident'" decoration-warning="type=='incident'" >
                 <field name="name"/>
                 <field name="trip_id"/>
                 <field name="vehicle_id"/>
                 <field name="driver_id"/>
+                <field name="type"/>
                 <field name="reported_time"/>
-                <field name="severity"/>
                 <field name="state" widget="badge" decoration-success="state == 'resolved'" decoration-info="state == 'in_progress'"/>
             </list>
         </field>
@@ -25,8 +25,9 @@
                     <button name="action_resolve_incident_wizard"
                             string="Resolve Incident"
                             type="object"
-                            class="oe_highlight" invisible="state not in ('in_progress','awaiting_gate_in') or severity != 'critical'"/>
+                            class="oe_highlight" invisible="state not in ('in_progress','awaiting_gate_in') or accident_type != 'fatal'"/>
                     <button name="action_start_progress" string="Start Progress" type="object" invisible="state != 'reported'"/>
+                    <button name="action_soft_resolve" string="Resolve Progress" type="object" invisible="state != 'in_progress'"/>
                     <field name="state" widget="statusbar" statusbar_visible="reported,in_progress,resolved"/>
                 </header>
                 <sheet>
@@ -41,14 +42,17 @@
                             <field name="helper_id" readonly="1"/>
                         </group>
                         <group string="Incident Details">
+                            <field name="type" readonly="1"/>
                             <field name="reported_time"/>
                             <field name="location"/>
-                            <field name="severity" required="1"/>
+                            <field name="accident_type" required="1" widget="radio" invisible="type != 'accident'"/>
+                            <field name="incident_type" required="1" widget="radio" invisible="type != 'incident'"/>
                         </group>
                     </group>
                     <group string="Description">
-                        <field name="reason" nolabel="1" placeholder="Reason for the incident..."/>
-                        <field name="description" required="1" nolabel="1" placeholder="Detailed description of what happened..."/>
+                        <field name="reason"  placeholder="Reason for the incident..." readonly="state != 'reported'"/>
+                        <field name="description"  nolabel="1" placeholder="Detailed description of what happened..."/>
+                        <field name="investigated_reason"  placeholder="Reason for the incident after investigation..." invisible="state == 'reported'"/>
                     </group>
                     <group string="Resolution Details" invisible="state != 'resolved'">
                          <field name="action_taken"/>

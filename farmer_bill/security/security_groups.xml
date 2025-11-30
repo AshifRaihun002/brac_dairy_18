@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="farmer_bill_category" model="ir.module.category">
+        <field name="name">Farmer Bill</field>
+    </record>
+
+    <record id="farmer_bill_group" model="res.groups">
+        <field name="name">Farmer Bill</field>
+        <field name="category_id" ref="farmer_bill_category"/>
+    </record>
+
+    <record id="farmer_bill_configuration_group" model="res.groups">
+        <field name="name">Farmer Bill Configuration</field>
+        <field name="category_id" ref="farmer_bill_category"/>
+    </record>
+
+</odoo>

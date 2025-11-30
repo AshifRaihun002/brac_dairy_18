@@ -1,17 +1,11 @@
+# -*- coding: utf-8 -*-
 import io
-import json
 import base64
+import xlsxwriter
+from collections import defaultdict
 from datetime import datetime
 
 from odoo import models, fields, api, _
-
-try:
-    from odoo.tools.misc import xlsxwriter
-except ImportError:
-    import xlsxwriter
-from odoo.tools import date_utils
-from odoo.tools.misc import formatLang
-from odoo.http import content_disposition, request
 
 
 class PurchaseOrderReportWizard(models.TransientModel):
@@ -37,20 +31,18 @@ class PurchaseOrderReportWizard(models.TransientModel):
         ('ltm', 'LTM'),
         ('dp-ss', 'DP-SS'),
         ('otm', 'OTM'),
-    ],
-        string='Procurement Method'
-    )
+    ], string='Procurement Method')
     req_ids = fields.Many2many('brac.purchase.requisition', string="Purchase Requisitions")
     category_ids = fields.Many2many('product.category', string='Category')
     po_ids = fields.Many2many('purchase.order', string='Purchase Order')
     purchase_type = fields.Selection(
         [
-            ('local', 'BS Own Purchase'),
-            ('central', 'Via Supply Chain')
-        ],
-        string='Purchase Type',
-        default='central',
+            ('local', 'Local Purchase'),
+            ('central', 'HO'),
+            ('factory', 'Factory')
+        ], string='Purchase Type', default='central'
     )
+    company_id = fields.Many2many('res.company', string='Company', default=lambda self: self.env.company)
 
     @staticmethod
     def check_tuple_value_for_query(value_list: list):
@@ -265,6 +257,7 @@ class PurchaseOrderReportWizard(models.TransientModel):
         context_data = {
             'vendor_data': report_dict,  # 'docs' is used in Odoo report templates
             'filter_data': filter_info,  # filter information for the report
+            'name': self._description
         }
 
         # Return the report action, passing the data dictionary to the template
@@ -272,26 +265,30 @@ class PurchaseOrderReportWizard(models.TransientModel):
 
     def print_xl(self):
         """This function used for process query data and send to xlsx report."""
-        data = {
-            'products': self.get_report_query_data()
+        data = {'products': self.get_report_query_data()}
+
+        output = io.BytesIO()
+        workbook = xlsxwriter.Workbook(output, {'in_memory': True})
+        # Add Work Sheet with name
+        sheet = workbook.add_worksheet('Purchase Order Report')
+
+        # Prepare XLSX sheet
+        self.generate_xlsx_report(data, sheet, workbook)
+        workbook.close()
+        output.seek(0)
+
+        attachment_id = self.env['ir.attachment'].sudo().create({
+            'name': f"Purchase Order Report - {_('XLSX report')}",
+            'datas': base64.encodebytes(output.getvalue())
+        })
+        return {
+            "type": "ir.actions.act_url",
+            "url": f"/web/content/{attachment_id.id}",
+            "target": "download",
         }
-        # Generate and return the XLSX file
-        report = self.env.ref('brac_procurement.purchase_order_print_excel_action')
-        data = data
-        action = report.report_action(self, data)
-        action.update({'close_on_report_download': True})
-        return action
 
-
-class PurchaseOrderXlsx(models.AbstractModel):
-    """Transient Model to generate Purchase Order Report"""
-    _name = "report.brac_procurement.brac_procurement_excel"
-    _description = "Purchase Order Report Xlsx"
-    _inherit = 'report.report_xlsx.abstract'
-
-    def generate_xlsx_report(self, workbook, data, docs):
-        sheet = workbook.add_worksheet('Purchase Register Report')
-
+    @staticmethod
+    def generate_xlsx_report(data, sheet, workbook):
         # Define cell formats
         header_format = workbook.add_format({
             'valign': 'vcenter', 'align': 'center', 'bold': True, 'bg_color': '#FFFF99', 'border': 1

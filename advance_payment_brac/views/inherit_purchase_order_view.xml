@@ -7,14 +7,14 @@
         <field name="arch" type="xml">
             <xpath expr="//sheet/div[hasclass('oe_button_box')]" position="inside">
                 <button name="action_view_advance_payments" type="object"
-                    class="oe_stat_button" icon="fa-money" invisible="advance_payment_count == 0">
+                        class="oe_stat_button" icon="fa-money" invisible="advance_payment_count == 0">
                     <field name="advance_payment_count" widget="statinfo" string="Advance"/>
                 </button>
             </xpath>
 
             <xpath expr="//header" position="inside">
                 <button name="button_create_advance_payment" string="Create Advance Payment"
-                        type="object" class="btn-success" icon="fa-money" invisible="state not in ('purchase', 'done')"/>
+                        type="object" class="btn-success" icon="fa-money" invisible="state not in ('purchase', 'done') or not is_advance_payment"/>
             </xpath>
         </field>
     </record>

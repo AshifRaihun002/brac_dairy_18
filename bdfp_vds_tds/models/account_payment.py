@@ -12,7 +12,7 @@ class AccountPayment(models.Model):
                                             ('vat_exclude_tax_include', 'VAT Exclude Tax Included'),
                                             ('vat_exempted_tax_include', 'VAT Exempted Tax Included'),
                                             ('vat_include_tax_exempted', 'VAT Included Tax Exempted')],
-                                           string='VDS/TDS Selection', default='including_vat_tax', tracking=True)
+                                           string='VDS/TDS Selection', default='vat_exclude_tax_include', tracking=True)
 
     vds_tds_calculation_amount = fields.Float(string='VDS/TDS Calculation Amount', tracking=True)
 
@@ -40,6 +40,8 @@ class AccountPayment(models.Model):
                                      tracking=True, default=0.0)
 
     vds_tds_move_ids = fields.One2many('account.move', 'vds_tds_payment_id', string='VDS/TDS Journal Entries')
+    vds = fields.Boolean(default=False, string='Vat Deducted at Source')
+    tds = fields.Boolean(default=False, string='Tax Deducted at Source')
 
     @api.depends('vds_tds_line_ids.vds_amount', 'vds_tds_line_ids.tds_amount', 'vds_tds_line_ids.net_payment')
     def _compute_total_net_payment(self):
@@ -59,7 +61,7 @@ class AccountPayment(models.Model):
              if rec.vds_tds_calculation_amount > rec.amount:
                 raise ValidationError("VDS/TDS Calculation Amount cannot be greater than Payment Amount!")
 
-    @api.depends('vds_tds_calculation_amount', 'vds_tds_calculation', 'vds_category_id.percentage', 'tds_category_id.percentage')
+    @api.depends('vds_tds_calculation_amount', 'vds_tds_calculation', 'vds_category_id.percentage', 'tds_category_id.percentage', 'vds', 'tds')
     def _compute_tax_base_amount(self):
         for rec in self:
             amount = rec.vds_tds_calculation_amount or 0.0
@@ -70,54 +72,61 @@ class AccountPayment(models.Model):
             base = accum_base = vds_amt = tds_amt = net = total_bill_amount = 0.0
 
             if rec.vds_tds_calculation == 'including_vat_tax':
-                divisor = (100 + vds_perc) if vds_perc else 1
-                base = (amount * 100) / divisor if amount else 0.0
+                divisor = (100 + vds_perc) if vds_perc else 0
+                base = (amount * 100) / divisor if divisor else 0.0
                 accum_base = base
                 vds_amt = accum_base * (vds_perc / 100.0)
                 tds_amt = accum_base * (tds_perc / 100.0)
-                net = amount - vds_amt - tds_amt
                 total_bill_amount = amount
+                net_vds = total_bill_amount - vds_amt if rec.vds else total_bill_amount
+                net_vds_tds = net_vds - tds_amt if rec.tds else net_vds
+
 
             elif rec.vds_tds_calculation == 'vat_exempted_tax_include':
                 base = amount
                 accum_base = base
                 tds_amt = accum_base * (tds_perc / 100.0)
                 vds_amt = 0.0
-                net = amount - tds_amt
+                net_vds = amount
+                net_vds_tds = net_vds - tds_amt if rec.tds else net_vds
                 total_bill_amount = amount
 
             elif rec.vds_tds_calculation == 'vat_include_tax_exempted':
-                divisor = (100 + vds_perc) if vds_perc else 1
-                base = (amount * 100) / divisor if amount else 0.0
+                divisor = (100 + vds_perc) if vds_perc else 0
+                base = (amount * 100) / divisor if divisor else 0.0
                 accum_base = base
                 vds_amt = accum_base * (vds_perc / 100.0)
                 tds_amt = 0.0
-                net = amount - vds_amt
                 total_bill_amount = amount
+                net_vds = amount - vds_amt if rec.vds else amount
+                net_vds_tds = net_vds
+
 
             elif rec.vds_tds_calculation == 'vat_exclude_tax_include':
                 total_bill_amount = amount
-                divisor = (100 + vds_perc) if vds_perc else 1
-                base = (amount * 100) / divisor if amount else 0.0
+                divisor = (100 + vds_perc) if vds_perc else 0
+                base = (amount * 100) / divisor if divisor else 0.0
                 accum_base = base
                 vds_amt = accum_base * (vds_perc / 100.0)
                 tds_amt = accum_base * (tds_perc / 100.0)
-                net = total_bill_amount - vds_amt - tds_amt
+                net_vds = total_bill_amount - vds_amt if rec.vds else total_bill_amount
+                net_vds_tds = net_vds - tds_amt if rec.tds else net_vds
 
             elif rec.vds_tds_calculation == 'excluding_vat_tax':
                 total_bill_amount = amount
-                divisor = (100 + vds_perc) if vds_perc else 1
-                base = (amount * 100) / divisor if amount else 0.0
+                divisor = (100 + vds_perc) if vds_perc else 0
+                base = (amount * 100) / divisor if divisor else 0.0
                 accum_base = base
                 vds_amt = accum_base * (vds_perc / 100.0)
                 tds_amt = accum_base * (tds_perc / 100.0)
-                net = total_bill_amount - vds_amt - tds_amt
+                net_vds = total_bill_amount - vds_amt if rec.vds else total_bill_amount
+                net_vds_tds = net_vds - tds_amt if rec.tds else net_vds
 
             rec.tax_base_amount = round(base, 0)
             rec.accumulated_tax_base_amount = round(accum_base, 0)
-            rec.vds_amount = round(vds_amt, 0)
-            rec.tds_amount = round(tds_amt, 0)
-            rec.net_payment = round(net, 0)
+            rec.vds_amount = round(vds_amt, 0) if rec.vds else 0
+            rec.tds_amount = round(tds_amt, 0) if rec.tds else 0
+            rec.net_payment = round(net_vds_tds, 0)
             rec.total_bill_amount = round(total_bill_amount, 0)
 
     def button_add_vds_tds_line(self):
@@ -139,71 +148,53 @@ class AccountPayment(models.Model):
             rec.vds_category_id = False
             rec.tds_category_id = False
 
-    def action_vds_tds_journal_entry(self):
+
+    def _prepare_move_line_default_vals(self, write_off_line_vals=None, force_balance=None):
+        """
+        Override to apply custom currency conversion on foreign purchases.
+        """
         self.ensure_one()
-        if self.calculate_vds_tds and self.vds_tds_line_ids:
-            line_vals = []
 
-            debit_amount = self.amount - self.total_net_payment
-            if debit_amount <= 0:
-                raise ValidationError(_("Nothing to Debit!"))
+        # Base move lines from super
+        line_vals_list = super()._prepare_move_line_default_vals(write_off_line_vals, force_balance)
+        if self.calculate_vds_tds and (self.vds or self.tds) and (self.total_tds_amount > 0 or self.total_vds_amount > 0) and self.payment_type == 'outbound':
 
-            line_vals.append((0, 0, {
-                'account_id': self.journal_id.default_account_id.id,
-                'debit': debit_amount,
-                'credit': 0.0,
-                'name': _("Net amount adjustment"),
-            }))
+            for line in line_vals_list:
+                account = self.env['account.account'].browse(line['account_id'])
+                if account.account_type == 'asset_cash':
+                    line['amount_currency'] = line['amount_currency'] + self.total_tds_amount + self.total_vds_amount
+                    line['credit'] = line['credit'] - self.total_vds_amount - self.total_tds_amount
 
-            vds_by_account = {}
-            for line in self.vds_tds_line_ids:
-                if line.vds_amount and line.vds_category_id and line.vds_category_id.account_id:
-                    acc = line.vds_category_id.account_id.id
-                    vds_by_account[acc] = vds_by_account.get(acc, 0.0) + line.vds_amount
 
-            for acc_id, total_vds in vds_by_account.items():
-                line_vals.append((0, 0, {
-                    'account_id': acc_id,
-                    'debit': 0.0,
-                    'credit': total_vds,
-                    'name': _("VDS amount adjustment"),
-                }))
+            for vds_tds_line in self.vds_tds_line_ids:
+                if vds_tds_line.vds_amount > 0:
+                    vds_line = {
+                        'name': 'VDS - {} - {}'.format(vds_tds_line.vds_category_id.name, self.partner_id.name),
+                        'date_maturity': self.date,
+                        'amount_currency': -vds_tds_line.vds_amount,
+                        'currency_id': self.currency_id.id,
+                        'debit':  0.0,
+                        'credit': vds_tds_line.vds_amount,
+                        'partner_id': self.partner_id.id,
+                        'account_id': vds_tds_line.vds_category_id.account_id.id,
+                    }
 
-            tds_by_account = {}
-            for line in self.vds_tds_line_ids:
-                if line.tds_amount and line.tds_category_id and line.tds_category_id.account_id:
-                    acc = line.tds_category_id.account_id.id
-                    tds_by_account[acc] = tds_by_account.get(acc, 0.0) + line.tds_amount
+                    line_vals_list += [vds_line]
+                if vds_tds_line.tds_amount > 0:
+                    tds_line = {
+                        'name': 'TDS - {} - {}'.format(vds_tds_line.tds_category_id.name, self.partner_id.name),
+                        'date_maturity': self.date,
+                        'amount_currency': -vds_tds_line.tds_amount,
+                        'currency_id': self.currency_id.id,
+                        'debit':  0.0,
+                        'credit': vds_tds_line.tds_amount,
+                        'partner_id': self.partner_id.id,
+                        'account_id': vds_tds_line.tds_category_id.account_id.id,
+                    }
+                    line_vals_list += [tds_line]
 
-            for acc_id, total_tds in tds_by_account.items():
-                line_vals.append((0, 0, {
-                    'account_id': acc_id,
-                    'debit': 0.0,
-                    'credit': total_tds,
-                    'name': _("TDS amount adjustment"),
-                }))
+        return line_vals_list
 
-            move = self.env['account.move'].sudo().create({
-                'journal_id': self.journal_id.id,
-                'date': self.date,
-                'ref': f"VDS/TDS Journal Entry for Payment {self.name}",
-                'vds_tds_payment_id': self.id,
-                'line_ids': line_vals,
-            })
-
-            move.action_post()
-
-    def action_post(self):
-        res = super(AccountPayment, self).action_post()
-        for payment in self:
-            if payment.calculate_vds_tds and payment.vds_tds_line_ids:
-                if payment.vds_tds_move_ids:
-                    for move in payment.vds_tds_move_ids:
-                        if move.state == 'draft':
-                           move.action_post()
-                else:
-                    payment.action_vds_tds_journal_entry()
-        return res
 
     def action_draft(self):
         res = super(AccountPayment, self).action_draft()

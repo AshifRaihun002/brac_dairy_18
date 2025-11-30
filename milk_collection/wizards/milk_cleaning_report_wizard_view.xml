@@ -1,0 +1,48 @@
+<odoo>
+    <!-- Action -->
+    <record id="action_milk_cleaning_report_wizard" model="ir.actions.act_window">
+        <field name="name">Milk Cleaning Register</field>
+        <field name="res_model">milk.cleaning.report.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <!-- View -->
+    <record id="view_milk_cleaning_report_wizard_form" model="ir.ui.view">
+        <field name="name">milk.cleaning.report.wizard.form</field>
+        <field name="model">milk.cleaning.report.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Milk Cleaning Report">
+                <group>
+                    <group>
+                        <field name="from_date"/>
+                        <field name="to_date"/>
+                    </group>
+                    <group>
+                        <field name="region_id" options="{'no_create': True, 'no_create_edit': True}"/>
+                        <field name="area_id" domain="[('region_id', '=', region_id)]"
+                               options="{'no_create': True, 'no_create_edit': True}"/>
+                        <field name="chilling_center_id" domain="[('area_id', '=', area_id)]"
+                               options="{'no_create': True, 'no_create_edit': True}"/>
+                    </group>
+                </group>
+                <footer>
+                    <button string="Generate Report"
+                            name="action_generate_report"
+                            type="object"
+                            class="btn-success"
+                            icon="fa-file-excel-o"/>
+                    <button string="Cancel"
+                            class="btn-secondary"
+                            special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Menu -->
+    <menuitem id="menu_milk_cleaning_report"
+              name="Milk Cleaning Register"
+              parent="menu_reporting"
+              action="action_milk_cleaning_report_wizard"/>
+</odoo>

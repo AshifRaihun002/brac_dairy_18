@@ -1,12 +1,13 @@
-from odoo import models, fields, api
+from odoo import models, fields, api, _
 from odoo.exceptions import UserError
 
 
 class ProducerTransfer(models.Model):
     _name = "producer.transfer"
     _description = "Producer Transfer"
-    _rec_name = "producer_id"
+    # _rec_name = "producer_id"
     _inherit = ["mail.thread", "mail.activity.mixin"]
+    _order = "id desc"
 
     name = fields.Char(
         string="Transfer Reference",
@@ -20,12 +21,13 @@ class ProducerTransfer(models.Model):
         comodel_name="res.partner",
         string="Producer (SM/Farmer)",
         domain=[('|'),('is_farmer', '=', True),('is_society_manager', '=', True), ('active_status', '=', 'active')],
-        required=True
+        required=True,
+        check_company=True
     )
 
-    producer_code = fields.Char(string="Producer Code", related='producer_id.producer_code', store=True, readonly=True)
-    legacy_id = fields.Char(string="Legacy ID", compute='_compute_legacy_id', store=True, readonly=True)
-    new_legacy_id = fields.Char(string="New Legacy ID")
+    producer_code = fields.Char(string="System Code", related='producer_id.producer_code', store=True, readonly=True)
+    legacy_id = fields.Char(string="Producer Code", compute='_compute_legacy_id', store=True, readonly=True)
+    new_legacy_id = fields.Char(string="New Producer Code")
 
     mobile = fields.Char(string="Mobile", related='producer_id.mobile', store=True, readonly=True)
 
@@ -39,17 +41,28 @@ class ProducerTransfer(models.Model):
     company_id = fields.Many2one(
         "res.company",
         string="Current Chilling Center",
-        compute="_compute_company_id",
-        store=True,
+        default=lambda self: self.env.company.id,
         readonly=True
     )
+
+    current_collection_point_id = fields.Many2one(
+        'stock.warehouse',
+        string="Current Collection Point",
+        related='producer_id.collection_point_id',
+        store=True,
+    )
+
 
     company_id_code = fields.Char(string="Chilling Center Code", related='company_id.cc_code', store=True, readonly=True)
 
     new_chilling_center_id = fields.Many2one(
         "res.company",
-        string="Chilling Center to Transfer",
-        required=True
+        string="Chilling Center to Transfer"
+    )
+
+    new_collection_point_id = fields.Many2one(
+        'stock.warehouse',
+        string="Collection Point to Transfer",
     )
 
     transfer_date = fields.Date(
@@ -86,6 +99,12 @@ class ProducerTransfer(models.Model):
         string="Producer Transfer Approval History",
     )
 
+    # @api.constrains('new_legacy_id')
+    # def _check_new_legacy_id(self):
+    #     for rec in self:
+    #         if rec.new_legacy_id and rec.new_legacy_id == rec.legacy_id:
+    #             raise UserError(_("New Legacy ID must be different from the current Legacy ID!"))
+
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
@@ -93,10 +112,10 @@ class ProducerTransfer(models.Model):
                 vals['name'] = self.env['ir.sequence'].next_by_code('producer.transfer.seq') or 'New'
         return super(ProducerTransfer, self).create(vals_list)
 
-    @api.depends('producer_id')
-    def _compute_company_id(self):
-        for record in self:
-            record.company_id = record.producer_id.company_id if record.producer_id else False
+    # @api.depends('producer_id')
+    # def _compute_company_id(self):
+    #     for record in self:
+    #         record.company_id = record.producer_id.company_id if record.producer_id else False
 
     @api.depends('producer_id')
     def _compute_legacy_id(self):
@@ -151,14 +170,25 @@ class ProducerTransfer(models.Model):
                 raise UserError("Only draft or confirmed transfers can be cancelled.")
 
     def action_approve(self):
+        if len(self) > 1:
+            stages = self.mapped('approval_stage_id')
+            if len(stages) != 1:
+                raise UserError(_("You can only bulk approve records that are in the same approval stage!"))
+
+            current_stage = stages[0]
+            if not current_stage.approve_in_bulk:
+                raise UserError(_("Bulk approval is not allowed for this stage. Please approve one by one!"))
+
+            if self.env.user not in current_stage.user_ids:
+                raise UserError(_("You are not allowed to approve this stage!"))
+
         for rec in self:
-            rec.ensure_one()
             current_stage = rec.approval_stage_id
             if not current_stage:
-                raise UserError("No approval stage configured.")
+                raise UserError("No approval stage configured!")
 
             if rec.env.user not in current_stage.user_ids:
-                raise UserError("You are not allowed to approve this stage.")
+                raise UserError("You are not allowed to approve this stage!")
 
             next_stage = rec.env['approval.line'].search([
                 ('approval_type', '=', 'pt'),
@@ -166,19 +196,32 @@ class ProducerTransfer(models.Model):
             ], order='sequence', limit=1)
 
             if next_stage:
-                # Move to next stage
                 rec._log_approval_history(current_stage, next_stage)
                 rec.write({
                     'approval_stage_id': next_stage.id,
                     'state': 'confirmed'
                 })
             else:
-                # Final approval - complete the process
                 rec._log_approval_history(current_stage, None)
                 rec.write({
                     'is_approved': True,
                     'state': 'approved'
                 })
+
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {
+                'title': _('Success'),
+                'message': _('Congratulations! This transfer request has been approved successfully!'),
+                'type': 'success',
+                'sticky': False,
+                'next': {
+                    'type': 'ir.actions.client',
+                    'tag': 'soft_reload',
+                },
+            }
+        }
 
     def action_go_back_approval(self):
         """Send Back to previous approval stage"""
@@ -279,8 +322,35 @@ class ProducerTransfer(models.Model):
                 raise UserError("You must provide a new legacy ID for the producer.")
             if rec.state != 'approved':
                 raise UserError("You must approve the transfer before completing it.")
-            rec.producer_id.sudo().write({'company_id': rec.new_chilling_center_id.id, 'chilling_center_producer_code': rec.new_legacy_id})
+
+            rec.producer_id.sudo().write({
+                'company_id': rec.new_collection_point_id.company_id.id,
+                'collection_point_id': rec.new_collection_point_id.id,
+                'chilling_center_producer_code': rec.new_legacy_id
+            })
+            self.env['producer.transfer.history'].sudo().create({
+                'producer_id': rec.producer_id.id,
+                'transfer_date': rec.transfer_date or fields.Date.context_today(self),
+                'source_company_id': rec.company_id.id,
+                'destination_company_id': rec.new_collection_point_id.company_id.id,
+                'source_collection_point_id': rec.current_collection_point_id.id or False,
+                'destination_collection_point_id': rec.new_collection_point_id.id,
+                'previous_legacy_id': rec.legacy_id or '',
+                'new_legacy_id': rec.new_legacy_id or '',
+                'transfer_id': rec.id
+            })
             rec.state = "done"
+            rec.message_post(
+                body=_("Producer %s transferred to %s (%s).") %
+                     (rec.producer_id.name, rec.new_chilling_center_id.name, rec.new_collection_point_id.name)
+            )
+
+    def unlink(self):
+        for rec in self:
+            if rec.state not in ('draft', 'cancel'):
+                raise UserError("Only draft or cancelled records can be deleted!")
+
+        return super(ProducerTransfer, self).unlink()
 
 
 class ProducerTransferRejectWizard(models.TransientModel):

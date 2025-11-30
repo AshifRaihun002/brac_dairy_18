@@ -25,7 +25,9 @@ class ResAccountMove(models.Model):
         ])
         res['vendor_procurement_rating_ids'] = [
             (0, 0, {
+                'point': crit.point,
                 'criteria_id': crit.id,
+                'weight': crit.weight,
                 'score': 0.0,
                 'comment': '',
                 'company_id': company_id,
@@ -39,7 +41,7 @@ class VendorRatingProcurement(models.Model):
     _description = 'Vendor Rating Procurement'
 
     move_id = fields.Many2one('account.move', string='Picking')
-    point = fields.Float(string='Point')
+    point = fields.Char(string='Point')
     weight = fields.Float(string='Weight(%)')
     score = fields.Float(string='Score')
     weight_score = fields.Float(sting='Width_Score', compute='_compute_weight_score', store=True)

@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Tree View (List) -->
+    <record id="view_fat_snf_move_tree" model="ir.ui.view">
+        <field name="name">fat.snf.move.list</field>
+        <field name="model">fat.snf.move</field>
+        <field name="arch" type="xml">
+            <list string="Fat/SNF Moves" create="false" edit="false" delete="false">
+                <field name="date" optional="show"/>
+                <field name="product_id" optional="show"/>
+                <field name="stock_move_line_id" optional="hide"/>
+                <field name="reference" optional="hide"/>
+                <field name="origin" optional="hide"/>
+                <field name="location_id" optional="show"/>
+                <field name="location_dest_id" optional="show"/>
+                <field name="quantity_kg_change" sum="Total Qty Change"/>
+                <field name="fat_kg_change" sum="Total Fat Change"/>
+                <field name="snf_kg_change" sum="Total SNF Change"/>
+                <field name="fat_percentage" optional="show" avg="Avg Fat %"/>
+                <field name="snf_percentage" optional="show" avg="Avg SNF %"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Search View -->
+    <record id="view_fat_snf_move_search" model="ir.ui.view">
+        <field name="name">fat.snf.move.search</field>
+        <field name="model">fat.snf.move</field>
+        <field name="arch" type="xml">
+            <search string="Search Fat/SNF Moves">
+                <field name="product_id"/>
+                <field name="location_id"/>
+                <field name="location_dest_id"/>
+                <field name="origin"/>
+                <field name="reference"/>
+                <group expand="0" string="Group By">
+                    <filter string="Product" name="group_by_product" domain="[]" context="{'group_by': 'product_id'}"/>
+                    <filter string="Source Location" name="group_by_location" domain="[]"
+                            context="{'group_by': 'location_id'}"/>
+                    <filter string="Destination Location" name="group_by_location_dest" domain="[]"
+                            context="{'group_by': 'location_dest_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Action -->
+    <record id="action_fat_snf_move" model="ir.actions.act_window">
+        <field name="name">Fat/SNF Moves</field>
+        <field name="res_model">fat.snf.move</field>
+        <field name="view_mode">list</field>
+        <field name="search_view_id" ref="view_fat_snf_move_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No Fat/SNF moves found.
+            </p>
+            <p>
+                This is a historical log of all Fat/SNF transactions
+                that have occurred.
+            </p>
+        </field>
+    </record>
+    <record id="view_stock_fat_snf_quant_tree" model="ir.ui.view">
+        <field name="name">stock.fat.snf.quant.list</field>
+        <field name="model">stock.fat.snf.quant</field>
+        <field name="arch" type="xml">
+            <list string="Fat/SNF Quants" create="false" edit="false" delete="false">
+                <field name="product_id" optional="show"/>
+                <field name="location_id" optional="show"/>
+                <field name="total_quantity_kg" sum="Total Quantity"/>
+                <field name="total_fat_kg" sum="Total Fat"/>
+                <field name="current_fat_percentage" optional="show" avg="Avg Fat %"/>
+                <field name="total_snf_kg" sum="Total SNF"/>
+                <field name="current_snf_percentage" optional="show" avg="Avg SNF %"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Search View -->
+    <record id="view_stock_fat_snf_quant_search" model="ir.ui.view">
+        <field name="name">stock.fat.snf.quant.search</field>
+        <field name="model">stock.fat.snf.quant</field>
+        <field name="arch" type="xml">
+            <search string="Search Fat/SNF Quants">
+                <field name="product_id"/>
+                <field name="location_id"/>
+                <group expand="0" string="Group By">
+                    <filter string="Product" name="group_by_product" domain="[]" context="{'group_by': 'product_id'}"/>
+                    <filter string="Location" name="group_by_location" domain="[]"
+                            context="{'group_by': 'location_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- Action -->
+    <record id="action_stock_fat_snf_quant" model="ir.actions.act_window">
+        <field name="name">Fat/SNF Quants (Silo Status)</field>
+        <field name="res_model">stock.fat.snf.quant</field>
+        <field name="view_mode">list</field>
+        <field name="search_view_id" ref="view_stock_fat_snf_quant_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No Fat/SNF quants found.
+            </p>
+            <p>
+                This screen shows the current, real-time quantity of products,
+                fat, and SNF in each of your internal locations (like silos or tanks).
+            </p>
+        </field>
+    </record>
+    <!-- Menu Item -->
+    <!--    <menuitem-->
+    <!--        id="menu_fat_snf_move_history"-->
+    <!--        name="Fat/SNF Moves"-->
+    <!--        parent="stock.menu_warehouse_report"-->
+    <!--        action="action_fat_snf_move"-->
+    <!--        sequence="101"/>-->
+
+</odoo>

@@ -11,6 +11,11 @@ class MilkCollection(models.Model):
     _description = 'Milk Collection'
     _order = 'date desc'
 
+    def _get_default_warehouse(self):
+        return self.env['stock.warehouse'].search([('company_id', '=', self.env.company.id),
+                                                   ('is_main_collection_point', '=', True)],
+                                                  limit=1)
+
     name = fields.Char(string='Milk Collection Reference', required=True, default='New', readonly=True, copy=False)
     date = fields.Date(string='Date', required=True, default=fields.Date.context_today, tracking=True)
     chilling_center_id = fields.Many2one('res.company', string="Chilling Center", required=True, tracking=True,
@@ -20,16 +25,18 @@ class MilkCollection(models.Model):
     region_id = fields.Many2one('region.region', string="Region", related='area_id.region_id', store=True)
     shift = fields.Selection([('am', 'AM'), ('pm', 'PM')], string="Shift", tracking=True, required=True)
     milk_collection_line_ids = fields.One2many('milk.collection.line', 'milk_collection_id', string="Collections")
-    state = fields.Selection([('draft', 'Draft'), ('confirm', 'Confirm'), ('complete', 'Complete'),
-                              ('cancel', 'Cancel')], string="State", default='draft', tracking=True)
+    state = fields.Selection([('draft', 'Draft'), ('confirm', 'Confirm'), ('consumption', 'Consumption Done'),
+                              ('complete', 'Complete'), ('cancel', 'Cancel')], string="State", default='draft',
+                             tracking=True)
 
-    total_milk_quantity = fields.Float(string="Total Milk Quantity", compute="_compute_total_amount", store=True)
+    total_milk_quantity = fields.Float(string="Total Milk Quantity (Ltr)", compute="_compute_total_amount", store=True)
+    total_milk_quantity_kg = fields.Float(string="Total Milk Quantity (KG)", compute="_compute_total_amount", store=True)
     avg_fat = fields.Float(string="Average Fat", compute="_compute_total_amount", store=True)
     avg_clr = fields.Float(string="Average CLR", compute="_compute_total_amount", store=True)
     avg_snf = fields.Float(string="Average SNF", compute="_compute_total_amount", store=True)
-    avg_price = fields.Float(string="Average Price", compute="_compute_total_amount", store=True)
-    total_price = fields.Float(string="Total Price", compute="_compute_total_amount", store=True)
-    avg_rate = fields.Float(string="Average Rate", compute="_compute_total_amount", store=True)
+    avg_price = fields.Float(string="Average Price (Ltr)", compute="_compute_total_amount", store=True)
+    total_price = fields.Float(string="Total Price (Ltr)", compute="_compute_total_amount", store=True)
+    avg_rate = fields.Float(string="Average Rate (Ltr)")
     total_number_of_can = fields.Float(string="Total Number of Can", compute="_compute_total_amount", store=True)
     chemical_consumption_line_ids = fields.One2many('milk.chemical.consumption.line', 'collection_id',
                                                     string="Chemical Consumption Lines")
@@ -37,11 +44,13 @@ class MilkCollection(models.Model):
                                                   string="Volume Consumption Lines")
     stock_picking_ids = fields.One2many('stock.picking', 'milk_collection_id', string="Transfers")
     warehouse_id = fields.Many2one('stock.warehouse', string="Collection Stock (Point)", tracking=True,
-                                   domain="[('company_id', '=', chilling_center_id)]")
+                                   domain="[('company_id', '=', chilling_center_id)]", default=_get_default_warehouse)
     picking_count = fields.Integer(string="Picking Count", compute="_compute_picking_count", store=True)
     account_move_ids = fields.One2many('account.move', 'milk_collection_id', string="Collection Journal Entries")
     account_move_count = fields.Integer(string="Journal Count", compute="_compute_account_move_count", store=True)
     bonus_move_count = fields.Integer(string="Bonus Journal Count", compute="_compute_bonus_move_count", store=True)
+    incentive_move_count = fields.Integer(string="Incentive Journal Count", compute="_compute_incentive_move_count",
+                                          store=True)
     notes = fields.Html(string="Notes")
     active = fields.Boolean(default=True)
 
@@ -55,6 +64,12 @@ class MilkCollection(models.Model):
     def _compute_bonus_move_count(self):
         for rec in self:
             rec.bonus_move_count = len(rec.account_move_ids.filtered(lambda move: move.is_collection_bonus == True)) \
+                if rec.account_move_ids else 0
+
+    @api.depends('account_move_ids')
+    def _compute_incentive_move_count(self):
+        for rec in self:
+            rec.incentive_move_count = len(rec.account_move_ids.filtered(lambda move: move.is_collection_incentive == True)) \
                 if rec.account_move_ids else 0
 
     def action_view_account_move(self):
@@ -79,6 +94,17 @@ class MilkCollection(models.Model):
             'context': {'create': False, 'delete': False, 'edit': False},
         }
 
+    def action_view_account_move_incentive(self):
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Journal Entries',
+            'view_mode': 'list,form',
+            'res_model': 'account.move',
+            'domain': [('milk_collection_id', '=', self.id), ('is_collection_incentive', '=', True)],
+            'context': {'create': False, 'delete': False, 'edit': False},
+        }
+
     @api.depends('stock_picking_ids')
     def _compute_picking_count(self):
         for rec in self:
@@ -96,27 +122,35 @@ class MilkCollection(models.Model):
         }
 
     @api.depends('milk_collection_line_ids.quantity',
-                 'milk_collection_line_ids.fat',
-                 'milk_collection_line_ids.clr',
-                 'milk_collection_line_ids.snf',
-                 'milk_collection_line_ids.rate_per_ltr',
+                 'milk_collection_line_ids.quantity_kg',
+                 'milk_collection_line_ids.fat_kg',
+                 'milk_collection_line_ids.clr_kg',
+                 'milk_collection_line_ids.snf_kg',
                  'milk_collection_line_ids.amount',
                  'milk_collection_line_ids.total_can')
     def _compute_total_amount(self):
         for rec in self:
             lines = rec.milk_collection_line_ids
             total_qty = sum(lines.mapped('quantity')) or 0
+            total_qty_kg = sum(lines.mapped('quantity_kg')) or 0
             total_amt = sum(lines.mapped('amount')) or 0
             total_can = sum(lines.mapped('total_can')) or 0
+
+            total_fat_kg = sum(lines.mapped('fat_kg')) or 0
+            total_clr_kg = sum(lines.mapped('clr_kg')) or 0
+            total_snf_kg = sum(lines.mapped('snf_kg')) or 0
 
             rec.total_milk_quantity = total_qty
             rec.total_price = total_amt
             rec.total_number_of_can = total_can
-            rec.avg_fat = (sum(l.fat * l.quantity for l in lines) / total_qty) if total_qty else 0.0
-            rec.avg_clr = (sum(l.clr * l.quantity for l in lines) / total_qty) if total_qty else 0.0
-            rec.avg_snf = (sum(l.snf * l.quantity for l in lines) / total_qty) if total_qty else 0.0
-            rec.avg_rate = (total_amt / total_qty) if total_qty else 0.0
-            rec.avg_price = (sum(l.rate_per_ltr for l in lines) / len(lines)) if lines else 0.0
+            rec.total_milk_quantity_kg = total_qty_kg
+
+            rec.avg_fat = (total_fat_kg / total_qty_kg) * 100 if total_qty_kg else 0
+            rec.avg_clr = total_clr_kg / total_qty_kg if total_qty_kg else 0
+            rec.avg_snf = (total_snf_kg / total_qty_kg) * 100 if total_qty_kg else 0
+
+            rec.avg_price = total_amt / total_qty if total_qty else 0
+
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -207,10 +241,15 @@ class MilkCollection(models.Model):
     #     self.state = 'confirm'
 
     def button_confirm(self):
+        for rec in self:
+            if rec.state == 'draft':
+                rec.state = 'confirm'
+
+    def button_create_consumption(self):
         self.ensure_one()
 
-        if self.state != 'draft':
-            raise UserError(_("Only draft records can be confirmed!"))
+        if self.state != 'confirm':
+            raise UserError(_("Only confirm records can be validated!"))
 
         chilling_center = self.chilling_center_id
         chemical_consumption = chilling_center.active_chemical_consumption_id
@@ -220,7 +259,7 @@ class MilkCollection(models.Model):
         self._generate_chemical_consumption_lines(chemical_consumption)
         self._generate_volume_consumption_lines(chemical_consumption)
 
-        self.state = 'confirm'
+        self.state = 'consumption'
 
     def _generate_chemical_consumption_lines(self, chemical_consumption):
         chem_lines = []
@@ -248,8 +287,8 @@ class MilkCollection(models.Model):
     def button_validate(self):
         self.ensure_one()
 
-        if self.state != 'confirm':
-            raise UserError(_("Only confirmed records can be validated!"))
+        if self.state != 'consumption':
+            raise UserError(_("Only consumption records can be validated!"))
 
         chilling_center = self.chilling_center_id
         if not chilling_center.milk_source_location_id or not chilling_center.chemical_consumption_location_id:
@@ -261,58 +300,61 @@ class MilkCollection(models.Model):
         self._create_volume_consumption_picking()
         self._create_account_move()
         self._create_bonus_account_move()
+        self._create_incentive_account_move()
 
         self.state = 'complete'
 
     def _create_milk_picking(self):
         chilling_center = self.chilling_center_id
         milk_source_loc = chilling_center.milk_source_location_id
-        lines_by_location = {}
+        milk_destination_warehouse = self.env['stock.warehouse'].sudo().search([('company_id', '=', chilling_center.id),
+                                                                                ('is_main_collection_point', '=', True)],
+                                                                               limit=1)
+        if not milk_destination_warehouse:
+            raise UserError(_("Main Collection Point not found!"))
 
-        for line in self.milk_collection_line_ids:
-            if not line.location_id:
-                raise UserError(
-                    _("Please set a Cooling Tanker (location) for line: %s") % (line.name or line.partner_id.name))
-            lines_by_location.setdefault(line.location_id, []).append(line)
+        picking = self.env['stock.picking'].sudo().create({
+            'picking_type_id': milk_destination_warehouse.in_type_id.id,
+            'location_id': milk_source_loc.id,
+            'location_dest_id': milk_destination_warehouse.lot_stock_id.id,
+            'origin': self.name,
+            'milk_collection_id': self.id
+        })
 
-        pickings = []
-        for location, lines in lines_by_location.items():
-            picking = self.env['stock.picking'].sudo().create({
-                'picking_type_id': self.warehouse_id.in_type_id.id,
-                'location_id': milk_source_loc.id,
-                'location_dest_id': location.id,
-                'origin': self.name,
-                'milk_collection_id': self.id
-            })
+        total_qty = sum(line.quantity for line in self.milk_collection_line_ids)
+        lines = self.milk_collection_line_ids
 
-            total_qty = sum(line.quantity for line in lines)
-            move = self.env['stock.move'].sudo().create({
-                'name': _("Milk Collected"),
-                'product_id': lines[0].product_id.id,
-                'product_uom_qty':total_qty,
-                'quantity': total_qty,
-                'product_uom': lines[0].product_id.uom_id.id,
-                'location_id': milk_source_loc.id,
-                'location_dest_id': location.id,
-                'picking_id': picking.id,
-            })
+        move = self.env['stock.move'].sudo().create({
+            'name': _("Milk Collected"),
+            'product_id': lines[0].product_id.id,
+            'product_uom_qty':total_qty,
+            'quantity': total_qty,
+            'product_uom': lines[0].product_id.uom_id.id,
+            'location_id': milk_source_loc.id,
+            'location_dest_id': milk_destination_warehouse.lot_stock_id.id,
+            'picking_id': picking.id,
+        })
 
-            picking.move_ids_without_package = [(6, 0, [move.id])]
-            picking.sudo().button_validate()
-            pickings.append(picking)
+        picking.move_ids_without_package = [(6, 0, [move.id])]
+        picking.sudo().button_validate()
 
-        return pickings
+        return picking
 
     def _create_chemical_consumption_picking(self):
         if not self.chemical_consumption_line_ids:
             return
 
         chilling_center = self.chilling_center_id
-        chem_source_loc = self.warehouse_id.lot_stock_id
+        main_cp = self.env['stock.warehouse'].sudo().search([('company_id', '=', chilling_center.id),
+                                                             ('is_main_collection_point', '=', True)], limit=1)
+        if not main_cp:
+            raise UserError(_("Main Collection Point not found!"))
+
+        chem_source_loc = main_cp.lot_stock_id
         chem_dest_loc = chilling_center.chemical_consumption_location_id
 
         picking = self.env['stock.picking'].sudo().create({
-            'picking_type_id': self.warehouse_id.int_type_id.id,
+            'picking_type_id': main_cp.int_type_id.id,
             'location_id': chem_source_loc.id,
             'location_dest_id': chem_dest_loc.id,
             'origin': f"Chemical Consumption - {self.name}",
@@ -342,11 +384,16 @@ class MilkCollection(models.Model):
             return
 
         chilling_center = self.chilling_center_id
-        chem_source_loc = self.warehouse_id.lot_stock_id
+        main_cp = self.env['stock.warehouse'].sudo().search([('company_id', '=', chilling_center.id),
+                                                             ('is_main_collection_point', '=', True)], limit=1)
+        if not main_cp:
+            raise UserError(_("Main Collection Point not found!"))
+
+        chem_source_loc = main_cp.lot_stock_id
         chem_dest_loc = chilling_center.chemical_consumption_location_id
 
         picking = self.env['stock.picking'].sudo().create({
-            'picking_type_id': self.warehouse_id.int_type_id.id,
+            'picking_type_id': main_cp.int_type_id.id,
             'location_id': chem_source_loc.id,
             'location_dest_id': chem_dest_loc.id,
             'origin': f"Volume Consumption - {self.name}",
@@ -428,10 +475,40 @@ class MilkCollection(models.Model):
         if not journal or not account:
             raise UserError(_("Please set a Bonus Journal and Payable Account for the Chilling Center!"))
 
-        total_bonus = sum(line.quantity * bonus_amount_per_ltr for line in self.milk_collection_line_ids)
+        if not self.milk_collection_line_ids:
+            raise UserError(_("No collection lines found!"))
 
-        expense_account = (self.milk_collection_line_ids[0].product_id.property_account_expense_id.id or
-                           self.milk_collection_line_ids[0].product_id.categ_id.property_account_expense_categ_id.id)
+        product = self.milk_collection_line_ids[0].product_id
+        expense_account = (
+                product.property_account_expense_id.id
+                or product.categ_id.property_account_expense_categ_id.id
+        )
+
+        line_vals = []
+        total_bonus = 0.0
+
+        for line in self.milk_collection_line_ids:
+            bonus_amount = line.quantity * bonus_amount_per_ltr
+            total_bonus += bonus_amount
+
+            line_vals.append((0, 0, {
+                'account_id': account.id,
+                'partner_id': line.partner_id.id,
+                'name': f"Milk Collection Deposit Refundable for {line.partner_id.name} - {self.name}",
+                'debit': 0.0,
+                'credit': bonus_amount,
+                'company_id': self.chilling_center_id.id,
+                'milk_collection_id': self.id,
+            }))
+
+        line_vals.append((0, 0, {
+            'account_id': expense_account,
+            'name': f"Milk Collection Bonus Expense - {self.name}",
+            'debit': total_bonus,
+            'credit': 0.0,
+            'company_id': self.chilling_center_id.id,
+            'milk_collection_id': self.id,
+        }))
 
         move = self.env['account.move'].sudo().create({
             'ref': f"{self.name} - Bonus Journal Entry",
@@ -440,72 +517,197 @@ class MilkCollection(models.Model):
             'company_id': self.chilling_center_id.id,
             'milk_collection_id': self.id,
             'is_collection_bonus': True,
-            'line_ids': [
-                (0, 0, {
-                    'account_id': account.id,
-                    'name': f"Milk Collection Bonus - {self.name}",
-                    'debit': 0.0,
-                    'credit': total_bonus,
-                    'company_id': self.chilling_center_id.id,
-                    'milk_collection_id': self.id
-                }),
-                (0, 0, {
-                    'account_id': expense_account,
-                    'name': f"Milk Collection Bonus - {self.name}",
-                    'debit': total_bonus,
-                    'credit': 0.0,
-                    'company_id': self.chilling_center_id.id,
-                    'milk_collection_id': self.id
-                }),
-            ],
+            'line_ids': line_vals,
         })
 
         self.milk_collection_line_ids.sudo().write({'bonus_move_id': move.id})
 
         move.action_post()
 
+    def _create_incentive_account_move(self):
+        company = self.chilling_center_id or self.env.company
+        if not company.addition_account_id or not company.addition_deduction_journal_id:
+            raise UserError(_("Please configure Addition Journal and Account for %s!") % company.name)
+
+        move_lines = []
+
+        total_addition = 0.0
+        for line in self.milk_collection_line_ids:
+            total_incentives = (
+                    (line.carrying_amount or 0.0)
+                    + (line.commission_amount or 0.0)
+                    + (line.milk_purchase_incentive_amount or 0.0)
+            )
+
+            if not total_incentives:
+                continue
+
+            total_addition += total_incentives
+
+            move_lines.append((0, 0, {
+                'account_id': line.partner_id.property_account_payable_id.id,
+                'partner_id': line.partner_id.id,
+                'credit': total_incentives,
+                'debit': 0.0,
+                'company_id': company.id,
+                'name': f"Carrying, Commission additions for {line.partner_id.name} ({self.name})",
+                'milk_collection_line_id': line.id,
+                'milk_collection_id': self.id,
+            }))
+
+        if not total_addition:
+            return
+
+        move_lines.append((0, 0, {
+            'account_id': company.addition_account_id.id,
+            'debit': total_addition,
+            'credit': 0.0,
+            'company_id': company.id,
+            'name': f"Total Carrying, Commission additions for Milk Collection {self.name}",
+            'milk_collection_id': self.id,
+        }))
+
+        move = self.env['account.move'].sudo().create({
+            'date': self.date or fields.Date.context_today(self),
+            'journal_id': company.addition_deduction_journal_id.id,
+            'ref': f"Milk Collection Carrying, Commission Additions - {self.name}",
+            'company_id': company.id,
+            'milk_collection_id': self.id,
+            'is_collection_incentive': True,
+            'line_ids': move_lines,
+        })
+
+        move.sudo().action_post()
+        self.milk_collection_line_ids.sudo().write({'incentive_move_id': move.id})
+
     def action_export_excel(self):
+        # Get head office company
+        head_office = self.env['res.company'].sudo().search([
+            ('is_head_office', '=', True)
+        ], limit=1)
+
+        if not head_office:
+            raise UserError("No Head Office company found!")
+
         output = io.BytesIO()
         workbook = xlsxwriter.Workbook(output, {'in_memory': True})
         sheet = workbook.add_worksheet('Milk Collection Register')
 
         # Formats
-        group_header = workbook.add_format({'bold': True, 'align': 'center', 'valign': 'vcenter',
-                                            'border': 1, 'fg_color': '#D9E1F2', 'font_size': 12})
-        header_format = workbook.add_format({'bold': True, 'align': 'center', 'valign': 'vcenter',
-                                             'border': 1, 'text_wrap': True})
+        company_name_format = workbook.add_format({
+            'bold': True,
+            'font_size': 18,
+            'align': 'center',
+            'valign': 'vcenter',
+            'fg_color': '#D9E1F2',
+            'border': 1
+        })
+
+        company_address_format = workbook.add_format({
+            'font_size': 10,
+            'align': 'center',
+            'valign': 'vcenter',
+            'fg_color': '#E7E6E6',
+            'border': 1
+        })
+
+        title_format = workbook.add_format({
+            'bold': True,
+            'font_size': 16,
+            'align': 'center',
+            'valign': 'vcenter',
+            'fg_color': '#D9E1F2',
+            'border': 1
+        })
+
+        group_header = workbook.add_format({
+            'bold': True,
+            'align': 'center',
+            'valign': 'vcenter',
+            'border': 1,
+            'fg_color': '#E7E6E6',
+            'font_size': 11
+        })
+
+        header_format = workbook.add_format({
+            'bold': True,
+            'align': 'center',
+            'valign': 'vcenter',
+            'border': 1,
+            'text_wrap': True,
+            'bg_color': '#4F81BD',
+            'font_color': 'white'
+        })
+
         cell_format = workbook.add_format({'align': 'center', 'valign': 'vcenter', 'border': 1})
-
-        # Top Title
-        sheet.merge_range("A1:W1", "Daily Milk Collection Register", group_header)
-
-        rec = self[0] if self else None
-        sheet.merge_range("A2:H2",
-                          f"Chilling Center : {rec.chilling_center_id.name if rec and rec.chilling_center_id else ''}",
-                          group_header)
-        sheet.merge_range("I2:L2", f"Area : {rec.area_id.name or ''}", group_header)
-        sheet.merge_range("M2:Q2", f"Region : {rec.region_id.name or ''}", group_header)
-        sheet.merge_range("R2:U2", f"Day : {rec.date.strftime('%A') if rec.date else ''}", group_header)
-        sheet.merge_range("V2:W2", f"Date : {rec.date.strftime('%d-%m-%Y') if rec and rec.date else ''}", group_header)
-        sheet.merge_range("A3:H3", f"Shift : {rec.shift.title() if rec and rec.shift else ''}", group_header)
 
         # Column Headers
         headers = [
-            "Serial No.", "Producer Code", "Producer / Society Member Name", "Milk Quantity",
+            "Serial No.", "Producer Code", "Legacy ID", "Producer / Society Member Name", "Milk Quantity",
             "Fat (%)", "CLR", "SNF", "Rate Per Litre", "Total Amount",
             "Organoleptic", "Soda", "Formalin", "Salt", "Sugar", "H2O2",
             "BRM Reading", "Starch", "Urea", "Acidity", "Alcohol", "COB", "pH", "Comments"
         ]
-        for col, text in enumerate(headers):
-            sheet.write(4, col, text, header_format)
+        total_columns = len(headers)
 
-        # Data rows
-        row = 5
+        row_index = 0
+
+        # Write Company Name (Row 0)
+        sheet.merge_range(row_index, 0, row_index, total_columns - 1,
+                          head_office.name or '', company_name_format)
+        sheet.set_row(row_index, 30)
+        row_index += 1
+
+        # Write Company Address (Row 1)
+        company_address = head_office.street or ''
+        sheet.merge_range(row_index, 0, row_index, total_columns - 1,
+                          company_address, company_address_format)
+        sheet.set_row(row_index, 20)
+        row_index += 1
+
+        # Write Title (Row 2)
+        sheet.merge_range(row_index, 0, row_index, total_columns - 1,
+                          "Milk Collection register", title_format)
+        sheet.set_row(row_index, 25)
+        row_index += 1
+
+        # Record Information (Row 3)
+        rec = self[0] if self else None
+        sheet.merge_range(row_index, 0, row_index, 7,
+                          f"Chilling Center : {rec.chilling_center_id.name if rec and rec.chilling_center_id else ''}",
+                          group_header)
+        sheet.merge_range(row_index, 8, row_index, 11,
+                          f"Area : {rec.area_id.name or ''}", group_header)
+        sheet.merge_range(row_index, 12, row_index, 16,
+                          f"Region : {rec.region_id.name or ''}", group_header)
+        sheet.merge_range(row_index, 17, row_index, 20,
+                          f"Day : {rec.date.strftime('%A') if rec.date else ''}", group_header)
+        sheet.merge_range(row_index, 21, row_index, 23,
+                          f"Date : {rec.date.strftime('%d-%m-%Y') if rec and rec.date else ''}", group_header)
+        sheet.set_row(row_index, 20)
+        row_index += 1
+
+        # Shift Information (Row 4)
+        sheet.merge_range(row_index, 0, row_index, 7,
+                          f"Shift : {rec.shift.title() if rec and rec.shift else ''}", group_header)
+        sheet.set_row(row_index, 20)
+        row_index += 1
+
+        # Column Headers (Row 5)
+        header_row = row_index
+        for col, text in enumerate(headers):
+            sheet.write(header_row, col, text, header_format)
+        sheet.set_row(header_row, 30)
+        row_index += 1
+
+        # Data rows - Filter only lines with state 'complete'
+        row = row_index
         serial = 1
-        for line in rec.milk_collection_line_ids:
+        for line in rec.milk_collection_line_ids.filtered(lambda l: l.state == 'complete'):
             values = [
                 serial,
                 line.producer_code or "",
+                line.partner_id.chilling_center_producer_code or "",
                 line.partner_id.name or "",
                 line.quantity or 0,
                 line.fat or 0,
@@ -534,7 +736,7 @@ class MilkCollection(models.Model):
             row += 1
 
         # Adjust columns
-        sheet.set_column(0, len(headers), 18)
+        sheet.set_column(0, len(headers) - 1, 18)
 
         workbook.close()
         output.seek(0)
@@ -578,13 +780,19 @@ class MilkCollectionLine(models.Model):
     location_id = fields.Many2one('stock.location', string="Cooling Tanker",
                                   domain="[('usage', '=', 'internal'), ('warehouse_id', '=', warehouse_id)]")
     partner_id = fields.Many2one('res.partner', string="Producer", required=True)
-    producer_code = fields.Char(string="Producer Code", related='partner_id.producer_code', store=True)
+    producer_code = fields.Char(string="System Code", related='partner_id.producer_code', store=True)
     total_can = fields.Float(string="Total Can", default=0.0)
     product_id = fields.Many2one('product.product', string="Product", required=True, default=_get_default_product)
     uom_id = fields.Many2one('uom.uom', string="UoM", related='product_id.uom_id', store=True)
     quantity = fields.Float(string="Milk Quantity", required=True)
     bonus_per_ltr = fields.Float(string="Bonus Per Ltr", default=0.0, compute='_compute_bonus_per_ltr', store=True)
+    carrying_cost_per_ltr = fields.Float(string="Carrying Cost Per Ltr", default=0.0, compute='_compute_additions_per_ltr')
+    commission_per_ltr = fields.Float(string="Commission Per Ltr", default=0.0, compute='_compute_additions_per_ltr')
+    milk_purchase_incentive_per_ltr = fields.Float(string="Milk Purchase Incentive Per Ltr", default=0.0, compute='_compute_additions_per_ltr')
     bonus_amount = fields.Float(string="Bonus Amount", default=0.0, compute='_compute_bonus_amount', store=True)
+    carrying_amount = fields.Float(string="Carrying Amount", default=0.0, compute='_compute_total_addition_amount', store=True)
+    commission_amount = fields.Float(string="Commission Amount", default=0.0, compute='_compute_total_addition_amount', store=True)
+    milk_purchase_incentive_amount = fields.Float(string="Milk Purchase Incentive Amount", default=0.0, compute='_compute_total_addition_amount', store=True)
     fat = fields.Float(string="Fat", required=True)
     clr = fields.Float(string="CLR", required=True)
     snf = fields.Float(string="SNF", compute='_compute_snf', store=True)
@@ -593,6 +801,7 @@ class MilkCollectionLine(models.Model):
     comments = fields.Text(string="Comments")
     bill_move_id = fields.Many2one('account.move', string="Bill")
     bonus_move_id = fields.Many2one('account.move', string="Bonus")
+    incentive_move_id = fields.Many2one('account.move', string="Incentive")
     organoleptic = fields.Boolean(string="Organoleptic", default=True)
     soda = fields.Boolean(string="Soda", default=True,)
     formalin = fields.Boolean(string="Formalin", default=True)
@@ -606,11 +815,52 @@ class MilkCollectionLine(models.Model):
     alcohol = fields.Boolean(string="Alcohol", default=True)
     cob = fields.Boolean(string="Cob", default=True)
     ph = fields.Boolean(string="PH", default=True)
+    quantity_kg = fields.Float(string="Quantity (kg)", compute='_compute_quantity_kg', store=True, default=0.0)
+    fat_kg = fields.Float(string="Fat (kg)", compute='_compute_fat_clr_snf_kg', store=True, default=0.0)
+    clr_kg = fields.Float(string="CLR (kg)", compute='_compute_fat_clr_snf_kg', store=True, default=0.0)
+    snf_kg = fields.Float(string="SNF (kg)", compute='_compute_fat_clr_snf_kg', store=True, default=0.0)
+
+    @api.depends('quantity', 'clr')
+    def _compute_quantity_kg(self):
+        for line in self:
+            if line.quantity and line.clr:
+                line.quantity_kg = line.quantity * ((line.clr / 1000) + 1)
+            else:
+                line.quantity_kg = 0
+
+    @api.depends('fat', 'clr', 'snf', 'quantity_kg')
+    def _compute_fat_clr_snf_kg(self):
+        for line in self:
+            if line.quantity_kg and line.fat and line.clr and line.snf:
+                line.fat_kg = (line.fat * line.quantity_kg) / 100
+                line.clr_kg = (line.clr * line.quantity_kg)
+                line.snf_kg = (line.snf * line.quantity_kg) / 100
+            else:
+                line.fat_kg = 0
+                line.clr_kg = 0
+                line.snf_kg = 0
 
     @api.depends('milk_collection_id.chilling_center_id.bonus_amount')
     def _compute_bonus_per_ltr(self):
         for line in self:
             line.bonus_per_ltr = line.milk_collection_id.chilling_center_id.bonus_amount or 0.0
+
+    def _compute_additions_per_ltr(self):
+        for line in self:
+            line.carrying_cost_per_ltr = float(
+                self.env['ir.config_parameter'].sudo().get_param('milk_collection.carrying_cost') or 0.0)
+            line.commission_per_ltr = float(
+                self.env['ir.config_parameter'].sudo().get_param('milk_collection.commission') or 0.0)
+            line.milk_purchase_incentive_per_ltr = float(
+                self.env['ir.config_parameter'].sudo().get_param('milk_collection.milk_purchase_incentive') or 0.0)
+
+    @api.depends('quantity','carrying_cost_per_ltr','commission_per_ltr','milk_purchase_incentive_per_ltr')
+    def _compute_total_addition_amount(self):
+        for line in self:
+            q = line.quantity or 0.0
+            line.carrying_amount = q * (line.carrying_cost_per_ltr or 0.0)
+            line.commission_amount = q * (line.commission_per_ltr or 0.0)
+            line.milk_purchase_incentive_amount = q * (line.milk_purchase_incentive_per_ltr or 0.0)
 
     @api.depends('quantity', 'bonus_per_ltr')
     def _compute_bonus_amount(self):
@@ -625,6 +875,8 @@ class MilkCollectionLine(models.Model):
         for vals in vals_list:
             partner = self.env['res.partner'].sudo().browse(vals.get('partner_id'))
             collection = self.env['milk.collection'].sudo().browse(vals.get('milk_collection_id'))
+            if not collection.warehouse_id:
+                raise UserError("Please select collection point for milk collection!")
             if partner and collection:
                 vals['name'] = f"{partner.name} {collection.name or ''} {collection.shift or ''}"
 
@@ -677,6 +929,46 @@ class MilkCollectionLine(models.Model):
                     raise UserError(
                         f"Fat and CLR values must be between {minimum_fat} and {maximum_fat} and between {minimum_clr} and {maximum_clr}!")
 
+    @api.onchange('fat', 'clr')
+    def _onchange_fat_clr(self):
+        for line in self:
+            if not line.fat or not line.clr:
+                return
+
+            chart = line.chilling_center_id.active_price_chart_id
+            if not chart or not chart.line_ids:
+                return
+
+            minimum_fat = min(chart.line_ids.mapped('fat'))
+            maximum_fat = max(chart.line_ids.mapped('fat'))
+            minimum_clr = min(chart.line_ids.mapped('clr'))
+            maximum_clr = max(chart.line_ids.mapped('clr'))
+
+            if line.fat < minimum_fat or line.fat > maximum_fat or \
+                    line.clr < minimum_clr or line.clr > maximum_clr:
+                line.fat = line.clr = 0
+                return {
+                    'warning': {
+                        'title': "Invalid Fat/CLR",
+                        'message': (
+                            f"Fat must be {minimum_fat}–{maximum_fat} and "
+                            f"CLR must be {minimum_clr}–{maximum_clr}!"
+                        )
+                    }
+                }
+
+    @api.constrains('quantity')
+    def _check_quantity(self):
+        for line in self:
+            if line.quantity <= 0:
+                raise UserError("Quantity must be greater than zero!")
+
+    @api.constrains('total_can')
+    def _check_total_can(self):
+        for line in self:
+            if line.total_can <= 0:
+                raise UserError("Total Can must be greater than zero!")
+
 
 class MilkChemicalConsumptionLine(models.Model):
     _name = 'milk.chemical.consumption.line'
@@ -718,6 +1010,50 @@ class ResPartner(models.Model):
 
     milk_collection_line_ids = fields.One2many('milk.collection.line', 'partner_id', string="Milk Collection Lines")
     milk_collection_count = fields.Integer(string="Milk Collection Count", compute='_compute_milk_collection_count', store=True)
+    producer_service_ids = fields.One2many('producer.service', 'partner_id', string="Producer Services")
+    producer_service_count = fields.Integer(string="Producer Service Count", compute='_compute_producer_service_count', store=True)
+
+    is_dropout_producer = fields.Boolean(string="Is Dropout Producer", default=False)
+
+    @api.model
+    def _cron_make_dropout_producer(self):
+        active_producers = self.sudo().search(['|', ('is_farmer', '=', True),
+                                                    ('is_society_manager', '=', True)])
+
+        for producer in active_producers:
+            last_collection = self.env['milk.collection.line'].sudo().search([
+                ('partner_id', '=', producer.id),
+                ('state', '=', 'complete')
+            ], order='collection_date desc', limit=1)
+
+            if not last_collection:
+                producer.is_dropout_producer = False
+                continue
+
+            last_collection_date = last_collection.collection_date
+            today = fields.Date.context_today(self)
+            days_since_last_collection = (today - last_collection_date).days
+            if days_since_last_collection > 360:
+                producer.is_dropout_producer = True
+                producer.message_post(
+                    body=f"{producer.name} has been marked as dropout producer by the system!",
+                )
+
+    @api.depends('producer_service_ids')
+    def _compute_producer_service_count(self):
+        for partner in self:
+            partner.producer_service_count = len(partner.producer_service_ids) if partner.producer_service_ids else 0
+
+    def action_view_producer_service(self):
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Producer Services',
+            'res_model': 'producer.service',
+            'view_mode': 'list,form',
+            'domain': [('id', 'in', self.producer_service_ids.ids)],
+            'context': {'create': False, 'delete': False},
+        }
 
     @api.depends('milk_collection_line_ids')
     def _compute_milk_collection_count(self):

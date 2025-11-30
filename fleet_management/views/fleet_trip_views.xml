@@ -226,7 +226,7 @@
                 <field name="starting_date"/>
                 <field name="state"/>
                 <templates>
-                    <t t-name="kanban-box">
+                    <t t-name="card">
                         <div t-attf-class="oe_kanban_card oe_kanban_global_click #{record.state.raw_value == 'draft' ? 'oe_kanban_color_0' : ''} #{record.state.raw_value == 'confirmed' ? 'oe_kanban_color_1' : ''} #{record.state.raw_value == 'in_progress' ? 'oe_kanban_color_2' : ''} #{record.state.raw_value == 'finished' ? 'oe_kanban_color_4' : ''}">
                             <div class="o_kanban_record_top">
                                 <div class="o_kanban_record_headings">

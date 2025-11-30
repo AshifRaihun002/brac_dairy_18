@@ -13,6 +13,7 @@
                 <field name="cip_datetime"/>
                 <field name="dispatch_date"/>
                 <field name="cip_done_with"/>
+                <field name="tanker_outlet_loc_no"/>
                 <field name="chemical_residue" decoration-danger="chemical_residue=='positive'" decoration-success="chemical_residue=='negative'"/>
                 <field name="physical_check" decoration-danger="physical_check=='not_ok'" decoration-success="physical_check=='ok'"/>
                 <field name="is_cip_checked" widget="boolean_toggle"/>
@@ -80,6 +81,7 @@
                                 <group string="CIP Details">
                                     <field name="cip_done_by"/>
                                     <field name="cip_done_with"/>
+                                    <field name="tanker_outlet_loc_no" required="is_cip_checked" readonly="state not in ('draft', 'in_progress')"/>
                                 </group>
                             </group>
 
@@ -105,7 +107,7 @@
                                 <group string="CIP Process Steps">
                                     <div style="padding: 10px;">
                                         <h4>Step 1: Select Vehicle for CIP</h4>
-                                        <p>• Choose the tanker from the "Awaiting CIP" list</p>
+                                        <p>• Choose the Vehicle Trip from the "Awaiting CIP" list</p>
                                         <p>• Verify vehicle details and last trip information</p>
 
                                         <h4>Step 2: Log Cleaning Details</h4>
@@ -242,7 +244,7 @@
     <!-- Fleet CIP - Awaiting CIP Action -->
     <record id="action_fleet_cip_awaiting" model="ir.actions.act_window">
         <field name="name">Awaiting CIP</field>
-        <field name="res_model">fleet.vehicle</field>
+        <field name="res_model">fleet.trip</field>
         <field name="view_mode">list,kanban,form</field>
         <field name="domain">[('fleet_body_type', '=', 'tanker'), ('state', '=', 'awaiting_cip')]</field>
         <field name="context">{'search_default_state': 'awaiting_cip'}</field>

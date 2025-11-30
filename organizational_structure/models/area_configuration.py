@@ -170,3 +170,5 @@ class StockWarehouse(models.Model):
     is_collection_point = fields.Boolean(string="Is Collection Point", help="Is this warehouse a collection point")
     area_id = fields.Many2one('area.area', string="Area")
     region_id = fields.Many2one('region.region', related='area_id.region_id', store=True, string="Region")
+    is_main_collection_point = fields.Boolean(string="Is Main Collection Point",
+                                              help="Is this warehouse a main collection point")

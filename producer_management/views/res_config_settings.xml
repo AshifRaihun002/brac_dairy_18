@@ -38,6 +38,17 @@
                                 <field name="update_info_days" class="oe_inline text-center ps-2 "/>
                             </div>
                         </setting>
+
+                        <setting string="Farmer Payable Account">
+                            <div class="text-muted content-group mt16">
+                                <span>Default payable account of Farmer</span>
+                            </div>
+                            <div class="content-group mt16">
+                                <label for="farmer_payable_account_id" string="Payable Account"/>
+                                <field name="farmer_payable_account_id" class="oe_inline text-center ps-2"
+                                       options="{'no_create': True, 'no_edit': True}"/>
+                            </div>
+                        </setting>
                     </block>
                 </app>
             </xpath>
@@ -55,12 +66,13 @@
     <menuitem id="producer_management_configuration_menu"
                 name="Configuration"
                 parent="menu_form_root"
+                groups="producer_management.producer_management_configuration"
                 sequence="100"/>
 
     <menuitem id="menu_producer_management_config"
               name="Settings"
               parent="producer_management_configuration_menu"
               action="producer_management_config_settings_action"
-              groups="base.group_system"
+              groups="producer_management.producer_management_configuration"
               sequence="100"/>
 </odoo>

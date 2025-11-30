@@ -33,14 +33,14 @@
             <form string="Letter Of Credit">
                 <header>
                     <field name="state" widget="statusbar"
-                           statusbar_visible="draft,confirm,lc_open,lc_document,done,"/>
+                           statusbar_visible="draft,confirm,lc_open,done,"/>
                     <button name="action_confirm" type="object" string="Confirm" class="oe_highlight"
                             invisible="state!='draft'"
                             groups="Brac_lc_process.group_lc_user"/>
                     <!--                    <button name="action_new_po" type="object" string="New Quotation" class="oe_highlight"-->
                     <!--                            state="confirm" groups="brac_lc_process.group_lc_user" invisible="state !='confirm'"/>-->
-                    <button name="action_done" type="object" string="L/C Done" class="oe_highlight" state="approve"
-                            invisible="state in ('done','cancel','draft')"
+                    <button name="action_done" type="object" string="L/C Done" class="oe_highlight"
+                            invisible="state in ('done','cancel','draft','confirm')"
                             groups="Brac_lc_process.group_lc_manager"/>
                     <button name="action_cancel" type="object" string="Cancel" class="btn btn-danger"
                             confirm="This will cancel all related Purchase Order. Do you still want to proceed?"
@@ -57,16 +57,25 @@
                             class="oe_highlight"
                             invisible="1"
                             groups="Brac_lc_process.group_lc_manager"/>
-<!--                    <button name="action_create_lc_margin_entry" type="object" string="LC Margin Entry"-->
-<!--                            class="oe_highlight"-->
-<!--                            invisible="state in ('draft', 'done','lc_open','lc_document','cancel')"-->
-<!--                            groups="pasha_lc_process.group_lc_manager"/>-->
-<!--                    <button name="action_create_lc_payment_entry"-->
-<!--                            type="object"-->
-<!--                            string="Create LC Payment Entry"-->
-<!--                            class="btn-primary"-->
-<!--                            invisible="state in ('draft', 'done','lc_document','cancel',)"-->
-<!--                            groups="pasha_lc_process.group_lc_manager"/>-->
+                    <button name="action_lc_open" string="Open LC"
+                            type="object" class="btn-primary"
+                            invisible="state in ('done','draft','cancel','lc_open')"/>
+                    <!--                    <button name="action_create_lc_margin_entry" type="object" string="LC Margin Entry"-->
+                    <!--                            class="oe_highlight"-->
+                    <!--                            invisible="state in ('draft', 'done','lc_open','lc_document','cancel')"-->
+                    <!--                            groups="pasha_lc_process.group_lc_manager"/>-->
+                    <!--                    <button name="action_create_lc_payment_entry"-->
+                    <!--                            type="object"-->
+                    <!--                            string="Create LC Payment Entry"-->
+                    <!--                            class="btn-primary"-->
+                    <!--                            invisible="state in ('draft', 'done','lc_document','cancel',)"-->
+                    <!--                            groups="pasha_lc_process.group_lc_manager"/>-->
+
+                    <button name="action_create_shipment"
+                            string="Create Shipment"
+                            type="object"
+                            class="btn-primary" invisible="state in ('cancel','draft')"
+                    />
 
                     <button name="action_draft"
                             string="Set to Draft"
@@ -74,7 +83,6 @@
                             class="btn-secondary"
                             invisible="1"
                             groups="Brac_lc_process.group_lc_manager"/>
-
 
 
                     <button name="action_create_vendor_payment"
@@ -190,6 +198,13 @@
                                     invisible="custom_duty_journal_count == 0">
                                 <field name="custom_duty_journal_count" widget="statinfo" string="Custom Duty Entry"/>
                             </button>
+                            <button name="action_view_shipments"
+                                    type="object"
+                                    class="oe_stat_button"
+                                    icon="fa-truck"
+                                    invisible="shipment_count == 0">
+                                <field name="shipment_count" widget="statinfo" string="Shipments"/>
+                            </button>
                         </div>
 
                     </div>
@@ -230,7 +245,7 @@
                             <field name="company_id" groups="base.group_multi_company"
                                    options="{'no_create': True}" readonly="state!='draft'"/>
                             <field name="currency_id" readonly="1" force_save="1" invisible="1"/>
-                            <field name="local_currency" readonly="1" force_save="1"/>
+                            <field name="local_currency" readonly="0" force_save="1"/>
                             <field name="voucher_number" force_save="1" readonly="1" invisible="1"/>
                         </group>
                     </group>
@@ -247,6 +262,7 @@
                                     <field name="requisition_id" readonly="1" force_save="1"/>
                                     <field name="product_qty" string="Quantity"/>
                                     <field name="price_unit" readonly="1" force_save="1"/>
+                                    <field name="shipped_qty" string="Shipped" readonly="1" widget="float"/>
                                     <field name="foreign_currency" readonly="1" force_save="1"/>
                                     <field name="foreign_price_subtotal" readonly="1" force_save="1"/>
                                     <field name="product_uom" string="UoM" groups="uom.group_uom"/>
@@ -270,12 +286,12 @@
                                 <field name="add_partner_id" invisible="1"/>
                                 <field name="payment_id" readonly="1" force_save="1" invisible="1"/>
                                 <field name="add_charge_vendor_bill" readonly="1" force_save="1"
-                                       widget="many2many_tags"/>
-                                <field name="custom_duty_journals" readonly="1" force_save="1" widget="many2many_tags"/>
+                                       widget="many2many_tags" invisible="1"/>
+                                <field name="custom_duty_journals" readonly="1" force_save="1" widget="many2many_tags"
+                                       invisible="1"/>
                             </group>
                             <field name="lc_cost_line_ids">
-                                <list editable="bottom" create="True">
-                                    <field name="lc_product_id" options="{'no_create': True}"/>
+                                <list editable="bottom" create="True">`
                                     <field name="product_id" options="{'no_create': True}"/>
                                     <field name="landed_cost_type"/>
                                     <field name="split_method"/>

@@ -1,0 +1,68 @@
+<odoo>
+    <record id="view_price_negotiation_rfq_wizard_form" model="ir.ui.view">
+        <field name="name">price.negotiation.rfq.wizard.form</field>
+        <field name="model">price.negotiation.rfq</field>
+        <field name="arch" type="xml">
+            <form string="RFQ Price Negotiation">
+                <group>
+                    <field name="rfq_id" readonly="1" force_save="1"/>
+                    <field name="purchase_process" force_save="1" readonly="1" invisible="1"/>
+                </group>
+                <field name="negotiation_line_ids">
+                    <list editable="bottom" default_order="product_id, vendor_name" create="False">
+                        <field name="product_id" readonly="1" force_save="1"/>
+                        <field name="vendor_name" force_save="1"/>
+                        <field name="quotation_order_name" column_invisible="1"/>
+                        <field name="qo_line_id" column_invisible="1"/>
+                        <field name="product_qty" column_invisible="1"/>
+                        <field name="approve_qty" column_invisible="1"/>
+                        <field name="unit_of_measure" column_invisible="1"/>
+                        <field name="purchase_process" force_save="1" readonly="1"/>
+
+                        <!-- Price Columns - Use field name directly without 'record.' -->
+                        <field name="current_price" invisible="purchase_process != 'local_purchase'"/>
+                        <field name="new_price" invisible="purchase_process != 'local_purchase'"/>
+                        <field name="price_difference" column_invisible="1"/>
+                        <field name="price_difference_percent" column_invisible="1"/>
+
+                        <!-- Foreign Price Columns - Use field name directly without 'record.' -->
+                        <field name="current_foreign_price" invisible="purchase_process != 'foreign_purchase'"/>
+                        <field name="new_foreign_price" invisible="purchase_process != 'foreign_purchase'"/>
+
+                        <!-- Status Columns -->
+                        <field name="cs_status" readonly="1" force_save="1" column_invisible="1"/>
+                        <field name="status" readonly="1" column_invisible="1"/>
+                        <field name="is_award" readonly="1" column_invisible="1"/>
+
+                        <!-- Additional Info -->
+                        <field name="vendor_specification" column_invisible="1"/>
+                        <field name="remark"/>
+                        <field name="total_po_qty" readonly="1" column_invisible="1"/>
+                    </list>
+                </field>
+                <footer>
+                    <button name="apply_negotiation" string="Apply Negotiation" type="object" class="btn-primary"/>
+                    <button string="Cancel" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="action_price_negotiation_rfq_wizard" model="ir.actions.act_window">
+        <field name="name">RFQ Price Negotiation</field>
+        <field name="res_model">price.negotiation.rfq</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+    <record id="quotation_rfq_order_line_search" model="ir.ui.view">
+        <field name="name">quotation.line.rfq.search</field>
+        <field name="model">price.negotiation.rfq.line</field>
+        <field name="arch" type="xml">
+            <search string="Search Quotation Order">
+                <field name="vendor_name"/>
+                <group expand="0" string="Group By">
+                    <filter context="{'group_by': 'vendor_name'}" domain="[]" name="groupby_vendor" string="Vendor"/>
+                </group>
+            </search>
+        </field>
+    </record>
+</odoo>

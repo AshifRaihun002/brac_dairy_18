@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="view_generator_configuration_list" model="ir.ui.view">
+        <field name="name">generator.configuration.list</field>
+        <field name="model">generator.configuration</field>
+        <field name="arch" type="xml">
+            <list string="Generator Configuration" editable="bottom">
+                <field name="name"/>
+                <field name="per_hour_consumption"/>
+            </list>
+        </field>
+    </record>
+
+
+    <record id="action_generator_configuration" model="ir.actions.act_window">
+        <field name="name">Generator Configuration</field>
+        <field name="type">ir.actions.act_window</field>
+        <field name="res_model">generator.configuration</field>
+        <field name="view_mode">list</field>
+    </record>
+
+    <menuitem id="generator_configuration_menu"
+              name="Generator Configuration"
+              action="action_generator_configuration"
+              parent="bdfp_material_adjustment.raw_material_adjustment_menu_root"
+              sequence="100"/>
+</odoo>

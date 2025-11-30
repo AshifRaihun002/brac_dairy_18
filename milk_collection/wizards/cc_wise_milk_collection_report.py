@@ -20,6 +20,14 @@ class CCWiseMilkCollectionReportWizard(models.TransientModel):
         if self.from_date > self.to_date:
             raise UserError(_("From Date cannot be greater than To Date"))
 
+        # Get head office company
+        head_office = self.env['res.company'].sudo().search([
+            ('is_head_office', '=', True)
+        ], limit=1)
+
+        if not head_office:
+            raise UserError("No Head Office company found!")
+
         start_date = self.from_date
         end_date = self.to_date
         date_list = [start_date + timedelta(days=x) for x in range((end_date - start_date).days + 1)]
@@ -28,9 +36,51 @@ class CCWiseMilkCollectionReportWizard(models.TransientModel):
         workbook = xlsxwriter.Workbook(output, {'in_memory': True})
         sheet = workbook.add_worksheet('CC Wise Milk Collection')
 
-        title_fmt = workbook.add_format({'bold': True, 'align': 'center', 'valign': 'vcenter', 'font_size': 14})
-        header_fmt = workbook.add_format(
-            {'bold': True, 'align': 'center', 'valign': 'vcenter', 'border': 1, 'bg_color': '#D9E1F2'})
+        # Define formats
+        company_name_format = workbook.add_format({
+            'bold': True,
+            'font_size': 18,
+            'align': 'center',
+            'valign': 'vcenter',
+            'fg_color': '#D9E1F2',
+            'border': 1
+        })
+
+        company_address_format = workbook.add_format({
+            'font_size': 10,
+            'align': 'center',
+            'valign': 'vcenter',
+            'fg_color': '#E7E6E6',
+            'border': 1
+        })
+
+        title_format = workbook.add_format({
+            'bold': True,
+            'font_size': 16,
+            'align': 'center',
+            'valign': 'vcenter',
+            'fg_color': '#D9E1F2',
+            'border': 1
+        })
+
+        date_range_format = workbook.add_format({
+            'bold': True,
+            'font_size': 11,
+            'align': 'center',
+            'valign': 'vcenter',
+            'fg_color': '#E7E6E6',
+            'border': 1
+        })
+
+        header_fmt = workbook.add_format({
+            'bold': True,
+            'align': 'center',
+            'valign': 'vcenter',
+            'border': 1,
+            'bg_color': '#4F81BD',
+            'font_color': 'white'
+        })
+
         cell_fmt = workbook.add_format({'align': 'center', 'valign': 'vcenter', 'border': 1})
         num_fmt = workbook.add_format({'num_format': '#,##0.00', 'align': 'center', 'border': 1})
         area_name_fmt = workbook.add_format({
@@ -48,18 +98,61 @@ class CCWiseMilkCollectionReportWizard(models.TransientModel):
         grand_total_fmt = workbook.add_format(
             {'bold': True, 'align': 'right', 'valign': 'vcenter', 'bg_color': '#FFFF00', 'border': 1})
 
-        sheet.merge_range(0, 0, 0, 2 + len(date_list), "CC Wise Milk Collection Report", title_fmt)
-        sheet.merge_range(1, 0, 1, 2 + len(date_list), f"Month: {start_date.strftime('%B %Y')}", title_fmt)
+        # Calculate total columns
+        total_columns = 2 + len(date_list) + 1  # SL No + CC Name + Dates + Total
 
-        sheet.write(2, 0, "SL No", header_fmt)
-        sheet.write(2, 1, "Chilling Center", header_fmt)
-        sheet.merge_range(2, 2, 2, 2 + len(date_list) - 1, "Milk Quantity", header_fmt)
-        sheet.write(2, 2 + len(date_list), "Total", header_fmt)
+        row_index = 0
 
+        # Write Company Name (Row 0)
+        sheet.merge_range(row_index, 0, row_index, total_columns - 1,
+                         head_office.name or '', company_name_format)
+        sheet.set_row(row_index, 30)
+        row_index += 1
+
+        # Write Company Address (Row 1)
+        company_address = head_office.street or ''
+        if head_office.city:
+            company_address += ', ' + head_office.city
+        if head_office.state_id:
+            company_address += ', ' + head_office.state_id.name
+        if head_office.zip:
+            company_address += ' - ' + head_office.zip
+        sheet.merge_range(row_index, 0, row_index, total_columns - 1,
+                         company_address, company_address_format)
+        sheet.set_row(row_index, 20)
+        row_index += 1
+
+        # Write Title (Row 2)
+        sheet.merge_range(row_index, 0, row_index, total_columns - 1,
+                         "CC wise milk collection report", title_format)
+        sheet.set_row(row_index, 25)
+        row_index += 1
+
+        # Write Date Range (Row 3)
+        date_range_text = f"Date Range: {start_date.strftime('%d-%b-%Y')} to {end_date.strftime('%d-%b-%Y')}"
+        sheet.merge_range(row_index, 0, row_index, total_columns - 1,
+                         date_range_text, date_range_format)
+        sheet.set_row(row_index, 20)
+        row_index += 1
+
+        # Write Headers (Row 4 and 5)
+        header_row1 = row_index
+        sheet.write(header_row1, 0, "SL No", header_fmt)
+        sheet.write(header_row1, 1, "Chilling Center", header_fmt)
+        sheet.merge_range(header_row1, 2, header_row1, 2 + len(date_list) - 1, "Milk Quantity", header_fmt)
+        sheet.write(header_row1, 2 + len(date_list), "Total", header_fmt)
+        sheet.set_row(header_row1, 30)
+        row_index += 1
+
+        # Write date headers (Row 5)
+        header_row2 = row_index
         for col, d in enumerate(date_list, start=2):
-            sheet.write(3, col, d.strftime("%d-%b"), header_fmt)
+            sheet.write(header_row2, col, d.strftime("%d-%b"), header_fmt)
+        sheet.set_row(header_row2, 25)
+        row_index += 1
 
-        row = 4
+        # Write data rows
+        row = row_index
         sl = 1
         grand_total_sum = 0.0
 
@@ -116,7 +209,7 @@ class CCWiseMilkCollectionReportWizard(models.TransientModel):
         sheet.write(row, 1, "Grand Total", grand_total_fmt)
         sheet.write(row, 2 + len(date_list), grand_total_sum, grand_total_fmt)
 
-        sheet.set_column(0, 2 + len(date_list), 18)
+        sheet.set_column(0, total_columns - 1, 18)
         workbook.close()
         output.seek(0)
 

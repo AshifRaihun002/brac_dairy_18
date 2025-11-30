@@ -172,6 +172,7 @@
         <field name="arch" type="xml">
             <field name="code" position="after">
                 <field name="is_collection_point"/>
+                <field name="is_main_collection_point" invisible="is_collection_point == False"/>
                 <field name="area_id" options="{'no_create': True}" invisible="is_collection_point == False"/>
                 <field name="region_id" options="{'no_create': True}" invisible="is_collection_point == False"/>
             </field>
@@ -183,7 +184,7 @@
         <field name="res_model">res.company</field>
         <field name="view_mode">list,form</field>
         <field name="domain">[('is_head_office', '=', True)]</field>
-        <field name="context">{'default_is_head_office': True}</field>
+        <field name="context">{'default_is_head_office': True, 'create': False, 'edit': False, 'delete': False}</field>
     </record>
 
     <record id="action_region" model="ir.actions.act_window">
@@ -203,7 +204,7 @@
         <field name="res_model">res.company</field>
         <field name="view_mode">list,form</field>
         <field name="domain">[('is_chilling_center', '=', True)]</field>
-        <field name="context">{'default_is_chilling_center': True}</field>
+        <field name="context">{'default_is_chilling_center': True, 'create': False, 'edit': False, 'delete': False}</field>
     </record>
 
      <record id="action_collection_point" model="ir.actions.act_window">
@@ -211,7 +212,7 @@
         <field name="res_model">stock.warehouse</field>
         <field name="view_mode">list,form</field>
         <field name="domain">[('is_collection_point', '=', True)]</field>
-        <field name="context">{'default_is_collection_point': True}</field>
+        <field name="context">{'default_is_collection_point': True, 'create': False, 'edit': False, 'delete': False}</field>
     </record>
 
     <menuitem id="menu_organizational_structure_root"

@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_product_template_form_inherit_dairy" model="ir.ui.view">
+        <field name="name">product.template.form.inherit.dairy</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet/div[@name='options']" position="inside">
+                    <span class="d-inline-block">
+                        <field name="is_factory_milk"/>
+                        <label for="is_factory_milk"/>
+                    </span>
+            </xpath>
+            <xpath expr="//page[@name='general_information']" position="after">
+                <page name="Dairy Tracking" invisible="not is_factory_milk">
+                    <group string="Dairy Tracking" name="dairy_tracking">
+                        <group>
+                            <field name="fat_snf_move_enabled"/>>
+                            <field name="default_fat_percentage"  class="oe_inline"/>
+
+                            <field name="default_snf_percentage" class="oe_inline"/>
+
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+    <record id="view_stock_move_line_detailed_operation_tree_mrp" model="ir.ui.view">
+        <field name="name">stock.move.line.operations.list.mrp</field>
+        <field name="model">stock.move.line</field>
+        <field name="inherit_id" ref="stock.view_move_line_tree"/>
+        <field name="arch" type="xml">
+            <field name="quantity" position="after">
+                <field name="fat_snf_move_enabled" invisible="0"/>
+                <field name="is_dairy_receipt" invisible="0"/>
+                <field
+                        name="fat_kg"
+                        string="Fat (kg)"
+                        optional="show"
+                />
+                <field
+                        name="snf_kg"
+                        string="SNF (kg)"
+                        optional="show"
+                />
+                <field
+                        name="fat_percentage"
+                        string="Fat % (Ref)"
+                        optional="show"
+                />
+                <field
+                        name="snf_percentage"
+                        string="SNF % (Ref)"
+                        optional="show"
+                />
+            </field>
+        </field>
+    </record>
+</odoo>
+

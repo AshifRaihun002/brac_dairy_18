@@ -66,6 +66,23 @@ class VoucherEntry(models.Model):
 
     )
 
+    stage_id = fields.Many2one(
+        "approval.line",
+        "Approval Stage",
+        copy=False,
+        tracking=True,
+        default=lambda self: self.env["approval.line"].sudo().search(
+            [('config_id.approval_type', '=', 'voucher')],
+            order="sequence asc",
+            limit=1,
+        ),
+    )
+
+    voucher_approval_history_ids = fields.One2many(
+        comodel_name='voucher.approval.history',
+        inverse_name='voucher_id',
+        string="Approval History")
+
 
     @api.onchange('from_journal_id', 'voucher_type', 'to_journal_id')
     def _onchange_from_journal_id(self):
@@ -137,42 +154,18 @@ class VoucherEntry(models.Model):
             self.journal_id = False
             self.payment_journal_id = False
 
-    def approve_voucher(self):
-        for record in self:
-            # Validation based on voucher_type
-            if record.voucher_type == 'credit_voucher' and not record.account_id:
-                raise ValidationError(
-                    _("For Credit Voucher, an Account Invoice must be added. Please add an account to proceed.")
-                )
-            elif record.voucher_type == 'debit_voucher' and not record.deb_account_id:
-                raise ValidationError(
-                    _("For Debit Voucher, a Debit Account must be added. Please add a debit account to proceed.")
-                )
-            elif record.voucher_type == 'transfer_voucher' and not record.from_journal_id:
-                raise ValidationError(
-                    _("For Transfer Voucher, a Transfer Account must be added. Please add a debit account to proceed.")
-                )
-            elif record.voucher_type == 'journal_voucher' and not record.jv_line_ids:
-                raise ValidationError(
-                    _("For Journal Voucher, a Transfer Account must be added. Please add a debit account to proceed.")
-                )
-
-            record.action_create_journal_entry()
-
 
     def action_create_journal_entry(self):
         for voucher in self:
-
             if voucher.voucher_number:
                 existing_move = self.env['account.move'].browse(voucher.voucher_number.id)
                 if existing_move and existing_move.state == 'draft':
-                    move_vals = {'line_ids': []}  # Reset line items
+                    move_vals = {'line_ids': []}
                 else:
-                    # If no existing draft move, create a new one
                     move_vals = {
                         'ref': voucher.name,
                         'date': voucher.date,
-                        'journal_id': None,  # Will be assigned later
+                        'journal_id': None,
                         'line_ids': []
                     }
 
@@ -182,17 +175,17 @@ class VoucherEntry(models.Model):
                 if not voucher.deb_account_id or not voucher.deb_journal_id or not voucher.deb_payment_journal_id:
                     raise UserError(_(
                         'Please ensure that Debit Account, Debit Journal, and Debit Payment Journal are set for Debit Vouchers.'))
-                journal_id = voucher.deb_journal_id.id  # Assign the debit journal
+                journal_id = voucher.deb_journal_id.id
             elif voucher.voucher_type == 'credit_voucher':
                 if not voucher.account_id or not voucher.journal_id or not voucher.payment_journal_id:
                     raise UserError(_(
                         'Please ensure that Credit Account, Credit Journal, and Credit Payment Journal are set for Credit Vouchers.'))
-                journal_id = voucher.journal_id.id  # Assign the credit journal
+                journal_id = voucher.journal_id.id
             elif voucher.voucher_type == 'transfer_voucher':
                 if not voucher.to_journal_id or not voucher.from_journal_id:
                     raise UserError(
                         _('Please ensure both the debit and credit accounts are set for Transfer Vouchers.'))
-                journal_id = voucher.from_journal_id.id  # Assign the transfer journal
+                journal_id = voucher.from_journal_id.id
 
 
 
@@ -364,18 +357,6 @@ class VoucherEntry(models.Model):
         for voucher in self:
             voucher.state = 'confirm'
 
-    def action_draft(self):
-        for voucher in self:
-            # Ensure only posted vouchers can be reset to draft
-            if voucher.state != 'posted':
-                raise UserError(_('Only posted vouchers can be reset to draft.'))
-
-            # Reset the related journal entry to draft (if it exists)
-            if voucher.voucher_number and voucher.voucher_number.state == 'posted':
-                voucher.voucher_number.button_draft()
-
-            voucher.state = 'draft'
-
 
     def write(self, vals):
         """Override write to validate after updating lines."""
@@ -405,6 +386,94 @@ class VoucherEntry(models.Model):
                 record.amount = record.amount
             else:
                 record.amount = 0.0
+
+    def approve_voucher(self):
+        for record in self:
+            if record.voucher_type == 'credit_voucher' and not record.account_id:
+                raise ValidationError(
+                    _("For Credit Voucher, an Account Invoice must be added. Please add an account to proceed.")
+                )
+            elif record.voucher_type == 'debit_voucher' and not record.deb_account_id:
+                raise ValidationError(
+                    _("For Debit Voucher, a Debit Account must be added. Please add a debit account to proceed.")
+                )
+            elif record.voucher_type == 'transfer_voucher' and not record.from_journal_id:
+                raise ValidationError(
+                    _("For Transfer Voucher, a Transfer Account must be added. Please add a debit account to proceed.")
+                )
+            elif record.voucher_type == 'journal_voucher' and not record.jv_line_ids:
+                raise ValidationError(
+                    _("For Journal Voucher, a Transfer Account must be added. Please add a debit account to proceed.")
+                )
+
+            approval_config = self.env["approval.config"].search([("approval_type", "=", 'voucher')], limit=1)
+            if not approval_config:
+                raise ValidationError(_("No Approval Data Added to Approval Config. Please Add Data to Proceed."))
+
+            current_stage_sequence = record.stage_id.sequence
+
+            next_stage = self.env['approval.line'].sudo().search(
+                [
+                    ('config_id', '=', approval_config.id),
+                    ('sequence', '>', current_stage_sequence),
+                ],
+                order='sequence asc',
+                limit=1
+            )
+
+            history_data = {
+                'action_type': 'authorized',
+                'voucher_id': record.id,
+                'stage_id': record.stage_id.id,
+                'user_id': self.env.user.id,
+                'date': fields.Datetime.now()
+            }
+
+            if next_stage and self.env.user in record.stage_id.user_ids:
+                final_stage = approval_config.approval_line_ids.filtered(lambda line: line.is_final())
+                record.write({'stage_id': next_stage.id, 'state': 'confirm'})
+                record.state = 'confirm'
+                self.env['voucher.approval.history'].create(history_data)
+            elif next_stage and self.env.user not in next_stage.user_ids:
+                raise UserError("You are not allowed to approve this stage.")
+            elif record.state == 'confirm':
+                record.action_create_journal_entry()
+                self.env['voucher.approval.history'].create(history_data)
+            else:
+                raise ValidationError(_("No Approval Remaining"))
+
+    def action_draft(self):
+        for voucher in self:
+            if voucher.state != 'posted':
+                raise UserError(_('Only posted vouchers can be reset to draft.'))
+
+            if voucher.voucher_number and voucher.voucher_number.state == 'posted':
+                voucher.voucher_number.button_draft()
+
+            first_stage = self.env["approval.line"].search(
+                [('config_id.approval_type', '=', 'voucher')],
+                order="sequence asc",
+                limit=1
+            )
+
+            if not first_stage:
+                raise ValidationError(_("No approval stages found for voucher approval."))
+
+            voucher.state = 'draft'
+            voucher.stage_id = first_stage.id
+
+    def send_back_note(self):
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Send Back Note'),
+            'res_model': 'sent.back.wizard.voucher',
+            'target': 'new',
+            'view_mode': 'form',
+            'view_type': 'form',
+            'context': {
+                'voucher_id': self.id,
+            },
+        }
 
 
 class JournalVoucherEntry(models.Model):
@@ -556,3 +625,36 @@ class CreditLinesEntry(models.Model):
     )
 
     amount = fields.Float(string="Amount", tracking=True)
+
+
+class VoucherApproval(models.Model):
+    _name = 'voucher.approval.history'
+    _rec_name = 'voucher_id'
+    _description = 'Approval History'
+
+    date = fields.Datetime('Date', default=fields.Datetime.now)
+    stage_id = fields.Many2one('approval.line', string='Approval Stage')
+    user_id = fields.Many2one('res.users', 'User', default=lambda self: self.env.user)
+    action_type = fields.Selection(
+        [
+            ('authorized', 'Authorized'),
+            ('sent_back', 'Sent Back'),
+            ('review', 'Review')
+        ],
+        required=True
+    )
+    voucher_id = fields.Many2one(
+        comodel_name='voucher.entry',
+        string="Voucher Reference",
+        required=True,
+        ondelete='restrict',
+        index=True,
+        copy=False
+    )
+    note = fields.Text('Note', translate=True)
+
+
+class ApprovalLine(models.Model):
+    _inherit = 'approval.config'
+
+    approval_type = fields.Selection(selection_add=[('voucher', 'Voucher')], ondelete={'voucher': 'set default'})

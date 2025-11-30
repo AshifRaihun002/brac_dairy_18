@@ -102,6 +102,15 @@ class CashRequisition(models.Model):
         'account.journal',
         string='Sending Journal'
     )
+    sending_cc_id = fields.Many2one(
+        'res.company',
+        string='Sending Chilling Center'
+    )
+
+    def action_send_mail(self):
+        self.ensure_one()
+        mail_template = self.env.ref('cash_requisition.cash_requisition_mail_template')
+        mail_template.sudo().send_mail(self.id, force_send=True)
 
 
     @api.depends('account_move_ids')
@@ -173,14 +182,14 @@ class CashRequisition(models.Model):
             'cash_requisition_id': self.id,
             'line_ids': [
                 (0, 0, {
-                    'account_id': self.bulk_requisition_id.chilling_center_id.current_account_id.id,
+                    'account_id': self.chilling_center_id.current_account_id.id,
                     'debit': self.amount,
                     'credit': 0,
                     'company_id': ho.id,
                     'cash_requisition_id': self.id
                 }),
                 (0, 0, {
-                    'account_id': self.chilling_center_id.current_account_id.id,
+                    'account_id': self.bulk_requisition_id.chilling_center_id.current_account_id.id or self.sending_cc_id.current_account_id.id,
                     'credit': self.amount,
                     'debit': 0,
                     'company_id': ho.id,
@@ -281,7 +290,7 @@ class CashRequisition(models.Model):
         """Cancel the cash requisition"""
         for record in self:
             if record.state == 'merged':
-                raise UserError(_("Cannot cancel requisitions that have been merged to bulk requisitions."))
+                raise UserError(_("Cannot cancel requisitions that have been merged to master requisitions."))
 
             record.write({'state': 'cancelled'})
             record.message_post(body="Cash requisition cancelled.")
@@ -290,7 +299,7 @@ class CashRequisition(models.Model):
         """Reset the cash requisition to draft"""
         for record in self:
             if record.state == 'merged':
-                raise UserError(_("Cannot reset requisitions that have been merged to bulk requisitions."))
+                raise UserError(_("Cannot reset requisitions that have been merged to master requisitions."))
             record.write({
                 'state': 'draft',
                 'is_approved': False
@@ -328,7 +337,7 @@ class CashRequisition(models.Model):
 
         non_approved = selected_requisitions.filtered(lambda r: r.state != 'approved')
         if non_approved:
-            raise UserError(_("Only approved requisitions can be merged to bulk requisitions. Please check the selected records."))
+            raise UserError(_("Only approved requisitions can be merged to master requisitions. Please check the selected records."))
 
         total_amount = sum(selected_requisitions.mapped('amount'))
         
@@ -347,7 +356,7 @@ class CashRequisition(models.Model):
         })
         
         return {
-            'name': _('Bulk Cash Requisition'),
+            'name': _('Master Cash Requisition'),
             'type': 'ir.actions.act_window',
             'res_model': 'bulk.cash.requisition',
             'view_mode': 'form',
@@ -366,7 +375,8 @@ class CashRequisition(models.Model):
             'target': 'new',
             'context': {
                 'default_cash_requisition_id': self.id,
-                'default_amount_to_send': self.amount
+                'default_amount_to_send': self.amount,
+                'default_sending_cc_id': self.env.company.id
             }
         }
 

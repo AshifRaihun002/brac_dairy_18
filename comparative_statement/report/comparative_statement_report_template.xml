@@ -41,7 +41,7 @@
                                     <t t-foreach="report_data['report_data']" t-as="product">
                                         <t t-foreach="product['vendors']" t-as="item">
                                             <t t-if="item['vendor'] not in visible">
-                                                <th colspan="4" class="text-center" style="font-weight: bold;">
+                                                <th colspan="5" class="text-center" style="font-weight: bold;">
                                                     <t t-esc="item['vendor']"/>
                                                     <t t-set="visible" t-value="visible + [item['vendor']]"/>
                                                 </th>
@@ -54,6 +54,7 @@
                                 <tr style="text-align: center;">
                                     <t t-foreach="visible" t-as="vendor">
                                         <th class="text-center">Quoted</th>
+                                        <th class="text-center">Last PO Price</th>
                                         <th class="text-center">Negotiated</th>
                                         <th class="text-center">Remark</th>
                                         <th class="text-center">Subtotal</th>
@@ -83,6 +84,9 @@
                                                     <t t-esc="vendor_data['quoted_price']"/>
                                                 </td>
                                                 <td class="text-end">
+                                                    <t t-esc="vendor_data['last_po_price']"/>
+                                                </td>
+                                                <td class="text-end">
                                                     <t t-esc="vendor_data['negotiated_price']"/>
                                                 </td>
                                                 <td class="text-end">
@@ -93,6 +97,7 @@
                                                 </td>
                                             </t>
                                             <t t-else="">
+                                                <td/>
                                                 <td/>
                                                 <td/>
                                                 <td/>
@@ -164,11 +169,11 @@
                                 </t>
 
                                 <tr>
-                                    <td colspan="3" class="text-center">
+                                    <td colspan="4" class="text-center">
                                         Position
                                     </td>
                                     <t t-foreach="report_data['vendor_position']" t-as="position">
-                                        <td colspan="4">
+                                        <td colspan="5">
                                             <t t-esc="position"/>
                                         </td>
                                     </t>
@@ -178,7 +183,7 @@
                                 <tr style="font-weight: bold;">
                                     <td class="text-center" colspan="3">Total Amount</td>
                                     <t t-foreach="visible" t-as="vendor">
-                                        <td class="text-end" colspan="4">
+                                        <td class="text-end" colspan="5">
                                             <t t-esc="report_data['vendor_totals'].get(vendor, 0)"/>
                                         </td>
                                     </t>
@@ -195,33 +200,46 @@
                             </p>
                         </div>
 
-                        <div class="row pt-5 d-flex justify-content-between">
-                            <div class="col-4">
-                                <div>
-                                    <t t-esc="o.request_by_id.name"/>
-                                    <div style="border-bottom: 2px solid black; width:200px;"></div>
-                                    Submitted by
-                                </div>
-                            </div>
-
-                            <div class="col-4">
-                                <t t-set="final_approved" t-value="o.final_approved()"/>
-                                <div>
-                                    <t t-esc="final_approved"/>
-                                    <div style="border-bottom: 2px solid black; width:200px;"></div>
-                                    Checked By
-                                </div>
-                            </div>
-
-                            <div class="col-4">
-                                <t t-set="final_approved" t-value="o.final_approved()"/>
-                                <div>
-                                    <t t-esc="final_approved"/>
-                                    <div style="border-bottom: 2px solid black; width:200px;"></div>
-                                    Approved by
-                                </div>
-                            </div>
-                        </div>
+                        <h5>Approval History</h5>
+                        <table t-attf-class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>SI</th>
+                                    <th>Type</th>
+                                    <th>Status</th>
+                                    <th>Action Taken By</th>
+                                    <th>Date</th>
+                                    <th>Comments</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-set="si" t-value="1"/>
+                                <tr t-foreach="o.cs_approval_history_ids" t-as="approval">
+                                    <td>
+                                        <t t-esc="si"/>
+                                        <t t-set="si" t-value="si+1"/>
+                                    </td>
+                                    <td>
+                                        <span t-field="approval.stage_id.name"/>
+                                    </td>
+                                    <td>
+                                        <span t-if="approval.action_type" t-field="approval.action_type"/>
+                                    </td>
+                                    <td>
+                                        <span t-field="approval.user_id.name"/>
+                                    </td>
+                                    <td>
+                                        <t t-set="custom_date"
+                                           t-value="approval.date"/>
+                                        <span t-esc="custom_date"/>
+                                        <!--                                        <span t-esc="approval.date.strftime('%m-%d-%Y %I:%M %p')"/>-->
+                                    </td>
+                                    <td>
+                                        <span t-field="approval.note"/>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
 
                     </div>
                 </t>

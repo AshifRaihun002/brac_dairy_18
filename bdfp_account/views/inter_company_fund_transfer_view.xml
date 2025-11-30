@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="view_inter_company_fund_transfer_tree" model="ir.ui.view">
+        <field name="name">inter.company.fund.transfer.tree</field>
+        <field name="model">inter.company.fund.transfer</field>
+        <field name="arch" type="xml">
+            <list decoration-success="state in ('confirm', 'sent', 'received')" duplicate="false">
+                <field name="name"/>
+                <field name="date"/>
+                <field name="company_id"/>
+                <field name="destination_company_id"/>
+                <field name="amount"/>
+                <field name="state" widget="badge" decoration-info="state == 'draft'" decoration-danger="state == 'cancel'"
+                       decoration-success="state in ('confirm', 'sent', 'received')"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_inter_company_fund_transfer_search" model="ir.ui.view">
+        <field name="name">inter.company.fund.transfer.search</field>
+        <field name="model">inter.company.fund.transfer</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="company_id"/>
+                <field name="destination_company_id"/>
+                <field name="state"/>
+                <filter string="Draft" name="draft" domain="[('state','=','draft')]"/>
+                <filter string="Confirm" name="confirm" domain="[('state','=','confirm')]"/>
+                <filter string="Sent" name="sent" domain="[('state','=','sent')]"/>
+                <filter string="Received" name="received" domain="[('state','=','received')]"/>
+                <filter string="Cancelled" name="cancel" domain="[('state','=','cancel')]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_inter_company_fund_transfer_form" model="ir.ui.view">
+        <field name="name">inter.company.fund.transfer.form</field>
+        <field name="model">inter.company.fund.transfer</field>
+        <field name="arch" type="xml">
+            <form string="Inter Company Fund Transfer" duplicate="false">
+                <header>
+                    <button name="button_confirm" string="Confirm" type="object"
+                            invisible="state != 'draft'" class="btn-info"/>
+
+                    <button name="button_send" string="Send" type="object"
+                            invisible="state != 'confirm'" class="btn-outline-success" icon="fa-check"
+                            confirm="Are you sure you want to send?"/>
+
+                    <button name="button_receive" string="Receive" type="object"
+                            invisible="state != 'sent'" class="btn-success" icon="fa-check"
+                            confirm="Are you sure you want to receive?"/>
+
+                    <button name="button_cancel" string="Cancel" type="object"
+                            invisible="state not in ('draft', 'cancel')" class="btn-danger"/>
+
+                    <field name="state" widget="statusbar"/>
+                </header>
+
+                <sheet>
+                    <widget name="web_ribbon" title="Sent" bg_color="bg-info"
+                            invisible="state != 'sent'"/>
+
+                    <widget name="web_ribbon" title="Received" bg_color="bg-success"
+                            invisible="state != 'received'"/>
+
+                    <div class="oe_button_box" name="button_box">
+                        <button type="object" name="action_view_move" string="Journal Entries" class="oe_stat_button"
+                                invisible="move_count == 0" icon="fa-book">
+                            <div class="o_field_widget o_stat_info">
+                                <field name="move_count" widget="statinfo" string="Journal Entries"/>
+                            </div>
+                        </button>
+                    </div>
+
+                    <div classs="oe_title">
+                        <label for="name">Reference</label>
+                        <h2>
+                            <field name="name"/>
+                        </h2>
+                    </div>
+
+                    <group>
+                        <group>
+                            <field name="date"/>
+                            <field name="company_id" readonly="1" force_save="1"/>
+                            <field name="journal_id" options="{'no_create_edit': True, 'no_create':True}"/>
+                            <field name="amount"/>
+                        </group>
+
+                        <group>
+                            <field name="destination_company_id" options="{'no_create_edit': True, 'no_create':True}"/>
+                            <field name="receiving_journal_id" domain="[('company_id', '=', destination_company_id)]"
+                                   options="{'no_create_edit': True, 'no_create':True}"/>
+                        </group>
+                    </group>
+
+                    <group>
+                        <field name="notes" placeholder="Add notes..."/>
+                    </group>
+                </sheet>
+
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_inter_company_fund_transfer" model="ir.actions.act_window">
+        <field name="name">Fund Transfers</field>
+        <field name="res_model">inter.company.fund.transfer</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem id="menu_inter_company_transfer_root"
+              name="Fund Transfers"
+              parent="accountant.menu_accounting"
+              action="action_inter_company_fund_transfer"
+              sequence="22"/>
+</odoo>

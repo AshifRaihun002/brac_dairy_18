@@ -1,14 +1,19 @@
 from odoo import models, fields, _
 from odoo.exceptions import UserError
 import io, base64, xlsxwriter
+from datetime import date
 
 
 class MilkCollectionAvgDailyReportWizard(models.TransientModel):
     _name = 'milk.collection.avg.daily.report.wizard'
     _description = "Milk Collection Average Daily Report Wizard"
 
-    from_date = fields.Date(string="From Date", required=True)
-    to_date = fields.Date(string="To Date", required=True)
+    year = fields.Selection(
+        selection='_get_year_selection',
+        string="Year",
+        required=True,
+        default=lambda self: str(date.today().year)
+    )
     region_ids = fields.Many2many('region.region', string="Regions", required=True)
     area_ids = fields.Many2many('area.area', string="Areas")
     chilling_center_ids = fields.Many2many(
@@ -17,13 +22,31 @@ class MilkCollectionAvgDailyReportWizard(models.TransientModel):
         domain="[('is_chilling_center', '=', True)]"
     )
 
+    def _get_year_selection(self):
+        """Generate year selection from 2000 to current year"""
+        current_year = date.today().year
+        return [(str(year), str(year)) for year in range(2000, current_year + 1)]
+
     def action_export_excel(self):
-        if not self.from_date or not self.to_date:
-            raise UserError(_("Please select From Date and To Date."))
+        if not self.year:
+            raise UserError(_("Please select a Year."))
+
+        # Calculate date range for the selected year
+        from_date = date(int(self.year), 1, 1)
+        to_date = date(int(self.year), 12, 31)
+
+        # Get head office company
+        head_office = self.env['res.company'].sudo().search([
+            ('is_head_office', '=', True)
+        ], limit=1)
+
+        if not head_office:
+            raise UserError("No Head Office company found!")
 
         domain = [
-            ('date', '>=', self.from_date),
-            ('date', '<=', self.to_date)
+            ('date', '>=', from_date),
+            ('date', '<=', to_date),
+            ('state', '=', 'complete')
         ]
         if self.region_ids:
             domain.append(('region_id', 'in', self.region_ids.ids))
@@ -48,24 +71,61 @@ class MilkCollectionAvgDailyReportWizard(models.TransientModel):
             data[region][area].setdefault(cc, 0)
             data[region][area][cc] += rec.total_milk_quantity
 
-        days_count = (self.to_date - self.from_date).days + 1
-
         output = io.BytesIO()
         workbook = xlsxwriter.Workbook(output, {'in_memory': True})
         sheet = workbook.add_worksheet("Milk Collection Avg Daily")
 
+        # Define formats
+        company_name_format = workbook.add_format({
+            'bold': True,
+            'font_size': 18,
+            'align': 'center',
+            'valign': 'vcenter',
+            'fg_color': '#D9E1F2',
+            'border': 1
+        })
+
+        company_address_format = workbook.add_format({
+            'font_size': 10,
+            'align': 'center',
+            'valign': 'vcenter',
+            'fg_color': '#E7E6E6',
+            'border': 1
+        })
+
+        title_format = workbook.add_format({
+            'bold': True,
+            'font_size': 16,
+            'align': 'center',
+            'valign': 'vcenter',
+            'fg_color': '#D9E1F2',
+            'border': 1
+        })
+
+        year_format = workbook.add_format({
+            'bold': True,
+            'font_size': 11,
+            'align': 'center',
+            'valign': 'vcenter',
+            'fg_color': '#E7E6E6',
+            'border': 1
+        })
+
         header_format = workbook.add_format({
             'bold': True,
-            'bg_color': '#D3D3D3',
+            'bg_color': '#4F81BD',
+            'font_color': 'white',
             'border': 1,
             'align': 'center',
             'valign': 'vcenter'
         })
+
         text_format = workbook.add_format({'border': 1, 'align': 'left', 'valign': 'vcenter'})
         number_format = workbook.add_format({'border': 1, 'align': 'right', 'valign': 'vcenter'})
         alt_row_format = workbook.add_format({'border': 1, 'align': 'left', 'valign': 'vcenter', 'bg_color': '#F9F9F9'})
         alt_num_format = workbook.add_format({'border': 1, 'align': 'right', 'valign': 'vcenter', 'bg_color': '#F9F9F9'})
 
+        # Set column widths
         sheet.set_column('A:A', 20)
         sheet.set_column('B:B', 20)
         sheet.set_column('C:C', 25)
@@ -73,22 +133,64 @@ class MilkCollectionAvgDailyReportWizard(models.TransientModel):
         sheet.set_column('E:E', 20)
         sheet.set_column('F:F', 30)
 
-        row = 0
+        # Define headers
         headers = ["Region", "Area", "Chilling Center", "Average Daily (Ltr)", "Total (Ltr)", "Remarks"]
-        for col, h in enumerate(headers):
-            sheet.write(row, col, h, header_format)
+        total_columns = len(headers)
 
+        row_index = 0
+
+        # Write Company Name (Row 0)
+        sheet.merge_range(row_index, 0, row_index, total_columns - 1,
+                         head_office.name or '', company_name_format)
+        sheet.set_row(row_index, 30)
+        row_index += 1
+
+        # Write Company Address (Row 1)
+        company_address = head_office.street or ''
+        if head_office.city:
+            company_address += ', ' + head_office.city
+        if head_office.state_id:
+            company_address += ', ' + head_office.state_id.name
+        if head_office.zip:
+            company_address += ' - ' + head_office.zip
+        sheet.merge_range(row_index, 0, row_index, total_columns - 1,
+                         company_address, company_address_format)
+        sheet.set_row(row_index, 20)
+        row_index += 1
+
+        # Write Title (Row 2)
+        sheet.merge_range(row_index, 0, row_index, total_columns - 1,
+                         'Milk Collection Average Daily Report', title_format)
+        sheet.set_row(row_index, 25)
+        row_index += 1
+
+        # Write Year (Row 3)
+        year_text = f"Year: {self.year}"
+        sheet.merge_range(row_index, 0, row_index, total_columns - 1,
+                         year_text, year_format)
+        sheet.set_row(row_index, 20)
+        row_index += 1
+
+        # Write Headers (Row 4)
+        header_row = row_index
+        for col, h in enumerate(headers):
+            sheet.write(header_row, col, h, header_format)
+        sheet.set_row(header_row, 30)
+        row_index += 1
+
+        # Write data rows
+        row = row_index
         for region, areas in data.items():
             for area, ccs in areas.items():
                 for cc, total_qty in ccs.items():
-                    row += 1
-                    avg_qty = total_qty / days_count if days_count > 0 else 0
+                    # Divide by 360 for average daily calculation
+                    avg_qty = total_qty / 360
 
-                    # Alternate row style
-                    if row % 2 == 0:
-                        txt_fmt, num_fmt = alt_row_format, alt_num_format
-                    else:
+                    # Alternate row style (adjusted for header offset)
+                    if (row - row_index) % 2 == 0:
                         txt_fmt, num_fmt = text_format, number_format
+                    else:
+                        txt_fmt, num_fmt = alt_row_format, alt_num_format
 
                     sheet.write(row, 0, region, txt_fmt)
                     sheet.write(row, 1, area, txt_fmt)
@@ -96,13 +198,14 @@ class MilkCollectionAvgDailyReportWizard(models.TransientModel):
                     sheet.write(row, 3, round(avg_qty, 2), num_fmt)
                     sheet.write(row, 4, total_qty, num_fmt)
                     sheet.write(row, 5, "", txt_fmt)
+                    row += 1
 
         workbook.close()
         output.seek(0)
         file_data = base64.b64encode(output.read())
 
         attachment = self.env['ir.attachment'].create({
-            'name': f'MilkCollectionAvgDaily_{self.from_date}_{self.to_date}.xlsx',
+            'name': f'MilkCollectionAvgDaily_{self.year}.xlsx',
             'type': 'binary',
             'datas': file_data,
             'res_model': self._name,

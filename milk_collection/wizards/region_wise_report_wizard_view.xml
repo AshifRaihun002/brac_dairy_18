@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Region Wise Report Wizard Form View -->
+    <record id="view_region_wise_report_wizard_form" model="ir.ui.view">
+        <field name="name">region.wise.report.wizard.form</field>
+        <field name="model">region.wise.report.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Region Wise Report">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="year" widget="selection"/>
+                            <field name="month"/>
+                        </group>
+                        <group>
+                            <field name="region_ids"
+                                   widget="many2many_tags"
+                                   options="{'no_create': True, 'no_create_edit': True}"
+                            />
+                        </group>
+                    </group>
+                </sheet>
+                <footer>
+                    <button string="Generate Report"
+                            type="object"
+                            name="action_generate_report"
+                            class="btn-success"
+                            icon="fa-file-excel-o"/>
+                    <button string="Cancel"
+                            special="cancel"
+                            class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Action Window -->
+    <record id="action_region_wise_report_wizard" model="ir.actions.act_window">
+        <field name="name">Region Wise Report</field>
+        <field name="res_model">region.wise.report.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="view_id" ref="view_region_wise_report_wizard_form"/>
+    </record>
+
+    <!-- Menu Item (adjust parent menu as needed) -->
+    <menuitem id="menu_region_wise_report"
+              name="Region Wise Report"
+              parent="milk_collection.menu_reporting"
+              action="action_region_wise_report_wizard"
+              sequence="10"/>
+</odoo>

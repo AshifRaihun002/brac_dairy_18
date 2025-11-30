@@ -7,16 +7,52 @@
             <field name="model">request.for.quotation</field>
             <field name="arch" type="xml">
                 <list string="Requests for Quotation">
+                    <header>
+                        <button class="btn-primary" name="approve_rfq" string="Bulk Approve" type="object"/>
+                    </header>
                     <field name="name"/>
                     <field name="initiator"/>
                     <field name="purchase_type"/>
-                    <field name="department_name"/>
+                    <field name="department_name" readonly="0" force_save="1"/>
                     <field name="requisition_date"/>
                     <field name="state"/>
-                    <field name="technical_partner_id"/>
+                    <field name="approval_config_id"/>
+                    <field name="total_amount"/>
+                    <field name="technical_partner_id" required="1" force_save="1"/>
                     <field name="procurement_method"/>
                     <field name="company_id" widget="many2one"/>
                 </list>
+            </field>
+        </record>
+<!--        search view -->
+        <record id="view_rfq_process_search" model="ir.ui.view">
+            <field name="name">rfq.process.search</field>
+            <field name="model">request.for.quotation</field>
+            <field name="arch" type="xml">
+                <search string="Requisition Search">
+                    <field name="name"/>
+                    <field name="company_id"/>
+                    <field name="purchase_type"/>
+                    <field name="initiator"/>
+                    <field name="procurement_id"/>
+                    <field name="department_name"/>
+                    <field name="procurement_method"/>
+                    <field name="state"/>
+
+                    <filter name="procurement_quotation_method" string="Quotation Method"
+                            domain="[('procurement_method','=', 'quotation_method')]"/>
+                    <filter name="procurement_direct_method" string="Direct Purchase Method"
+                            domain="[('procurement_method','=', 'direct_purchase')]"/>
+                    <filter name="procurement_framework_method" string="Framework Purchase Method"
+                            domain="[('procurement_method','=', 'framework_purchase')]"/>
+                    <filter name="approved_requisition_state" string="Approved RFQ"
+                            domain="[('state', '=', 'done')]"/>
+                    <filter name="purchase_type_local" string="Local" domain="[('purchase_type', '=', 'local')]"/>
+                    <filter name="purchase_type_central" string="HO"
+                            domain="[('purchase_type', '=', 'central')]"/>
+                    <filter name="purchase_type_factory" string="Factory" domain="[('purchase_type', '=', 'factory')]"/>
+                    <filter string="Date" name="requisition_date" date="requisition_date"/>
+                </search>
             </field>
         </record>
         <!-- Form View -->
@@ -30,17 +66,18 @@
                                 invisible="state in ('draft', 'done','cancel', 'closed') or not is_user_approver"
                                 name="approve_rfq" string="Approve" type="object"/>
                         <button class="oe_highlight" confirm="Are you sure you want to confirm this RFQ?"
-                                groups="brac_procurement.group_rfq_request,base.group_erp_manager"
+                                groups="brac_procurement.group_rfq_management,base.group_erp_manager"
                                 invisible="state in ('approval_pending','done', 'cancel', 'closed')" name="confirm"
                                 string="Confirm" type="object"/>
                         <button class="oe_highlight" groups="brac_procurement.group_rfq_manager"
                                 invisible="state in ('draft', 'done', 'cancel', 'closed') or not is_user_approver"
                                 name="send_back_note" string="Send Back" type="object"/>
-                        <button class="oe_highlight" groups="brac_procurement.group_rfq_request,base.group_erp_manager"
+                        <button class="oe_highlight"
+                                groups="brac_procurement.group_rfq_management,base.group_erp_manager"
                                 invisible="state in ('draft','approval_pending','cancel')" name="action_send_rfq_email"
                                 string="Send Mail" type="object"/>
                         <button class="oe_highlight btn-warning" confirm="Are you sure you want to cancel this RFQ?"
-                                groups="brac_procurement.group_rfq_manager"
+                                groups="brac_procurement.group_rfq_management,base.group_erp_manager"
                                 invisible="state in ('done','cancel', 'closed') or not is_user_approver"
                                 name="action_approval_cancel" string="Cancel" type="object"/>
                         <button class="btn btn-warning" groups="brac_procurement.group_rfq_manager"
@@ -49,7 +86,8 @@
                         <field name="state" readonly="1" statusbar_visible="draft,approval_pending,receive,done"
                                widget="statusbar"/>
                         <field name="stage_id" widget="statusbar"/>
-                        <button class="oe_highlight" groups="brac_procurement.group_rfq_manager"
+                        <button class="oe_highlight"
+                                groups="brac_procurement.group_rfq_management,base.group_erp_manager"
                                 invisible="state in ('cancel','draft','approval_pending', 'closed')"
                                 name="time_extension_wizard" string="Time Extention" type="object"/>
                     </header>
@@ -59,24 +97,26 @@
                                 <field name="name" required="1" readonly="1" force_save="1"/>
                                 <field name="initiator"/>
                                 <field invisible="1" name="is_review"/>
-                                <field force_save="1" name="purchase_type" readonly="true" widget="radio"/>
+                                <field force_save="1" name="purchase_type" readonly="state in ('done','cancel')" widget="radio"/>
                                 <field invisible="1" name="is_user_approver"/>
-                                <field force_save="1" name="department_name" readonly="true"/>
+                                <field force_save="1" name="department_name" readonly="0"/>
                                 <field name="procurement_id" readonly="1"/>
                                 <field name="concern_dept"/>
                                 <field name="approval_config_id" readonly="state != 'draft'" required="1"/>
                                 <field name="req_ids" widget="many2many_tags"/>
                             </group>
                             <group readonly="state in ('done', 'cancel', 'closed')">
-                                <field name="requisition_date" readonly="0"/>
-                                <field force_save="1" name="procurement_method" readonly="state in ('done', 'closed', 'cancel')"/>
+                                <field name="requisition_date" readonly="state in ('done', 'closed', 'cancel')"/>
+                                <field force_save="1" name="procurement_method"
+                                       readonly="state in ('done', 'closed', 'cancel')"/>
                                 <field name="company_id" readonly="1" force_save="1" options="{'no_create': True}"/>
-                                <field name="res_person"/>
+                                <field name="res_person" force_save="1" readonly="1"/>
                                 <field name="remarks" readonly="state in ('done', 'cancel', 'closed')"/>
                                 <field name="subject" readonly="state in ('done', 'cancel', 'closed')"/>
                                 <field name="body" readonly="state in ('done', 'cancel', 'closed')"/>
                                 <field name="vendor_assignment_id"/>
-                                <field name="technical_partner_id" readonly="state in ('done', 'cancel', 'closed')"/>
+                                <field name="technical_partner_id" required="1"
+                                       readonly="state in ('done', 'cancel', 'closed')"/>
                                 <field name="copy_from_requisition" readonly="state in ('done', 'cancel', 'closed')"/>
                             </group>
                         </group>
@@ -89,14 +129,19 @@
                                         <field column_invisible="True" name="rfq_id"/>
                                         <field force_save="1" name="lot_number" readonly="1"/>
                                         <!--                                        <field column_invisible="1" name="budget_code"/>-->
-                                        <field force_save="1" name="product_id" readonly="0" options="{'no_create': True}"/>
+                                        <field force_save="1" name="product_id" readonly="0"
+                                               options="{'no_create': True}"/>
                                         <field force_save="1" name="specification"
-                                               readonly="parent.state in ('done','close','cancel')"/>
-                                        <field force_save="1" name="product_uom_qty" readonly="0" options="{'no_create': True}"/>
+                                               readonly="not can_edit_specification"/>
+                                        <field name="can_edit_specification" force_save="1" readonly="1" column_invisible="1"/>
+                                        <field force_save="1" name="product_uom_qty" readonly="0"
+                                               options="{'no_create': True}"/>
                                         <field force_save="1" name="selected_qty" optional="hide" readonly="1"/>
                                         <field force_save="1" name="remaining_qty" optional="hide" readonly="1"/>
                                         <field force_save="1" name="price_unit" readonly="0"/>
                                         <field force_save="1" name="uom_id" readonly="0"/>
+                                        <field name="lead_time" force_save="1" readonly="state in ('done','cancel')"
+                                               optional="hide"/>
                                         <field force_save="1" name="remarks" readonly="0"/>
                                         <field force_save="1" name="subtotal" readonly="0"/>
                                         <field force_save="1" name="requisition_id" readonly="1"/>
@@ -136,12 +181,14 @@
                                         <field name="product_id"/>
                                         <field column_invisible="1" name="rfq_line_id"/>
                                         <field name="assign_person"/>
+                                        <field name="outside_person"/>
                                         <field column_invisible="1" name="assigned_date"/>
                                         <field column_invisible="1" name="accepted_date"/>
                                         <field name="delivery_qty"/>
                                         <field name="uom_id" required="1"/>
                                         <field name="receive_date" required="1"/>
                                         <field name="delivery_place" required="1"/>
+                                        <field name="remarks"/>
                                     </list>
                                 </field>
                             </page>
@@ -150,7 +197,7 @@
                                 <field name="rfq_approval_history_ids" readonly="1">
                                     <list create="false" delete="false" edit="true">
                                         <field name="date"/>
-                                        <!-- <field name="from_stage"/>-->
+                                        <field name="to_stage_id"/>
                                         <field name="stage_id"/>
                                         <field name="user_id"/>
                                         <field name="action_type"/>
@@ -171,8 +218,10 @@
                                         <field name="responded" readonly="1" force_save="1"/>
                                         <field name="responded_date" readonly="1" force_save="1"/>
                                         <field name="notes"/>
-                                        <button name="send_email" type="object" string="Send Email" class="oe_highlight" invisible="1"/>
-                                        <button name="print_rfq" type="object" string="Print RFQ" class="oe_highlight" invisible="1"/>
+                                        <button name="send_email" type="object" string="Send Email" class="oe_highlight"
+                                                invisible="0"/>
+                                        <button name="print_rfq" type="object" string="Print RFQ" class="oe_highlight"
+                                                invisible="0"/>
                                     </list>
                                     <form>
                                         <group>
@@ -216,7 +265,7 @@
                                 <group>
                                     <field name="default_tender_criteria_ids"
                                            readonly="state in ('done', 'cancel', 'closed')"
-                                           string="Default Tender Submission Criteria" widget="many2many_checkboxes"/>
+                                           string="Default Submission Criteria" widget="many2many_checkboxes"/>
                                     <field name="brac_tender_submission_id"
                                            readonly="state in ('done', 'cancel', 'closed')">
                                         <list editable="bottom" string="Tender Submission Criteria">
@@ -313,6 +362,15 @@
                                 </field>
                             </page>
                         </notebook>
+                        <div class="text-end">
+                            <h4>
+                                <div>
+                                    <label class="oe_highlight" string="Total Amount" for="total_amount"/>
+                                    <field name="total_amount"/>
+                                </div>
+                            </h4>
+
+                        </div>
                     </sheet>
                     <chatter/>
                 </form>
@@ -391,7 +449,8 @@
         <record id="action_request_for_quotation" model="ir.actions.act_window">
             <field name="name">Requests for Quotation</field>
             <field name="res_model">request.for.quotation</field>
-            <field name="view_mode">list,form</field>
+            <field name="view_mode">list,form,graph,pivot</field>
+            <field name="search_view_id" ref="brac_procurement.view_rfq_process_search"/>
         </record>
         <record id="action_rfq_approval" model="ir.actions.act_window">
             <field name="name">RFQ Approval</field>

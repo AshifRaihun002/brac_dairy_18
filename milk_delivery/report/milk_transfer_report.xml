@@ -4,7 +4,7 @@
     <record id="action_milk_transfer_report" model="ir.actions.report">
         <field name="name">Milk Delivery</field>
         <field name="model">milk.transfer</field>
-        <field name="report_type">qweb-html</field>
+        <field name="report_type">qweb-pdf</field>
         <field name="report_name">milk_delivery.milk_transfer_report_template</field>
         <field name="report_file">milk_delivery.milk_transfer_report_template</field>
         <field name="print_report_name">'Milk Delivery - %s' % (object.name)</field>

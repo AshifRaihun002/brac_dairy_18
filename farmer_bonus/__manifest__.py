@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Farmer Bonus',
-    'version': '18.0.0.0.9',
+    'version': '18.0.0.2.4',
     'summary': 'Manage and automate farmer bonus allocation and reporting for dairy collection centers',
     'description': '''
         Farmer Bonus module helps dairy cooperatives and collection centers manage bonus schemes for milk producers.
@@ -21,6 +21,7 @@
     'website': 'https://mirinfosys.com',
         'depends': ['base', 'mail', 'milk_collection', 'account'],
     'data': [
+        'security/farmer_bonus_security.xml',
         'security/ir.model.access.csv',
         'data/farmer_bonus_sequence.xml',
         'views/farmer_bonus_views.xml',
@@ -31,7 +32,12 @@
         'views/bonus_time_range_views.xml',
         'views/bonus_res_config_settings_view.xml',
         'views/menu_views.xml',
-        'wizard/views_bonus_master_roll_pdf_report.xml'
+        'wizard/views_bonus_master_roll_pdf_report.xml',
+        'wizard/views_excess_bonus_report_wizard.xml',
+        'wizard/views_bonus_compare_report_wizard.xml',
+        'wizard/monthly_bonus_report_wizard_view.xml',
+        'reports/excess_bonus_report_template.xml',
+        'reports/bonus_compare_report_template.xml',
 
     ],
     'license': 'LGPL-3',

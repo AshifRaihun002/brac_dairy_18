@@ -24,7 +24,13 @@ class RFQDeliveryScheduleWizard(models.TransientModel):
     )
 
     product_id = fields.Many2one('product.product', string='Product', required=True, ondelete='restrict')
-    assign_person = fields.Many2one('hr.employee', string='Assigned Person', required=True, ondelete='restrict')
+    assign_person = fields.Many2one('hr.employee', string='Assigned Person(own)', required=False, ondelete='restrict')
+    outside_person = fields.Text(string='Assigned Person Outside', tracking=True)
+    assign_person_type = fields.Selection([
+        ('own', "OWN"),
+        ('other', "Outside"),
+    ], default='own', string="Person Type", tracking=True, required=True, readonly=False
+    )
     assign_person_phone = fields.Text(string="Assigned Person Number:")
     delivery_man_outside = fields.Text(string="Delivery Person")
     delivery_person_phone= fields.Text(string="Delivery Person Phone")
@@ -34,9 +40,10 @@ class RFQDeliveryScheduleWizard(models.TransientModel):
     delivery_qty = fields.Float(string='Delivery Quantity')
     assigned_date = fields.Datetime(string='Assigned Date')
     accepted_date = fields.Datetime(string='Accepted Date')
-    receive_date = fields.Datetime(string='Delivery Date', required=True)
+    receive_date = fields.Datetime(string='Last date of delivery', required=True)
     delivery_place = fields.Many2one('stock.warehouse', string='Delivery Location', auto_join=True)
     uom_id = fields.Many2one('uom.uom', string='Unit of Measure', compute='_compute_uom_id', store=True)
+    remarks = fields.Text(string='Remarks', )
 
     @api.onchange('assign_person')
     def _onchange_assign_person(self):
@@ -78,9 +85,11 @@ class RFQDeliveryScheduleWizard(models.TransientModel):
             'product_id': self.product_id.id,
             'uom_id': self.uom_id.id,
             'assign_person': self.assign_person.id,
+            'outside_person': self.outside_person,
             'delivery_qty': self.delivery_qty,
             'assigned_date': self.assigned_date,
             'accepted_date': self.accepted_date,
             'receive_date': self.receive_date,
             'delivery_place': self.delivery_place.id,
+            'remarks': self.remarks,
         })

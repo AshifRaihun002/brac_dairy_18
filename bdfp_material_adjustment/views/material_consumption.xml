@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="view_material_consumption_form" model="ir.ui.view">
+        <field name="name">material.consumption.form</field>
+        <field name="model">material.consumption</field>
+        <field name="arch" type="xml">
+            <form duplicate="0">
+                <header>
+                    <field name="is_adjusted" invisible="1"/>
+
+                    <button name="button_confirm" invisible="state != 'draft'" type="object"
+                            string="Confirm" class="btn-outline-success"/>
+
+                    <button name="button_validate" string="Adjust" type="object" class="btn-success"
+                            invisible="state != 'confirm' or is_adjusted == True"/>
+
+                    <button name="button_cancel" string="Cancel" type="object" class="btn-danger"
+                            invisible="state == 'done'"/>
+
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_pickings" type="object"
+                                class="oe_stat_button" icon="fa-list"
+                                invisible="picking_count == 0">
+                            <div class="o_field_widget o_stat_info">
+                                <field name="picking_count" widget="statinfo" string="Adjustments"/>
+                            </div>
+                        </button>
+                    </div>
+
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="from_date" readonly="is_adjusted == True"/>
+                            <field name="to_date" readonly="is_adjusted == True"/>
+                            <field name="company_id" readonly="1" force_save="1"/>
+                            <field name="type" readonly="1" force_save="1"/>
+                        </group>
+                        <group>
+                            <field name="accounting_date" readonly="is_adjusted == True" />
+                        </group>
+                    </group>
+                    <notebook>
+                        <page name="material_consumption_line_tab" string="Material Consumption list">
+                            <field name="material_consumption_line_ids" readonly="is_adjusted == True">
+                                <list editable="bottom">
+                                    <field name="location_id" options="{'no_create': 'True'}"
+                                           domain="[('usage', '=', 'internal'), ('company_id', '=', company_id)]"
+                                           required="1"/>
+                                    <field name="adjustment_location_id" options="{'no_create': 'True'}" required="1"
+                                           readonly="1" force_save="1" domain="[('usage', '=', 'inventory_loss')]"/>
+                                    <field name="generator_id" options="{'no_create': 'True'}" column_invisible="parent.type != 'fuel'"/>
+                                    <field name="hours" column_invisible="parent.type != 'fuel'"/>
+                                    <field name="product_id" options="{'no_create': 'True'}"/>
+                                    <field name="on_hand_qty"/>
+                                    <field name="quantity"/>
+                                    <field name="uom_id"/>
+                                    <field name="company_id" optional="hide"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_material_consumption_tree" model="ir.ui.view">
+        <field name="name">material.consumption.tree</field>
+        <field name="model">material.consumption</field>
+        <field name="arch" type="xml">
+            <list duplicate="false">
+                <field name="name"/>
+                <field name="type"/>
+                <field name="from_date"/>
+                <field name="to_date"/>
+                <field name="company_id"/>
+                <field name="state" widget="badge"/>
+                <field name="is_adjusted" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+
+    <record id="action_material_consumption" model="ir.actions.act_window">
+        <field name="name">Material Consumption</field>
+        <field name="type">ir.actions.act_window</field>
+        <field name="res_model">material.consumption</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('type', '=', 'others')]</field>
+        <field name="context">{'default_type': 'others'}</field>
+    </record>
+
+    <record id="action_fuel_consumption" model="ir.actions.act_window">
+        <field name="name">Fuel Consumption</field>
+        <field name="type">ir.actions.act_window</field>
+        <field name="res_model">material.consumption</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('type', '=', 'fuel')]</field>
+        <field name="context">{'default_type': 'fuel'}</field>
+    </record>
+
+    <menuitem id="material_consumption_menu"
+              name="Material Consumption"
+              action="action_material_consumption"
+              parent="bdfp_material_adjustment.raw_material_adjustment_menu_root"
+              sequence="52"/>
+
+    <menuitem id="fuel_consumption_menu"
+              name="Fuel Consumption"
+              action="action_fuel_consumption"
+              parent="bdfp_material_adjustment.raw_material_adjustment_menu_root"
+              sequence="53"/>
+</odoo>

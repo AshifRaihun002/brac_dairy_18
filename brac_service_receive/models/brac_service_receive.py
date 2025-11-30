@@ -183,7 +183,6 @@ class ServiceReceiptLine(models.Model):
     completion_percentage = fields.Float(
         string='Completion Percentage',
         default=0.0,
-        tracking=True
     )
 
     # Computed fields

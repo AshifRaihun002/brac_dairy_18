@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Inherit Milk Transfer Form to Add QC Button and Smart Button via XPath -->
+    <record id="view_milk_transfer_form_qc_inherit" model="ir.ui.view">
+        <field name="name">milk.transfer.form.qc.inherit</field>
+        <field name="model">milk.transfer</field>
+        <field name="inherit_id" ref="milk_delivery.view_milk_transfer_form"/>
+        <field name="arch" type="xml">
+
+            <!-- Add QC Button in header -->
+            <xpath expr="//header/button[@name='action_create_stock_transfer']" position="before">
+                <button name="action_open_qc_wizard" string="Quality Check" type="object"
+                        class="oe_highlight" invisible="picking_id != False or qc_done == True"/>
+            </xpath>
+
+            <!-- Modify Create Stock Transfer button visibility to require QC -->
+            <xpath expr="//header/button[@name='action_create_stock_transfer']" position="attributes">
+                <attribute name="invisible">picking_id != False or qc_done == False</attribute>
+            </xpath>
+
+            <!-- Add QC Smart Button in button box -->
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_qc_records" type="object" class="oe_stat_button" icon="fa-check-circle"
+                        invisible="qc_count == 0">
+                    <field name="qc_count" widget="statinfo" string="QC Records"/>
+                </button>
+            </xpath>
+
+            <!-- Add qc_done field -->
+            <xpath expr="//field[@name='picking_id']" position="after">
+                <field name="qc_done" invisible="1"/>
+            </xpath>
+
+<!--            <xpath expr="//field[@name='alc_cob_chilling']" position="attributes">-->
+<!--                <attribute name="required">qc_count &gt; 0</attribute>-->
+<!--            </xpath>-->
+
+<!--            <xpath expr="//field[@name='clr_chilling']" position="attributes">-->
+<!--                <attribute name="required">qc_count &gt; 0</attribute>-->
+<!--            </xpath>-->
+
+<!--            <xpath expr="//field[@name='acidity_chilling']" position="attributes">-->
+<!--                <attribute name="required">qc_count &gt; 0</attribute>-->
+<!--            </xpath>-->
+
+<!--            <xpath expr="//field[@name='tanker_out_time']" position="attributes">-->
+<!--                <attribute name="required">qc_count &gt; 0</attribute>-->
+<!--            </xpath>-->
+
+            <!-- Add qc_count field if not already present -->
+            <xpath expr="//field[@name='qc_done']" position="after">
+                <field name="qc_count" invisible="1"/>
+            </xpath>
+
+            <!-- Add chamber QC status fields (hidden, for readonly logic) -->
+            <xpath expr="//field[@name='qc_count']" position="after">
+                <field name="chamber_fc_qc_done" invisible="1"/>
+                <field name="chamber_mc_qc_done" invisible="1"/>
+                <field name="chamber_rc_qc_done" invisible="1"/>
+            </xpath>
+
+            <!-- Modify FC chamber quantity readonly to require QC -->
+            <xpath expr="//field[@name='chamber_fc_quantity_ltr']" position="attributes">
+                <attribute name="readonly">overall_transfer_state != 'draft' or not chamber_fc_qc_done</attribute>
+            </xpath>
+
+            <!-- Modify MC chamber quantity readonly to require QC -->
+            <xpath expr="//field[@name='chamber_mc_quantity_ltr']" position="attributes">
+                <attribute name="readonly">overall_transfer_state != 'draft' or not chamber_mc_qc_done</attribute>
+            </xpath>
+
+            <!-- Modify RC chamber quantity readonly to require QC -->
+            <xpath expr="//field[@name='chamber_rc_quantity_ltr']" position="attributes">
+                <attribute name="readonly">overall_transfer_state != 'draft' or not chamber_rc_qc_done</attribute>
+            </xpath>
+
+        </field>
+    </record>
+
+</odoo>
+

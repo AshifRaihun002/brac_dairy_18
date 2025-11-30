@@ -6,6 +6,13 @@
         <field name="model">purchase.order</field>
         <field name="inherit_id" ref="purchase.purchase_order_form"/>
         <field name="arch" type="xml">
+            <xpath expr="//header/button[@name='action_rfq_send']" position="attributes">
+                <attribute name="groups">brac_procurement.group_procurement_member</attribute>
+            </xpath>
+            <xpath expr="//form" position="attributes">
+                <attribute name="duplicate">0</attribute>
+            </xpath>
+
             <xpath expr="//span[hasclass('o_form_label')][1]" position="replace">
                 <span class="o_form_label" invisible="state not in ('draft', 'sent')">
                     Purchase Order
@@ -29,7 +36,8 @@
                         name="approve_po" string="Approve" type="object"/>
                 <button class="oe_highlight" invisible="state in ('purchase','done') or not is_user_approver"
                         name="send_back_note" string="Send Back" type="object"/>
-                <button name="action_open_gift_product_selection" string="Add Gift Items" type="object" class="btn-primary"/>
+                <button name="action_open_gift_product_selection" string="Add Gift Items" type="object"
+                        class="btn-primary"/>
             </xpath>
             <header>
                 <field name="stage_id" widget="statusbar"/>
@@ -42,10 +50,10 @@
                 <field name="concern_dept" force_save="1"/>
                 <field name="approval_config_id" readonly="state !='draft'" required="1"/>
             </xpath>
-<!--            <xpath expr="//field[@name='currency_id']" position="after">-->
-<!--                <field name="concern_dept" force_save="1"/>-->
-<!--                <field name="approval_config_id" readonly="state !='draft'" required="1"/>-->
-<!--            </xpath>-->
+            <!--            <xpath expr="//field[@name='currency_id']" position="after">-->
+            <!--                <field name="concern_dept" force_save="1"/>-->
+            <!--                <field name="approval_config_id" readonly="state !='draft'" required="1"/>-->
+            <!--            </xpath>-->
             <xpath expr="//field[@name='date_order']" position="attributes">
                 <attribute name="string">
                     Order Date
@@ -53,7 +61,8 @@
             </xpath>
             <xpath expr="//field[@name='procurement_method']" position="after">
                 <!--                readonly="quotation_order_id != 0"-->
-                <field force_save="1" invisible="procurement_method in ('direct_purchase', 'dp-ss')" name="rfq_id" readonly="1"
+                <field force_save="1" invisible="procurement_method in ('direct_purchase', 'dp-ss')" name="rfq_id"
+                       readonly="1"
                        required="procurement_method not in ('direct_purchase', 'dp-ss')" widget="many2one"/>
                 <field invisible="1" name="framework_agreement_id"/>
                 <field invisible="procurement_method =='direct_purchase'" name="copy_from_rfq"
@@ -96,6 +105,13 @@
                     <field class="oe_inline" name="period_type"/>
                 </div>
                 <field name="payment_status"/>
+                <div>
+                    <label for="lead_time"/>
+                    <field name="lead_time"
+                           readonly="state in ('done', 'cancel', 'closed')" style="width: 3rem;"/>
+                    <field class="oe_inline" name="period_type"
+                           readonly="state in ('done', 'cancel', 'closed')"/>
+                </div>
             </xpath>
             <xpath expr="//field[@name='fiscal_position_id']" position="after">
                 <label for="payment_days" string="Payment Days"/>
@@ -124,11 +140,14 @@
                 <button icon="fa-building" invisible="parent.copy_from_rfq != False" name="delivery_schedule_wizard"
                         string="Delivery Schedule" type="object"/>
             </xpath>
-            <xpath expr="//field[@name='order_line']/list/field[@name='name']" position="attributes">
-                <attribute name="string">
-                    Specification
-                </attribute>
+            <xpath expr="//field[@name='order_line']/list/field[@name='product_id']" position="after">
+                <field name="name" string="Specification"/>
             </xpath>
+            <!--            <xpath expr="//field[@name='order_line']/list/field[@name='name']" position="attributes">-->
+            <!--                <attribute name="string">-->
+            <!--                    Specification-->
+            <!--                </attribute>-->
+            <!--            </xpath>-->
             <xpath expr="//field[@name='order_line']/list/field[@name='product_id']" position="before">
                 <field column_invisible="not parent.rfq_id" name="lot_id" readonly="1" force_save="1"/>
                 <field column_invisible="1" name="rfq_id"/>
@@ -137,13 +156,13 @@
             </xpath>
             <xpath expr="//field[@name='order_line']/list/field[@name='price_unit']" position="after">
                 <!--                <field name="local_currency_id" readonly="1" force_save="1" column_invisible="parent.purchase_process == 'local_purchase'"/>-->
-<!--                <field column_invisible="parent.purchase_process == 'local_purchase'" force_save="1"-->
-<!--                       name="foreign_currency" optional="show" readonly="1"/>-->
+                <!--                <field column_invisible="parent.purchase_process == 'local_purchase'" force_save="1"-->
+                <!--                       name="foreign_currency" optional="show" readonly="1"/>-->
                 <!--                <field name="foreign_currency_id" readonly="1" force_save="1" column_invisible="parent.purchase_process == 'local_purchase'"/>-->
-<!--                <field column_invisible="parent.purchase_process == 'local_purchase'" force_save="1"-->
-<!--                       name="foreign_price_subtotal" optional="show" readonly="1"/>-->
+                <!--                <field column_invisible="parent.purchase_process == 'local_purchase'" force_save="1"-->
+                <!--                       name="foreign_price_subtotal" optional="show" readonly="1"/>-->
                 <field name="vat_and_ait" readonly="state in ('done','cancel','purchase')"/>
-                <field name="is_gift" invisible="1"/>
+                <field name="is_gift" column_invisible="1"/>
             </xpath>
             <xpath expr="//notebook" position="inside">
                 <page string="Terms And Condition">
@@ -182,6 +201,7 @@
                             <field column_invisible="1" name="purchase_order_line"/>
                             <field force_save="1" name="product_id" readonly="1"/>
                             <field force_save="1" name="assign_person" readonly="1"/>
+                            <field force_save="1" readonly="1" name="outside_person"/>
                             <field force_save="1" name="date" readonly="1"/>
                             <field force_save="1" name="quantity" readonly="1"/>
                             <field force_save="1" name="uom_id" readonly="1"/>
@@ -242,8 +262,8 @@
         <field name="arch" type="xml">
             <!-- Insert custom_conversion_rate after the amount field -->
             <xpath expr="//field[@name='amount']" position="after">
-<!--                <field force_save="1" invisible="payment_type != 'outbound'" name="custom_conversion_rate"-->
-<!--                       options="{'precision': 6}" readonly="1" widget="float"/>-->
+                <!--                <field force_save="1" invisible="payment_type != 'outbound'" name="custom_conversion_rate"-->
+                <!--                       options="{'precision': 6}" readonly="1" widget="float"/>-->
             </xpath>
             <xpath expr="//group[@name='group2']//field[@name='currency_id']" position="attributes">
                 <attribute name="readonly">payment_type == 'outbound'</attribute>
@@ -254,17 +274,17 @@
         </field>
     </record>
 
-<!--    <record id="view_account_payment_form_inherit" model="ir.ui.view">-->
-<!--        <field name="name">account.payment.form.inherit</field>-->
-<!--        <field name="model">account.payment</field>-->
-<!--        <field name="inherit_id" ref="account.view_account_payment_form"/>-->
-<!--        <field name="arch" type="xml">-->
-<!--            &lt;!&ndash; Add the custom_currency_rate field in the payment details section &ndash;&gt;-->
-<!--            <xpath expr="//group[@name='group1']" position="inside">-->
-<!--                <field force_save="1" invisible="payment_type != 'outbound'" name="custom_currency_rate" readonly="1"/>-->
-<!--            </xpath>-->
-<!--        </field>-->
-<!--    </record>-->
+    <!--    <record id="view_account_payment_form_inherit" model="ir.ui.view">-->
+    <!--        <field name="name">account.payment.form.inherit</field>-->
+    <!--        <field name="model">account.payment</field>-->
+    <!--        <field name="inherit_id" ref="account.view_account_payment_form"/>-->
+    <!--        <field name="arch" type="xml">-->
+    <!--            &lt;!&ndash; Add the custom_currency_rate field in the payment details section &ndash;&gt;-->
+    <!--            <xpath expr="//group[@name='group1']" position="inside">-->
+    <!--                <field force_save="1" invisible="payment_type != 'outbound'" name="custom_currency_rate" readonly="1"/>-->
+    <!--            </xpath>-->
+    <!--        </field>-->
+    <!--    </record>-->
 
     <!-- Added group on Receipt Button -->
     <record id="purchase_order_view_form_inherit_custom" model="ir.ui.view">
@@ -273,20 +293,40 @@
         <field name="inherit_id" ref="purchase_stock.purchase_order_view_form_inherit"/>
         <field name="arch" type="xml">
             <xpath expr="//div[hasclass('oe_button_box')]/button[@name='action_view_picking']" position="attributes">
-                <attribute name="groups">brac_procurement.group_po_view</attribute>
+                <attribute name="groups">brac_procurement.group_store_user</attribute>
             </xpath>
         </field>
     </record>
+
+
+    <record id="purchase_order_view_form_inherit_modify_button" model="ir.ui.view">
+        <field name="name">purchase.order.form.inherit.modify.button</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase_stock.purchase_order_view_form_inherit"/>
+        <field name="arch" type="xml">
+
+            <xpath expr="//header/button[@name='action_view_picking']" position="attributes">
+                <attribute name="groups">brac_procurement.group_store_user</attribute>
+            </xpath>
+
+        </field>
+    </record>
+
 
     <record id="view_purchase_order_tree_payment_status_inherit" model="ir.ui.view">
         <field name="name">purchase.order.tree.inherit.payment.status</field>
         <field name="model">purchase.order</field>
         <field name="inherit_id" ref="purchase.purchase_order_view_tree"/>
         <field name="arch" type="xml">
+            <xpath expr="//list" position="attributes">
+                <attribute name="duplicate">0</attribute>
+            </xpath>
             <xpath expr="//list/field[@name='invoice_status']" position="after">
                 <field decoration-danger="payment_status == 'unpaid'"
                        decoration-info="payment_status == 'partially_paid'"
                        decoration-success="payment_status == 'paid'" name="payment_status" widget="badge"/>
+                <field name="stage_id" widget="badge"/>
+                <field name="state" widget="badge"/>
             </xpath>
         </field>
     </record>

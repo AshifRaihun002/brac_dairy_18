@@ -18,6 +18,11 @@ class FleetTrip(models.Model):
         compute='_compute_incident_count',
         store=True  # It's good practice to store computed counts
     )
+    accident_count = fields.Integer(
+        string="Accident Count",
+        compute='_compute_incident_count',
+        store=True  # It's good practice to store computed counts
+    )
     # Add a field to link back to the incident that caused this trip's creation
     created_from_incident_id = fields.Many2one(
         'fleet.trip.incident',
@@ -31,7 +36,8 @@ class FleetTrip(models.Model):
     def _compute_incident_count(self):
         """Calculates the number of incidents linked to this trip."""
         for trip in self:
-            trip.incident_count = len(trip.incident_ids)
+            trip.incident_count = len(trip.incident_ids.filtered(lambda i: i.type == 'incident'))
+            trip.accident_count = len(trip.incident_ids.filtered(lambda i: i.type == 'accident'))
 
     def action_view_incidents(self):
         """
@@ -44,22 +50,42 @@ class FleetTrip(models.Model):
             'name': _('Incidents for Trip %s') % self.name,
             'res_model': 'fleet.trip.incident',
             'view_mode': 'list,form',
-            'domain': [('id', 'in', self.incident_ids.ids)],
-            'context': {'default_trip_id': self.id},
+            'domain': [('id', 'in', self.incident_ids.ids),('type','=','incident')],
+            'context': {'default_trip_id': self.id,'default_type':'incident'},
             'target': 'current',
         }
+
+    def action_view_accidents(self):
+        """
+        This function is called when the 'Accidents' smart button is clicked.
+        It returns an action that displays the list of related accidents.
+        """
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Accidents for Trip %s') % self.name,
+            'res_model': 'fleet.trip.incident',
+            'view_mode': 'list,form',
+            'domain': [('id', 'in', self.incident_ids.ids),('type','=','accident')],
+            'context': {'default_trip_id': self.id,'default_type':'accident'},
+            'target': 'current',
+        }
+
+
 
     def action_abort_trip(self):
         """ Cancels the trip and releases associated resources due to an incident. """
         self.ensure_one()
-        for requisition in self.requisition_ids:
-            requisition.trip_id = False
-            requisition.sudo().write({'allowed_trip_ids':[(3, self.id)]})
-            requisition.sudo().write({'visited_trip_ids':[(3, self.id)]})
+        for requisition in self.related_requisition_ids:
+            # requisition.trip_id = False
+            requisition.sudo().write({'allowed_trip_ids': [(3, self.id)]})
+            requisition.sudo().write({'visited_trip_ids': [(3, self.id)]})
+            if not requisition.allowed_trip_ids:
+                requisition.sudo().write({'state': 'approved'})
+
             # requisition.state = 'cancel'
         for milk_transfer in self.milk_transfer_ids:
             milk_transfer.trip_id = False
-
 
         self.trip_requisition_ids.sudo().unlink()
         self.trip_stops.sudo().unlink()
@@ -69,6 +95,7 @@ class FleetTrip(models.Model):
         self.milk_transfer_ids = [(5, 0, 0)]
         self.requisition_ids = [(5, 0, 0)]
         self.chilling_center_ids = [(5, 0, 0)]
+        self.related_requisition_ids = [(5, 0, 0)]
         self.trip_stops = [(5, 0, 0)]
 
         # Release resources if they were allocated
@@ -80,6 +107,7 @@ class FleetTrip(models.Model):
                 trip.driver_id.write({'driver_status': 'available'})
             if trip.helper_id.driver_status == 'in_trip':
                 trip.helper_id.write({'driver_status': 'available'})
+
 
 class FLeetVehicle(models.Model):
     _inherit = 'fleet.vehicle'
@@ -94,11 +122,17 @@ class FLeetVehicle(models.Model):
         compute='_compute_incident_count',
         store=True
     )
+    accident_count = fields.Integer(
+        string="Accident Count",
+        compute='_compute_incident_count',
+        store=True
+    )
 
     @api.depends('incident_ids')
     def _compute_incident_count(self):
         for vehicle in self:
-            vehicle.incident_count = len(vehicle.incident_ids)
+            vehicle.incident_count = len(vehicle.incident_ids.filtered(lambda i: i.type == 'incident'))
+            vehicle.accident_count = len(vehicle.incident_ids.filtered(lambda i: i.type == 'accident'))
 
     def action_view_incidents(self):
         self.ensure_one()
@@ -108,7 +142,19 @@ class FLeetVehicle(models.Model):
             'name': _('Incidents for Vehicle %s') % self.name,
             'res_model': 'fleet.trip.incident',
             'view_mode': 'list,form',
-            'domain': [('id', 'in', self.incident_ids.ids)],
+            'domain': [('id', 'in', self.incident_ids.ids),('type','=','incident')],
+            'context': {'default_vehicle_id': self.id},
+            'target': 'current',
+        }
+    def action_view_accidents(self):
+        self.ensure_one()
+
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Accidents for Vehicle %s') % self.name,
+            'res_model': 'fleet.trip.incident',
+            'view_mode': 'list,form',
+            'domain': [('id', 'in', self.incident_ids.ids),('type','=','accident')],
             'context': {'default_vehicle_id': self.id},
             'target': 'current',
         }
@@ -134,7 +180,7 @@ class FleetDriver(models.Model):
         store=True
     )
 
-    @api.depends('driver_incident_ids','helper_incident_ids')
+    @api.depends('driver_incident_ids', 'helper_incident_ids')
     def _compute_incident_count(self):
         for driver in self:
             driver.total_incident_count = len(driver.driver_incident_ids) + len(driver.helper_incident_ids)
@@ -156,7 +202,6 @@ class FleetDriver(models.Model):
             'context': {'default_driver_id': self.id},
             'target': 'current',
         }
-
 
 
 class FleetTripIncident(models.Model):
@@ -190,6 +235,36 @@ class FleetTripIncident(models.Model):
         string="Vehicle",
         tracking=True,
         store=True,
+    )
+
+    type = fields.Selection(
+        [
+            ('accident', 'Accident'),
+            ('incident', 'Incident'),
+        ],
+        string="Incident",
+        required=True,
+        tracking=True
+    )
+    accident_type = fields.Selection(
+        [
+            ('fatal', 'Fatal'),
+            ('major', 'Major'),
+            ('minor', 'Minor'),
+        ],
+        string="Accident Type",
+        tracking=True,
+        help="Specify if the incident was fatal or non-fatal."
+    )
+
+    incident_type = fields.Selection(
+        [
+            ('major', 'Major'),
+            ('minor', 'Minor'),
+        ],
+        string="Incident Type",
+        tracking=True,
+        help="Specify the type of incident if it's not an accident."
     )
 
     backup_trip_id = fields.Many2one(
@@ -245,6 +320,10 @@ class FleetTripIncident(models.Model):
 
     reason = fields.Text(
         string="Reason",
+        tracking=True
+    )
+    investigated_reason = fields.Text(
+        string="Investigated Reason",
         tracking=True
     )
     reported_time = fields.Datetime(
@@ -308,6 +387,12 @@ class FleetTripIncident(models.Model):
         for record in self:
             record.write({'state': 'in_progress'})
 
+    def action_soft_resolve(self):
+        """
+        Sets the incident status to 'Resolved'.
+        """
+        for record in self:
+            record.write({'state': 'resolved'})
 
     def action_resolve_incident_wizard(self):
         """
@@ -318,7 +403,7 @@ class FleetTripIncident(models.Model):
             raise UserError(_("This incident is not linked to any trip."))
 
         # Pass the available requisitions from the trip to the wizard
-        all_requisitions = self.trip_id.trip_requisition_ids.mapped('requisition_id')
+        all_requisitions = self.trip_id.related_requisition_ids
         available_requisitions = all_requisitions
 
         return {

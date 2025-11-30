@@ -15,7 +15,13 @@ class FrameworkAgreement(models.Model):
     _order = 'id desc'
 
     name = fields.Char(string='Reference', required=True, copy=False, tracking=True, readonly=True, default='/')
-    purchaser_name = fields.Char(string='Purchaser Name', default='BRAC AI')
+    display_name = fields.Char(
+        string='Display Name',
+        compute='_compute_display_name',
+        store=True,
+        index=True
+    )
+    purchaser_name = fields.Char(string='Purchaser Name', default='Brac Dairy & Food Project')
     company_name = fields.Many2one('res.company', string='Company Name')
     company_address = fields.Char(string='Address')
     contract_person_name = fields.Many2one('hr.employee', string='Contract Person')
@@ -157,6 +163,16 @@ class FrameworkAgreement(models.Model):
             if new_end_date and (not new_end_date > today):
                 raise ValidationError(_("Please select End date after {0} Date!".format(today)))
 
+    @api.depends('name', 'vendor_name')
+    def _compute_display_name(self):
+        for record in self:
+            if record.name and record.vendor_name:
+                record.display_name = f"{record.name}({record.vendor_name.name})"
+            elif record.name:
+                record.display_name = record.name
+            else:
+                record.display_name = False
+
     def action_get_po(self):
         self.ensure_one()
         return {
@@ -215,7 +231,8 @@ class FrameworkAgreement(models.Model):
                 'default_procurement_method': self.rfq_id.procurement_method,
                 'default_rfq_id': self.rfq_id.id,
                 'default_currency_id': self.quotation_order_id.foreign_currency_id.id if self.has_foreign else self.quotation_order_id.local_currency_id.id,
-                'default_purchase_type': self.rfq_id.req_ids.purchase_type,
+                'default_purchase_type': self.rfq_id.purchase_type,
+                'default_concern_dept': self.rfq_id.concern_dept.id,
                 'default_purchase_process': 'foreign_purchase' if self.has_foreign else 'local_purchase',
                 'default_local_currency': self.local_currency if self.has_foreign else 0.0,
                 'default_framework_agreement_id': self.id,

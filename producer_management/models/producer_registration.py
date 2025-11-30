@@ -103,10 +103,34 @@ class ProducerRegistration(models.Model):
     local_cows = fields.Integer(string="Local Cows", tracking=True, default=0)
     heifer = fields.Integer(string="Heifer", tracking=True, default=0)
     calf = fields.Integer(string="Calf", tracking=True, default=0)
-    total_cows = fields.Integer(string="Total Cows", compute='_compute_total_cows', store=True)
+    total_cows = fields.Integer(string="Total Cattle", compute='_compute_total_cows', store=True)
     registration_date = fields.Date(string="Registration Date", tracking=True)
     country_id = fields.Many2one('res.country', string="Country",
                                  default=_get_default_county, tracking=True)
+
+    blood_group = fields.Selection([
+        ('A+', 'A+'),
+        ('A-', 'A-'),
+        ('B+', 'B+'),
+        ('B-', 'B-'),
+        ('O+', 'O+'),
+        ('O-', 'O-'),
+        ('AB+', 'AB+'),
+        ('AB-', 'AB-'),
+    ], string="Blood Group", tracking=True)
+
+    religion = fields.Selection([
+        ('islam', 'Islam'),
+        ('hindu', 'Hindu'),
+        ('christian', 'Christian'),
+        ('buddhism', 'Buddhism'),
+        ('others', 'Others'),
+    ], string="Religion", tracking=True, default='islam')
+
+    producer_code = fields.Char(string="Producer Code", tracking=True)
+    milk_sale_of_previous_company = fields.Char(string="Milk Sale of Previous Company", tracking=True)
+
+    bulls = fields.Integer(string="Bulls", tracking=True, default=0)
 
     @api.constrains('bank_information', 'mobile_banking')
     def _check_bank_and_mobile_banking(self):
@@ -152,10 +176,10 @@ class ProducerRegistration(models.Model):
                 if len(record.nid_number) not in (10, 13, 17):
                     raise UserError(_("NID number must be 10, 13, or 17 digits long!"))
 
-    @api.depends('cross', 'local_cows', 'heifer', 'calf')
+    @api.depends('cross', 'local_cows', 'heifer', 'calf', 'bulls')
     def _compute_total_cows(self):
         for record in self:
-            record.total_cows = record.cross + record.local_cows + record.heifer + record.calf
+            record.total_cows = record.cross + record.local_cows + record.heifer + record.calf + record.bulls
 
     # def action_sent_back(self, notes='', company_id=None):
     #     self.ensure_one()
@@ -235,14 +259,13 @@ class ProducerRegistration(models.Model):
                     vals["name"] = self.env["ir.sequence"].next_by_code("producer.registration.farmer") or "New"
         return super(ProducerRegistration, self).create(vals_list)
 
-    @api.depends('producer_type', 'company_id')
+    @api.depends('producer_type')
     def _compute_approval_stage(self):
         for rec in self:
             if rec.producer_type and rec.company_id:
                 approval = self.env['approval.line'].sudo().search(
                     [
-                        ('approval_type', '=', rec.producer_type),
-                        ('company_id', '=', rec.company_id.id),
+                        ('approval_type', '=', rec.producer_type)
                     ],
                     order="sequence asc",
                     limit=1,
@@ -255,14 +278,55 @@ class ProducerRegistration(models.Model):
         for rec in self:
             if rec.state == 'draft':
                 first_stage = self.env['approval.line'].sudo().search(
-                    [('approval_type', '=', rec.producer_type), ('company_id', '=', rec.company_id.id)],
+                    [('approval_type', '=', rec.producer_type)],
                     order="sequence asc", limit=1)
                 if not first_stage:
                     raise UserError(_("No approval stage found!"))
 
                 rec.approval_stage_id = first_stage.id
 
+                required_fields = [
+                    'producer_image',
+                    'registration_date',
+                    'collection_point_id',
+                    'village',
+                    'post_office',
+                    'upazila_id',
+                    'nationality',
+                    'gender',
+                    'nid_number',
+                    'mobile_number',
+                ]
+
+                missing_fields = []
+                for field in required_fields:
+                    if not rec[field]:
+                        field_label = rec._fields[field].string or field
+                        missing_fields.append(field_label)
+
+                if missing_fields:
+                    raise UserError(_(
+                        "Please fill all the required fields:\n• %s"
+                    ) % "\n• ".join(missing_fields))
+
+                if not rec.mobile_banking and not rec.bank_information:
+                    raise UserError(_("Either Mobile Banking or Bank Information must be selected!"))
+
                 rec.state = 'confirmed'
+                return {
+                    'type': 'ir.actions.client',
+                    'tag': 'display_notification',
+                    'params': {
+                        'title': _('Success'),
+                        'message': _('Congratulations! This registration has been confirmed successfully!'),
+                        'type': 'success',
+                        'sticky': False,
+                        'next': {
+                            'type': 'ir.actions.client',
+                            'tag': 'soft_reload',
+                        },
+                    }
+                }
             else:
                 raise UserError("Only draft records can be confirmed.")
 
@@ -277,6 +341,20 @@ class ProducerRegistration(models.Model):
         for rec in self:
             if rec.state in ['draft', 'confirmed', 'in_progress']:
                 rec.state = 'cancel'
+                return {
+                    'type': 'ir.actions.client',
+                    'tag': 'display_notification',
+                    'params': {
+                        'title': _('Danger'),
+                        'message': _('This registration has been cancelled!'),
+                        'type': 'danger',
+                        'sticky': False,
+                        'next': {
+                            'type': 'ir.actions.client',
+                            'tag': 'soft_reload',
+                        },
+                    }
+                }
             else:
                 raise UserError("Only draft or confirmed records can be cancelled.")
 
@@ -296,6 +374,9 @@ class ProducerRegistration(models.Model):
         for rec in self:
             if rec.partner_id:
                 raise UserError(_("Producer already exists!"))
+
+            IrConfig = self.env['ir.config_parameter'].sudo()
+            payable_account_id = int(IrConfig.get_param('producer_management.farmer_payable_account_id', False))
 
             partner_vals = {
                 'name': rec.producer_name or '',
@@ -333,11 +414,19 @@ class ProducerRegistration(models.Model):
                 'registration_id': rec.id,
                 'image_1920': rec.producer_image or False,
                 'cross': rec.cross or 0,
+                'bulls': rec.bulls or 0,
                 'local_cows': rec.local_cows or 0,
                 'heifer': rec.heifer or 0,
                 'calf': rec.calf or 0,
                 'country_id': rec.country_id.id or False,
                 'collection_point_id': rec.collection_point_id.id or False,
+                'property_account_payable_id': payable_account_id or False,
+                'active_payment_method': 'bkash' if rec.mobile_banking else 'bank',
+                'religion': rec.religion or 'islam',
+                'blood_group': rec.blood_group or 'A+',
+                'chilling_center_producer_code': rec.producer_code or '',
+                'approved_date': fields.Date.context_today(self),
+                'milk_sale_of_previous_company': rec.milk_sale_of_previous_company or ''
             }
 
             partner = self.env['res.partner'].sudo().create(partner_vals)
@@ -361,7 +450,6 @@ class ProducerRegistration(models.Model):
             for rec in self:
                 next_stage = self.env['approval.line'].sudo().search([
                     ('approval_type', '=', rec.producer_type),
-                    ('company_id', '=', rec.company_id.id),
                     ('sequence', '>', current_stage.sequence)
                 ], order='sequence', limit=1)
 
@@ -369,6 +457,20 @@ class ProducerRegistration(models.Model):
                     rec._log_approval_history(current_stage, next_stage)
                     rec.approval_stage_id = next_stage.id
                     rec.state = 'in_progress'
+                    return {
+                        'type': 'ir.actions.client',
+                        'tag': 'display_notification',
+                        'params': {
+                            'title': _('Success'),
+                            'message': _('Congratulations! This registration has been approved successfully!'),
+                            'type': 'success',
+                            'sticky': False,
+                            'next': {
+                                'type': 'ir.actions.client',
+                                'tag': 'soft_reload',
+                            },
+                        }
+                    }
                 else:
                     rec._log_approval_history(current_stage, None)
                     rec.sudo().write({
@@ -376,6 +478,20 @@ class ProducerRegistration(models.Model):
                         'state': 'approved',
                     })
                     rec.sudo()._create_partner_from_registration()
+                    return {
+                        'type': 'ir.actions.client',
+                        'tag': 'display_notification',
+                        'params': {
+                            'title': _('Success'),
+                            'message': _('Congratulations! This registration has been approved successfully!'),
+                            'type': 'success',
+                            'sticky': False,
+                            'next': {
+                                'type': 'ir.actions.client',
+                                'tag': 'soft_reload',
+                            },
+                        }
+                    }
 
             return True
 
@@ -383,7 +499,6 @@ class ProducerRegistration(models.Model):
             current_stage = rec.approval_stage_id
             next_stage = rec.env['approval.line'].sudo().search([
                 ('approval_type', '=', rec.producer_type),
-                ('company_id', '=', rec.env.company.id),
                 ('sequence', '>', current_stage.sequence)
             ], order='sequence', limit=1)
 
@@ -391,6 +506,20 @@ class ProducerRegistration(models.Model):
                 rec._log_approval_history(current_stage, next_stage)
                 rec.approval_stage_id = next_stage.id
                 rec.state = 'in_progress'
+                return {
+                    'type': 'ir.actions.client',
+                    'tag': 'display_notification',
+                    'params': {
+                        'title': _('Success'),
+                        'message': _('Congratulations! This registration has been approved successfully!'),
+                        'type': 'success',
+                        'sticky': False,
+                        'next': {
+                            'type': 'ir.actions.client',
+                            'tag': 'soft_reload',
+                        },
+                    }
+                }
 
             elif next_stage and rec.env.user not in current_stage.user_ids:
                 raise UserError("You are not allowed to approve this stage.")
@@ -405,6 +534,20 @@ class ProducerRegistration(models.Model):
                     'state': 'approved',
                 })
                 rec.sudo()._create_partner_from_registration()
+                return {
+                    'type': 'ir.actions.client',
+                    'tag': 'display_notification',
+                    'params': {
+                        'title': _('Success'),
+                        'message': _('Congratulations! This registration has been approved successfully!'),
+                        'type': 'success',
+                        'sticky': False,
+                        'next': {
+                            'type': 'ir.actions.client',
+                            'tag': 'soft_reload',
+                        },
+                    }
+                }
 
 
     def unlink(self):

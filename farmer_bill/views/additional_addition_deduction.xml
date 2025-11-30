@@ -34,6 +34,15 @@
                 </header>
 
                 <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_ai_bill_incentives" type="object"
+                                class="oe_stat_button" icon="fa-list" invisible="ai_move_count == 0">
+                            <div class="o_stat_info">
+                                <field name="ai_move_count" widget="statinfo" string="AI Incentive Journal Entries"/>
+                            </div>
+                        </button>
+                    </div>
+
                     <div class="oe_title">
                         <h1>
                             <field name="name"/>

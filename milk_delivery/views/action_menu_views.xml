@@ -10,5 +10,16 @@
     <menuitem id="menu_milk_requisition"
               name="Tanker Requisitions"
               parent="menu_milk_delivery_root"
-              action="action_milk_tanker_requisition"/>
+              action="action_milk_tanker_requisition"
+              sequence="10"/>
+    <menuitem id="menu_reporting"
+              name="Reporting"
+              parent="menu_milk_delivery_root"
+              sequence="30"
+              />
+    <menuitem id="menu_dispatch_sheet_collection"
+              name="Dispatch Sheet Collection"
+              parent="menu_reporting"
+              action="milk_collection.action_dispatch_sheet_wizard"/>
+
 </odoo>

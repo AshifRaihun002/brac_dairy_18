@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Inherit the Quality Check form view -->
+    <record id="view_quality_check_form_inherit" model="ir.ui.view">
+        <field name="name">quality.check.form.inherit</field>
+        <field name="model">quality.check</field>
+        <field name="inherit_id" ref="quality_control.quality_check_view_form"/>
+        <field name="arch" type="xml">
+
+            <!-- Add quality test results group -->
+            <xpath expr="//field[@name='measure_on']" position="after">
+
+                <!--                <group string="Production Information" colspan="2">-->
+                <field name="plant_id" string="Plant" required="1"/>
+                <field name="test_datetime" string="Test Date/Time" required="1"/>
+                <!--                </group>-->
+                <!--                <group string="Quality Test Results" colspan="2">-->
+                <field name="fat_percentage" string="FAT %" required="1"/>
+                <field name="snf_percentage" string="SNF %" required="1"/>
+                <field name="protein" string="Protein %"/>
+                <field name="acidity" string="Acidity"/>
+                <!--                </group>-->
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_quality_check_wizard_inherit" model="ir.ui.view">
+        <field name="name">quality.check.wizard.inherit</field>
+        <field name="model">quality.check.wizard</field>
+        <field name="inherit_id" ref="quality_control.view_quality_check_wizard"/>
+        <field name="arch" type="xml">
+            <!-- Add quality test results group -->
+            <xpath expr="//field[@name='note']" position="after">
+                <group string="Quality Result">
+                    <field name="fat_percentage" string="FAT %" required="1"/>
+                    <field name="snf_percentage" string="SNF %" required="1"/>
+                    <field name="protein" string="Protein %"/>
+                    <field name="acidity" string="Acidity"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Inherit the Quality Check tree view -->
+    <record id="view_quality_check_tree_inherit" model="ir.ui.view">
+        <field name="name">quality.check.tree.inherit</field>
+        <field name="model">quality.check</field>
+        <field name="inherit_id" ref="quality_control.quality_check_view_tree"/>
+        <field name="arch" type="xml">
+            <!-- Add fields to list view -->
+            <field name="product_id" position="after">
+                <field name="fat_percentage" string="FAT %"/>
+                <field name="snf_percentage" string="SNF %"/>
+            </field>
+        </field>
+    </record>
+    <record id="quality_check_action_form_mo" model="ir.actions.act_window">
+        <field name="name">Quality Check</field>
+        <field name="res_model">quality.check</field>
+        <field name="view_mode">form</field>  <!-- Only form view -->
+        <field name="view_id" ref="quality_control.quality_check_view_form"/>
+        <field name="context">{
+            'default_id': check_ids.id,
+            }
+        </field>
+    </record>
+
+</odoo>

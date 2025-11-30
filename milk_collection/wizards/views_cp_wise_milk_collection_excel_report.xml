@@ -14,24 +14,35 @@
         <field name="arch" type="xml">
             <form string="CP Wise Milk Collection Report">
                 <group>
-                    <field name="from_date"/>
-                    <field name="to_date"/>
-                    <field name="region_ids" widget="many2many_tags"/>
+                    <group>
+                        <field name="from_date"/>
+                        <field name="to_date"/>
+                        <field name="region_ids" widget="many2many_tags"
+                               options="{'no_create': True, 'no_create_edit': True}"/>
 
-                    <field name="area_ids" widget="many2many_tags"
-                           domain="[('region_id','in', region_ids)]"/>
+                    </group>
+                    <group>
 
-                    <field name="cc_ids" widget="many2many_tags"
-                           domain="[('area_id','in', area_ids)]"/>
+                        <field name="area_ids" widget="many2many_tags"
+                               domain="[('region_id','in', region_ids)]"
+                               options="{'no_create': True, 'no_create_edit': True}"/>
 
-                    <field name="cp_ids" widget="many2many_tags"/>
+                        <field name="cc_ids" widget="many2many_tags"
+                               domain="[('area_id','in', area_ids)]"
+                               options="{'no_create': True, 'no_create_edit': True}"/>
 
+                        <field name="cp_ids" widget="many2many_tags"
+                               options="{'no_create': True, 'no_create_edit': True}"/>
+
+                    </group>
                 </group>
                 <footer>
                     <button string="Generate Report"
                             type="object"
                             name="action_generate_report"
-                            class="btn-primary"/>
+                            class="btn-success"
+                            icon="fa-file-excel-o"
+                    />
 
                     <button string="Cancel"
                             class="btn-secondary"

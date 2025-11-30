@@ -12,7 +12,9 @@
             <field name="payment_term_id" position="after">
                 <field name="is_producer_service" invisible="not is_producer_service" readonly="1" force_save="1"/>
                 <field name="producer_service_type" required="is_producer_service" invisible="not is_producer_service" readonly="state in ('sale', 'done')"/>
-                <field name="total_month" required="producer_service_type == 'loan'" invisible="producer_service_type != 'loan'" readonly="state in ('sale', 'done')"/>
+                <field name="adjustment_type" required="is_producer_service" invisible="not is_producer_service" readonly="state in ('sale', 'done')"/>
+<!--                <field name="total_month" required="producer_service_type == 'loan'" invisible="producer_service_type != 'loan'" readonly="state in ('sale', 'done')"/>-->
+                <field name="total_weeks" required="producer_service_type == 'loan'" invisible="producer_service_type != 'loan'" readonly="state in ('sale', 'done')"/>
                 <field name="is_installment_generated" invisible="1"/>
             </field>
 
@@ -23,6 +25,8 @@
                             <field name="partner_id"/>
                             <field name="date"/>
                             <field name="amount"/>
+                            <field name="adjusted_amount"/>
+                            <field name="remaining_amount"/>
                             <field name="status" widget="badge" decoration-success="status == 'adjusted'"
                                    decoration-info="status == 'not_adjusted'"/>
                             <field name="chilling_center_id" optional="hide"/>
@@ -48,7 +52,8 @@
                 <field name="sale_order_id" readonly="1" force_save="1"/>
                 <field name="is_producer_service" invisible="not is_producer_service" readonly="1" force_save="1"/>
                 <field name="producer_service_type" invisible="not is_producer_service" readonly="1" force_save="1"/>
-                <field name="is_adjusted_with_bill" readonly="1" force_save="1"/>
+                <field name="adjustment_type" invisible="not is_producer_service" readonly="1" force_save="1"/>
+<!--                <field name="is_adjusted_with_bill" readonly="1" force_save="1"/>-->
             </xpath>
             <xpath expr="//notebook/page[@name='invoice_tab']" position="after">
                 <page name="installment_tab" string="Installments" invisible="producer_service_type != 'loan'">
@@ -57,6 +62,8 @@
                             <field name="partner_id"/>
                             <field name="date"/>
                             <field name="amount"/>
+                            <field name="adjusted_amount"/>
+                            <field name="remaining_amount"/>
                             <field name="status" widget="badge" decoration-success="status == 'adjusted'"
                                    decoration-info="status == 'not_adjusted'"/>
                             <field name="chilling_center_id" optional="hide"/>
@@ -91,6 +98,6 @@
     <menuitem id="menu_producer_service_sale"
               action="action_sale_producer_service"
               name="Producer Service Sale"
-              parent="sale.sale_menu_root"
-              sequence="6"/>
+              parent="producer_management.menu_form_root"
+              sequence="51"/>
 </odoo>

@@ -97,6 +97,12 @@ class ComparativeStatement(models.Model):
             note=_("%s by %s") % (note, self.env.user.name)
         )
 
+    @staticmethod
+    def report_delivery_custom_date(date_time):
+        """This method will return the delivery date of the record with + 6 hours from date_time value"""
+        delivery_date = date_time + timedelta(hours=6)
+        return delivery_date.strftime('%d-%m-%Y %I:%M %p')
+
     @api.onchange('purchase_type', 'concern_dept', 'company_id')
     def _onchange_approval_config_id(self):
         for rec in self:
@@ -308,21 +314,32 @@ class ComparativeStatement(models.Model):
                     )
 
     def action_approval_cancel(self):
-        for records in self:
-            current_state = records.stage_id
-            if records.state == 'done':
+        for record in self:
+            current_state = record.stage_id
+            if record.state == 'done':
                 raise ValidationError(
                     _("You cannot cancel Approval Data in 'Done' stage")
                 )
-            records.state = 'cancel'
-            records._log_history(
+
+            # Perform the cancellation logic
+            record.state = 'cancel'
+            record._log_history(
                 action_type='cancel',
                 stage_id=current_state.id,
                 note=_("Cancel by %s") % self.env.user.name
             )
 
+        # Call action_archive once and return its result
+        return self.action_archive()
+
     def approve_cs(self):
         for record in self:
+            if record.state != 'approval_pending':
+                raise ValidationError(_(f"{record.name} you need to Select Approval Pending item."))
+
+            if record.approval_config_id.id != self[0].approval_config_id.id:
+                raise ValidationError(_(f"{record.name} you need to select same Approval TOA."))
+
             # Validation: Check if the approval config exists
             approval_config = record.approval_config_id
             if not approval_config:
@@ -419,16 +436,30 @@ class ComparativeStatement(models.Model):
 
     def final_approved(self):
         for rec in self:
-            final_approved = self.cs_approval_history_ids.search(
-                [
-                    ("action_type", "=", "authorized"),
-                    ('res_model', '=', self._name),
-                    ('company_id', '=', self.company_id.id)
+            ApprovalHistory = self.cs_approval_history_ids.sudo()
+
+            # Get the latest authorized record
+            final_approved = ApprovalHistory.search([
+                ("action_type", "=", "authorized"),
+                ('res_model', '=', rec._name),
+                ('company_id', '=', rec.company_id.id)
+            ], order="id desc", limit=1)
+
+            if final_approved:
+                # Get the previous record before final authorized
+                previous_stage = ApprovalHistory.search([
+                    ('res_model', '=', rec._name),
+                    ('company_id', '=', rec.company_id.id),
+                    ('id', '<', final_approved.id)
                 ], order="id desc", limit=1)
-            return final_approved.user_id.name
+
+                return {
+                    'final_approved_user': final_approved.user_id.name,
+                    'previous_stage_user': previous_stage.user_id.name,
+                }
 
     def additional_product_report_data(
-            self, qo_line, product_name, vendor_name, vendor_totals, price_subtotal, addition_cost
+            self, qo_line, product_name, vendor_name, vendor_totals, price_subtotal, addition_cost, last_price_unit
     ):
         """Handle additional cost lines."""
         self.ensure_one()
@@ -445,6 +476,7 @@ class ComparativeStatement(models.Model):
         product_info["vendors"].append({
             "vendor": vendor_name,
             "quoted_price": "-",  # always dash for additional cost
+            "last_po_price": last_price_unit,  # Add last PO price
             "negotiated_price": qo_line.price_unit,
             "price_subtotal": price_subtotal,
         })
@@ -460,10 +492,16 @@ class ComparativeStatement(models.Model):
         addition_cost = {}
         vendor_position = []
 
-        for qo_id in self.quotation_order_ids.sorted(key=lambda q: q.price_total): # qo order ids
-            for qo_line in qo_id.qo_vender_ids: #quotation line
+        for qo_id in self.quotation_order_ids.sorted(key=lambda q: q.price_total):  # qo order ids
+            vendor_name = qo_id.vendor_id.name
+            cs_position = qo_id.cs_position
+            vendor_position.append(cs_position)
+
+            for qo_line in qo_id.qo_vender_ids:  # quotation line
                 product_name = qo_line.product_id.name
-                vendor_name = qo_id.vendor_id.name
+                cs_line = self.quotation_ids.filtered(lambda l: l.qo_line.id == qo_line.id)
+                last_price_unit = cs_line.last_po_line_id.price_unit if cs_line and cs_line.last_po_line_id else 0
+
                 # append vendor line
                 price_subtotal = (
                     qo_line.approve_qty * qo_line.price_unit
@@ -477,7 +515,10 @@ class ComparativeStatement(models.Model):
                 quoted_price = qo_line.lot_id.price_unit if qo_line.lot_id else 0
 
                 if qo_line.is_addition_cost:
-                    self.additional_product_report_data(qo_line, product_name, vendor_name, vendor_totals, price_subtotal, addition_cost)
+                    self.additional_product_report_data(
+                        qo_line, product_name, vendor_name, vendor_totals,
+                        price_subtotal, addition_cost, last_price_unit  # Pass last_price_unit
+                    )
                     continue
 
                 product_info = product_wise_data.setdefault(product_name, {
@@ -490,7 +531,8 @@ class ComparativeStatement(models.Model):
 
                 product_info["vendors"].append({
                     "vendor": vendor_name,
-                    "quoted_price": quoted_product_price.old_price,
+                    "quoted_price": quoted_product_price.old_price if quoted_product_price else quoted_price,
+                    "last_po_price": last_price_unit,  # Add last PO price here
                     "negotiated_price": qo_line.price_unit,
                     "price_subtotal": price_subtotal
                 })
@@ -499,11 +541,6 @@ class ComparativeStatement(models.Model):
                     product_info["recomment_vendors"].append(vendor_name)
 
                 vendor_totals[vendor_name] = vendor_totals.get(vendor_name, 0) + price_subtotal
-
-        for qo_id in self.quotation_order_ids.sorted(key=lambda q: q.price_total): # qo order ids
-            cs_position = qo_id.cs_position
-            vendor_name = qo_id.vendor_id.name
-            vendor_position.append(cs_position)
 
         for cs_product in self.awarded_history_ids:
             product_wise_data[cs_product.product_id.name]["approve"] = cs_product.product_id.name
@@ -518,6 +555,7 @@ class ComparativeStatement(models.Model):
             pdata["lowest_quotated_supplier"] = {
                 "vendor": lowest_vendor["vendor"],
                 "quoted_price": lowest_vendor["quoted_price"],
+                "last_po_price": lowest_vendor["last_po_price"],  # Include last PO price in lowest vendor
                 "negotiated_price": lowest_vendor["negotiated_price"],
                 "price_subtotal": lowest_vendor["price_subtotal"],
             }
@@ -569,11 +607,64 @@ class CSQuotationLine(models.Model):
         selection=[('responsive', 'Responsive'), ('non_responsive', "Non-Responsive")],
         default='responsive', string='Vendor Status'
     )
-    award_status = fields.Selection(related='qo_line.cs_status', string='Award Status', store=True)
+    award_status = fields.Selection(related='qo_line.cs_status', string='Award Status', store=False)
     line_state = fields.Selection(
         selection=[('in_ptn', 'PTN'), ('not_ptn', "Not In PTN")], default='not_ptn', string='PTN Status'
     )
     remark = fields.Text(related='qo_line.remark', string="Remark", store=True)
+    last_po_line_id = fields.Many2one(
+        'purchase.order.line',
+        string="Last Purchase Order Line",
+        compute="_compute_last_po_data",
+        store=True,
+        readonly=False
+    )
+    last_price_unit = fields.Float(
+        string="Last PO Price",
+        related="last_po_line_id.price_unit",
+        store=True,
+        readonly=False
+    )
+
+    @api.depends('product_id')
+    def _compute_last_po_data(self):
+        """
+        Get the last approved PO line for the product
+        based on purchase.order.date_approve.
+        """
+        for rec in self:
+            if not rec.product_id:
+                rec.last_po_line_id = False
+                rec.last_price_unit = 0.0
+                continue
+
+            # Search PO lines by product
+            po_lines = self.env['purchase.order.line'].search(
+                [
+                    ('product_id', '=', rec.product_id.id),
+                    ('order_id.partner_id', '=', rec.vendor_id.id),
+                    ('order_id.state', 'in', ['purchase', 'done']),
+                    ('order_id.date_approve', '!=', False),
+                ],
+                limit=1,
+                order='id desc'  # fallback ordering
+            )
+
+            # Sort them in Python by order_id.date_approve
+            last_po_line = sorted(
+                po_lines,
+                key=lambda l: l.order_id.date_approve or fields.Datetime.from_string("1970-01-01"),
+                reverse=True
+            )[:1]
+
+            last_po_line = last_po_line[0] if last_po_line else False
+
+            if last_po_line:
+                rec.last_po_line_id = last_po_line.id
+                rec.last_price_unit = last_po_line.price_unit
+            else:
+                rec.last_po_line_id = False
+                rec.last_price_unit = 0.0
 
     @api.depends('vendor_status')
     def update_positions(self):

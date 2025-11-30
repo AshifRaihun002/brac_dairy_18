@@ -4,13 +4,14 @@
         <field name="default" eval="True"/>
         <field name="format">A4</field>
         <field name="orientation">Landscape</field>
-        <field name="margin_top">15</field>
-        <field name="margin_bottom">20</field>
+        <field name="margin_top">40</field>
+        <field name="margin_bottom">15</field>
         <field name="margin_left">7</field>
         <field name="margin_right">7</field>
         <field name="header_line" eval="False"/>
         <field name="header_spacing">30</field>
         <field name="dpi">90</field>
+        <field name="disable_shrinking" eval="False"/>
     </record>
 
     <record id="action_purchase_order_report" model="ir.actions.report">
@@ -84,22 +85,14 @@
     <template id="report_purchase_order_template">
         <t t-call="brac_dairy_report_header.brac_dairy_common_external_layout">
             <main>
-                <div class="page o_content_pdf">
-                    <div class="row d-flex justify-content-between align-items-center">
-                        <div class="col-3">
-                            <img width="120px" height="60px" t-attf-src="/brac_procurement/static/src/logo.png"
-                                 alt="Logo"/>
-                        </div>
-                        <div class="col-5 text-center" style="display:flex; align-items:center;">
-                            <h4>BRAC AI ENTERPRISE</h4>
-                            <P>Purchase Register Report</P>
-                        </div>
-                        <div class="col-4 text-right">
+                <div class="page">
+                    <div class="row">
+                        <div class="col-12 text-center">
+                            <h3 style="text-align:center;">Purchase Register Report</h3>
                         </div>
                     </div>
                     <div class="row">
                         <div class="col-12">
-
                             <!-- Filter Display -->
                             <p t-if="filter_data.get('vendor_name', 'All') != 'All'">
                                 <strong>Vendor:</strong>

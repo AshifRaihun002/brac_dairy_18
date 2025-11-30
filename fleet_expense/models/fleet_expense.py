@@ -25,6 +25,21 @@ class IOUAdjustment(models.Model):
     reason = fields.Text(string='Reason')
 
 
+class ReturnIOUWizard(models.TransientModel):
+    _name = 'return.iou.wizard'
+    _description = 'Return IOU Wizard'
+
+    iou_id = fields.Many2one('iou.request', string='IOU Request', required=True)
+    reason = fields.Text(string='Reason')
+    date = fields.Date(string='Date', default=fields.Date.context_today, required=True)
+    return_journal_id = fields.Many2one('account.journal', string='Return Journal',
+                                        domain="[('type', 'in', ('bank', 'cash'))]", tracking=True)
+
+    def action_return(self):
+        for record in self:
+            record.iou_id.action_return_remainig_amount(record.return_journal_id)
+
+
 class FleetIOU(models.Model):
     """ Inherits the IOU model for Fleet workflow. """
     _inherit = 'iou.request'
@@ -59,24 +74,28 @@ class FleetIOU(models.Model):
     returned_amount = fields.Float(string='Returned Amount', default=0.0)
     related_return_journal_entry_id = fields.Many2one('account.move', string='Return Journal Entry',
                                                       copy=False)
+    return_journal_id = fields.Many2one('account.journal', string='Return Journal',
+                                        domain="[('type', 'in', ('bank', 'cash'))]", tracking=True)
 
     @api.depends('settled_expense_sheet_ids')
     def _compute_expense_sheet_count(self):
         for record in self:
             record.expense_sheet_count = len(record.settled_expense_sheet_ids.ids)
 
-    def _create_reverse_journal_entry(self):
+    def _create_reverse_journal_entry(self, journal_id):
         self.ensure_one()
+        if not journal_id:
+            journal_id = self.payment_journal_id
         self.returned_amount = self.iou_remaining_amount
         move_vals = {
             'ref': self.name,
-            'journal_id': self.payment_journal_id.id,
+            'journal_id': journal_id.id,
             'date': fields.Date.context_today(self),
             'line_ids': [
                 (0, 0, {'name': f'IOU Return for {self.employee_id.name}', 'account_id': self.iou_account_id.id,
                         'credit': self.returned_amount, 'debit': 0.0}),
                 (0, 0, {'name': f'IOU Return for {self.employee_id.name}',
-                        'account_id': self.payment_journal_id.default_account_id.id, 'credit': 0.0,
+                        'account_id': journal_id.default_account_id.id, 'credit': 0.0,
                         'debit': self.returned_amount}),
             ],
         }
@@ -84,12 +103,25 @@ class FleetIOU(models.Model):
         move.action_post()
         return move
 
-    def action_return_remainig_amount(self):
+    def action_open_return_wizard(self):
         self.ensure_one()
-        if not self.iou_account_id or not self.payment_journal_id:
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Return IOU'),
+            'res_model': 'return.iou.wizard',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {
+                'default_iou_id': self.id,
+            },
+        }
+
+    def action_return_remainig_amount(self, journal_id):
+        self.ensure_one()
+        if not self.iou_account_id or not journal_id:
             raise UserError(_('Please select the IOU Advance Account and Payment Journal.'))
 
-        journal_entry = self._create_reverse_journal_entry()
+        journal_entry = self._create_reverse_journal_entry(journal_id)
         self.write({
             'disbursement_date': fields.Date.context_today(self),
             'related_return_journal_entry_id': journal_entry.id,
@@ -145,6 +177,39 @@ class FleetIOU(models.Model):
                 record.settled_expense_sheet_ids = self.env['hr.expense.sheet']
 
 
+class InheritFleetIncident(models.Model):
+    _inherit = 'fleet.trip.incident'
+    expense_sheet_id = fields.Many2one('hr.expense.sheet', string='Expense Sheet')
+
+    def create_incident_expense_sheet(self):
+        """
+        Creates an incident expense sheet for the trip.
+        """
+        self.ensure_one()
+        if self.expense_sheet_id:
+            raise UserError(_("An incident expense sheet for this trip already exists."))
+        # Create the draft expense sheet
+        new_expense_sheet = self.env['hr.expense.sheet'].sudo().create({
+            'name': f"Expense Sheet for {self.type} of Trip: {self.trip_id.name}",
+            'expense_category_type': 'fleet',
+            'employee_id': self.trip_id.driver_id.id,
+            'incident_trip_id': self.trip_id.id,
+            'incident_expense_type': self.type,
+            'trip_incident_id': self.id,
+            'accident_type': self.accident_type,
+            'incident_type': self.incident_type,
+        })
+        self.expense_sheet_id = new_expense_sheet.id
+        return {
+            'name': 'Expense Sheet',
+            'view_mode': 'form',
+            'res_model': 'hr.expense.sheet',
+            'res_id': new_expense_sheet.id,
+            'type': 'ir.actions.act_window',
+            'target': 'new',
+        }
+
+
 class HrExpenseSheet(models.Model):
     """
     Inherits the Expense Sheet model for Fleet workflow.
@@ -177,6 +242,33 @@ class HrExpenseSheet(models.Model):
     adjustment_date = fields.Date(string='Adjustment Date', default=fields.Date.context_today)
 
     trip_id = fields.Many2one('fleet.trip', string='Trip')
+    trip_incident_id = fields.Many2one('fleet.trip.incident', string='Trip Incident')
+    incident_expense_type = fields.Selection(
+        [('trip', 'Trip'), ('accident', 'Accident'), ('incident', 'Incident')],
+        string='Incident Expense Type', default='trip', store=True, readonly=True
+    )
+    incident_trip_id = fields.Many2one('fleet.trip', string='Incident Trip', readonly=True, store=True)
+    accident_type = fields.Selection(
+        [
+            ('fatal', 'Fatal'),
+            ('major', 'Major'),
+            ('minor', 'Minor'),
+        ],
+        string="Accident Type",
+        tracking=True,
+        help="Specify if the incident was fatal or non-fatal.",
+        readonly=True,
+    )
+    incident_type = fields.Selection(
+        [
+            ('major', 'Major'),
+            ('minor', 'Minor'),
+        ],
+        string="Incident Type",
+        tracking=True,
+        help="Specify the type of incident if it's not an accident.",
+        readonly=True,
+    )
     related_iou_ids = fields.Many2many(
         'iou.request', string='Related IOUs',
         domain="[('employee_id', '=', employee_id)]"
@@ -271,7 +363,7 @@ class HrExpenseSheet(models.Model):
                         elif amount_to_settle_iou < iou.iou_remaining_amount:
                             iou_adjustment_vals = self._create_iou_adjustment_vals(iou, amount_to_settle_iou,
                                                                                    f'Settling expense {sheet.name}')
-                            if amount_to_settle_iou!=0:
+                            if amount_to_settle_iou != 0:
                                 self.env['iou.adjustment'].sudo().create(iou_adjustment_vals)
                             amount_to_settle_iou = 0
                         else:
@@ -306,7 +398,6 @@ class HrExpenseSheet(models.Model):
         return res
 
 
-
 class TripExpenseHead(models.Model):
     """
     Main model to group expense heads under a single trip template/category.
@@ -327,6 +418,7 @@ class TripExpenseHead(models.Model):
             if record.is_default:
                 if self.search_count([('is_default', '=', True), ('id', '!=', record.id)]) > 0:
                     raise ValidationError(_("Only one trip expense head can be set as default."))
+
     description = fields.Text(
         string='Description',
         help="A brief explanation of what this expense group is for."
@@ -398,7 +490,6 @@ class TripExpenseHeadLine(models.Model):
     sequence = fields.Integer(string='Sequence', default=10)
 
 
-
 class FleetTrip(models.Model):
     """
     Inherit FleetTrip to add the expense sheet creation logic.
@@ -410,7 +501,49 @@ class FleetTrip(models.Model):
         compute='_compute_expense_sheet_count',
         string='Expense Sheet Count'
     )
+    # incident_sheet_id = fields.Many2one('hr.expense.sheet', string='Incident Expense Sheet',readonly=True)
+    # incident_sheet_ids = fields.One2many('hr.expense.sheet', 'incident_trip_id', string='Incident Expense Sheets')
 
+    # def action_view_incident_expense_sheet(self):
+    #     """
+    #     Action to view the incident expense sheet.
+    #     """
+    #     self.ensure_one()
+    #     return {
+    #         'name': _('Incident Expense Sheet'),
+    #         'view_mode': 'list,form',
+    #         'res_model': 'hr.expense.sheet',
+    #         'domain': [('incident_trip_id', '=', self.id)],
+    #         'type': 'ir.actions.act_window',
+    #         'context': {
+    #             'create': False,
+    #             'edit': False,
+    #             'delete': False,
+    #             'group_by': ['incident_expense_type'],  # Add fields to group by
+    #         }
+    #     }
+    # def create_incident_expense_sheet(self):
+    #     """
+    #     Creates an incident expense sheet for the trip.
+    #     """
+    #     self.ensure_one()
+    #     if self.incident_sheet_id:
+    #         raise UserError(_("An incident expense sheet for this trip already exists."))
+    #     # Create the draft expense sheet
+    #     new_expense_sheet = self.env['hr.expense.sheet'].sudo().create({
+    #         'name': f"Incident Expense Sheet for Trip: {self.name}",
+    #         'employee_id': self.driver_id.id,
+    #         'incident_trip_id': self.id,
+    #     })
+    #     self.incident_sheet_id = new_expense_sheet.id
+    #     return {
+    #         'name': 'Expense Sheet',
+    #         'view_mode': 'form',
+    #         'res_model': 'hr.expense.sheet',
+    #         'res_id': new_expense_sheet.id,
+    #         'type': 'ir.actions.act_window',
+    #         'target': 'new',
+    #     }
     @api.depends('expense_sheet_ids')
     def _compute_expense_sheet_count(self):
         """
@@ -440,6 +573,7 @@ class FleetTrip(models.Model):
             'name': f"Expense Sheet for Trip: {self.name}",
             'employee_id': self.driver_id.id,
             'trip_id': self.id,
+            'expense_category_type': 'trip',
         })
         expense_lines_to_create = []
         for expense_head_line in default_expense_head.line_ids:
@@ -477,6 +611,16 @@ class FleetTrip(models.Model):
         It now opens the single related expense sheet directly in form view.
         """
         self.ensure_one()
+        if not self.expense_sheet_ids:
+            return {
+                'name': _('Trip Expense Sheet'),
+                'type': 'ir.actions.act_window',
+                'res_model': 'hr.expense.sheet',
+                'view_mode': 'list,form',
+                'domain': ['|', ('trip_id', '=', self.id), ('incident_trip_id', '=', self.id)],
+                'context': {'create': False, 'edit': False, 'delete': False, 'group_by': ['incident_expense_type']},
+                'target': 'current',
+            }
         return {
             'name': _('Trip Expense Sheet'),
             'type': 'ir.actions.act_window',
@@ -498,6 +642,17 @@ class HrExpense(models.Model):
         string='Expense Type',
         related='sheet_id.expense_category_type',
 
+    )
+    payment_mode = fields.Selection(
+        selection=[
+            ('company_account', "Company"),
+            ('own_account', "Employee (to reimburse)")
+
+        ],
+        string="Paid By",
+        default='company_account',
+        required=True,
+        tracking=True,
     )
 
     # @api.constrains('sheet_id', 'expense_category_type')

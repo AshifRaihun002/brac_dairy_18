@@ -42,16 +42,35 @@ class FleetCIP(models.Model):
 
         help="Last trip of the vehicle"
     )
+    # vehicle_id = fields.Many2one(
+    #     'fleet.vehicle',
+    #     string='Vehicle No.',
+    #     required=True,
+    #     tracking=True,
+    #     help="Vehicle that requires CIP"
+    # )
+    # , ('state', '=', 'awaiting_cip')
+
     vehicle_id = fields.Many2one(
         'fleet.vehicle',
         string='Vehicle No.',
-        related='fleet_trip_id.vehicle_id',
+        compute='_compute_vehicle_id',
+        inverse='_inverse_vehicle_id',
         store=True,
-        readonly=False,
         tracking=True,
-        help="The selected vehicle for CIP (related to Trip)"
+        help="Vehicle that requires CIP"
     )
-    # , ('state', '=', 'awaiting_cip')
+    
+    @api.depends('fleet_trip_id.vehicle_id')
+    def _compute_vehicle_id(self):
+        for record in self:
+            if record.fleet_trip_id and record.fleet_trip_id.vehicle_id:
+                record.vehicle_id = record.fleet_trip_id.vehicle_id
+    
+    def _inverse_vehicle_id(self):
+        # This method is called when vehicle_id is set directly
+        # We don't need to do anything special here as the vehicle should come from the trip
+        pass
     cip_operator_id = fields.Many2one(
         'hr.employee',
         string='CIP Operator',
@@ -75,7 +94,6 @@ class FleetCIP(models.Model):
 
     dc_no = fields.Char(
         string='DC No.',
-        required=True,
         tracking=True,
         help="Delivery Challan number"
     )
@@ -115,6 +133,12 @@ class FleetCIP(models.Model):
         required=True,
         tracking=True,
         help="Chemical used for cleaning (e.g., 'Nitric Acid', 'Caustic Soda')"
+    )
+    tanker_outlet_loc_no = fields.Char(
+        string='Tanker Outlet Location No',
+        required=True,
+        tracking=True,
+        help="Outlet location number of the tanker"
     )
 
     chemical_residue = fields.Selection(
@@ -267,8 +291,8 @@ class FleetCIP(models.Model):
                 raise UserError(_("Only draft CIP records can be started."))
             
             # Validate vehicle state
-            if rec.vehicle_id.state != 'awaiting_cip':
-                raise UserError(_("Vehicle must be in 'Awaiting CIP' state to start cleaning."))
+            if rec.fleet_trip_id.state != 'awaiting_cip':
+                raise UserError(_("Vehicle Trip must be in 'Awaiting CIP' state to start cleaning."))
             
             rec.write({
                 'state': 'in_progress',
@@ -278,6 +302,9 @@ class FleetCIP(models.Model):
     def action_confirm_completion(self):
         """Confirm CIP completion and update vehicle status"""
         for rec in self:
+            # Update the vehicle's CIP information
+            if rec.vehicle_id and rec.state != 'completed':
+                rec.vehicle_id._update_cip_info(rec)
             if rec.state != 'in_progress':
                 raise UserError(_("Only in-progress CIP records can be completed."))
             
@@ -296,20 +323,33 @@ class FleetCIP(models.Model):
             rec.write({
                 'state': 'completed'
             })
-            
+
+            rec.fleet_trip_id._compute_cip_status()
+
             # Update vehicle status to 'Ready for Trip'
             rec.vehicle_id.write({
                 'state': 'available',
                 'last_cip_time': rec.cip_datetime,
-                'last_cip_id': rec.id,
+                'outlet_lock_number': rec.tanker_outlet_loc_no if rec.tanker_outlet_loc_no else rec.vehicle_id.outlet_lock_number,
+                'last_cip_time': rec.cip_datetime,
+                'outlet_lock_number': rec.tanker_outlet_loc_no if rec.tanker_outlet_loc_no else rec.vehicle_id.outlet_lock_number,
+                # Don't set last_cip_id as it expects a different model
             })
             
-            # Update trip state if exists
-            if rec.trip_id and rec.trip_id.state == 'awaiting_cip':
-                rec.trip_id.write({'state': 'finished'})
+            # Only update the trip's last CIP time, not the ID
+            if rec.trip_id:
+                rec.trip_id.write({
+                    'last_cip_time': rec.cip_datetime,
+                    # Don't set last_cip_id as it expects a fleet.vehicle.cip record
+                })
+                
+                # Update trip state if needed
+                if rec.trip_id.state == 'awaiting_cip':
+                    rec.trip_id.write({'state': 'finished'})
             
-            # Post message on vehicle
-            rec.vehicle_id.message_post(
+            # Post message on trip
+            # rec.vehicle_id.message_post(
+            rec.trip_id.message_post(
                 body=_("CIP completed on %s by %s. Vehicle is now ready for trip.") % (
                     rec.cip_datetime.strftime('%Y-%m-%d %H:%M:%S'),
                     rec.cip_operator_id.name
@@ -344,6 +384,14 @@ class FleetCIP(models.Model):
         - If 24-48 hours: Sterilization required
         - If > 48 hours: Full CIP required again
         """
+
+        ## self.ensure_one()
+        # trips=self.search([]).fleet_trip_id
+        # vehicles=trips.vehicle_id
+        # all_latest_trips=vehicles.mapped('trip_ids').sorted(key=lambda x: x.trip_start_time, reverse=True)
+        # latest_trips = all_latest_trips[:1]
+        # need_cip_ids = list(set(trips.ids) - set(latest_trips.ids))
+
         vehicles = self.env['fleet.vehicle'].search([
             ('fleet_body_type', '=', 'tanker'),
             ('state', '=', 'available'),
@@ -351,6 +399,13 @@ class FleetCIP(models.Model):
         ])
         
         now = fields.Datetime.now()
+
+        # for rec in self:
+        #     if rec.trip_id:
+        #        if not rec.vehicle_id.last_cip_time:
+        #            self.trip_id.write({
+        #                'cip_status': 'unknown',
+        #            })
         
         for vehicle in vehicles:
             if not vehicle.last_cip_time:
@@ -364,11 +419,19 @@ class FleetCIP(models.Model):
                     'state': 'awaiting_cip',
                     'cip_status': 'requires_full_cip'
                 })
+                if self.trip_id:
+                    self.trip_id.write({
+                        'state': 'awaiting_cip',
+                    })
+                    self.write({
+                        'state': 'draft',
+                    })
+
                 vehicle.message_post(
                     body=_("Vehicle requires full CIP process (>48 hours since last CIP)."),
                     subject=_("CIP Required")
                 )
-            elif time_since_cip > 24:
+            elif time_since_cip > 24 and time_since_cip <= 48:
                 # Requires sterilization only
                 vehicle.write({
                     'cip_status': 'requires_sterilization'
@@ -382,6 +445,13 @@ class FleetCIP(models.Model):
                 vehicle.write({
                     'cip_status': 'clean'
                 })
+                if self.trip_id:
+                    self.trip_id.write({
+                        'state': 'finished',
+                    })
+                    self.write({
+                        'state': 'completed'
+                    })
 
     @api.depends('name', 'vehicle_id', 'vehicle_id.name')
     def _compute_display_name(self):

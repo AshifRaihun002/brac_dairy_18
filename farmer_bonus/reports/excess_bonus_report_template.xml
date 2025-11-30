@@ -1,0 +1,284 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="paperformat_excess_bonus_landscape" model="report.paperformat">
+        <field name="name">Excess Bonus Landscape Report</field>
+        <field name="default" eval="False" />
+        <field name="format">A4</field>
+        <field name="page_height">0</field>
+        <field name="page_width">0</field>
+        <field name="orientation">Landscape</field>
+        <field name="margin_top">20</field>
+        <field name="margin_bottom">20</field>
+        <field name="margin_left">5</field>
+        <field name="margin_right">5</field>
+        <field name="header_line" eval="False" />
+        <field name="header_spacing">15</field>
+        <field name="dpi">90</field>
+    </record>
+    <!-- Report Definition -->
+    <record id="action_excess_bonus_report" model="ir.actions.report">
+        <field name="name">Excess Bonus Report</field>
+        <field name="model">excess.bonus.report.wizard</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">farmer_bonus.excess_bonus_report_template</field>
+        <field name="report_file">farmer_bonus.excess_bonus_report_template</field>
+        <field name="binding_model_id" ref="model_excess_bonus_report_wizard"/>
+        <field name="paperformat_id" ref="farmer_bonus.paperformat_excess_bonus_landscape"/>
+        <field name="binding_type">report</field>
+    </record>
+    <!-- QWEB Template - Landscape Layout -->
+    <template id="excess_bonus_report_template">
+        <t t-call="web.html_container">
+            <t t-call="web.basic_layout">
+                <div class="header">
+                    <div class="text-center" style="margin-bottom: 5px;">
+                        <h4 style="margin: 0; font-size: 15px; font-weight: bold;">BRAC Dairy &amp; Food Project.</h4>
+                        <p style="margin: 0; font-size: 11px;">Head Office: Brac at 66 - 66, Bir Uttam A. K Khandakar Road, Mohakhali, Dhaka-1212,Phn: +88 02-9844180-5550.</p>
+                        <h5 style="margin: 2px 0 0 0; font-size: 13px; font-weight: bold;">EXCESS BONUS REPORT</h5>
+                    </div>
+                </div>
+                <div class="page" style="font-size: 9px;">
+                    <style>
+                        @page {
+                            size: A4 landscape;
+                            margin: 5mm 5mm;
+                        }
+                        .page {
+                            font-family: 'Courier New', monospace;
+                        }
+                        table {
+                            width: 100%;
+                            border-collapse: collapse;
+                            font-size: 9px;
+                        }
+                        th, td {
+                            border: 1px solid #000;
+                            padding: 2px 3px;
+                            text-align: center;
+                        }
+                        th {
+                            background-color: #fff;
+                            font-weight: bold;
+                        }
+                        .text-left { text-align: left !important; }
+                        .text-right { text-align: right !important; }
+                        .text-center { text-align: center !important; }
+                        .signature-section {
+                            margin-top: 30px;
+                            page-break-inside: avoid;
+                        }
+                        .signature-line {
+                            border-top: 1px solid #000;
+                            width: 200px;
+                            margin: 50px auto 5px auto;
+                        }
+                        .category-header {
+                            background-color: #e0e0e0;
+                            font-weight: bold;
+                            padding: 5px !important;
+                        }
+                    </style>
+                    <!-- Report Info Header -->
+                    <div style="margin-bottom: 5px; font-size: 8px;">
+                        <strong>CC Code: <t t-esc="header.get('chilling_center_code', '')"/></strong>
+                        <span style="margin-left: 20px;"><strong>CC Name: <t t-esc="header.get('chilling_center_name', '')"/></strong></span>
+                        <span style="margin-left: 20px;"><strong>Date From: <t t-esc="header.get('period_start', '')"/> To:<t t-esc="header.get('period_end', '')"/></strong></span>
+                        <!-- DEBUG: Show months count -->
+<!--                        <span style="margin-left: 20px; color: red;"><strong>Months: <t t-esc="len(months) if months else 0"/></strong></span>-->
+                    </div>
+
+                    <!-- Group farmers by collection point -->
+                    <t t-set="collection_points" t-value="sorted(set([(f.get('cp_id'), f.get('cp_code', ''), f.get('cp_name', '')) for f in farmers]), key=lambda x: x[1])"/>
+
+                    <t t-foreach="collection_points" t-as="cp_info">
+                        <t t-set="cp_id" t-value="cp_info[0]"/>
+                        <t t-set="cp_code" t-value="cp_info[1]"/>
+                        <t t-set="cp_name" t-value="cp_info[2]"/>
+                        <t t-set="cp_farmers" t-value="[f for f in farmers if f.get('cp_id') == cp_id]"/>
+                        <t t-if="cp_farmers">
+                            <!-- Category Table -->
+                            <table style="margin-bottom: 10px;">
+                                <thead>
+                                    <!-- Calculate months count -->
+                                    <t t-set="months_count" t-value="len(months) if months else 0"/>
+
+                                    <!-- Row 1: Main Headers -->
+                                    <tr>
+                                        <th rowspan="2" style="width: 3%;">S.NO</th>
+                                        <th rowspan="2" style="width: 6%;">SYSTEM<br/>CODE</th>
+                                        <th rowspan="2" style="width: 6%;">PRODUCER<br/>CODE</th>
+                                        <th rowspan="2" style="width: 10%;">PRODUCER NAME</th>
+                                        <th rowspan="2" style="width: 5%;">CATEGORY</th>
+                                        <!-- MONTH NAME spanning all month columns -->
+                                        <t t-if="months_count > 0">
+                                            <th t-att-colspan="months_count" style="width: auto;">MONTH NAME</th>
+                                        </t>
+                                        <th rowspan="2" style="width: 5%;">TOTAL<br/>Ltr</th>
+                                        <th rowspan="2" style="width: 6%;">TOTAL<br/>TK</th>
+                                        <th colspan="2" style="width: 10%;">PAID BONUS</th>
+                                        <th rowspan="2" style="width: 6%;">TOTAL<br/>PAID</th>
+                                        <th rowspan="2" style="width: 6%;">EXCESS<br/>TK</th>
+                                    </tr>
+                                    <!-- Row 2: Individual Month Names and PAID BONUS split -->
+                                    <tr>
+                                        <!-- Individual month names (one column per month - showing Ltr only) -->
+                                        <t t-if="months">
+                                            <t t-foreach="months" t-as="month">
+                                                <th style="width: 4%;">
+                                                    <t t-esc="month"/>
+                                                </th>
+                                            </t>
+                                        </t>
+                                        <!-- PAID BONUS split -->
+                                        <th style="width: 5%;">REGULAR<br/>(ELIGIBLE)</th>
+                                        <th style="width: 5%;">NON<br/>ELIGIBLE</th>
+                                    </tr>
+                                    <!-- Row 3: Collection Point Header -->
+                                    <tr>
+                                        <t t-set="total_cols" t-value="9 + months_count"/>
+                                        <td t-att-colspan="total_cols" class="text-left category-header">
+                                            CP: <t t-esc="cp_code"/> - <t t-esc="cp_name"/>
+                                        </td>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-foreach="cp_farmers" t-as="farmer">
+                                        <tr>
+                                            <!-- S.NO -->
+                                            <td><t t-esc="farmer_index + 1"/></td>
+                                            <!-- System Code -->
+                                            <td><t t-esc="farmer.get('code', '')"/></td>
+                                            <!-- Producer Code (chilling_center_producer_code) -->
+                                            <td><t t-esc="farmer.get('chilling_center_producer_code', '')"/></td>
+                                            <!-- Producer Name -->
+                                            <td class="text-left" style="padding-left: 3px;">
+                                                <t t-esc="farmer.get('name', '')"/>
+                                            </td>
+                                            <!-- Category -->
+                                            <td><t t-esc="farmer.get('category', 'Farmer')"/></td>
+
+                                            <!-- Month-wise Data (Ltr only for each month) -->
+                                            <t t-foreach="farmer.get('months_data', [])" t-as="month_data">
+                                                <td class="text-right">
+                                                    <t t-if="month_data.get('ltr', 0) &gt; 0">
+                                                        <t t-esc="'{:.2f}'.format(month_data.get('ltr', 0))"/>
+                                                    </t>
+                                                    <t t-else="">
+                                                        <t t-esc="'{:.2f}'.format(0.00)"/>
+                                                    </t>
+                                                </td>
+                                            </t>
+
+                                            <!-- Total Collection -->
+                                            <td class="text-right">
+                                                <t t-esc="'{:.1f}'.format(farmer.get('total_collection', 0))"/>
+                                            </td>
+                                            <!-- Total TK (Gross Bonus) -->
+                                            <td class="text-right">
+                                                <t t-esc="'{:,.0f}'.format(farmer.get('gross_bonus', 0))"/>
+                                            </td>
+                                            <!-- Eligible Paid -->
+                                            <td class="text-right">
+                                                <t t-esc="'{:,.0f}'.format(farmer.get('eligible_paid', 0))"/>
+                                            </td>
+                                            <!-- Non-Eligible Paid -->
+                                            <td class="text-right">
+                                                <t t-esc="'{:,.0f}'.format(farmer.get('non_eligible_paid', 0))"/>
+                                            </td>
+                                            <!-- Total Paid -->
+                                            <td class="text-right">
+                                                <t t-esc="'{:,.0f}'.format(farmer.get('total_paid', 0))"/>
+                                            </td>
+                                            <!-- Excess -->
+                                            <td class="text-right">
+                                                <t t-esc="'{:,.0f}'.format(farmer.get('excess', 0))"/>
+                                            </td>
+                                        </tr>
+                                    </t>
+                                    <!-- Collection Point Total Row -->
+                                    <t t-set="cp_total_collection" t-value="sum([f.get('total_collection', 0) for f in cp_farmers])"/>
+                                    <t t-set="cp_total_gross" t-value="sum([f.get('gross_bonus', 0) for f in cp_farmers])"/>
+                                    <t t-set="cp_total_eligible" t-value="sum([f.get('eligible_paid', 0) for f in cp_farmers])"/>
+                                    <t t-set="cp_total_non_eligible" t-value="sum([f.get('non_eligible_paid', 0) for f in cp_farmers])"/>
+                                    <t t-set="cp_total_paid" t-value="sum([f.get('total_paid', 0) for f in cp_farmers])"/>
+                                    <t t-set="cp_total_excess" t-value="sum([f.get('excess', 0) for f in cp_farmers])"/>
+
+                                    <tr style="font-weight: bold; background-color: #f0f0f0;">
+                                        <td colspan="5" class="text-right" style="padding-right: 5px;">CP TOTAL</td>
+
+                                        <!-- Month-wise totals (Ltr only) -->
+                                        <t t-foreach="months" t-as="month">
+                                            <t t-set="month_idx" t-value="month_index"/>
+                                            <t t-set="month_ltr_total" t-value="sum([f.get('months_data', [])[month_idx].get('ltr', 0) if month_idx &lt; len(f.get('months_data', [])) else 0 for f in cp_farmers])"/>
+                                            <td class="text-right">
+                                                <t t-esc="'{:.2f}'.format(month_ltr_total)"/>
+                                            </td>
+                                        </t>
+
+                                        <td class="text-right">
+                                            <t t-esc="'{:.1f}'.format(cp_total_collection)"/>
+                                        </td>
+                                        <td class="text-right">
+                                            <t t-esc="'{:,.0f}'.format(cp_total_gross)"/>
+                                        </td>
+                                        <td class="text-right">
+                                            <t t-esc="'{:,.0f}'.format(cp_total_eligible)"/>
+                                        </td>
+                                        <td class="text-right">
+                                            <t t-esc="'{:,.0f}'.format(cp_total_non_eligible)"/>
+                                        </td>
+                                        <td class="text-right">
+                                            <t t-esc="'{:,.0f}'.format(cp_total_paid)"/>
+                                        </td>
+                                        <td class="text-right">
+                                            <t t-esc="'{:,.0f}'.format(cp_total_excess)"/>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </t>
+                    </t>
+
+                    <!-- Grand Total -->
+                    <table style="margin-bottom: 10px;">
+                        <tbody>
+                            <tr style="font-weight: bold; background-color: #d0d0d0;">
+                                <!-- Match the column structure of the main table -->
+                                <td colspan="5" class="text-right" style="padding-right: 5px; width: 30%;">GRAND TOTAL</td>
+
+                                <!-- Month-wise totals for grand total (Ltr only) -->
+                                <t t-foreach="months" t-as="month">
+                                    <t t-set="month_idx" t-value="month_index"/>
+                                    <t t-set="grand_month_ltr" t-value="sum([f.get('months_data', [])[month_idx].get('ltr', 0) if month_idx &lt; len(f.get('months_data', [])) else 0 for f in farmers])"/>
+                                    <td class="text-right" style="width: 4%;">
+                                        <t t-esc="'{:.2f}'.format(grand_month_ltr)"/>
+                                    </td>
+                                </t>
+
+                                <td class="text-right" style="width: 5%;">
+                                    <t t-esc="'{:.1f}'.format(summary.get('total_collection', 0))"/>
+                                </td>
+                                <td class="text-right" style="width: 6%;">
+                                    <t t-esc="'{:,.0f}'.format(summary.get('total_gross_bonus', 0))"/>
+                                </td>
+                                <td class="text-right" style="width: 5%;">
+                                    <t t-esc="'{:,.0f}'.format(sum([f.get('eligible_paid', 0) for f in farmers]))"/>
+                                </td>
+                                <td class="text-right" style="width: 5%;">
+                                    <t t-esc="'{:,.0f}'.format(sum([f.get('non_eligible_paid', 0) for f in farmers]))"/>
+                                </td>
+                                <td class="text-right" style="width: 6%;">
+                                    <t t-esc="'{:,.0f}'.format(summary.get('total_paid', 0))"/>
+                                </td>
+                                <td class="text-right" style="width: 6%;">
+                                    <t t-esc="'{:,.0f}'.format(summary.get('total_excess', 0))"/>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                </div>
+            </t>
+        </t>
+    </template>
+</odoo>

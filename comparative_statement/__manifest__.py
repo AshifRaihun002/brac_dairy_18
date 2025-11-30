@@ -14,8 +14,7 @@
     # for the full list
     'category': 'comparative_statement',
 
-    'version': '18.0.1.4.1',
-
+    'version': '18.0.1.6.5',
     # any module necessary for this one to work correctly
     'depends': ['product', 'brac_procurement', 'brac_dairy_report_header'],
 
@@ -28,7 +27,6 @@
         # 'security/ir.rule.xml',
         'data/cs_sequence.xml',
         'data/qo_sequence.xml',
-        # 'data/comparative_statement_mail_template.xml',
 
         'views/res_framework_agreement.xml',
         'views/quotation_order_views.xml',
@@ -39,13 +37,17 @@
         'views/cs_send_back.xml',
         'views/purchase_order.xml',
         'views/noal_process_brac.xml',
+        'views/lc_payment_term.xml',
 
         'wizard/price_negotiation.xml',
         'wizard/addition_cost_wizard_view.xml',
         'wizard/archive_reason_wizard.xml',
+        'wizard/qo_reject_reason.xml',
+        'wizard/wizard_for_rfq_price_negotiation.xml',
 
         'report/comparative_statement_action.xml',
         'report/comparative_statement_report_template.xml',
+        'data/comparative_statement_mail_template.xml',
     ],
 
     'assets': {

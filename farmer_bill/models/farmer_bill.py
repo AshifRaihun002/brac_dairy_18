@@ -1,5 +1,9 @@
 from odoo import models, fields, api, _
 from odoo.exceptions import UserError
+import logging
+import re
+
+_logger = logging.getLogger(__name__)
 
 
 class FarmerBonusRange(models.Model):
@@ -12,6 +16,7 @@ class FarmerBill(models.Model):
     _name = 'farmer.bill'
     _inherit = ['mail.thread', 'mail.activity.mixin']
     _description = 'Farmer Bill'
+    _order = 'date desc'
 
     name = fields.Char(string='Name', required=True, copy=False, readonly=True, default='New')
     region_id = fields.Many2one('region.region', string='Region', required=True, tracking=True)
@@ -50,9 +55,9 @@ class FarmerBill(models.Model):
         return {
             'name': _('Farmer Bill List'),
             'type': 'ir.actions.act_window',
-            'view_mode': 'list,form',
+            'view_mode': 'list',
             'res_model': 'farmer.bill.line',
-            # 'views': [(self.env.ref('farmer_bill.view_farmer_wise_bill').id, 'list')],
+            'view_id': self.env.ref('farmer_bill.view_farmer_wise_bill').id,
             'domain': [('farmer_bill_id', '=', self.id)],
             'context': {'create': False, 'delete': False, 'edit': False},
         }
@@ -62,13 +67,11 @@ class FarmerBill(models.Model):
 
         AdditionDeduction = self.env['additional.addition.deduction'].sudo()
         LoanInstallment = self.env['loan.installment'].sudo()
-        SaleOrder = self.env['sale.order'].sudo()
         AccountMove = self.env['account.move'].sudo()
         ProducerServiceInstallment = self.env['producer.service.installment'].sudo()
 
         for line in self.farmer_bill_line_ids:
-            company = line.chilling_center_id or self.env.company
-
+            line._generate_carrying_commission_incentive()
             add_ded_records = AdditionDeduction.search([
                 ('producer_id', '=', line.producer_id.id),
                 ('chilling_center_id', '=', line.chilling_center_id.id),
@@ -77,82 +80,120 @@ class FarmerBill(models.Model):
                 ('state', '=', 'confirmed'),
                 ('is_adjusted', '=', False),
                 ('farmer_bill_line_id', '=', False),
-                ('farmer_bill_id', '=', False)
+                ('farmer_bill_id', '=', False),
+                ('addition_type', '!=', 'ai_bill_incentive'),
             ])
 
-            other_add = sum(add_ded_records.filtered(lambda r: r.type == 'addition' and r.addition_type == 'other_addition').mapped('amount'))
-            ai_bill_incentive = sum(add_ded_records.filtered(lambda r: r.type == 'addition' and r.addition_type == 'ai_bill_incentive').mapped('amount'))
-            other_ded = sum(add_ded_records.filtered(lambda r: r.type == 'deduction' and r.deduction_type == 'other_deduction').mapped('amount'))
+            total_available = line.total_amount + line.carrying_cost_addition + line.commission_addition + line.ai_bill_incentive + line.milk_incentive
 
             if add_ded_records:
-                add_ded_records.sudo().write({'farmer_bill_line_id': line.id, 'farmer_bill_id': self.id})
+                other_add = sum(add_ded_records.filtered(
+                    lambda r: r.type == 'addition' and r.addition_type == 'other_addition').mapped('amount'))
+                other_ded = sum(add_ded_records.filtered(
+                    lambda r: r.type == 'deduction' and r.deduction_type == 'other_deduction').mapped('amount'))
 
-            qty = line.total_milk_qty
-            carrying_cost_add = qty * company.carrying_cost
-            commission_add = qty * company.commission
-            incentive_add = qty * company.milk_purchase_incentive
+                total_available += other_add
+                line.other_addition = other_add
 
+                # Apply other deductions first -> Farhan
+                apply_other_ded = min(other_ded, total_available)
+                line.other_deduction = apply_other_ded
+                total_available -= apply_other_ded
+
+                applied_amount = apply_other_ded
+                for rec in add_ded_records.filtered(
+                        lambda r: r.type == 'deduction' and r.deduction_type == 'other_deduction'):
+                    if applied_amount <= 0:
+                        break
+                    allocate = min(rec.amount, applied_amount)
+                    rec.sudo().write({'farmer_bill_line_id': line.id, 'farmer_bill_id': self.id})
+                    applied_amount -= allocate
+
+                add_ded_records.filtered(lambda r: r.type == 'addition' and r.addition_type == 'other_addition').sudo().write(
+                    {'farmer_bill_line_id': line.id, 'farmer_bill_id': self.id})
+
+            # External and Internal Loans -> Farhan
             loan_installments = LoanInstallment.search([
                 ('partner_id', '=', line.producer_id.id),
                 ('chilling_center_id', '=', line.chilling_center_id.id),
-                ('date', '>=', self.date_start),
                 ('date', '<=', self.date_end),
-                ('status', '=', 'not_adjusted'),
-                ('farmer_bill_line_id', '=', False),
-                ('farmer_bill_id', '=', False),
-                ('adjust_with_bill', '=', True)
-            ])
-            if loan_installments:
-                loan_installments.sudo().write({'farmer_bill_line_id': line.id, 'farmer_bill_id': self.id})
-            loan_ded = sum(loan_installments.mapped('amount'))
+                ('status', '!=', 'adjusted'),
+            ], order='date asc')
 
-            service_orders = AccountMove.search([
+            if loan_installments and total_available > 0:
+                total_loan = sum(loan_installments.mapped('remaining_amount'))
+                apply_loan = min(total_loan, total_available)
+                line.loan_deduction = apply_loan
+                total_available -= apply_loan
+
+                for loan in loan_installments:
+                    if apply_loan <= 0:
+                        break
+                    allocate = min(loan.remaining_amount, apply_loan)
+                    loan.sudo().write({'farmer_bill_line_id': line.id, 'farmer_bill_id': self.id})
+                    apply_loan -= allocate
+
+            # Producer Services -> Farhan
+            other_services = AccountMove.search([
                 ('partner_id', '=', line.producer_id.id),
                 ('is_producer_service', '=', True),
-                ('is_adjusted_with_bill', '=', False),
-                ('producer_service_type', '=', 'cash'),
-                ('date', '>=', self.date_start),
+                ('producer_service_type', '!=', 'loan'),
+                ('adjustment_type', '=', 'milk_bill'),
                 ('date', '<=', self.date_end),
                 ('state', '=', 'posted'),
+                ('payment_state', 'in', ('not_paid', 'partial')),
                 ('company_id', '=', line.chilling_center_id.id),
-                ('farmer_bill_line_id', '=', False),
-                ('farmer_bill_id', '=', False),
-            ])
-            cash_ded = sum(service_orders.mapped('amount_total'))
-            if service_orders:
-                service_orders.sudo().write({'farmer_bill_line_id': line.id, 'farmer_bill_id': self.id})
+            ], order='date asc')
 
+            service_map = {
+                'passbook': 0.0,
+                'cattle_feed': 0.0,
+                'vaccine': 0.0,
+                'milk_procurement_products': 0.0,
+                'deworming': 0.0,
+                'ai': 0.0,
+                'medicine': 0.0
+            }
+
+            remaining_amount = total_available
+
+            for move in other_services:
+                if remaining_amount <= 0:
+                    break
+                amt_to_apply = min(move.amount_residual, remaining_amount)
+                service_map[move.producer_service_type] += amt_to_apply
+                remaining_amount -= amt_to_apply
+                move.sudo().write({'farmer_bill_line_id': line.id, 'farmer_bill_id': self.id})
+
+            line.passbook_deduction = service_map.get('passbook', 0.0)
+            line.cattle_feed_deduction = service_map.get('cattle_feed', 0.0)
+            line.vaccine_deduction = service_map.get('vaccine', 0.0)
+            line.milk_procurement_products_deduction = service_map.get('milk_procurement_products', 0.0)
+            line.deworming_deduction = service_map.get('deworming', 0.0)
+            line.ai_deduction = service_map.get('ai', 0.0)
+            line.medicine_deduction = service_map.get('medicine', 0.0)
+
+            # Can Loan -> Farhan
             service_installments = ProducerServiceInstallment.search([
                 ('partner_id', '=', line.producer_id.id),
                 ('chilling_center_id', '=', line.chilling_center_id.id),
                 ('producer_service_type', '=', 'loan'),
-                ('date', '>=', self.date_start),
                 ('date', '<=', self.date_end),
-                ('status', '=', 'not_adjusted'),
-                ('farmer_bill_line_id', '=', False),
-                ('farmer_bill_id', '=', False),
-            ])
-            loan_service_ded = sum(service_installments.mapped('amount'))
+                ('status', '!=', 'adjusted'),
+            ], order='date asc')
 
-            if service_installments:
-                service_installments.sudo().write({'farmer_bill_line_id': line.id, 'farmer_bill_id': self.id})
+            if service_installments and total_available > 0:
+                total_service_loan = sum(service_installments.mapped('amount'))
+                apply_service_loan = min(total_service_loan, total_available)
+                line.service_loan_deduction = apply_service_loan
+                total_available -= apply_service_loan
 
-            total_add = carrying_cost_add + commission_add + incentive_add + other_add + ai_bill_incentive
-            total_ded = loan_ded + cash_ded + loan_service_ded + other_ded
-
-            line.carrying_cost_addition = carrying_cost_add
-            line.commission_addition = commission_add
-            line.incentive_addition = incentive_add
-            line.ai_bill_incentive = ai_bill_incentive
-            line.other_addition = other_add
-
-            line.loan_deduction = loan_ded
-            line.service_cash_deduction = cash_ded
-            line.service_loan_deduction = loan_service_ded
-            line.other_deduction = other_ded
-
-            line.total_addition = total_add
-            line.total_deduction = total_ded
+                for rec in service_installments:
+                    if apply_service_loan <= 0:
+                        break
+                    allocate = min(rec.amount, apply_service_loan)
+                    rec.sudo().write({'farmer_bill_line_id': line.id, 'farmer_bill_id': self.id})
+                    apply_service_loan -= allocate
 
         self.is_bill_generated = True
         self.message_post(body=_("Bill totals generated with detailed breakdown of additions and deductions!"))
@@ -424,39 +465,86 @@ class FarmerBill(models.Model):
         self.ensure_one()
 
         for line in self.farmer_bill_line_ids:
-            for loan in line.loan_installment_ids.filtered(lambda l: l.status == 'not_adjusted'):
-                loan._adjust_single_installment()
+            available_loan = line.loan_deduction
+            if available_loan > 0:
+                installments = line.loan_installment_ids.filtered(lambda l: l.status != 'adjusted')
+                sorted_installments = installments.sorted(lambda l: l.date)
 
-            for service_loan in line.service_installment_ids.filtered(lambda s: s.status == 'not_adjusted'):
-                service_loan.action_adjust()
+                for loan in sorted_installments:
+                    if available_loan <= 0:
+                        break
 
-            for service_cash in line.service_cash_order_ids.filtered(
-                    lambda m: not m.is_adjusted_with_bill and m.is_producer_service and m.producer_service_type == 'cash'
-            ):
-                service_cash.action_adjust_producer_service()
+                    allocate = min(loan.remaining_amount, available_loan)
+                    loan._adjust_single_installment(allocate)
+
+                    available_loan -= allocate
+
+            available_service_loan = line.service_loan_deduction
+            if available_service_loan > 0:
+                service_loan_installments = line.service_installment_ids.filtered(lambda s: s.status != 'adjusted')
+                sorted_service_loan_installments = service_loan_installments.sorted(lambda s: s.date)
+
+                for s_loan in sorted_service_loan_installments:
+                    if available_service_loan <= 0:
+                        break
+
+                    allocate = min(s_loan.remaining_amount, available_service_loan)
+                    s_loan.action_adjust(allocate)
+
+                    available_service_loan -= allocate
+
+            available_service_cash = (
+                    line.passbook_deduction +
+                    line.cattle_feed_deduction +
+                    line.vaccine_deduction +
+                    line.milk_procurement_products_deduction +
+                    line.deworming_deduction +
+                    line.ai_deduction +
+                    line.medicine_deduction
+            )
+
+            if available_service_cash > 0:
+                service_cash_moves = line.service_cash_order_ids.filtered(
+                    lambda m: m.is_producer_service
+                              and m.producer_service_type != 'loan'
+                              and m.adjustment_type == 'milk_bill'
+                              and m.payment_state in ('partial', 'not_paid')
+                )
+                sorted_service_cash_moves = service_cash_moves.sorted(lambda m: m.date)
+
+                for move in sorted_service_cash_moves:
+                    if available_service_cash <= 0:
+                        break
+
+                    allocate = min(move.amount_residual, available_service_cash)
+                    move.action_adjust_producer_service_partial(allocate)
+
+                    available_service_cash -= allocate
 
             for add_ded in line.add_deduction_ids.filtered(lambda a: a.state == 'confirmed' and not a.is_adjusted):
                 add_ded.action_adjust()
 
-            line._create_incentive_move()
+            if line.chilling_center_id.is_sms_active:
+                try:
+                    line._send_sms()
+                except Exception as e:
+                    _logger.error(e)
 
         self.state = 'approved'
         self.message_post(body=_("All adjustments have been processed for Farmer Bill %s.") % self.name)
-
-    # def button_make_payment(self):
-    #     pass
 
 
 class FarmerBillLine(models.Model):
     _name = 'farmer.bill.line'
     _description = 'Farmer Bill Line'
+    _order = 'pi_checked, qty_checked, quality_checked, id'
 
 
     name = fields.Char(string='Reference', required=True, copy=False, readonly=True, default='New')
     farmer_bill_id = fields.Many2one('farmer.bill', string='Farmer Bill', ondelete='cascade')
     producer_id = fields.Many2one('res.partner', string='Producer', required=True,
                                   domain="[('active_status', '=', 'active')]")
-    producer_code = fields.Char(string='Producer Code', related='producer_id.producer_code', readonly=True)
+    producer_code = fields.Char(string='System Code', related='producer_id.producer_code', readonly=True)
     chilling_center_id = fields.Many2one('res.company', string="Chilling Center", domain="[('is_chilling_center', '=', True)]")
     cc_code = fields.Char(string='Chilling Center Code', related='chilling_center_id.cc_code', readonly=True)
     total_milk_qty = fields.Float(string="Total Milk Quantity", compute="_compute_totals", store=True,
@@ -464,32 +552,52 @@ class FarmerBillLine(models.Model):
     total_bonus = fields.Float(string="Total Bonus", compute="_compute_totals", store=True,
                                help="Total Bonus in this billing period")
     total_amount = fields.Float(string="Total Amount", compute="_compute_totals", store=True,
-                                help="Total Amount in this billing period")
+                                help="Total Raw Milk Amount in this billing period")
     pi_checked = fields.Boolean(string='PI Checked', default=False)
     qty_checked = fields.Boolean(string='Quantity Checked', default=False)
     quality_checked = fields.Boolean(string='Quality Checked', default=False)
 
-    carrying_cost_addition = fields.Float(string="Carrying Cost Addition", default=0.0)
-    commission_addition = fields.Float(string="Commission Addition", default=0.0)
-    incentive_addition = fields.Float(string="Milk Purchase Incentive Addition", default=0.0)
+    carrying_cost_addition = fields.Float(string="Carrying Cost Addition", default=0.0, compute="_compute_totals", store=True)
+    commission_addition = fields.Float(string="Commission Addition", default=0.0, compute="_compute_totals", store=True)
+    incentive_addition = fields.Float(string="Milk Purchase Incentive Addition", default=0.0) # not using after first training
     ai_bill_incentive = fields.Float(string="AI Bill Incentive", default=0.0)
+    milk_incentive = fields.Float(string="Milk Incentive", default=0.0)
     other_addition = fields.Float(string="Other Additions", default=0.0)
 
     loan_deduction = fields.Float(string="Loan Deduction", default=0.0)
-    service_cash_deduction = fields.Float(string="Service (Cash) Deduction", default=0.0)
-    service_loan_deduction = fields.Float(string="Service (Loan) Deduction", default=0.0)
+
+    service_cash_deduction = fields.Float(string="Service (Cash) Deduction", default=0.0) # not using after first training
+
+    passbook_deduction = fields.Float(string="Passbook Deduction", default=0.0)
+    cattle_feed_deduction = fields.Float(string="Cattle Feed Deduction", default=0.0)
+    vaccine_deduction = fields.Float(string="Vaccine Deduction", default=0.0)
+    milk_procurement_products_deduction = fields.Float(string="Milk Procurement Products Deduction", default=0.0)
+    deworming_deduction = fields.Float(string="Deworming Deduction", default=0.0)
+    ai_deduction = fields.Float(string="AI Deduction", default=0.0)
+    medicine_deduction = fields.Float(string="Medicine Deduction", default=0.0)
+
+    service_loan_deduction = fields.Float(string="Can Loan Deduction", default=0.0)
     other_deduction = fields.Float(string="Other Deductions", default=0.0)
 
-    total_addition = fields.Float(string="Total Additions", default=0.0)
-    total_deduction = fields.Float(string="Total Deductions", default=0.0)
+
+    total_addition = fields.Float(string="Total Additions", default=0.0, compute="_compute_total_addition", store=True)
+    total_deduction = fields.Float(string="Total Deductions", default=0.0, compute="_compute_total_deduction", store=True)
+
 
     net_payable = fields.Float(string="Net Payable", compute="_compute_net_payable", store=True, default=0.0)
+
+
+    #One2many fields for adjustment
     service_installment_ids = fields.One2many('producer.service.installment', 'farmer_bill_line_id',
-                                              string="Service Installments")
-    service_cash_order_ids = fields.One2many('account.move','farmer_bill_line_id', string="Service Cash Orders")
-    loan_installment_ids = fields.One2many('loan.installment','farmer_bill_line_id',string="Loan Installments")
-    add_deduction_ids = fields.One2many('additional.addition.deduction', 'farmer_bill_line_id', string="Additions/Deductions")
-    incentive_addition_move_id = fields.Many2one('account.move', string="Incentive Journal Entry", readonly=True)
+                                              string="Service Installments") # can loan
+
+    service_cash_order_ids = fields.One2many('account.move','farmer_bill_line_id', string="Service Cash Orders") # producer services
+
+    loan_installment_ids = fields.One2many('loan.installment','farmer_bill_line_id',string="Loan Installments") # internal, external loan
+
+    add_deduction_ids = fields.One2many('additional.addition.deduction', 'farmer_bill_line_id', string="Additions/Deductions") # other addition, deduction
+
+    remarks = fields.Text(string="Remarks")
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -535,7 +643,7 @@ class FarmerBillLine(models.Model):
     def _compute_totals(self):
         MilkLine = self.env['milk.collection.line'].sudo()
         for line in self:
-            qty = bonus = amt = 0.0
+            qty = bonus = amt = carrying = commission = 0.0
             if line.producer_id and line.farmer_bill_id.date_start and line.farmer_bill_id.date_end:
                 records = MilkLine.search([
                     ('partner_id', '=', line.producer_id.id),
@@ -546,45 +654,141 @@ class FarmerBillLine(models.Model):
                 qty = sum(records.mapped('quantity'))
                 bonus = sum(records.mapped('bonus_amount'))
                 amt = sum(records.mapped('amount'))
+                carrying = sum(records.mapped('carrying_amount'))
+                commission = sum(records.mapped('commission_amount'))
+
             line.total_milk_qty = qty
             line.total_bonus = bonus
             line.total_amount = amt
+            line.carrying_cost_addition = carrying
+            line.commission_addition = commission
 
-    def _create_incentive_move(self):
+    def _generate_carrying_commission_incentive(self):
+        Incentive = self.env['additional.addition.deduction'].sudo()
+        MilkIncentive = self.env['milk.incentive.line'].sudo()
+        for line in self:
+            if line.producer_id and line.farmer_bill_id.date_start and line.farmer_bill_id.date_end:
+                incentives = Incentive.search([
+                    ('producer_id', '=', line.producer_id.id),
+                    ('chilling_center_id', '=', line.chilling_center_id.id),
+                    ('date', '>=', line.farmer_bill_id.date_start),
+                    ('date', '<=', line.farmer_bill_id.date_end),
+                    ('state', '=', 'confirmed'),
+                    ('type', '=', 'addition'),
+                    ('addition_type', '=', 'ai_bill_incentive')
+                ])
+                if incentives:
+                    line.ai_bill_incentive = sum(incentives.mapped('amount'))
+
+                milk_incentives = MilkIncentive.search([
+                    ('partner_id', '=', line.producer_id.id),
+                    ('company_id', '=', line.chilling_center_id.id),
+                    ('incentive_id.date', '>=', line.farmer_bill_id.date_start),
+                    ('incentive_id.date', '<=', line.farmer_bill_id.date_end),
+                    ('state', '=', 'confirm'),
+                ])
+                if milk_incentives:
+                    line.milk_incentive = sum(milk_incentives.mapped('amount'))
+
+    @api.depends('carrying_cost_addition', 'commission_addition', 'ai_bill_incentive', 'other_addition', 'milk_incentive')
+    def _compute_total_addition(self):
+        for line in self:
+            line.total_addition = line.carrying_cost_addition + line.commission_addition + line.ai_bill_incentive + line.other_addition + line.milk_incentive
+
+    @api.depends('loan_deduction', 'other_deduction', 'passbook_deduction', 'cattle_feed_deduction', 'vaccine_deduction',
+                 'milk_procurement_products_deduction', 'deworming_deduction', 'ai_deduction', 'medicine_deduction',
+                 'service_loan_deduction')
+    def _compute_total_deduction(self):
+        for line in self:
+            line.total_deduction = (line.loan_deduction + line.other_deduction + line.passbook_deduction +
+                                    line.cattle_feed_deduction + line.vaccine_deduction +
+                                    line.milk_procurement_products_deduction + line.deworming_deduction +
+                                    line.ai_deduction + line.medicine_deduction + line.service_loan_deduction)
+
+
+    def action_view_milk_collection_line(self):
         self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Milk Collection List',
+            'res_model': 'milk.collection.line',
+            'view_mode': 'list',
+            'views': [(self.env.ref('milk_collection.view_milk_collection_line_list').id, 'list')],
+            'domain': [('partner_id', '=', self.producer_id.id),
+                       ('collection_date', '>=', self.farmer_bill_id.date_start),
+                       ('collection_date', '<=', self.farmer_bill_id.date_end),
+                       ('state', '=', 'complete')],
+            'target': 'new',
+            'context': {'create': False, 'delete': False, 'edit': False},
+        }
 
-        total_incentives = (self.carrying_cost_addition or 0.0) + (self.commission_addition or 0.0) + (self.incentive_addition or 0.0)
+    def action_view_additions(self):
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Additions',
+            'view_mode': 'list',
+            'res_model': 'farmer.bill.line',
+            'views': [(self.env.ref('farmer_bill.view_farmer_bill_line_addition_list').id, 'list')],
+            'domain': [
+                ('id', '=', self.id)
+            ],
+            'context': {'create': False, 'delete': False, 'edit': False},
+            'target': 'new',
+        }
 
-        company = self.chilling_center_id or self.env.company
+    def action_view_deductions(self):
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': 'Deductions',
+            'view_mode': 'list',
+            'res_model': 'farmer.bill.line',
+            'views': [(self.env.ref('farmer_bill.view_farmer_bill_line_deduction_list').id, 'list')],
+            'domain': [
+                ('id', '=', self.id)
+            ],
+            'context': {'create': False, 'delete': False, 'edit': False},
+            'target': 'new',
+        }
 
-        if not company.addition_account_id or not company.addition_deduction_journal_id:
-            raise UserError(_("Please configure Addition Journal and Account for %s!") % company.name)
+    def _send_sms(self):
+        for record in self:
+            raw_mobile = record.producer_id.mobile or record.producer_id.phone or ""
+            clean_mobile = re.sub(r'\D', '', raw_mobile)
 
-        move = self.env['account.move'].sudo().create({
-            'date': self.farmer_bill_id.date or fields.Date.context_today(self),
-            'journal_id': company.addition_deduction_journal_id.id,
-            'ref': f"Farmer Incentive Additions - {self.producer_id.name} ({self.farmer_bill_id.name})",
-            'company_id': company.id,
-            'farmer_bill_id': self.farmer_bill_id.id,
-            'farmer_bill_line_adjustment_id': self.id,
-            'line_ids': [
-                (0, 0, {
-                    'account_id': self.producer_id.property_account_payable_id.id,
-                    'partner_id': self.producer_id.id,
-                    'credit': total_incentives,
-                    'debit': 0,
-                    'company_id': company.id,
-                    'name': f"Incentive additions for {self.producer_id.name}",
-                }),
-                (0, 0, {
-                    'account_id': company.addition_account_id.id,
-                    'debit': total_incentives,
-                    'credit': 0,
-                    'company_id': company.id,
-                    'name': f"Incentive additions for {self.producer_id.name}",
-                }),
-            ]
-        })
-        move.sudo().action_post()
+            sms = self.env['bdfp.sms.tracker'].sudo().create(
+                {
+                    'partner_id': record.producer_id.id,
+                    'mobile': clean_mobile,
+                    'message': f'Hello {record.producer_id.name}, Your Milk Bill has been generated successfully. Milk Amount: {record.total_amount},'
+                               f'Total Deduction: {record.total_deduction}, Total Addition: {record.total_addition} '
+                               f'and Net Bill: {record.net_payable}. \n'
+                               f'Thank you for being with BRAC Dairy!'
+                }
+            )
 
-        self.incentive_addition_move_id = move.id
+            try:
+                sms.sudo().send_sms()
+            except Exception as e:
+                _logger.error(e)
+
+
+class MilkCollection(models.Model):
+    _inherit = 'milk.collection'
+
+    @api.constrains('date')
+    def _check_milk_bill_date(self):
+        for record in self:
+            if record.date:
+                existing_bill = self.env['farmer.bill'].sudo().search([
+                    ('date_start', '<=', record.date),
+                    ('date_end', '>=', record.date),
+                    ('chilling_center_ids', 'in', record.chilling_center_id.id),
+                    ('state', 'in', ('approved', 'paid'))
+                ], limit=1)
+
+                if existing_bill:
+                    raise UserError(_(
+                        "Milk collection on %s is not allowed because it falls within a farmer bill (%s)!") %
+                                    (record.date.strftime('%d-%m-%Y'), existing_bill.name))

@@ -1,0 +1,53 @@
+<odoo>
+    <record id="action_day_wise_quantity_report_wizard" model="ir.actions.act_window">
+        <field name="name">Day Wise Quantity Report</field>
+        <field name="res_model">day.wise.quantity.report.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <record id="view_day_wise_quantity_report_wizard_form" model="ir.ui.view">
+        <field name="name">day.wise.quantity.report.wizard.form</field>
+        <field name="model">day.wise.quantity.report.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Day Wise Quantity Report">
+                <group>
+                    <group>
+                        <field name="from_date"/>
+                        <field name="to_date"/>
+
+                    </group>
+                    <group>
+                        <field name="region_ids" widget="many2many_tags"
+                               options="{'no_create': True, 'no_create_edit': True}"/>
+                        <field name="area_ids" widget="many2many_tags"
+                               domain="[('region_id','in', region_ids)]"
+                               options="{'no_create': True, 'no_create_edit': True}"/>
+                        <field name="cc_ids" widget="many2many_tags"
+                               domain="[('area_id','in', area_ids)]"
+                               options="{'no_create': True, 'no_create_edit': True}"/>
+                    </group>
+                </group>
+                <footer>
+                    <button name="action_generate_report"
+                            string="Export Excel"
+                            type="object"
+                            class="btn-success"
+                            icon="fa-file-excel-o"
+                    />
+
+                    <button string="Cancel"
+                            class="btn-secondary"
+                            special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+
+    <menuitem id="menu_day_wise_quantity_report"
+              name="Day Wise Quantity Report"
+              parent="menu_reporting"
+              action="action_day_wise_quantity_report_wizard"
+    />
+</odoo>

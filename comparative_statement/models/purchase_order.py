@@ -53,7 +53,7 @@ class PurchaseOrder(models.Model):
                         if line.product_id.id == rfq_line.product_id.id), False),
                     'product_id': line.product_id.id,
                     # 'specification': line.specification,
-                    'product_qty': line.approve_qty if not line.is_addition_cost else line.product_qty,
+                    'product_qty': line.approve_qty - line.total_po_qty if not line.is_addition_cost else line.product_qty,
                     'product_uom': line.unit_of_measure.id,
                     'price_unit': line.price_unit if rec.quotation_order_id.purchase_process == 'local_purchase' else line.foreign_price_unit,
                     # 'local_currency_id': line.local_price_unit_currency_id.id,
@@ -126,7 +126,7 @@ class PurchaseOrderLine(models.Model):
                 rec.price_unit = qo_line.price_unit if po.purchase_process == 'local_purchase' else qo_line.foreign_price_unit
                 # rec.foreign_currency = po.local_currency * rec.price_unit # need to recheck
                 # rec.foreign_price_subtotal = rec.foreign_currency * rec.product_qty
-                rec.product_qty = qo_line.approve_qty if not qo_line.is_addition_cost else qo_line.product_qty
+                # rec.product_qty = qo_line.approve_qty if not qo_line.is_addition_cost else qo_line.product_qty
                 rec.quotation_line_id = qo_line.id
                 rec.is_addition_cost = qo_line.is_addition_cost
 
@@ -135,6 +135,19 @@ class PurchaseOrderLine(models.Model):
         super(PurchaseOrderLine, self).onchange_product_id()
         self._onchange_quotation_line_id()
         self._onchange_requisition_line_id()
+
+    @api.onchange('product_qty')
+    def _check_qo_quantity_validation(self):
+        for rec in self:
+            if rec.quotation_line_id:
+                qo_line = rec.quotation_line_id
+
+                allowed_qty = qo_line.approve_qty - qo_line.total_po_qty
+
+                if rec.product_qty > allowed_qty:
+                    raise ValidationError(_(
+                        "The ordered quantity (%s) exceeds the remaining quota from the quotation (%s remaining)."
+                    ) % (rec.product_qty, allowed_qty))
 
     @api.depends(
         'product_qty', 'product_uom', 'company_id', 'quotation_line_id',

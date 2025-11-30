@@ -1,8 +1,10 @@
 from email.policy import default
 
 from odoo import models, fields, api, _
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, AccessError, ValidationError
 
+
+# Model references will be checked at runtime
 
 # class ResCompany(models.Model):
 #     _inherit = 'res.company'
@@ -94,8 +96,10 @@ class TripRequisitionLine(models.Model):
     trip_id = fields.Many2one('fleet.trip', string='Trip', readonly=True)
     requisition_id = fields.Many2one('milk.tanker.requisition', string='Requisition',
                                      )
-    company_id = fields.Many2one('res.company', string='Center', related='requisition_id.company_id', store=True)
-    route_id = fields.Many2one('fleet.route', string='Route', related='company_id.route_id', store=True)
+    company_id = fields.Many2one('res.company', string='Center')
+    region_id = fields.Many2one('region.region', string='Region', related='requisition_id.region_id')
+    area_id = fields.Many2one('area.area', string='Area', related='requisition_id.area_id')
+    route_id = fields.Many2one('fleet.route', string='Route', related='requisition_id.route_id', store=True)
     quantity = fields.Float(string='Quantity (Lts)', related='requisition_id.quantity')
     # area_id = fields.Many2one('res.company', string='Area', related='company_id.area_id')
     # region_id = fields.Many2one('res.company', string='Region', related='company_id.region_id')
@@ -105,16 +109,25 @@ class TransportRequisition(models.Model):
     _inherit = 'milk.tanker.requisition'
     _description = 'Transport Requisition'
 
+    _rec_names_search = ['name', 'route_id.code']
+
+    @api.depends('name', 'route_id.code')
+    def _compute_display_name(self):
+        for record in self:
+            name_parts = [record.name or '']
+            if record.route_id.name:
+                name_parts.append(f"-({record.route_id.name})")
+            if record.route_id.code:
+                name_parts.append(f"-[{record.route_id.code}]")
+            record.display_name = ' '.join(name_parts)
+
     state = fields.Selection(selection_add=[('trip_created', 'Trip Created'), ('trip_confirmed', 'Trip Confirmed')])
-    trip_id = fields.Many2one('fleet.trip', string='Trip')
-    route_id = fields.Many2one('fleet.route', string='Route', related='company_id.base_route_id', store=True)
-    area_id = fields.Many2one('res.company', string='Area', related='company_id.area_id')
-    region_id = fields.Many2one('res.company', string='Region', related='company_id.region_id')
+
+    route_id = fields.Many2one('fleet.route', string='Route')
+    # area_id = fields.Many2one('res.company', string='Area', related='company_id.area_id')
+    # region_id = fields.Many2one('res.company', string='Region', related='company_id.region_id')
 
     tanker_allocated = fields.Boolean(string="Tanker Allocated", default=False)
-    tanker_id = fields.Many2one('fleet.vehicle', related='trip_id.vehicle_id', string="Tanker No")
-    driver_id = fields.Many2one('hr.employee', string="Driver", related='tanker_id.bdfp_driver_id', store=True)
-    driver_contact = fields.Char(string="Driver Contact", related='driver_id.phone', store=True)
 
     allowed_trip_ids = fields.Many2many('fleet.trip', string='Allowed Trips')
     visited_trip_ids = fields.Many2many('fleet.trip', 'req_visited_trip_rel', string='Visited Trips')
@@ -366,7 +379,13 @@ class FuelConsumptionLine(models.Model):
 
     fuel_consumption_id = fields.Many2one('fuel.consumption', string='Fuel Consumption', ondelete='cascade')
     fuel_pump_id = fields.Many2one('fuel.pump', string='Fuel Pump')
-    fuel_pump_location = fields.Char(string='Fuel Pump Location', related='fuel_pump_id.location')
+    fuel_pump_location = fields.Char(string='Fuel Pump Location', related='fuel_pump_id.location', store=True,
+                                     readonly=False)
+
+    # @api.depends('fuel_pump_id')
+    # def _compute_fuel_pump_location(self):
+    #     for rec in self:
+    #         rec.fuel_pump_location = rec.fuel_pump_id.location if rec.fuel_pump_id else ''
 
     consumption_type = fields.Selection([
         ('credit', 'Credit'),
@@ -376,25 +395,119 @@ class FuelConsumptionLine(models.Model):
     cash_fuel_taken = fields.Float(string='Cash Fuel Taken (Lt)')
 
 
+class ChangeVehicleDriver(models.Model):
+    _name = 'change.vehicle.driver'
+    _description = 'Change Vehicle Driver'
+    state = fields.Selection([('draft', 'Draft'), ('done', 'Done')], default='draft')
+    vehicle_id = fields.Many2one('fleet.vehicle', string='Vehicle')
+    driver_id = fields.Many2one('hr.employee', string='Driver',
+                                domain=[('is_driver_helper', '=', True), ('driver_designation', '=', 'driver'),
+                                        ('driver_status', '=', 'available')])
+    helper_id = fields.Many2one('hr.employee', string='Helper',
+                                domain=[('is_driver_helper', '=', True), ('driver_designation', '=', 'helper'),
+                                        ('driver_status', '=', 'available')])
+    trip_id = fields.Many2one('fleet.trip', string='Trip', required=True)
+    reason = fields.Text(string='Reason', required=True)
+    update_log = fields.Many2one('fleet.vehicle.log', String='Update Log', readonly=True)
+
+    def update_trip(self):
+        self.ensure_one()
+        if self.driver_id:
+            self.trip_id.driver_id.driver_status='available'
+            self.trip_id.driver_id = self.driver_id
+            self.driver_id.driver_status = 'in_trip'
+        if self.helper_id:
+            self.trip_id.helper_id.driver_status='available'
+            self.trip_id.helper_id = self.helper_id
+            self.helper_id.driver_status = 'in_trip'
+        if self.vehicle_id:
+            self.trip_id.vehicle_id.state='available'
+            self.trip_id.vehicle_id = self.vehicle_id
+            self.vehicle_id.state = 'in_trip'
+
+        company_id = self.env.company.id
+
+        self.update_log = self.env['fleet.vehicle.log'].sudo().create({
+            'trip_id': self.trip_id.id,
+            'event_type': 'other',
+            'timestamp': fields.Datetime.now(),
+            'location_id': company_id,
+            'remarks': f"Change of Driver: {self.driver_id.name or 'N/A'}, Helper: {self.helper_id.name or 'N/A'}, Vehicle: {self.vehicle_id.name or 'N/A'}, Reason: {self.reason}"
+        })
+        self.state = 'done'
+
+
 class FleetTrip(models.Model):
     _name = 'fleet.trip'
     _description = 'Fleet Trip'
     _order = 'id desc'
     _inherit = ['mail.thread', 'mail.activity.mixin']
     _rec_names_search = ['name', 'vehicle_id.name', 'vehicle_id.vehicle_code']
+
+    change_vehicle_driver_ids = fields.One2many('change.vehicle.driver', 'trip_id', string='Change Vehicle Driver')
+    change_vehicle_driver_count = fields.Integer(compute='_compute_change_vehicle_driver_count')
+
+    @api.depends('change_vehicle_driver_ids')
+    def _compute_change_vehicle_driver_count(self):
+        for record in self:
+            record.change_vehicle_driver_count = len(record.change_vehicle_driver_ids)
+
+    def change_vehicle_driver(self):
+        self.ensure_one()
+        return {
+            'name': 'Change Vehicle Driver',
+            'type': 'ir.actions.act_window',
+            'res_model': 'change.vehicle.driver',
+            'view_mode': 'form',
+            'target': 'new',
+            'context': {'default_trip_id': self.id},
+        }
+
+    def action_view_change_vehicle_driver(self):
+        self.ensure_one()
+        return {
+            'name': 'Change Vehicle Driver',
+            'type': 'ir.actions.act_window',
+            'res_model': 'change.vehicle.driver',
+            'view_mode': 'list,form',
+            'domain': [('trip_id', '=', self.id)],
+            'context': {
+                'default_trip_id': self.id,
+            }
+        }
+
+    # Computed fields
+    trip_count = fields.Integer(compute='_compute_trip_count', string='Trip Count')
+    trip_ids = fields.One2many('fleet.trip', 'vehicle_id', string='Trips', compute='_compute_trip_ids')
+    last_trip_time = fields.Datetime(string='Last Trip Time', compute='_compute_last_trip_info', store=True)
+    last_trip_id = fields.Many2one('fleet.trip', string='Last Trip', compute='_compute_last_trip_info', store=True)
+    time_since_last_trip = fields.Float(string='Time Since Last Trip', compute='_compute_last_trip_info', store=True)
+    trip_status = fields.Selection([
+        ('scheduled', 'Scheduled'),
+        ('active', 'Active'),
+        ('delayed', 'Delayed'),
+        ('overdue', 'Overdue'),
+        ('completed', 'Completed')
+    ], string='Trip CIP Status', compute='_compute_trip_status', store=True)
     name = fields.Char(string='Trip ID', readonly=True, default='New', copy=False)
 
     # Improvised state machine to match the process description
+
+    company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company)
+    # --- Core Trip Information ---
+    trip_date = fields.Date('Trip Date', default=fields.Date.context_today, tracking=True,
+                            help="Date when the trip is scheduled or started")
     state = fields.Selection([
         ('draft', 'Draft'),
         ('confirmed', 'Confirmed'),
         ('at_factory', 'At Factory'),
-        ('in_progress', 'In Progress'),
+        ('in_progress', 'In Trip'),
         ('awaiting_gate_in', 'Awaiting for Gate In'),
         ('awaiting_gate_out', 'Awaiting for Gate Out'),
         ('awaiting_gross_weight', 'Awaiting for Gross Weight'),
         ('awaiting_qc', 'Awaiting for QC'),
         ('awaiting_unloading', 'Awaiting for Unloading'),
+        ('awaiting_tare_weight', 'Awaiting for Tare Weight'),
         ('awaiting_cip', 'Awaiting for CIP'),
         ('finished', 'Finished'),
         ('milk_receipted', 'Milk Receipted'),
@@ -402,8 +515,41 @@ class FleetTrip(models.Model):
         ('aborted', 'Aborted'),
     ], string='Status', default='draft', readonly=True, tracking=True)
 
-    company_id = fields.Many2one('res.company', string='Company', default=lambda self: self.env.company)
-    # --- Core Trip Information ---
+    fleet_status = fields.Selection([
+        ('draft', 'Draft'),
+        ('confirmed', 'Confirmed'),
+        ('awaiting_gate_out', 'Awaiting for Gate Out'),
+        ('in_progress', 'In Trip'),
+        ('gate_in', 'Factory Gate In'),
+        ('finished', 'Finished Trip'),
+        ('cancelled', 'Cancelled'),
+        ('aborted', 'Aborted'),
+    ], string='Trip Status', default='draft', compute='_compute_fleet_status', readonly=True, tracking=True,store=True)
+
+    @api.depends('state')
+    def _compute_fleet_status(self):
+        for trip in self:
+            if trip.state == 'draft':
+                trip.fleet_status = 'draft'
+            elif trip.state == 'confirmed':
+                trip.fleet_status = 'confirmed'
+            elif trip.state == 'at_factory':
+                trip.fleet_status = 'in_progress'
+            elif trip.state == 'in_progress':
+                trip.fleet_status = 'in_progress'
+            elif trip.state == 'awaiting_gate_in':
+                trip.fleet_status = 'in_progress'
+            elif trip.state == 'awaiting_gate_out':
+                trip.fleet_status = 'awaiting_gate_out'
+            elif trip.state == 'finished':
+                trip.fleet_status = 'finished'
+            elif trip.state == 'cancelled':
+                trip.fleet_status = 'cancelled'
+            elif trip.state == 'aborted':
+                trip.fleet_status = 'aborted'
+            else:
+                trip.fleet_status = 'gate_in'
+
     # trip_requisition_ids = fields.One2many('trip.requisition.line', 'trip_id', string='Trip Requisition(s)')
     #
     # requisition_ids = fields.One2many('milk.tanker.requisition', 'trip_id', string='Requisition(s)')
@@ -420,12 +566,15 @@ class FleetTrip(models.Model):
         help="Technical field to view all requisitions linked through the trip lines."
     )
 
-    chilling_center_ids = fields.Many2many(
-        'res.company',
-        string='Chilling Center(s)',
-        compute='_compute_trip_locations',
-        store=True
+    related_requisition_ids = fields.Many2many(
+        'milk.tanker.requisition', 'related_requisition_id_rels',
+        string='Related Requisitions',
+        help="Technical field to view all requisitions linked through the trip lines."
     )
+
+    allowed_area_ids = fields.Many2many(
+        'area.area',
+        string='Allowed Area(s)')
     route_ids = fields.Many2many(
         'fleet.route',
         string='Route(s)',
@@ -464,16 +613,25 @@ class FleetTrip(models.Model):
         for trip in self:
             reqs = trip.trip_requisition_ids.sorted(key=lambda req: req.trip_sequence)
             centers = reqs.filtered(lambda req: req.company_id.is_chilling_center == True).mapped('company_id')
-            trip.chilling_center_ids = [(6, 0, centers.ids)]
+            # trip.chilling_center_ids = [(6, 0, centers.ids)]
             trip.route_ids = [(6, 0, centers.mapped('route_id').ids)]
 
     vehicle_id = fields.Many2one('fleet.vehicle', string='Vehicle', tracking=True, )
+    fleet_body_type = fields.Selection(
+        related='vehicle_id.fleet_body_type',
+        string='Vehicle Body Type',
+        store=True,
+        readonly=True,
+        tracking=True,
+        help="The body type of the vehicle"
+    )
 
     @api.constrains('vehicle_id')
     def _check_vehicle(self):
         for trip in self:
             if trip.state in ['confirmed', 'awaiting_gate_out', 'awaiting_gate_in', 'in_progress']:
-                other_trip_state = trip.vehicle_id.trip_ids.filtered(lambda x: x.state in trip.state)
+                other_trip_state = trip.vehicle_id.trip_ids.filtered(
+                    lambda x: x.state in trip.state and x.id != trip.id)
                 if other_trip_state:
                     raise UserError(f"Vehicle is already in {trip.state}.")
 
@@ -484,11 +642,10 @@ class FleetTrip(models.Model):
         return self.vehicle_id.helper_id
 
     driver_id = fields.Many2one('hr.employee', string='Driver', tracking=True,
-                                related='vehicle_id.bdfp_driver_id',
                                 domain=[('is_driver_helper', '=', True), ('driver_designation', '=', 'driver'),
                                         ('driver_status', '=', 'available')], store=True)
 
-    helper_id = fields.Many2one('hr.employee', string='Helper', related='vehicle_id.helper_id',
+    helper_id = fields.Many2one('hr.employee', string='Helper',
                                 domain=[('is_driver_helper', '=', True), ('driver_designation', '=', 'helper'),
                                         ('driver_status', '=', 'available')], tracking=True,
                                 store=True)
@@ -632,8 +789,24 @@ class FleetTrip(models.Model):
             else:
                 trip.distance_covered_from_odometer = 0
 
+    distance_km = fields.Float('Distance (km)', tracking=True, digits=(12, 2),
+                               help="Total distance of the trip in kilometers")
     distance_covered = fields.Float(string='Distance Covered', help="Distance covered during the trip.", tracking=True,
                                     default=lambda self: self.distance_covered_from_odometer)
+    duration = fields.Float('Duration (hours)', digits=(12, 2),
+                            help="Total duration of the trip in hours")
+    last_trip_time = fields.Datetime('Last Trip Time', readonly=True)
+    last_trip_id = fields.Many2one('fleet.trip', 'Last Trip', readonly=True)
+    time_since_last_trip = fields.Float('Time Since Last Trip (hours)', readonly=True)
+    trip_status = fields.Selection([
+        ('scheduled', 'Scheduled'),
+        ('active', 'Active'),
+        ('delayed', 'Delayed'),
+        ('overdue', 'Overdue'),
+        ('completed', 'Completed')
+    ], string='Trip Status', default='scheduled', tracking=True)
+    trip_count = fields.Integer('Trip Count', compute='_compute_trip_count')
+    trip_ids = fields.One2many('fleet.trip', 'last_trip_id', 'Trip History')
     fuel_consumption_ids = fields.One2many('fuel.consumption', 'trip_id', string='Fuel Consumption')
     fuel_consumption_count = fields.Integer(
         compute='_compute_fuel_consumption_count',
@@ -645,6 +818,11 @@ class FleetTrip(models.Model):
                                     store=True)
     helper_allowance = fields.Float(string='Helper Allowance (Tk)', compute="_compute_allowance", tracking=True,
                                     store=True)
+
+    @api.depends()
+    def _compute_trip_count(self):
+        for trip in self:
+            trip.trip_count = self.search_count([('last_trip_id', '=', trip.id)])
 
     @api.depends('allowance_id', 'distance_covered', 'state')
     def _compute_allowance(self):
@@ -1103,16 +1281,84 @@ class FleetTrip(models.Model):
     @api.depends('name', 'vehicle_id.name', 'vehicle_id.vehicle_code')
     def _compute_display_name(self):
         for record in self:
-            name_parts = [record.name or '']
+            name_parts = [record.name or 'New Trip']
             if record.vehicle_id:
-                name_parts.append(f"({record.vehicle_id.name})-({record.vehicle_id.vehicle_code})")
-            record.display_name = ' '.join(name_parts)
-        # trips = super(FleetTrip, self).create(vals_list)
-        # return trips
+                name_parts.append(f"({record.vehicle_id.name})")
+            if record.vehicle_id.vehicle_code:
+                name_parts.append(f"({record.vehicle_id.vehicle_code})")
+            record.display_name = ' - '.join(name_parts)
 
-        # if vals.get('name', 'New') == 'New':
-        #     vals['name'] = self.env['ir.sequence'].next_by_code('fleet.trip') or 'New'
-        # return super(FleetTrip, self).create(vals)
+    @api.depends('vehicle_id')
+    def _compute_trip_count(self):
+        """Compute the number of trips for each vehicle."""
+        for trip in self:
+            if trip.vehicle_id:
+                trip.trip_count = self.search_count([('vehicle_id', '=', trip.vehicle_id.id)])
+            else:
+                trip.trip_count = 0
+
+    @api.depends('vehicle_id')
+    def _compute_trip_ids(self):
+        """Compute the list of trips for the current vehicle."""
+        for trip in self:
+            if trip.vehicle_id:
+                trip.trip_ids = self.search([('vehicle_id', '=', trip.vehicle_id.id)])
+            else:
+                trip.trip_ids = self.env['fleet.trip']  # Empty recordset
+
+    @api.depends('vehicle_id', 'starting_date', 'ending_date')
+    def _compute_last_trip_info(self):
+        """Compute last trip information for the vehicle."""
+        for trip in self:
+            if not trip.vehicle_id:
+                trip.last_trip_time = False
+                trip.last_trip_id = False
+                trip.time_since_last_trip = 0.0
+                continue
+
+            # Get the most recent completed trip for this vehicle
+            last_trip = self.search([
+                ('vehicle_id', '=', trip.vehicle_id.id),
+                ('state', '=', 'completed'),
+                ('id', '!=', trip.id or 0)  # Exclude current trip if it exists
+            ], order='ending_date desc', limit=1)
+
+            if last_trip:
+                trip.last_trip_id = last_trip.id
+                trip.last_trip_time = last_trip.ending_date
+                if last_trip.ending_date:
+                    time_diff = fields.Datetime.now() - last_trip.ending_date
+                    trip.time_since_last_trip = time_diff.total_seconds() / 3600  # Convert to hours
+                else:
+                    trip.time_since_last_trip = 0.0
+            else:
+                trip.last_trip_time = False
+                trip.last_trip_id = False
+                trip.time_since_last_trip = 0.0
+
+    @api.depends('starting_date', 'ending_date', 'state')
+    def _compute_trip_status(self):
+        """Compute the current status of the trip."""
+        now = fields.Datetime.now()
+        for trip in self:
+            if trip.state == 'completed':
+                trip.trip_status = 'completed'
+            elif trip.state == 'draft':
+                trip.trip_status = 'scheduled'
+            elif trip.starting_date and trip.ending_date:
+                if now < trip.starting_date:
+                    trip.trip_status = 'scheduled'
+                elif now > trip.ending_date:
+                    # If more than 2 hours overdue
+                    overdue_hours = (now - trip.ending_date).total_seconds() / 3600
+                    if overdue_hours > 2:
+                        trip.trip_status = 'overdue'
+                    else:
+                        trip.trip_status = 'delayed'
+                else:
+                    trip.trip_status = 'active'
+            else:
+                trip.trip_status = 'scheduled'  # Default status
 
     def action_open_extend_wizard(self):
         """
@@ -1131,6 +1377,85 @@ class FleetTrip(models.Model):
             }
         }
 
+    def action_view_trip_records(self):
+        """
+        Action to view all trip records for the current vehicle.
+        """
+        self.ensure_one()
+        return {
+            'name': _('Trip Records'),
+            'type': 'ir.actions.act_window',
+            'res_model': 'fleet.trip',
+            'view_mode': 'list,form',
+            'domain': [('vehicle_id', '=', self.vehicle_id.id)],
+            'context': {
+                'default_vehicle_id': self.vehicle_id.id,
+                'search_default_group_by_vehicle': False,
+            },
+        }
+
+    def action_create_trip(self):
+        """
+        Action to create a new trip for the current vehicle.
+        """
+        self.ensure_one()
+        return {
+            'name': _('Create Trip'),
+            'type': 'ir.actions.act_window',
+            'res_model': 'fleet.trip',
+            'view_mode': 'form',
+            'context': {
+                'default_vehicle_id': self.vehicle_id.id,
+                'default_driver_id': self.driver_id.id,
+                'default_helper_id': self.helper_id.id,
+                'default_start_location_id': self.ending_location_id.id or self.env.user.company_id.id,
+            },
+            'target': 'current',
+        }
+
+    def action_check_trip_status(self):
+        """
+        Action to check and update the trip status.
+        """
+        self.ensure_one()
+        now = fields.Datetime.now()
+        if self.ending_date and self.ending_date < now:
+            self.write({'trip_status': 'overdue'})
+            return {
+                'type': 'ir.actions.client',
+                'tag': 'display_notification',
+                'params': {
+                    'title': _('Trip Status'),
+                    'message': _('Trip is overdue!'),
+                    'type': 'warning',
+                    'sticky': False,
+                }
+            }
+        elif self.starting_date and self.starting_date > now:
+            self.write({'trip_status': 'scheduled'})
+            return {
+                'type': 'ir.actions.client',
+                'tag': 'display_notification',
+                'params': {
+                    'title': _('Trip Status'),
+                    'message': _('Trip is scheduled.'),
+                    'type': 'info',
+                    'sticky': False,
+                }
+            }
+        else:
+            self.write({'trip_status': 'active'})
+            return {
+                'type': 'ir.actions.client',
+                'tag': 'display_notification',
+                'params': {
+                    'title': _('Trip Status'),
+                    'message': _('Trip is active.'),
+                    'type': 'success',
+                    'sticky': False,
+                }
+            }
+
 
 class HrEmployee(models.Model):
     """
@@ -1145,20 +1470,20 @@ class HrEmployee(models.Model):
         compute='_compute_trip_details',
         string='Total Trips'
     )
-    total_paid_allowance_earned = fields.Float(
-        compute='_compute_trip_details',
-        string='Total Paid Allowance Earned',
-        help="Total Allowance Earned from completed trips that have been marked as paid."
-    )
+    # total_paid_allowance_earned = fields.Float(
+    #     compute='_compute_trip_details',
+    #     string='Total Paid Allowance Earned',
+    #     help="Total Allowance Earned from completed trips that have been marked as paid."
+    # )
     # total_unpaid_distance_completed = fields.Float(
     #     compute='_compute_trip_details',
     #     string='Total Unpaid Distance (KM)',
     #     help="Total distance from completed trips that have not yet been marked as paid."
     # )
-    total_compensation_earned = fields.Float(
-        compute='_compute_trip_details',
-        string='Total Allowance Earned (from Unpaid Trips)'
-    )
+    # total_compensation_earned = fields.Float(
+    #     compute='_compute_trip_details',
+    #     string='Total Allowance Earned (from Unpaid Trips)'
+    # )
 
     fuel_consumption_ids = fields.One2many('fuel.consumption', 'driver_id', string='Fuel Consumption')
     consumption_count = fields.Integer(
@@ -1186,38 +1511,37 @@ class HrEmployee(models.Model):
         return self.driver_trip_ids | self.helper_trip_ids
 
     @api.depends('driver_trip_ids.state', 'helper_trip_ids.state',
-                 'driver_trip_ids.trip_stops.distance_covered', 'helper_trip_ids.trip_stops.distance_covered',
-                 'driver_trip_ids.financial_status', 'helper_trip_ids.financial_status')
+                 'driver_trip_ids.distance_covered', 'helper_trip_ids.distance_covered')
     def _compute_trip_details(self):
         for employee in self:
             all_trips = employee._get_all_trips()
-            completed_trips = all_trips.filtered(lambda t: t.state in ('finished', 'aborted', 'awaiting_gross_weight'))
+            completed_trips = all_trips.filtered(lambda t: t.fleet_status in ('finished', 'aborted', 'gate_in'))
 
             # Separate completed trips into paid and unpaid categories
-            paid_trips = completed_trips.filtered(lambda t: t.financial_status == 'paid')
-            unpaid_trips = completed_trips.filtered(lambda t: t.financial_status != 'paid')
+            # paid_trips = completed_trips.filtered(lambda t: t.financial_status == 'paid')
+            # unpaid_trips = completed_trips.filtered(lambda t: t.financial_status != 'paid')
 
             # Calculate the total distance for each category
-            paid_driver_allowance = sum(sum(t.mapped('driver_allowance')) for t in paid_trips)
-            paid_helper_allowance = sum(sum(t.mapped('helper_allowance')) for t in paid_trips)
-            unpaid_driver_allowance = sum(sum(t.mapped('driver_allowance')) for t in unpaid_trips)
-            unpaid_helper_allowance = sum(sum(t.mapped('helper_allowance')) for t in unpaid_trips)
-            driver_unpaid_distance = 0
-            helper_unpaid_distance = 0
-            driver_paid_distance = 0
-            helper_paid_distance = 0
-            for trip in completed_trips:
-                trip._compute_allowance()
-                if trip.financial_status == 'paid':
-                    if trip.driver_id.id == employee.id:
-                        driver_paid_distance += trip.driver_allowance
-                    if trip.helper_id.id == employee.id:
-                        helper_paid_distance += trip.helper_allowance
-                else:
-                    if trip.driver_id.id == employee.id:
-                        driver_unpaid_distance += trip.driver_allowance
-                    if trip.helper_id.id == employee.id:
-                        helper_unpaid_distance += trip.helper_allowance
+            # paid_driver_allowance = sum(sum(t.mapped('driver_allowance')) for t in paid_trips)
+            # paid_helper_allowance = sum(sum(t.mapped('helper_allowance')) for t in paid_trips)
+            # unpaid_driver_allowance = sum(sum(t.mapped('driver_allowance')) for t in unpaid_trips)
+            # unpaid_helper_allowance = sum(sum(t.mapped('helper_allowance')) for t in unpaid_trips)
+            # driver_unpaid_distance = 0
+            # helper_unpaid_distance = 0
+            # driver_paid_distance = 0
+            # helper_paid_distance = 0
+            # for trip in completed_trips:
+            #     trip._compute_allowance()
+            #     if trip.financial_status == 'paid':
+            #         if trip.driver_id.id == employee.id:
+            #             driver_paid_distance += trip.driver_allowance
+            #         if trip.helper_id.id == employee.id:
+            #             helper_paid_distance += trip.helper_allowance
+            #     else:
+            #         if trip.driver_id.id == employee.id:
+            #             driver_unpaid_distance += trip.driver_allowance
+            #         if trip.helper_id.id == employee.id:
+            #             helper_unpaid_distance += trip.helper_allowance
 
                 # driver_unpaid_distance = sum(
                 #     sum(t.mapped('driver_allowance')) for t in employee.driver_trip_ids if t in unpaid_driver_allowance)
@@ -1230,8 +1554,8 @@ class HrEmployee(models.Model):
                 #     sum(t.mapped('helper_allowance')) for t in employee.helper_trip_ids if t in paid_helper_allowance)
 
             employee.total_trip_count = len(all_trips)
-            employee.total_compensation_earned = driver_unpaid_distance + helper_unpaid_distance
-            employee.total_paid_allowance_earned = driver_paid_distance + helper_paid_distance
+            # employee.total_compensation_earned = driver_unpaid_distance + helper_unpaid_distance
+            # employee.total_paid_allowance_earned = driver_paid_distance + helper_paid_distance
 
     @api.depends('driver_trip_ids.state', 'helper_trip_ids.state',
                  'driver_trip_ids.trip_stops.distance_covered', 'helper_trip_ids.trip_stops.distance_covered',

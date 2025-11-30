@@ -64,5 +64,5 @@
               action="action_chemical_consumption"
               parent="menu_milk_collection_config"
               sequence="20"
-              groups="base.group_erp_manager"/>
+              groups="milk_collection.group_milk_collection_configuration"/>
 </odoo>

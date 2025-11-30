@@ -26,10 +26,34 @@ class AdditionalAdditionDeduction(models.Model):
     producer_id = fields.Many2one('res.partner', string='Producer', tracking=True)
     producer_code = fields.Char(string='Producer Code', related='producer_id.producer_code', store=True)
     adjustment_move_id = fields.Many2one('account.move', string="Adjustment Journal Entry")
+    addition_deduction_move_ids = fields.One2many('account.move', 'additional_addition_deduction_id',
+                                                  string="Additional Addition Deduction Journal Entries")
+    ai_move_count = fields.Integer(string="AI Move Count", compute="_compute_ai_bill_count", store=True)
+
+    @api.depends('addition_deduction_move_ids.is_ai_bill_incentive')
+    def _compute_ai_bill_count(self):
+        for record in self:
+            record.ai_move_count = len(record.addition_deduction_move_ids.sudo().filtered(
+                lambda move: move.is_ai_bill_incentive)) if record.addition_deduction_move_ids else 0
+
+    def action_view_ai_bill_incentives(self):
+        self.ensure_one()
+        return {
+            'name': 'AI Bill Incentive',
+            'type': 'ir.actions.act_window',
+            'view_mode': 'list,form',
+            'res_model': 'account.move',
+            'domain': [('is_ai_bill_incentive', '=', True), ('id', 'in', self.addition_deduction_move_ids.ids)],
+            'context': {'create': False, 'delete': False},
+            'target': 'current',
+        }
 
     def button_confirm(self):
         for record in self:
             if record.state == 'draft':
+                if record.type == 'addition' and record.addition_type == 'ai_bill_incentive':
+                    record.sudo().action_post_incentive_journal_entry()
+
                 record.state = 'confirmed'
 
     @api.model_create_multi
@@ -90,5 +114,75 @@ class AdditionalAdditionDeduction(models.Model):
                 ]
             })
             move.sudo().action_post()
-            self.adjustment_move_id = move.id
-            self.is_adjusted = True
+
+    def action_post_incentive_journal_entry(self):
+        self.ensure_one()
+
+        ai_bill_incentive_account = int(self.env['ir.config_parameter'].sudo().get_param('farmer_bill.ai_bill_incentive_account_id'))
+        incentive_account = self.env['account.account'].sudo().browse(ai_bill_incentive_account)
+        if not incentive_account:
+            raise UserError(_("Please configure AI Bill Incentive Account!"))
+
+        ho = self.env['res.company'].search([('is_head_office', '=', True)])
+        ho_current_account = ho.current_account_id
+        ho_addition_journal = ho.addition_deduction_journal_id
+        if not ho or not ho_current_account or not ho_addition_journal:
+            raise UserError("Head Office Current Account or Addition Journal not found!")
+
+        cc_move = self.env['account.move'].sudo().create({
+            'date': self.date,
+            'journal_id': self.chilling_center_id.addition_deduction_journal_id.id,
+            'ref': f"AI Bill incentive for {self.producer_id.name} - {self.name}",
+            'company_id': self.chilling_center_id.id,
+            'additional_addition_deduction_id': self.id,
+            'is_ai_bill_incentive': True,
+            'line_ids': [
+                (0, 0, {
+                    'account_id': ho_current_account.id,
+                    'partner_id': self.producer_id.id,
+                    'debit': self.amount,
+                    'credit': 0,
+                    'company_id': self.chilling_center_id.id,
+                    'name': f"AI Bill incentive for {self.producer_id.name}",
+                }),
+                (0, 0, {
+                    'account_id': self.producer_id.property_account_payable_id.id,
+                    'debit': 0,
+                    'partner_id': self.producer_id.id,
+                    'credit': self.amount,
+                    'company_id': self.chilling_center_id.id,
+                    'name': f"AI Bill incentive for {self.producer_id.name}",
+                }),
+            ]
+        })
+        cc_move.sudo().action_post()
+
+        ho_move = self.env['account.move'].sudo().create({
+            'date': self.date,
+            'journal_id': ho_addition_journal.id,
+            'ref': f"AI Bill incentive for {self.producer_id.name} - {self.name}",
+            'company_id': ho.id,
+            'additional_addition_deduction_id': self.id,
+            'is_ai_bill_incentive': True,
+            'line_ids': [
+                (0, 0, {
+                    'account_id': incentive_account.id,
+                    'partner_id': self.producer_id.id,
+                    'debit': self.amount,
+                    'credit': 0,
+                    'company_id': ho.id,
+                    'name': f"AI Bill incentive for {self.producer_id.name}",
+                }),
+                (0, 0, {
+                    'account_id': self.chilling_center_id.current_account_id.id,
+                    'debit': 0,
+                    'partner_id': self.producer_id.id,
+                    'credit': self.amount,
+                    'company_id': ho.id,
+                    'name': f"AI Bill incentive for {self.producer_id.name}",
+                }),
+            ]
+        })
+        ho_move.sudo().action_post()
+
+        self.is_adjusted = True

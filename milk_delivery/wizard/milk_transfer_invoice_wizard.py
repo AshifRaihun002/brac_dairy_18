@@ -79,7 +79,6 @@ class MilkTransferInvoiceWizard(models.TransientModel):
                         transfer.fat_factory_percent,
                         transfer.clr_factory,
                         chilling_center,
-                        chilling_center
                     )
 
                     lines.append((0, 0, {
@@ -152,7 +151,7 @@ class MilkTransferInvoiceWizard(models.TransientModel):
         
         return res
 
-    def _calculate_transfer_unit_price(self, fat_percent, clr,  chilling_center, chilling_center_dup):
+    def _calculate_transfer_unit_price(self, fat_percent, clr,  chilling_center):
         """Calculate unit price per liter for a specific transfer based on:
         - Price from chilling center's price chart (matching fat%)
         - Bonus amount from chilling center
@@ -165,7 +164,7 @@ class MilkTransferInvoiceWizard(models.TransientModel):
             'bonus': 0.0,
             'commission': 0.0,
             'carrying_cost': 0.0,
-            'addition_1': 1.0,  # Fixed addition of 1.00
+            'addition_1': 0.0,
             'unit_price': 0.0,
         }
 
@@ -202,8 +201,8 @@ class MilkTransferInvoiceWizard(models.TransientModel):
         result['commission'] = chilling_center.commission or 0.0
         result['carrying_cost'] = chilling_center.carrying_cost or 0.0
 
-        # Fixed addition of 1.00
-        result['addition_1'] = 1.0
+        # Get addition_1 from chilling center company settings
+        result['addition_1'] = chilling_center.addition_1 or 0.0
 
         # Total unit price per liter
         result['unit_price'] = (result['base_price'] + result['bonus'] +
@@ -339,7 +338,7 @@ class MilkTransferInvoiceWizardLine(models.TransientModel):
     bonus = fields.Float(string='Bonus', readonly=True, help="Bonus amount per liter")
     commission = fields.Float(string='Commission', readonly=True, help="Commission per liter")
     carrying_cost = fields.Float(string='Carrying Cost', readonly=True, help="Carrying cost per liter")
-    addition_1 = fields.Float(string='Addition 1', readonly=True, default=1.0, help="Fixed addition of 1.00 per liter")
+    addition_1 = fields.Float(string='Additional Price (Per Ltr)', readonly=True, help="Additional amount per liter from chilling center settings")
 
     unit_price = fields.Float(string='Unit Price', readonly=True)
     subtotal = fields.Float(string='Subtotal', readonly=True)

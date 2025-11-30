@@ -15,6 +15,36 @@ class RFQOrders(models.Model):
     late_submission_log_ids = fields.One2many(
         'late.quotation.submission.log', 'rfq_id', string='Late Submission Logs'
     )
+    quotation_state = fields.Selection([
+
+            ('draft', 'Draft'),
+            ('confirm', 'Confirm'),
+            ('technical_evaluation', "Pending For Negotiation"),
+            ('done', "Approved"),
+            ('cancel', 'Rejected'),
+        ], default='draft', string='Quotation Status', tracking=True, compute='_compute_quotation_state',
+        store=True,)
+
+    @api.depends('quotation_order_ids', 'quotation_order_ids.state')
+    def _compute_quotation_state(self):
+        # Define state priority (highest number = highest priority)
+        state_priority = {
+            'done': 5,  # Approved - Highest priority
+            'technical_evaluation': 4,  # Technical Evaluation
+            'confirm': 3,  # Confirm
+            'draft': 2,  # Draft
+            'cancel': 1  # Rejected - Lowest priority
+        }
+
+        for record in self:
+            if record.quotation_order_ids:
+                # Get all states from quotation orders
+                states = record.quotation_order_ids.mapped('state')
+
+                highest_priority_state = max(states, key=lambda state: state_priority.get(state, 0))
+                record.quotation_state = highest_priority_state
+            else:
+                record.quotation_state = 'draft'
 
     def close_quotation(self):
         self.ensure_one()
@@ -125,12 +155,12 @@ class RFQOrders(models.Model):
         current_datetime = fields.Datetime.now()
         is_late_submission = False
 
-        if self.tender_submission_date and current_datetime > self.tender_submission_date:
-            # Check if user is in the allowed group to submit after deadline
-            if not self.env.user.has_group('brac_procurement.group_rfq_manager'):
-                raise UserError(
-                    _("Quotation submission deadline has passed. You cannot submit quotations after the deadline."))
-            is_late_submission = True
+        # if self.tender_submission_date and current_datetime > self.tender_submission_date:
+        #     # Check if user is in the allowed group to submit after deadline
+        #     if not self.env.user.has_group('brac_procurement.group_rfq_manager'):
+        #         raise UserError(
+        #             _("Quotation submission deadline has passed. You cannot submit quotations after the deadline."))
+        #     is_late_submission = True
 
         return {
             'type': 'ir.actions.act_window',
@@ -142,8 +172,6 @@ class RFQOrders(models.Model):
             'context': {
                 'default_rfq_id': self.id,
                 'default_technical_partner_id': self.technical_partner_id.id,
-                'default_is_late_submission': is_late_submission,  # Pass late submission flag
-                'default_late_submission_date': current_datetime if is_late_submission else False,
                 'default_qo_vender_ids': [(0, 0, {
                     'rfq_id': self.id,
                     'lot_id': line.id,
@@ -156,6 +184,91 @@ class RFQOrders(models.Model):
                     'requisition_line_id': line.requisition_line_id.id if line.requisition_line_id else None,
                 }) for line in self.line_ids]
             }
+        }
+
+    def action_open_price_negotiation_wizard(self):
+        """Open price negotiation wizard for all quotation orders of this RFQ"""
+        # Check if there are any quotation orders
+        if not self.quotation_order_ids:
+            raise ValidationError(_("No quotation orders found for this RFQ."))
+
+        # Gather all quotation lines from all quotation orders of this RFQ
+        all_quotation_lines = self.quotation_order_ids.mapped('qo_vender_ids')
+
+        if not all_quotation_lines:
+            raise ValidationError(_("No quotation lines found for this RFQ."))
+
+        # Filter negotiable lines (exclude lines with CS in 'done' state)
+        negotiable_lines = []
+        non_negotiable_products = []
+        negotiable_lines_status = {}
+
+        for qo_line in all_quotation_lines:
+            # Skip if line doesn't have required fields
+            if not qo_line.id or not qo_line.product_id:
+                continue
+
+            css = self.env['comparative.statement'].search(
+                [('rfq_line_id', '=', qo_line.lot_id.id if qo_line.lot_id else False), ('state', '!=', 'cancel')]
+            )
+            if any(cs.state == 'done' for cs in css) and not qo_line.is_addition_cost:
+                non_negotiable_products.append(qo_line.product_id.name)
+            elif qo_line.is_addition_cost:
+                continue
+            else:
+                negotiable_lines.append(qo_line.id)
+                negotiable_lines_status[qo_line.id] = css[:1].state if css else 'not_available'
+
+        # If no negotiable lines found, show error
+        if not negotiable_lines:
+            raise ValidationError(
+                _('Price negotiation cannot proceed because all comparative statements are already approved for all quotation orders in this RFQ.')
+            )
+
+        # Show warning about excluded products
+        if non_negotiable_products:
+            warning_message = _(
+                "The following products have approved comparative statements and are excluded from price negotiation: %s."
+            ) % ", ".join(set(non_negotiable_products))
+            return {
+                'type': 'ir.actions.client',
+                'tag': 'display_notification',
+                'params': {
+                    'title': _('Products Excluded'),
+                    'message': warning_message,
+                    'type': 'warning',
+                    'sticky': True,
+                    'next': {
+                        'type': 'ir.actions.act_window',
+                        'name': _('Price Negotiation - RFQ'),
+                        'res_model': 'price.negotiation.rfq',
+                        'target': 'new',
+                        'view_mode': 'form',
+                        'view_type': 'form',
+                        'context': {
+                            'default_rfq_id': self.id,
+                            'negotiable_lines': negotiable_lines,
+                            'negotiable_lines_status': negotiable_lines_status,
+                            'group_by_product': True,
+                        },
+                    }
+                }
+            }
+
+        # Open the RFQ Price Negotiation wizard
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('Price Negotiation - RFQ'),
+            'res_model': 'price.negotiation.rfq',
+            'target': 'new',
+            'view_mode': 'form',
+            'view_type': 'form',
+            'context': {
+                'default_rfq_id': self.id,
+                'negotiable_lines': negotiable_lines,
+                'negotiable_lines_status': negotiable_lines_status,
+                'group_by_product': True,
+            },
         }
 
 

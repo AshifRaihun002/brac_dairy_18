@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_center_wise_monthly_loan_due_wizard" model="ir.ui.view">
+        <field name="name">center.wise.monthly.loan.due.wizard.form</field>
+        <field name="model">center.wise.monthly.loan.due.wizard</field>
+        <field name="arch" type="xml">
+            <form string="CC wise monthly loan due report  " create="false" edit="false">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="from_date"/>
+                            <field name="to_date"/>
+                        </group>
+                        <group>
+                            <field name="chilling_center_ids" widget="many2many_tags"
+                                   options="{'no_create': True, 'no_create_edit': True}"/>
+                        </group>
+                    </group>
+                </sheet>
+                <footer>
+                    <button name="action_export_excel"
+                            type="object"
+                            string="Export Excel"
+                            class="btn-primary"
+                            icon="fa-download"/>
+                    <button string="Cancel"
+                            class="btn-secondary"
+                            special="cancel"
+                            icon="fa-times"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_center_wise_monthly_loan_due_wizard" model="ir.actions.act_window">
+        <field name="name">CC wise monthly loan due report  </field>
+        <field name="res_model">center.wise.monthly.loan.due.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <menuitem id="menu_center_wise_monthly_loan_due_report"
+              name="CC wise monthly loan due report  "
+              parent="menu_reporting"
+              action="action_center_wise_monthly_loan_due_wizard"
+              sequence="25"/>
+</odoo>

@@ -12,15 +12,25 @@
                             <field invisible="1" name="requisition_line"/>
                             <field force_save="1" name="product_id" readonly="1"/>
                             <field name="uom_id"/>
-                            <field name="assign_person"/>
+                            <field name="assign_person_type"/>
+                            <field name="assign_person" invisible="assign_person_type !='own'"/>
+                            <field name="outside_person" invisible="assign_person_type !='other'"/>
                             <field name="assign_person_phone"/>
                             <field name="receive_date"/>
                             <field name="original_qty"/>
                             <field name="selected_qty"/>
                             <field name="delivery_qty"/>
-                            <field name="assigned_date"/>
-                            <field name="accepted_date"/>
+                            <div class="row">
+                                <div class="col-12 col-md-6">
+                                    <field name="assigned_date" widget="date"/>
+                                </div>
+
+                                <div class="col-12 col-md-6">
+                                    <field name="accepted_date" widget="date"/>
+                                </div>
+                            </div>
                             <field name="delivery_place" required="1"/>
+                            <field name="remarks"/>
                         </group>
                     </sheet>
                     <footer>
@@ -48,10 +58,13 @@
                             <field invisible="1" name="purchase_id"/>
                             <field invisible="1" name="order_line"/>
                             <field force_save="1" name="product_id" readonly="1"/>
-                            <field name="assign_person"/>
+                            <field name="assign_person_type"/>
+                            <field name="assign_person" invisible="assign_person_type !='own'"/>
+                            <field name="outside_person" invisible="assign_person_type !='other'"/>
                             <field name="date"/>
                             <field name="quantity"/>
                             <field name="delivery_place" required="1"/>
+                            <field name="remarks"/>
                         </group>
                     </sheet>
                     <footer>

@@ -10,12 +10,12 @@ class ResPartner(models.Model):
     _rec_names_search = ['complete_name', 'email', 'ref', 'vat', 'company_registry', "producer_code", "mobile", "chilling_center_producer_code"]
 
 
-    @api.depends('name', 'producer_code')
+    @api.depends('name', 'chilling_center_producer_code')
     def _compute_display_name(self):
         for record in self:
             name_parts = [record.name or '']
-            if record.producer_code:
-                name_parts.append(f"[{record.producer_code}]")
+            if record.chilling_center_producer_code:
+                name_parts.append(f"[{record.chilling_center_producer_code}]")
             record.display_name = ' '.join(name_parts)
 
     @api.depends('street', 'street2', 'city', 'state_id', 'zip', 'country_id', 'village', 'post_office', 'upazila_id', 'district_id', 'division_id')
@@ -111,13 +111,14 @@ class ResPartner(models.Model):
     bkash_account_holder_name = fields.Char(string="Bkash Account Holder Name", tracking=True)
     bkash_attachment = fields.Binary(string="Bkash Attachment")
     registration_id = fields.Many2one(comodel_name='producer.registration', string="Registration Reference", copy=False)
-    producer_code = fields.Char(string="Producer Code", tracking=True)
-    chilling_center_producer_code = fields.Char(string="Legacy ID", tracking=True)
+    producer_code = fields.Char(string="System Code", tracking=True)
+    chilling_center_producer_code = fields.Char(string="Producer Code", tracking=True)
     cross = fields.Integer (string="Cross", tracking=True, default=0)
     local_cows = fields.Integer (string="Local Cows", tracking=True, default=0)
     heifer = fields.Integer (string="Heifer", tracking=True, default=0)
     calf = fields.Integer (string="Calf", tracking=True, default=0)
-    total_cows = fields.Integer (string="Total Cows", compute='_compute_total_cows', store=True)
+    bulls = fields.Integer (string="Bulls", tracking=True, default=0)
+    total_cows = fields.Integer (string="Total Cattle", compute='_compute_total_cows', store=True)
     update_cattle_info = fields.Boolean(string="Update Cattle Info", default=False, compute='_compute_update_cattle_info')
     update_payment_info = fields.Boolean(string="Update Payment Info", default=False, compute='_compute_update_payment_info')
     registration_date = fields.Date(string="Registration Date", related='registration_id.registration_date', store=True)
@@ -129,6 +130,31 @@ class ResPartner(models.Model):
     nominee_name = fields.Char(string="Nominee Name", tracking=True)
     spouse_name = fields.Char(string="Spouse Name", tracking=True)
     collection_point_id =  fields.Many2one('stock.warehouse', string="Collection Point")
+    producer_transfer_line_ids = fields.One2many('producer.transfer.history', 'producer_id', string="Producer Transfer History")
+
+    blood_group = fields.Selection([
+        ('A+', 'A+'),
+        ('A-', 'A-'),
+        ('B+', 'B+'),
+        ('B-', 'B-'),
+        ('O+', 'O+'),
+        ('O-', 'O-'),
+        ('AB+', 'AB+'),
+        ('AB-', 'AB-'),
+    ], string="Blood Group", tracking=True)
+
+    religion = fields.Selection([
+        ('islam', 'Islam'),
+        ('hindu', 'Hinduism'),
+        ('christian', 'Christian'),
+        ('buddhism', 'Buddhism'),
+        ('others', 'Others'),
+    ], string="Religion", tracking=True, default='islam')
+    approved_date = fields.Date(string="Approved Date", tracking=True)
+    milk_sale_of_previous_company = fields.Char(string="Milk Sale of Previous Company", tracking=True)
+
+    producer_history_change_line_ids = fields.One2many('producer.status.change.history', 'producer_id',
+                                                       string="Producer Status Change History")
 
     @api.depends_context('uid')
     def _compute_update_payment_info(self):
@@ -144,10 +170,10 @@ class ResPartner(models.Model):
                 "producer_management.group_update_cattle_info"
             )
 
-    @api.depends('cross', 'local_cows', 'heifer', 'calf')
+    @api.depends('cross', 'local_cows', 'heifer', 'calf', 'bulls')
     def _compute_total_cows(self):
         for record in self:
-            record.total_cows = record.cross + record.local_cows + record.heifer + record.calf
+            record.total_cows = record.cross + record.local_cows + record.heifer + record.calf + record.bulls
 
     @api.constrains('chilling_center_producer_code')
     def _check_chilling_center_producer_code(self):
@@ -155,10 +181,11 @@ class ResPartner(models.Model):
             if record.chilling_center_producer_code:
                 existing_record = self.sudo().search([
                     ('chilling_center_producer_code', '=', record.chilling_center_producer_code),
-                    ('id', '!=', record.id)
+                    ('id', '!=', record.id),
+                    ('company_id', '=', record.company_id.id)
                 ], limit=1)
                 if existing_record:
-                    raise UserError(_("Producer code must be unique!"))
+                    raise UserError(_("This producer code is already registered with another producer!"))
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -223,6 +250,7 @@ class ResPartner(models.Model):
         workbook = xlsxwriter.Workbook(output, {'in_memory': True})
         sheet = workbook.add_worksheet('Producer Report')
 
+        # === Formats ===
         group_header_format = workbook.add_format({
             'bold': True, 'align': 'center', 'valign': 'vcenter',
             'border': 1, 'fg_color': '#D9E1F2'
@@ -233,39 +261,85 @@ class ResPartner(models.Model):
         })
         cell_format = workbook.add_format({'align': 'center', 'valign': 'vcenter', 'border': 1})
 
-        sheet.merge_range("A1:AI1", "BRAC Dairy & Food Project", group_header_format)
-        sheet.merge_range("A2:AI2", "Producer Information Report", group_header_format)
-        sheet.merge_range("A4:J4", "General Information", group_header_format)
-        sheet.merge_range("K4:O4", "Address Information", group_header_format)
-        sheet.merge_range("P4:U4", "Personal Information", group_header_format)
-        sheet.merge_range("V4:Z4", "Cattle Information", group_header_format)
-        sheet.merge_range("AA4:AC4", "Mobile Banking", group_header_format)
-        sheet.merge_range("AD4:AI4", "Bank Information", group_header_format)
+        # === Group header colors ===
+        cattle_color = workbook.add_format({
+            'bold': True, 'align': 'center', 'valign': 'vcenter',
+            'border': 1, 'fg_color': '#FFE699'
+        })  # Yellow
+        mobile_color = workbook.add_format({
+            'bold': True, 'align': 'center', 'valign': 'vcenter',
+            'border': 1, 'fg_color': '#F4CCCC'
+        })  # Pink
+        bank_color = workbook.add_format({
+            'bold': True, 'align': 'center', 'valign': 'vcenter',
+            'border': 1, 'fg_color': '#FFF2CC'
+        })  # Cream
+        status_color = workbook.add_format({
+            'bold': True, 'align': 'center', 'valign': 'vcenter',
+            'border': 1, 'fg_color': '#D9EAD3'
+        })  # Green
 
+        # === Head office info ===
+        head_office = self.env['res.company'].sudo().search([
+            ('is_head_office', '=', True)
+        ], limit=1)
+        if not head_office:
+            raise UserError("No Head Office company found!")
+
+        sheet.merge_range("A1:AO1", head_office.name or "", group_header_format)
+        sheet.merge_range("A2:AO2", ", ".join(filter(None, [
+            head_office.street, head_office.street2, head_office.city,
+            head_office.state_id.name if head_office.state_id else ""
+        ])), group_header_format)
+        sheet.merge_range("A3:AO3", "Producer Information Report", group_header_format)
+
+        # === Column headers ===
         headers = [
-            # General
-            "Farmer Code", "Producer Code", "Name", "Society/Farmer", "Region", "Area",
-            "District", "Division", "Upazila", "Chilling Center",
-            # Address
+            "Producer Code", "CC Name", "CC Code", "CP Name", "Legacy ID", "Name", "Society/Farmer",
+            "Region", "Area", "District", "Division", "Upazila",
             "Village", "Post Office", "Mobile Number", "NID", "Nationality",
-            # Personal
             "Father/Husband", "Gender", "Marital Status", "DOB", "Blood Group", "Religion", "Nominee",
-            # Cattle
+
+            # Cattle Info
             "Cross", "Local Cows", "Heifer", "Calf", "Total Cows",
+
             # Mobile Banking
             "Bkash No", "Bkash Holder", "Bkash Attachment",
-            # Bank
-            "Account No", "Account Holder", "Bank", "Branch", "Routing No"
+
+            # Bank Info
+            "Account No", "Account Holder", "Bank", "Branch", "Routing No",
+
+            # Status Info
+            "Registration Date", "Status", "Reopen Date", "Remarks"
         ]
 
-        for col, text in enumerate(headers):
-            sheet.write(5, col, text, sub_header_format)
+        # === Group headers (Row 4) ===
+        sheet.merge_range("A4:X4", "", group_header_format)
+        sheet.merge_range("Y4:AC4", "CATTLE INFORMATION", cattle_color)
+        sheet.merge_range("AD4:AF4", "MOBILE BANKING", mobile_color)
+        sheet.merge_range("AG4:AK4", "BANK INFORMATION", bank_color)
+        sheet.merge_range("AL4:AO4", "STATUS INFORMATION", status_color)
 
-        # === Data Rows ===
-        row = 6
+        # === Sub headers (Row 5) ===
+        for col, text in enumerate(headers):
+            sheet.write(4, col, text, sub_header_format)
+
+        # === Data (starts from row 6) ===
+        row = 5
         for partner in self:
+            status_change = self.env['producer.status.change'].sudo().search(
+                [('producer_id', '=', partner.id)],
+                order='create_date desc',
+                limit=1
+            )
+
             values = [
                 partner.producer_code or "",
+                partner.company_id.name or "",
+                partner.company_id.cc_code or "",
+                # status_change.company_id.name if status_change else "",
+                # status_change.company_code if status_change else "",
+                partner.collection_point_id.name or "",
                 partner.chilling_center_producer_code or "",
                 partner.name or "",
                 "Farmer" if partner.is_farmer else "Society Manager" if partner.is_society_manager else "",
@@ -274,14 +348,13 @@ class ResPartner(models.Model):
                 partner.district_id.name or "",
                 partner.division_id.name or "",
                 partner.upazila_id.name or "",
-                partner.company_id.name or "",
+                # partner.company_id.name or "",
 
                 partner.village or "",
                 partner.post_office or "",
                 partner.mobile_number or partner.mobile or "",
                 partner.nid_number or "",
                 dict(partner._fields['nationality'].selection).get(partner.nationality, ""),
-
                 partner.father_husband_name or "",
                 dict(partner._fields['gender'].selection).get(partner.gender, ""),
                 dict(partner._fields['marital_status'].selection).get(partner.marital_status, ""),
@@ -305,26 +378,34 @@ class ResPartner(models.Model):
                 partner.bank_id.name or "",
                 partner.branch_id.name or "",
                 partner.routing_number or "",
+
+                partner.registration_date.strftime("%Y-%m-%d") if partner.registration_date else "",
+                dict(partner._fields['active_status'].selection).get(partner.active_status, "") or "",
+                status_change.effective_date.strftime(
+                    "%Y-%m-%d") if status_change and status_change.effective_date else "",
+                partner.registration_id.remarks or "",
             ]
+
             for col, val in enumerate(values):
                 sheet.write(row, col, val, cell_format)
             row += 1
 
+        # === Formatting ===
         sheet.set_column(0, len(headers), 18)
+        sheet.freeze_panes(5, 0)  # Freeze headers
 
-        # === Close Workbook ===
+        # === Save and Download ===
         workbook.close()
         output.seek(0)
         file_data = output.read()
         output.close()
 
-        # === Create Attachment ===
         attachment = self.env['ir.attachment'].create({
             'name': 'producer_information_report.xlsx',
             'type': 'binary',
             'datas': base64.b64encode(file_data),
             'res_model': 'res.partner',
-            'res_id': self.id,
+            'res_id': self[0].id if self else False,
             'mimetype': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
         })
 
@@ -357,3 +438,29 @@ class StockWarehouse(models.Model):
             'context': {'create': False, 'delete': False},
             'target': 'current',
         }
+
+
+class ProducerTransferHistory(models.Model):
+    _name = 'producer.transfer.history'
+    _description = 'Producer Transfer History'
+
+    producer_id = fields.Many2one('res.partner', string='Producer')
+    transfer_date = fields.Date(string='Transfer Date')
+    source_company_id = fields.Many2one('res.company', string='Previous Chilling Center')
+    destination_company_id = fields.Many2one('res.company', string='New Chilling Center')
+    transfer_id = fields.Many2one('producer.transfer', string='Transfer Reference')
+    source_collection_point_id = fields.Many2one('stock.warehouse', string='Previous Collection Point')
+    destination_collection_point_id = fields.Many2one('stock.warehouse', string='New Collection Point')
+    previous_legacy_id = fields.Char(string='Previous Legacy ID')
+    new_legacy_id = fields.Char(string='New Legacy ID')
+
+
+class ProducerStatusChangeHistory(models.Model):
+    _name = 'producer.status.change.history'
+    _description = 'Producer Status Change History'
+
+    producer_id = fields.Many2one('res.partner', string='Producer')
+    type = fields.Selection([('activate', 'Activate'), ('deactivate', 'Deactivate')], string='Type')
+    date = fields.Date(string='Date')
+    remarks = fields.Text(string='Remarks')
+    status_change_id = fields.Many2one('producer.status.change', string='Reference')

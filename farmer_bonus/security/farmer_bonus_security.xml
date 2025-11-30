@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="0">
+
+        <record id="category_farmer_bonus_access" model="ir.module.category">
+            <field name="name">Farmer Bonus</field>
+            <field name="sequence" eval="1"/>
+        </record>
+        
+        <!-- Farmer Bonus Deduction Approver Group -->
+        <record id="group_bonus_deduction_approver" model="res.groups">
+            <field name="name">Bonus Deduction Approver</field>
+            <field name="category_id" ref="farmer_bonus.category_farmer_bonus_access"/>
+            <field name="comment">Users in this group can approve deduction payments through non-eligible bonus amounts.</field>
+        </record>
+
+
+        <record id="group_bonus_access_approver" model="res.groups">
+            <field name="name">Bonus Access</field>
+            <field name="category_id" ref="farmer_bonus.category_farmer_bonus_access"/>
+            <field name="comment">Users in this group can See Farmer Bonus</field>
+        </record>
+
+
+
+    </data>
+</odoo>

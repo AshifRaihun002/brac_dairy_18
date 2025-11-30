@@ -12,6 +12,7 @@ class AccountMove(models.Model):
     )
 
     purchase_journal_entry_id = fields.Many2one('account.move', string='Purchase Journal Entry')
+    inter_company_fund_transfer_id = fields.Many2one('inter.company.fund.transfer', string='Inter Company Fund Transfer')
 
     def action_post(self):
         res = super().action_post()

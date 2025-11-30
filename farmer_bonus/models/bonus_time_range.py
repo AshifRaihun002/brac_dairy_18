@@ -73,10 +73,24 @@ class BonusTimeRange(models.Model):
                 record.duration_days = delta.days + 1
                 
                 # Calculate months more accurately
+                # For complete months (e.g., Sep 1 - Nov 30), this should return exactly 3.0
                 start_date = record.date_start
                 end_date = record.date_end
-                rdelta = relativedelta(end_date, start_date)
-                record.duration_months = rdelta.months + (rdelta.years * 12) + (rdelta.days / 30.0)
+
+                # Add 1 day to end_date for inclusive calculation
+                end_date_inclusive = end_date + relativedelta(days=1)
+                rdelta = relativedelta(end_date_inclusive, start_date)
+
+                # Calculate total months including partial months
+                total_months = rdelta.years * 12 + rdelta.months
+
+                # Add fractional month only if there are remaining days
+                if rdelta.days > 0:
+                    # Use actual days in the current month for accuracy
+                    days_in_month = (start_date.replace(day=1) + relativedelta(months=total_months+1, days=-1)).day
+                    total_months += rdelta.days / days_in_month
+
+                record.duration_months = round(total_months, 2)
             else:
                 record.duration_days = 0
                 record.duration_months = 0

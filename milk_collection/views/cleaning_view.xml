@@ -11,7 +11,7 @@
                 <field name="warehouse_id"/>
                 <field name="cip_start_time"/>
                 <field name="cip_end_time"/>
-                <field name="total_time"/>
+                <field name="total_time" widget="float_time"/>
                 <field name="lab_assiatant"/>
                 <field name="in_charge"/>
                 <field name="state" widget="badge" decoration-success="state == 'submit'"
@@ -20,39 +20,88 @@
         </field>
     </record>
 
+    <record id="milk_cleaning_search_view" model="ir.ui.view">
+        <field name="name">milk.cleaning.search</field>
+        <field name="model">milk.cleaning</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="date"/>
+                <field name="chilling_center_id"/>
+                <field name="warehouse_id"/>
+                <field name="state"/>
+                <separator/>
+                <group expand="0" name="group_by" string="Group By">
+                    <filter name="chilling_center" string="Chilling Center" domain="[]"
+                            context="{'group_by' : 'chilling_center_id'}"/>
+                    <filter name="warehouse" string="Collection Point" context="{'group_by': 'warehouse_id'}"/>
+                    <filter name="date" string="Date" context="{'group_by': 'date'}"/>
+                    <filter name="state" string="Status" context="{'group_by': 'state'}"/>
+                </group>
+                <separator/>
+                <filter name="submit" string="Submitted" domain="[('state', '=', 'submit')]"/>
+                <filter name="draft" string="Draft" domain="[('state', '=', 'draft')]"/>
+            </search>
+        </field>
+    </record>
+
+
+
+<!--    &lt;!&ndash; Server Action to Open Wizard &ndash;&gt;-->
+<!--    <record id="action_milk_cleaning_export_excel" model="ir.actions.server">-->
+<!--        <field name="name">Export Milk Cleaning Report</field>-->
+<!--        <field name="model_id" ref="model_milk_cleaning"/>-->
+<!--        <field name="binding_model_id" ref="model_milk_cleaning"/>-->
+<!--        <field name="binding_view_types">list,form</field>-->
+<!--        <field name="state">code</field>-->
+<!--        <field name="code">-->
+<!--            action = {-->
+<!--            'name': 'Generate Milk Cleaning Report',-->
+<!--            'type': 'ir.actions.act_window',-->
+<!--            'res_model': 'milk.cleaning.report.wizard',-->
+<!--            'view_mode': 'form',-->
+<!--            'target': 'new',-->
+<!--            'context': {},-->
+<!--            }-->
+<!--        </field>-->
+<!--    </record>-->
+
     <record id="view_milk_cleaning_form" model="ir.ui.view">
         <field name="name">milk.cleaning.form</field>
         <field name="model">milk.cleaning</field>
         <field name="arch" type="xml">
-            <form string="Milk Cleaning" duplicate="false">
+            <form string="Daily CIP &amp; Cleaning" duplicate="false">
                 <header>
                     <button name="button_submit" string="Submit" type="object" class="btn-outline-info" icon="fa-check"
                             invisible="state != 'draft'"/>
 
-                    <button name="action_export_excel" type="object" string="Export Excel" class="btn-info"
+                    <button name="action_export_excel" type="object" string="Milk Cleaning Report" class="btn-info"
                             invisible="state != 'submit'" icon="fa-file-excel-o"/>
 
                     <field name="state" widget="statusbar"/>
                 </header>
                 <sheet>
                     <div class="oe_title">
-                        <label for="name">Milk Cleaning Reference</label>
+                        <label for="name">Cleaning Reference</label>
                         <h1>
                             <field name="name"/>
                         </h1>
                     </div>
                     <group>
-                        <field name="chilling_center_id" options="{'no_create': True, 'no_edit': True}" readonly="state == 'submit'"/>
-                        <field name="warehouse_id" options="{'no_create': True, 'no_edit': True}" readonly="state == 'submit'"
+                        <field name="chilling_center_id" options="{'no_create': True, 'no_edit': True}"
+                               readonly="state == 'submit'"/>
+                        <field name="warehouse_id" options="{'no_create': True, 'no_edit': True}"
+                               readonly="state == 'submit'"
                                domain="[('company_id', '=', chilling_center_id)]"/>
                         <field name="date" readonly="state == 'submit'"/>
                     </group>
 
                     <group string="Cleaning Information">
                         <group>
-                            <field name="cip_start_time" readonly="state == 'submit'"/>
-                            <field name="cip_end_time" readonly="state == 'submit'"/>
-                            <field name="total_time" readonly="state == 'submit'"/>
+                            <field name="current_stock"/>
+                            <field name="cip_start_time" readonly="state == 'submit'" required="current_stock &lt;= 0"/>
+                            <field name="cip_end_time" readonly="state == 'submit'" required="current_stock &lt;= 0"/>
+                            <field name="total_time" readonly="state == 'submit'" widget="float_time"/>
                             <field name="seventy_five_hot_water" readonly="state == 'submit'"/>
                             <field name="three_su_one_twenty" readonly="state == 'submit'"/>
                             <field name="seventy_eighty_hot_water" readonly="state == 'submit'"/>
@@ -106,7 +155,7 @@
     </record>
 
     <record id="action_milk_cleaning" model="ir.actions.act_window">
-        <field name="name">Milk Cleaning</field>
+        <field name="name">Daily CIP &amp; Cleaning</field>
         <field name="res_model">milk.cleaning</field>
         <field name="view_mode">list,form</field>
         <field name="help" type="html">
@@ -121,7 +170,7 @@
               web_icon="milk_collection,static/description/icon.png"/>
 
     <menuitem id="menu_milk_cleaning"
-              name="Milk Cleaning"
+              name="Daily CIP &amp; Cleaning"
               parent="menu_milk_collection_root"
               action="action_milk_cleaning"
               sequence="10"/>

@@ -22,6 +22,13 @@ class InheritFleetTrip(models.Model):
             trip._create_draft_gate_out()
             return res
 
+    def action_cancel(self):
+        for trip in self:
+            res = super(InheritFleetTrip, trip).action_cancel()
+            trip.gate_out_id.state = 'cancelled'
+            return res
+
+
 class TankerOut(models.Model):
     _name = 'tanker.entry.out'
     _inherit = ["mail.thread", "mail.activity.mixin"]
@@ -39,7 +46,7 @@ class TankerOut(models.Model):
         required=True,
         tracking=True
     )
-    movement_type = fields.Selection( string='Movement Type', related='trip_id.movement_type', store=True)
+    movement_type = fields.Selection(string='Movement Type', related='trip_id.movement_type', store=True)
 
     # Related fields from trip
     vehicle_id = fields.Many2one(
@@ -79,7 +86,15 @@ class TankerOut(models.Model):
     )
 
     log_id = fields.Many2one('fleet.vehicle.log', string='Log')
+    fc_lock_no = fields.Char('FC Lock No', related='vehicle_id.fc_current_lock_number', store=True)
+    mc_lock_no = fields.Char('MC Lock No', related='vehicle_id.mc_current_lock_number', store=True)
+    rc_lock_no = fields.Char('RC Lock No', related='vehicle_id.rc_current_lock_number', store=True)
 
+    outlet_seal_no = fields.Char(
+        string='Outlet Seal Number',
+        related='vehicle_id.outlet_lock_number',
+        store=True
+    )
     # Reference to tanker entry for time tracking
     # tanker_entry_id = fields.Many2one(
     #     'tanker.entry.in',
@@ -117,7 +132,8 @@ class TankerOut(models.Model):
     )
     state = fields.Selection([
         ('draft', 'Draft'),
-        ('done', 'Done')
+        ('done', 'Done'),
+        ('cancelled', 'Cancelled'),
     ], string='Status', default='draft', tracking=True)
 
     # Computed methods
@@ -175,8 +191,8 @@ class TankerOut(models.Model):
         #     raise UserError("Please enter the Starting Odometer reading before Gate Out.")
         log_sudo = self.env['fleet.vehicle.log'].sudo()
         out_log = log_sudo._create_trip_log(trip_id=self.trip_id.id, company_id=self.env.company.id,
-                                           event_type='gate_out', time_stamp=self.gate_out_datetime,
-                                           remarks=f'Automated Gate Out at {self.env.company.name}')
+                                            event_type='gate_out', time_stamp=self.gate_out_datetime,
+                                            remarks=f'Automated Gate Out at {self.env.company.name}')
         self.log_id = out_log.id
         self.trip_id.write({'state': 'in_progress', 'trip_start_time': self.gate_out_datetime, 'gate_out_id': self.id})
         self.write({'state': 'done'})

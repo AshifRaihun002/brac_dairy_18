@@ -23,3 +23,6 @@ class ResConfigSettings(models.TransientModel):
                                                        check_company=True,
                                                        related='company_id.brac_cash_requisition_account_id',
                                                        readonly=False)
+
+    fund_transfer_journal_id = fields.Many2one('account.journal', string="Fund Transfer Journal", check_company=True,
+                                               config_parameter='bdfp_account.fund_transfer_journal_id', readonly=False)

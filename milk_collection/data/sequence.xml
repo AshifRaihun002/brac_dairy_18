@@ -23,4 +23,20 @@
         <field name="padding">5</field>
         <field name="company_id" eval="False"/>
     </record>
+
+    <record id="seq_producer_service" model="ir.sequence">
+        <field name="name">Producer Service Sequence</field>
+        <field name="code">producer.service</field>
+        <field name="prefix">PS-</field>
+        <field name="padding">6</field>
+        <field name="company_id" eval="False"/>
+    </record>
+
+    <record id="seq_producer_service_sale" model="ir.sequence">
+        <field name="name">Producer Service Sale Order</field>
+        <field name="code">sale.order.producer.service</field>
+        <field name="padding">6</field>
+        <field name="prefix">PSO-</field>
+        <field name="company_id" eval="False"/>
+    </record>
 </odoo>

@@ -1,6 +1,3 @@
-/* title/head section */
-
-/* End title/head section */
 
 /* sub title section */
 .sub-title>div>strong,
@@ -32,7 +29,10 @@
 /* End sub title section */
 
 /* Table section */
-table,
+
+
+/*
+o_list_renderer > table,
 th,
 td {
     border: 1px solid black;
@@ -42,20 +42,24 @@ td {
 
 th {
     vertical-align: middle;
+}*/
+
+/* Apply only to tables inside .o_notebook_content */
+.o_notebook_content table,
+.o_notebook_content th,
+.o_notebook_content td {
+    border: 1px solid black;
+    border-collapse: collapse;
+    text-align: center;
 }
 
-.b-rm-r {
-    border-right-style: none;
+.o_notebook_content th {
+    vertical-align: middle;
 }
 
-.b-rm-l {
-    border-left-style: none;
-}
-
-.b-rm-t {
-    border-top-style: none;
-}
-
-.b-rm-b {
-    border-bottom-style: none;
+.o_field_x2many_list_row_add > a {
+    text-align: left;
+    display: block;
+    margin-left: 10px;
+    padding-left: 10px;
 }

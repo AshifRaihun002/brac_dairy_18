@@ -163,13 +163,11 @@ class LetterOfCredit(models.Model):
                                               compute="_compute_incoming_picking_count")
 
     def get_lc_cost_line_values(self):
-        """Auto-fill those fields that are related to the LC product"""
+        """Auto-fill LC cost lines from general LC templates (company-based)."""
         self.ensure_one()
-        lc_product_ids = self.lc_lines.mapped('product_id')
-        if not lc_product_ids:
-            return
 
-        lc_templates = self.env['landed.cost.template'].search([('product_id', 'in', lc_product_ids.ids)])
+        # Fetch all templates for the company of this LC
+        lc_templates = self.env['landed.cost.template'].search([('company_id', '=', self.company_id.id)])
         if not lc_templates:
             return
 
@@ -179,8 +177,7 @@ class LetterOfCredit(models.Model):
                 lc_cost_line_vals.append((
                     0, 0, {
                         'lc_id': self.id,
-                        'lc_product_id': template.product_id.id,
-                        'product_id': line.product_id.id,
+                        'product_id': line.product_id.id,  # still keep product if cost line uses it
                         'landed_cost_type': line.landed_cost_type,
                         'split_method': line.split_method,
                         'account_id': line.account_id.id,
@@ -256,7 +253,7 @@ class LetterOfCredit(models.Model):
 
     voucher_number = fields.Many2one('account.move', string="Custom Duty Payment", readonly=True)
     lc_margin_voucher_number = fields.Many2one('account.move', string="Margin Payment", readonly=False)
-    lc_vendor_voucher = fields.Many2one('account.move', string="Vendor Payment", readonly=False)
+    lc_vendor_voucher = fields.Many2one('account.move', string="Vendor Payment info", readonly=False)
 
     lc_total_amount_bdt = fields.Float(
         string="Total Amount (BDT)",
@@ -299,6 +296,20 @@ class LetterOfCredit(models.Model):
     custom_duty_journal_count = fields.Integer(
         string="Custom Duty Journal Count",
         compute="_compute_custom_duty_journal_count",
+    )
+
+    shipment_ids = fields.One2many(
+        "lc.shipment",
+        "lc_id",
+        string="Shipments",
+        copy=False
+    )
+
+
+
+    shipment_count = fields.Integer(
+        string="Shipment Count",
+        compute="_compute_shipment_count"
     )
 
     @api.depends('lc_cost_line_ids.amount')
@@ -350,6 +361,80 @@ class LetterOfCredit(models.Model):
             'context': {'create': False},
             'target': 'current',
         }
+
+    def action_lc_open(self):
+        """Action to set LC state to 'lc_open' and update vendor information"""
+        self.ensure_one()
+
+        if not self.lc_number:
+            raise ValidationError(
+                _("Please provide L/C Number for opening the Letter of Credit.")
+            )
+
+        # Check if there are any purchase orders in purchase/done state
+        done_po = self.po_id.filtered(
+            lambda po: po.state in ("purchase", "done")
+        )
+
+        if not done_po:
+            raise ValidationError(_("You must have at least one purchase order in 'Purchase' or 'Done' state."))
+
+        # Process each purchase order to update vendor information
+        for po in done_po:
+            po_partner = po.partner_id
+
+            if po_partner:
+                vals = {
+                    "name": f"#{self.lc_number}",
+                    "property_product_pricelist": po_partner.property_product_pricelist.id if po_partner.property_product_pricelist else False,
+                    "credit_limit": po_partner.credit_limit,
+                    "property_purchase_currency_id": self.currency_id.id,  # Use LC's currency for vendor
+                    "total_due": po_partner.total_due,
+                    "total_overdue": po_partner.total_overdue,
+                    "user_id": po_partner.user_id.id if po_partner.user_id else False,
+                    "trust": po_partner.trust,
+                    "company_type": po_partner.company_type,
+                }
+
+                # Create new partner with context to bypass constraints
+                new_partner = po_partner.with_context(creating_lc_partner=True).copy(vals)
+
+                # Update PO - set new partner and currency from LC
+                update_vals = {
+                    'partner_id': new_partner.id,
+                }
+
+                # Only update currency if this is a foreign purchase
+                if self.purchase_process == 'foreign_purchase':
+                    update_vals['currency_id'] = self.currency_id.id
+
+                po.write(update_vals)
+
+                # Update related pickings with new partner
+                if po.picking_ids:
+                    po.picking_ids.write({'partner_id': new_partner.id})
+
+                # Set stock locations for new partner
+                if po_partner.property_stock_customer:
+                    new_partner.with_context(creating_lc_partner=True).write({
+                        'property_stock_customer': po_partner.property_stock_customer.id
+                    })
+                if po_partner.property_stock_supplier:
+                    new_partner.with_context(creating_lc_partner=True).write({
+                        'property_stock_supplier': po_partner.property_stock_supplier.id
+                    })
+
+        # Update LC state to lc_open
+        self.write({'state': 'lc_open'})
+
+        # Post message in chatter
+        self.message_post(
+            body=_(
+                "Letter of Credit opened. Vendor information updated for related purchase orders."
+            )
+        )
+
+        return True
 
     def action_open_vendor_bill_wizard(self):
         return {
@@ -657,7 +742,7 @@ class LetterOfCredit(models.Model):
         self.write({'state': 'draft'})
 
     def action_done(self):
-        if self.filtered(lambda lc: lc.state != "confirm"):
+        if self.filtered(lambda lc: lc.state != "lc_open"):
             raise ValidationError(
                 _("You can only complete the L/C once it has been LC Document.")
             )
@@ -772,30 +857,16 @@ class LetterOfCredit(models.Model):
         if not done_po:
             raise ValidationError(_("You must have at least one purchase order."))
 
+        # Only update currency for foreign purchases without changing vendor
         for po in done_po:
-            po_partner = po.partner_id
+            update_vals = {}
 
-            if po_partner:
-                vals = {
-                    # Remove or handle the stock location fields
-                    "property_product_pricelist": po_partner.property_product_pricelist.id if po_partner.property_product_pricelist else False,
-                    "credit_limit": po_partner.credit_limit,
-                    "total_due": po_partner.total_due,
-                    "total_overdue": po_partner.total_overdue,
-                    "user_id": po_partner.user_id.id if po_partner.user_id else False,
-                    "trust": po_partner.trust,
-                    "company_type": po_partner.company_type,
-                }
-                # Create the new partner first
-                new_partner = po_partner
-                # Then set the stock locations separately
-                if po_partner.property_stock_customer:
-                    new_partner.property_stock_customer = po_partner.property_stock_customer.id
-                if po_partner.property_stock_supplier:
-                    new_partner.property_stock_supplier = po_partner.property_stock_supplier.id
+            # Only update currency if this is a foreign purchase
+            if self.purchase_process == 'foreign_purchase' and po.currency_id != self.currency_id:
+                update_vals['currency_id'] = self.currency_id.id
 
-                # po.partner_id = new_partner
-                po.picking_ids.write({"partner_id": new_partner.id})
+            if update_vals:
+                po.write(update_vals)
 
         keep_lc_offer = (
             self.env["ir.config_parameter"].sudo().get_param("brac_lc_process.keep_lc_offer")
@@ -816,7 +887,6 @@ class LetterOfCredit(models.Model):
                 )
 
         self.write({"state": "done"})
-
     @api.ondelete(at_uninstall=False)
     def _unlink_except_confirmed(self):
         for order in self:
@@ -1074,6 +1144,64 @@ class LetterOfCredit(models.Model):
     #             'view_mode': 'form',
     #         }
 
+    def _compute_shipment_count(self):
+        for lc in self:
+            lc.shipment_count = len(lc.shipment_ids)
+
+    def action_create_shipment(self):
+        self.ensure_one()
+
+        # Prepare wizard lines with available quantities
+        wizard_lines = []
+        for line in self.lc_lines:
+            if line.remaining_qty > 0:
+                wizard_lines.append((0, 0, {
+                    'lc_line_id': line.id,
+                    'quantity': 0.0  # Default to 0
+                }))
+
+        if not wizard_lines:
+            raise UserError(_("No products available for shipment."))
+
+        # Create and return wizard action
+        wizard = self.env['lc.shipment.wizard'].create({
+            'lc_id': self.id,
+            'shipment_line_ids': wizard_lines
+        })
+
+        return {
+            'name': _('Create LC Shipment'),
+            'view_mode': 'form',
+            'res_model': 'lc.shipment.wizard',
+            'res_id': wizard.id,
+            'type': 'ir.actions.act_window',
+            'target': 'new',
+            'context': self.env.context,
+        }
+
+    def action_view_shipments(self):
+        self.ensure_one()
+        action = {
+            'name': _('LC Shipments'),
+            'type': 'ir.actions.act_window',
+            'res_model': 'lc.shipment',
+            'view_mode': 'list,form',
+            'domain': [('lc_id', '=', self.id)],
+            'context': {
+                'default_lc_id': self.id,
+                'create': True,
+                'edit': True,
+            },
+        }
+
+        # If there's only one shipment, open it in form view directly
+        if self.shipment_count == 1:
+            action['view_mode'] = 'form'
+            action['res_id'] = self.shipment_ids[0].id
+            action['views'] = [(False, 'form')]
+
+        return action
+
     def action_create_lc_payment_entry(self):
         for record in self:
             if not record.partner_id:
@@ -1261,6 +1389,23 @@ class LetterCreditLine(models.Model):
         store=True,
         currency_field='company_currency_id'
     )
+    remaining_qty = fields.Float(
+        string="Remaining Quantity",
+        compute='_compute_remaining_qty',
+        store=True,
+        digits='Product Unit of Measure'
+    )
+
+    shipped_qty = fields.Float(
+        string="Shipped Quantity",
+        default=0.0,
+        digits='Product Unit of Measure'
+    )
+
+    @api.depends('product_qty', 'shipped_qty')
+    def _compute_remaining_qty(self):
+        for line in self:
+            line.remaining_qty = line.product_qty - line.shipped_qty
 
     @api.depends('product_qty', 'price_unit')
     def _compute_amount(self):
@@ -1339,12 +1484,6 @@ class LetterCreditCostLine(models.Model):
     ]
 
     lc_id = fields.Many2one("letter.credit", string="LC Reference", ondelete="cascade", required=True, index=True)
-
-    lc_product_id = fields.Many2one(
-        "product.product",
-        string="LC Product",
-        domain=[("type", "=", "consu")],
-    )
 
     product_id = fields.Many2one(
         "product.product",

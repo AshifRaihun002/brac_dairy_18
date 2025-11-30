@@ -10,7 +10,7 @@
                 <header>
                     <field name="active_status" widget="statusbar" invisible="not is_farmer and not is_society_manager"/>
                     <button name="action_export_producer_excel" type="object"
-                            string="Export Excel" class="btn-primary"/>
+                            string="Producer Information Report" class="btn-primary"/>
                 </header>
             </xpath>
             <!--            <xpath expr="//widget[@name='web_ribbon']" position="after">-->
@@ -41,23 +41,34 @@
                        options="{'no_quick_create': True}"/>
             </xpath>
 
+            <xpath expr="//sheet/notebook/page[@name='contact_addresses']" position="attributes">
+                    <attribute name="autofocus">0</attribute>
+            </xpath>
+
             <xpath expr="//sheet/notebook/page[@name='contact_addresses']" position="before">
                 <page string="Producer Information" name="producer_info_page"
                       invisible="not is_farmer and not is_society_manager">
                     <group>
                         <group>
                             <field name="registration_id" readonly="1" force_save="1"/>
-                            <field name="chilling_center_producer_code"/>
+                            <field name="chilling_center_producer_code" readonly="1" force_save="1"/>
                             <field name="producer_code" readonly="1" force_save="1"/>
                             <field name="collection_point_id" readonly="1" force_save="1"/>
                             <field name="area_id"/>
                             <field name="region_id"/>
                             <field name="father_husband_name"/>
                             <field name="nationality"/>
+                            <field name="milk_sale_of_previous_company"/>
+                        </group>
+
+                        <group>
+                            <field name="religion"/>
+                            <field name="blood_group"/>
                             <field name="gender"/>
                             <field name="marital_status"/>
                             <field name="nid_number"/>
                             <field name="registration_date"/>
+                            <field name="approved_date" readonly="1" force_save="1"/>
                             <field name="nominee_attachment"/>
                             <field name="nominee_name"/>
                             <field name="spouse_name"/>
@@ -68,7 +79,8 @@
                 <page string="Cattle Information" name="cattle_info_page"
                       invisible="not is_farmer and not is_society_manager">
                     <group>
-                        <group string="Cows">
+                        <group string="Cattles">
+                            <field name="bulls" readonly="update_cattle_info == False"/>
                             <field name="cross" readonly="update_cattle_info == False"/>
                             <field name="local_cows" readonly="update_cattle_info == False"/>
                             <field name="heifer" readonly="update_cattle_info == False"/>
@@ -103,6 +115,33 @@
                         </group>
                     </group>
                 </page>
+
+                <page string="Transfer History" name="transfer_history_page" invisible="not producer_transfer_line_ids">
+                    <field name="producer_transfer_line_ids" readonly="1">
+                        <list>
+                            <field name="transfer_date"/>
+                            <field name="source_company_id"/>
+                            <field name="destination_company_id"/>
+                            <field name="source_collection_point_id"/>
+                            <field name="destination_collection_point_id"/>
+                            <field name="previous_legacy_id"/>
+                            <field name="new_legacy_id"/>
+                            <field name="transfer_id"/>
+                        </list>
+                    </field>
+                </page>
+
+                <page string="Activation/Deactivation History" name="activation_history_page"
+                      invisible="not producer_history_change_line_ids">
+                    <field name="producer_history_change_line_ids" readonly="1">
+                        <list>
+                            <field name="date"/>
+                            <field name="type"/>
+                            <field name="remarks"/>
+                            <field name="status_change_id"/>
+                        </list>
+                    </field>
+                </page>
             </xpath>
         </field>
     </record>
@@ -135,7 +174,18 @@
         </field>
     </record>
 
-     <record id="stock_warehouse_producers" model="ir.ui.view">
+    <!-- Server Action -->
+    <record id="action_export_producer_excel" model="ir.actions.server">
+        <field name="name">Producer Information Report</field>
+        <field name="model_id" ref="base.model_res_partner"/>
+        <field name="binding_model_id" ref="base.model_res_partner"/>
+        <field name="state">code</field>
+        <field name="code">action = records.action_export_producer_excel()</field>
+        <field name="binding_type">action</field>
+    </record>
+
+
+    <record id="stock_warehouse_producers" model="ir.ui.view">
         <field name="name">stock.warehouse.producer</field>
         <field name="model">stock.warehouse</field>
         <field name="inherit_id" ref="stock.view_warehouse"/>

@@ -1,5 +1,7 @@
 from datetime import datetime
 
+from reportlab.lib.pagesizes import elevenSeventeen
+
 from odoo import api, fields, models, _
 from odoo.exceptions import ValidationError
 
@@ -9,36 +11,58 @@ class ProcurementProcessRequisitionLine(models.Model):
     _description = 'Procurement process Requisition Line'
 
     requisition_line_id = fields.Many2one('brac.purchase.requisition.line', string='Requisition Line')
-    product_uom_qty = fields.Float(string='Quantity', related='requisition_line_id.product_uom_qty')
-    product_id = fields.Many2one('product.product', string='Product', related='requisition_line_id.product_id')
-    price_unit = fields.Float(string='Unit Price', related='requisition_line_id.price_unit')
+    product_uom_qty = fields.Float(string='Quantity')
+    product_id = fields.Many2one('product.product', string='Product', )
+    price_unit = fields.Float(string='Unit Price')
     selected = fields.Boolean(
         string='Selected'
     )
     specification = fields.Text(
-        string='Specification', related='requisition_line_id.specification'
+        string='Specification',
     )
     uom_id = fields.Many2one(
         comodel_name='uom.uom',
         string='Unit of Measure',
-        related='requisition_line_id.uom_id',  # Only show UoMs under the product's UoM category
     )
     subtotal = fields.Float(
-        string='Approximate Cost',
-        related='requisition_line_id.subtotal',
+        string='Approximate Cost', compute='_compute_subtotal',
         store=True
     )
     process_id = fields.Many2one('procurement.process', string='Process')
     is_processed = fields.Boolean(string='Processed', default=False)
     remarks = fields.Text(
         string='Remarks',
-        translate=True, related='requisition_line_id.remarks'
+        translate=True
     )
+
+    @api.depends('product_uom_qty', 'price_unit')
+    def _compute_subtotal(self):
+        for line in self:
+            line.subtotal = line.product_uom_qty * line.price_unit
+
+
+    @api.onchange('product_uom_qty')
+    def _check_qo_quantity_validation(self):
+        for rec in self:
+            if rec.requisition_line_id:
+                re_line = rec.requisition_line_id
+
+                allowed_qty = re_line.product_uom_qty - re_line.total_procure_qty
+
+                if rec.product_uom_qty > allowed_qty:
+                    raise ValidationError(_(
+                        "The ordered quantity (%s) exceeds the remaining quota from the Requisition (%s remaining)."
+                    ) % (rec.product_uom_qty, allowed_qty))
 
     def unlink(self):
         for rec in self:
             if rec.is_processed:
                 raise ValidationError(_('This line is already processed.'))
+
+            # Remove the requisition line from requisition_item_ids if it exists
+            if rec.process_id and rec.requisition_line_id:
+                # Remove the specific requisition_line_id from the Many2many field
+                rec.process_id.requisition_item_ids = [(3, rec.requisition_line_id.id)]
 
         return super().unlink()
 
@@ -303,6 +327,11 @@ class ProcurementProcess(models.Model):
         string='Purchase Requisition',
         default=lambda self: self.env.context.get('requisition_ids')
     )
+    requisition_item_ids = fields.Many2many(
+        comodel_name='brac.purchase.requisition.line',
+        string='Purchase Requisition Items',
+        default=lambda self: self.env.context.get('requisition_item_ids')
+    )
     requisition_line_ids = fields.One2many(
         comodel_name='procurement.process.requisition.line',
         inverse_name='process_id',
@@ -371,7 +400,6 @@ class ProcurementProcess(models.Model):
         string='FA Vendor',
         related='fa_order_id.vendor_name.name',
         readonly=False,
-        state=True
     )
     single_so_order_id = fields.Many2one(
         'single.source.req',
@@ -658,6 +686,20 @@ class ProcurementProcess(models.Model):
         }
 
     def action_view_purchase_orders(self):
+        self.ensure_one()
+        action = {
+            'type': 'ir.actions.act_window',
+            'name': _('Purchase Orders'),
+            'view_mode': 'list,form',
+            'res_model': 'purchase.order',
+            'domain': [('procurement_process_id', '=', self.id)],
+            'context': {
+                'default_procurement_id': self.id,
+                'create': False,
+            }
+        }
+
+    def action_view_purchase_orders_fa(self):
         """Action to view related purchase orders"""
         self.ensure_one()
 
@@ -689,21 +731,63 @@ class ProcurementProcess(models.Model):
 
         return super().unlink()
 
+    # @api.onchange('requisition_ids')
+    # def onchange_requisition_ids(self):
+    #     self.ensure_one()
+    #     if not self.requisition_item_ids and self.requisition_ids:
+    #         requisition_line_ids = self.requisition_ids.line_ids
+    #         self.requisition_line_ids = [
+    #             [0, 0, {'requisition_line_id': line.id}] for line in eligible_lines
+    #         ]
+    #
+    #         # Update Many2many field
+    #         self.requisition_item_ids = [(6, 0, eligible_lines.ids)]
+    #
+    # @api.onchange('requisition_item_ids')
+    # def onchange_requisition_item_ids(self):
+    #     if self.requisition_item_ids:
+    #         requisition_line_ids = self.requisition_item_ids
+    #         self.requisition_line_ids = [
+    #             [0, 0, {'requisition_line_id': line.id}] for line in requisition_line_ids.filtered(
+    #                 lambda line: not line.procurement_process_line_ids.filtered(
+    #                     lambda line: line.pp_id.state != 'cancel'
+    #                 )
+    #             )
+    #         ]
+    #         self.requisition_ids = requisition_line_ids.requisition_id
+
     @api.onchange('requisition_ids')
     def onchange_requisition_ids(self):
+        if self.env.context.get('skip_onchange'):
+            return
         self.ensure_one()
-        if self.requisition_ids:
+        if not self.requisition_item_ids and self.requisition_ids:
             requisition_line_ids = self.requisition_ids.line_ids
-            self.requisition_line_ids = [
-                [0, 0, {'requisition_line_id': line.id}] for line in requisition_line_ids.filtered(
-                    lambda line: not line.procurement_process_line_ids.filtered(
-                        lambda line: line.pp_id.state != 'cancel'
-                    )
+            eligible_lines = requisition_line_ids.filtered(
+                lambda req_line: not req_line.procurement_process_line_ids.filtered(
+                    lambda proc_line: proc_line.pp_id.state != 'cancel'
                 )
+            )
+            self.requisition_line_ids = [
+                [0, 0, {'requisition_line_id': line.id}] for line in eligible_lines
             ]
+            self.requisition_item_ids = [(6, 0, eligible_lines.ids)]
 
-        else:
-            self.requisition_line_ids = [[6, 0, []]]
+    @api.onchange('requisition_item_ids')
+    def onchange_requisition_item_ids(self):
+        if self.env.context.get('skip_onchange'):
+            return
+        if self.requisition_item_ids:
+            requisition_line_ids = self.requisition_item_ids
+            eligible_lines = requisition_line_ids.filtered(
+                lambda req_line: not req_line.procurement_process_line_ids.filtered(
+                    lambda proc_line: proc_line.pp_id.state != 'cancel'
+                )
+            )
+            self.requisition_line_ids = [
+                [0, 0, {'requisition_line_id': line.id}] for line in eligible_lines
+            ]
+            self.requisition_ids = requisition_line_ids.mapped('requisition_id')
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -757,6 +841,7 @@ class ProcurementProcess(models.Model):
 
         lot_no = 'Lot' + str(self.last_lot_sequence + 1)
         procurement_line_vals = []
+        requisition_lines_to_update = self.env['brac.purchase.requisition.line']
 
         for line in selected_lines:
             if line.is_processed:
@@ -782,6 +867,13 @@ class ProcurementProcess(models.Model):
 
             # Mark the line as processed
             line.is_processed = True
+
+            if line.requisition_line_id:
+                requisition_lines_to_update |= line.requisition_line_id
+
+                # Bulk update process_state for better performance
+        if requisition_lines_to_update:
+            requisition_lines_to_update.write({'pro_state': True})
 
         self.line_ids = procurement_line_vals
         self.last_lot_sequence += 1
@@ -818,6 +910,7 @@ class ProcurementProcess(models.Model):
 
         rfq_id = self.fa_order_id.rfq_id.id if self.fa_order_id.rfq_id else False
         procurement_method = self.procurement_method
+        concern_department = self.fa_order_id.concern_dept.id
 
         # Prepare PO values
         po_vals = {
@@ -830,6 +923,8 @@ class ProcurementProcess(models.Model):
             'picking_type_id': picking_type.id,
             'rfq_id': rfq_id,
             'procurement_method': procurement_method,
+            'procurement_id': self.id,
+            'concern_dept': concern_department,
         }
 
         # Prepare PO line values with validations
@@ -854,41 +949,41 @@ class ProcurementProcess(models.Model):
             remaining_qty = fa_line.product_uom_qty - fa_line.total_po_qty
 
             # Check if FA line has any remaining quantity
-            if remaining_qty <= 0:
-                raise ValidationError(_(
-                    "No remaining quantity available for product %(product)s in Framework Agreement!\n"
-                    "Total quantity: %(total)s, Already ordered: %(ordered)s, Remaining: %(remaining)s"
-                ) % {
-                                          'product': line.product_id.display_name,
-                                          'total': fa_line.product_uom_qty,
-                                          'ordered': fa_line.total_po_qty,
-                                          'remaining': remaining_qty
-                                      })
+            # if remaining_qty <= 0:
+            #     raise ValidationError(_(
+            #         "No remaining quantity available for product %(product)s in Framework Agreement!\n"
+            #         "Total quantity: %(total)s, Already ordered: %(ordered)s, Remaining: %(remaining)s"
+            #     ) % {
+            #                               'product': line.product_id.display_name,
+            #                               'total': fa_line.product_uom_qty,
+            #                               'ordered': fa_line.total_po_qty,
+            #                               'remaining': remaining_qty
+            #                           })
 
             # Validate quantity doesn't exceed remaining quantity
-            if line.product_uom_qty > remaining_qty:
-                raise ValidationError(_(
-                    "Quantity for product %(product)s exceeds remaining quantity in Framework Agreement!\n"
-                    "Requested: %(requested)s, Available: %(available)s\n"
-                    "Total FA quantity: %(total)s, Already ordered: %(ordered)s"
-                ) % {
-                                          'product': line.product_id.display_name,
-                                          'requested': line.product_uom_qty,
-                                          'available': remaining_qty,
-                                          'total': fa_line.product_uom_qty,
-                                          'ordered': fa_line.total_po_qty
-                                      })
+            # if line.product_uom_qty > remaining_qty:
+            #     raise ValidationError(_(
+            #         "Quantity for product %(product)s exceeds remaining quantity in Framework Agreement!\n"
+            #         "Requested: %(requested)s, Available: %(available)s\n"
+            #         "Total FA quantity: %(total)s, Already ordered: %(ordered)s"
+            #     ) % {
+            #                               'product': line.product_id.display_name,
+            #                               'requested': line.product_uom_qty,
+            #                               'available': remaining_qty,
+            #                               'total': fa_line.product_uom_qty,
+            #                               'ordered': fa_line.total_po_qty
+            #                           })
 
             # Validate price
-            if line.price_unit > fa_line.price_unit:
-                raise ValidationError(_(
-                    "Unit price for product %(product)s exceeds Framework Agreement price!\n"
-                    "Your price: %(your_price)s, FA price: %(fa_price)s"
-                ) % {
-                                          'product': line.product_id.display_name,
-                                          'your_price': line.price_unit,
-                                          'fa_price': fa_line.price_unit
-                                      })
+            # if line.price_unit > fa_line.price_unit:
+            #     raise ValidationError(_(
+            #         "Unit price for product %(product)s exceeds Framework Agreement price!\n"
+            #         "Your price: %(your_price)s, FA price: %(fa_price)s"
+            #     ) % {
+            #                               'product': line.product_id.display_name,
+            #                               'your_price': line.price_unit,
+            #                               'fa_price': fa_line.price_unit
+            #                           })
 
             # Prepare PO line values
             line_vals = {
@@ -1055,17 +1150,22 @@ class ProcurementProcess(models.Model):
             concern_departments = procurement.requisition_ids.mapped('concern_dept')
             if len(set(concern_departments)) > 1:
                 raise ValidationError(_("Multiple requisitions have different concern departments."))
-            # Create the RFQ record
+
+            requesting_department = procurement.requisition_ids.mapped('requesting_dept')
+            if len(set(requesting_department)) > 1:
+                raise ValidationError(_("Multiple Requisition have Different Concern Department"))
 
             rfq_name = self.env['ir.sequence'].next_by_code('request.for.quotation', datetime.today()) or '/'
             rfq = self.env['request.for.quotation'].create({
                 'name': rfq_name,  # Set the name of the RFQ
                 'lot_number': procurement.lot_number,
-                'initiator': procurement.initiator.id,  # Set the initiator
+                'initiator': self.env.user.id,  # Set the initiator
                 'requisition_date': fields.Date.today(),  # Set the requisition date
                 'req_ids': procurement.requisition_ids,
                 # 'purchase_type': procurement.requisition_ids.purchase_type ,
                 'purchase_type': purchase_types[0] if purchase_types else False,
+                'department_name': requesting_department[0].id if requesting_department else False,
+                'technical_partner_id': requesting_department.manager_id.id if requesting_department and requesting_department.manager_id else False,
                 'concern_dept': concern_departments[0].id if concern_departments else False,
                 'state': 'draft',  # Initial state of the RFQ
                 'procurement_method': procurement.procurement_method,  # Set the procurement method
@@ -1089,6 +1189,7 @@ class ProcurementProcess(models.Model):
                     'subtotal': line.subtotal,
                     'rfq_id': rfq.id,  # Link to the RFQ
                     'requisition_id': line.requisition_id.id,
+                    'lead_time': line.requisition_line_id.lead_time,
                     'requisition_line_id': line.requisition_line_id.id,
                 })
             procurement.write({
@@ -1195,15 +1296,26 @@ class ProcurementProcess(models.Model):
 
             # 🔹 Step 5: Validate purchase types (must be consistent)
             purchase_types = procurement.requisition_ids.mapped('purchase_type')
+            concern_dept_records = procurement.requisition_ids.mapped('concern_dept')
             if len(set(purchase_types)) > 1:
                 raise ValidationError(_("Multiple requisitions have different purchase types."))
 
+            if len(set(concern_dept_records)) > 1:
+                raise ValidationError(
+                    _("Multiple Concern Department In Multiple Requisition must be same Concern Department"))
+
             # 🔹 Step 6: Common data for PO creation
             rfq_id = False
-            if procurement.line_ids and procurement.line_ids[0].last_po_id and procurement.line_ids[0].last_po_id.rfq_id:
+            if procurement.line_ids and procurement.line_ids[0].last_po_id and procurement.line_ids[
+                0].last_po_id.rfq_id:
                 rfq_id = procurement.line_ids[0].last_po_id.rfq_id.id
 
             procurement_method = procurement.procurement_method or 'direct_purchase'
+
+            concern_dept_id = False
+            if concern_dept_records:
+                # For Many2one fields, we need to pass the ID, not the record
+                concern_dept_id = concern_dept_records[0].id
 
             # 🔹 Step 7: Group lines by vendor to create POs per vendor
             po_data_map = {}
@@ -1219,8 +1331,10 @@ class ProcurementProcess(models.Model):
                     po_data_map[vendor_id] = {
                         'partner_id': vendor_id,
                         'procurement_id': procurement.id,
+                        'procurement_process_id': self.id,
                         'procurement_method': procurement_method,
                         'purchase_type': purchase_types[0] if purchase_types else False,
+                        'concern_dept': concern_dept_id,
                         'previous_po_id': procurement.previous_po_id.id if procurement.previous_po_id else False,
                         'rfq_id': rfq_id,
                         'order_line': [],
@@ -1243,7 +1357,9 @@ class ProcurementProcess(models.Model):
                     'partner_id': vendor_data['partner_id'],
                     'procurement_method': vendor_data['procurement_method'],
                     'procurement_id': vendor_data['procurement_id'],
+                    'procurement_process_id': vendor_data['procurement_id'],
                     'purchase_type': vendor_data['purchase_type'],
+                    'concern_dept': vendor_data['concern_dept'],
                     'previous_po_id': vendor_data['previous_po_id'],
                     'rfq_id': vendor_data['rfq_id'],
                     'order_line': [(0, 0, line) for line in vendor_data['order_line']],

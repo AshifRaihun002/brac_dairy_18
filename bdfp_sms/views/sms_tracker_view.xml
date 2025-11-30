@@ -1,0 +1,37 @@
+<odoo>
+    <record id="view_bdfp_sms_tracker_tree" model="ir.ui.view">
+        <field name="name">bdfp.sms.tracker.list</field>
+        <field name="model">bdfp.sms.tracker</field>
+        <field name="arch" type="xml">
+            <list string="SMS Tracker" editable="bottom" edit="0">
+                <field name="partner_id"/>
+                <field name="mobile"/>
+                <field name="message"/>
+                <field name="status_code"/>
+                <field name="response_message"/>
+                <field name="date"/>
+                <field name="sms_uid"/>
+                <field name="campaign_uid"/>
+                <field name="status" widget="badge" decoration-danger="status == 'failed'"
+                       decoration-success="status == 'sent'"/>
+                <button name="send_sms"
+                        string="Send SMS"
+                        type="object"
+                        class="btn-success"
+                        icon="fa-check"
+                        invisible="status == 'sent'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_bdfp_sms_tracker" model="ir.actions.act_window">
+        <field name="name">SMS Tracker</field>
+        <field name="res_model">bdfp.sms.tracker</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                No SMS tracked yet
+            </p>
+        </field>
+    </record>
+</odoo>

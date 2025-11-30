@@ -85,7 +85,7 @@
 
                     <button name="action_approve" string="Approve" type="object" class="btn-outline-success"
                             icon="fa-check-circle"
-                            invisible="state not in ('draft', 'in_progress') or not is_eligibility_checked"/>
+                            invisible="state not in ('draft', 'in_progress') or not is_eligibility_checked or eligibility_status != 'eligible'"/>
 
                     <button name="button_make_payment" string="Disburse Loan" type="object" class="btn-success"
                             icon="fa-check-circle"
@@ -95,6 +95,10 @@
                             invisible="state != 'disburse' or is_installment_generated" type="object"
                             class="btn-info" icon="fa-pencil-square-o"
                             confirm="Are you sure you want to generate installment?"/>
+
+                    <button name="button_open_bulk_cash_recovery" string="Settlement" type="object"
+                            class="btn-outline-success" icon="fa-money" confirm="Are you sure you want to settle?"
+                            invisible="not is_installment_generated"/>
 
                     <button name="button_cancel" type="object"
                             string="Cancel" class="btn-outline-danger" icon="fa-ban"
@@ -111,6 +115,8 @@
                 <sheet>
                     <widget name="web_ribbon" title="Closed" bg_color="bg-success"
                             invisible="not is_closed"/>
+                    <widget name="web_ribbon" title="Not Eligible" bg_color="bg-danger"
+                            invisible="not is_eligibility_checked or is_eligibility_checked and eligibility_status == 'eligible'"/>
                     <field name="is_closed" invisible="1"/>
 
                     <div class="oe_button_box" name="button_box">
@@ -120,7 +126,16 @@
                                 icon="fa-file-text-o"
                                 invisible="loan_payment_adjustment_recovery_move_count == 0">
                             <field name="loan_payment_adjustment_recovery_move_count" widget="statinfo"
-                                   string="Payment/Adjustments/Cash Recoveries"/>
+                                   string="Payment/Adjustments"/>
+                        </button>
+
+                        <button name="action_view_cash_recovery_moves"
+                                type="object"
+                                class="oe_stat_button"
+                                icon="fa-file-text-o"
+                                invisible="cash_recovery_moves_count == 0">
+                            <field name="cash_recovery_moves_count" widget="statinfo"
+                                   string="Cash Recoveries"/>
                         </button>
                     </div>
 
@@ -200,15 +215,17 @@
                                       decoration-info="status == 'not_adjusted'" delete="false" create="false" editable="bottom">
                                     <field name="date" width="100" readonly="status == 'adjusted'"/>
                                     <field name="amount" width="100" readonly="1" sum="Total"/>
+                                    <field name="adjusted_amount" width="100" readonly="1" sum="Total"/>
+                                    <field name="remaining_amount" width="100" readonly="1" sum="Total"/>
                                     <field name="adjust_with_bill" width="100" readonly="status == 'adjusted'"/>
                                     <field name="status" widget="badge" decoration-success="status == 'adjusted'"
                                            decoration-info="status == 'not_adjusted'" width="100" readonly="status == 'adjusted'"/>
                                     <button string="Cash Recovery" type="object" name="button_create_cash_recovery"
-                                            invisible="status != 'not_adjusted'" width="100" class="btn-outline-info"/>
-                                    <field name="cash_recovery_ho_move_id" optional="hide" readonly="1" force_save="1"
-                                           width="100"/>
-                                    <field name="cash_recovery_cc_move_id" optional="hide" readonly="1" force_save="1"
-                                           width="100"/>
+                                            invisible="status == 'adjusted'" width="100" class="btn-outline-info"/>
+<!--                                    <field name="cash_recovery_ho_move_id" optional="hide" readonly="1" force_save="1"-->
+<!--                                           width="100"/>-->
+<!--                                    <field name="cash_recovery_cc_move_id" optional="hide" readonly="1" force_save="1"-->
+<!--                                           width="100"/>-->
                                     <field name="ho_adjustment_move_id" optional="hide" readonly="1" force_save="1"
                                            width="100"/>
                                     <field name="cc_adjustment_move_id" optional="hide" readonly="1" force_save="1"

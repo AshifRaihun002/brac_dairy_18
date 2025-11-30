@@ -27,7 +27,7 @@
                             invisible="state not in ['cancelled', 'rejected']"/>
 
                     <field name="approval_stage_id" widget="statusbar"
-                           domain="[('approval_type', '=', operation_type), ('company_id', '=', current_company_id)]"
+                           domain="[('approval_type', '=', operation_type)]"
                            invisible="state == 'draft'"/>
                     <field name="state" widget="statusbar"
                            statusbar_visible="draft,in_progress,approved,rejected,cancelled"/>
@@ -123,6 +123,9 @@
             <list string="Producer Status Changes" decoration-success="state == 'approved'"
                   decoration-danger="state in ['cancelled', 'rejected']" decoration-warning="state == 'draft'"
                   decoration-info="state == 'in_progress'">
+                <header>
+                    <button name="action_approve" string="Approve" type="object" class="btn-success"/>
+                </header>
                 <field name="name"/>
                 <field name="producer_id"/>
                 <field name="operation_type"/>

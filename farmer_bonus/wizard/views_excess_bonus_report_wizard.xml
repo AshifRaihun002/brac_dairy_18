@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Excess Bonus Report Wizard Form View -->
+    <record id="view_excess_bonus_report_wizard_form" model="ir.ui.view">
+        <field name="name">excess.bonus.report.wizard.form</field>
+        <field name="model">excess.bonus.report.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Excess Bonus Report">
+                <sheet>
+                    <group>
+                        <group string="Chilling Center Selection">
+                            <field name="chilling_center_id"
+                                   placeholder="Select Chilling Center..."
+                                   options="{'no_create': True, 'no_open': True}"/>
+                        </group>
+                        <group string="Period Selection">
+                            <field name="bonus_time_range_id"
+                                   domain="[('purpose', '=', 'bonus')]"
+                                   placeholder="Select Bonus Period..."
+                                   options="{'no_create': True, 'no_open': True}"/>
+                        </group>
+                    </group>
+                </sheet>
+                <footer>
+                    <button name="action_generate_report"
+                            string="Generate Report"
+                            type="object"
+                            class="btn-primary"/>
+                    <button name="action_generate_preview"
+                            string="Preview Data (Debug)"
+                            type="object"
+                            class="btn-secondary"
+                            groups="base.group_no_one"/>
+                    <button string="Cancel"
+                            class="btn-secondary"
+                            special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- Wizard Action -->
+    <record id="action_excess_bonus_report_wizard" model="ir.actions.act_window">
+        <field name="name">Excess Bonus Report</field>
+        <field name="res_model">excess.bonus.report.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="binding_model_id" ref="farmer_bonus.model_farmer_bonus"/>
+        <field name="binding_view_types">form,list</field>
+    </record>
+
+    <!-- Menu Item -->
+    <menuitem id="menu_excess_bonus_report_wizard"
+              name="Excess Bonus Report"
+              parent="farmer_bonus.menu_bonus_master_roll_reporting_root"
+              action="action_excess_bonus_report_wizard"
+              sequence="30"/>
+</odoo>
+

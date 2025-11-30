@@ -95,6 +95,7 @@ class FarmerBonusBatch(models.Model):
         # Prepare payment values
         payment_vals = {
             'bonus_batch_ids': [(6, 0, [self.id])],  # Use Many2many format
+            'bonus_time_range_id': self.bonus_time_range_id.id if self.bonus_time_range_id else False,
             'payment_type': 'bonus',
             'payment_date': fields.Date.context_today(self),
             'description': f'Payment for bonus batch {self.name}',
@@ -127,6 +128,7 @@ class FarmerBonusBatch(models.Model):
             'context': {
                 'default_payment_type': 'bonus',
                 'default_bonus_batch_ids': [(6, 0, [self.id])],
+                'default_bonus_time_range_id': self.bonus_time_range_id.id if self.bonus_time_range_id else False,
             }
         }
 
@@ -217,16 +219,24 @@ class FarmerBonusBatch(models.Model):
         # Check if any batch lines exist with paying amount > 0
         total_batch_lines = 0
         time_ranges = set()
-        
+        time_range_ids = set()
+
         for batch in posted_batches:
             batch_lines_with_amount = batch.batch_line_ids.filtered(lambda l: l.paying_amount > 0)
             total_batch_lines += len(batch_lines_with_amount)
             if batch.bonus_time_range_id:
                 time_ranges.add(batch.bonus_time_range_id.display_name)
-        
+                time_range_ids.add(batch.bonus_time_range_id.id)
+
         if total_batch_lines == 0:
             raise UserError(_("No batch lines with paying amount found in the selected batches."))
         
+        # Determine which bonus_time_range_id to use
+        # If all batches are from the same period, use that period
+        bonus_time_range_id = False
+        if len(time_range_ids) == 1:
+            bonus_time_range_id = list(time_range_ids)[0]
+
         # Create payment description
         if len(time_ranges) == 1:
             description = f'Payment for {len(posted_batches)} batches from time range: {list(time_ranges)[0]}'
@@ -239,6 +249,7 @@ class FarmerBonusBatch(models.Model):
             'payment_date': fields.Date.context_today(self),
             'payment_type': 'bonus',
             'bonus_batch_ids': [(6, 0, posted_batches.ids)],
+            'bonus_time_range_id': bonus_time_range_id,
             'description': description,
             'company_id': self.env.company.id,
         }

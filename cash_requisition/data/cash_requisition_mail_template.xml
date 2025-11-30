@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<odoo>
+    <record id="cash_requisition_mail_template" model="mail.template">
+        <field name="name">Cash Requisition Receipt Mail</field>
+        <field name="model_id" ref="cash_requisition.model_cash_requisition"/>
+        <field name="subject">Cash Requisition Receipt for {{ object.name }}</field>
+        <field name="description">Cash Requisition Receipt</field>
+        <field name="body_html" type="html">
+            <div>
+                Dear Concern,
+                <br/>
+                <br/>
+                This is to inform you that you have received an amount of
+                <strong>
+                    <t t-out="object.receiving_amount"/>
+                </strong>
+                from
+                <strong>
+                    <t t-out="object.sending_cc_id.name"/>
+                </strong>
+                .
+                <br/>
+                The Cash Requisition reference is
+                <strong>
+                    <t t-out="object.name"/>.
+                </strong>
+                <br/>
+                <br/>
+                Warm Regards,
+                <br/>
+                <strong>BRAC DAIRY &amp; Food Project</strong>
+            </div>
+        </field>
+    </record>
+</odoo>

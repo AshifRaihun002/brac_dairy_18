@@ -57,7 +57,7 @@
                                 </p>
                                 <p>
                                     <strong>DC Date:</strong>
-                                    <t t-esc="o.dc_date.strftime('%d-%m-%Y')"/>
+                                    <t t-if="o.dc_date" t-esc="o.dc_date.strftime('%d-%m-%Y')"/>
                                 </p>
                                 <p>
                                     <strong>Vehicle No:</strong>
@@ -200,9 +200,13 @@
                                     <strong>Received By</strong>
                                     <br/>
                                     ________________________
+                                    <br/>
+                                    <span t-if="o.user_id" t-esc="o.user_id.name"/>
                                 </td>
                                 <td style="text-align:center;">
                                     <strong>Inspected By</strong>
+                                    <br/>
+                                    ________________________
                                     <br/>
                                     <span t-esc="o.check_ids[0].user_id.name"/>
                                 </td>
@@ -210,6 +214,8 @@
                                     <strong>Approved By</strong>
                                     <br/>
                                     ________________________
+                                    <br/>
+                                    <span t-esc="o.check_ids[0].user_id.name"/>
                                     <br/>
                                     <t t-if="o.date_done" t-esc="o.date_done.strftime('%d-%m-%Y')"/>
                                 </td>

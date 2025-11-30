@@ -1,5 +1,6 @@
 from odoo import api, fields, models, _
 from odoo.exceptions import ValidationError
+from odoo.tools import float_is_zero
 
 
 class StockPicking(models.Model):
@@ -20,7 +21,7 @@ class StockPicking(models.Model):
     vehicle_number = fields.Char(string='Vehicle Number')
     way_bill_no = fields.Char(string='Way Bill No.')
     way_bill_date = fields.Date(string='Way Bill Date.')
-    dc_no = fields.Char(string='DC No.', default='')
+    dc_no = fields.Char(string='DC No.', default='', copy=False)
     dc_date = fields.Date(string='DC Date')
     file_no = fields.Char(string='File No.')
     vendor_qc_rating_ids = fields.One2many(
@@ -31,18 +32,17 @@ class StockPicking(models.Model):
     )
     receive_summary_ids = fields.One2many('receive.summary', 'picking_id', string='Receive Summary')
 
-    @api.constrains('invoice_number')
+    @api.constrains('dc_no')
     def _check_unique_number(self):
         for record in self:
             if record.picking_type_code == 'incoming':
-                if record.invoice_number:
+                if record.dc_no:
                     exist = self.search([
-                        ('invoice_number', '=', record.invoice_number),
+                        ('dc_no', '=', record.dc_no),
                         ('id', '!=', record.id)
                     ], limit=1)
                     if exist:
-                        raise ValidationError(_('Invoice Number "%s" already exists!') % record.invoice_number)
-
+                        raise ValidationError(_('DC Number "%s" already exists!') % record.dc_no)
 
     @api.model
     def default_get(self, field_list):
@@ -57,7 +57,9 @@ class StockPicking(models.Model):
         ])
         res['vendor_store_rating_ids'] = [
             (0, 0, {
+                'point': crit.point,
                 'criteria_id': crit.id,
+                'weight': crit.weight,
                 'score': 0.0,
                 'comment': '',
                 'company_id': company_id,
@@ -71,7 +73,9 @@ class StockPicking(models.Model):
         ])
         res['vendor_qc_rating_ids'] = [
             (0, 0, {
+                'point': crit.point,
                 'criteria_id': crit.id,
+                'weight': crit.weight,
                 'score': 0.0,
                 'comment': '',
                 'company_id': company_id,
@@ -120,16 +124,16 @@ class StockPicking(models.Model):
             raise ValidationError(_("Receiving Quantity must be Gretter than Zero"))
         super(StockPicking, self).store_confirm()
 
-    def _create_backorder(self):
-        backorders = super()._create_backorder()
+    def _create_backorder(self, **kwargs):
+        backorders = super()._create_backorder(**kwargs)
 
         # Create ReceiveSummary records for the backorders
         for backorder in backorders:
             for move in backorder.move_ids:
                 purchase_line = move.purchase_line_id
-                purchase_order = move.purchase_line_id.order_id if move.purchase_line_id else False
+                purchase_order = purchase_line.order_id if purchase_line else False
 
-                receive_summary_vals = {
+                vals = {
                     'product_id': move.product_id.id,
                     'po_id': purchase_order.id if purchase_order else False,
                     'po_line_id': purchase_line.id if purchase_line else False,
@@ -141,7 +145,7 @@ class StockPicking(models.Model):
                     'move_id': move.id,
                 }
 
-                self.env['receive.summary'].create(receive_summary_vals)
+                self.env['receive.summary'].create(vals)
 
         return backorders
 
@@ -151,7 +155,7 @@ class StockPickingQCRating(models.Model):
     _description = 'Stock Picking QC Rating'
 
     picking_id = fields.Many2one('stock.picking', string='Picking')
-    point = fields.Float(string='Point')
+    point = fields.Char(string='Point')
     weight = fields.Float(string='Weight(%)')
     score = fields.Float(string='Score')
     weight_score = fields.Float(sting='Width_Score', compute='_compute_weight_score', store=True)
@@ -174,7 +178,7 @@ class StockPickingStoreRating(models.Model):
     _description = 'Stock Picking Store Rating'
 
     picking_id = fields.Many2one('stock.picking', string='Picking')
-    point = fields.Float(string='Point')
+    point = fields.Char(string='Point')
     weight = fields.Float(string='Weight(%)', default=0.0)
     score = fields.Float(string='Score', default=0.0)
     weight_score = fields.Float(sting='Width_Score', compute='_compute_weight_score', store=True)
@@ -239,8 +243,7 @@ class ReceiveSummary(models.Model):
                     rec.move_id.picked = True
                 else:
                     rec.move_id.picked = False
-            # for line in rec.receive_summary_ids:
-            #     if line.received_qty == line.approved_qty + line.fail_qty:
+
             if rec.picking_id.qc_state == 'qc_pending':
                 if any(line.received_qty != line.approved_qty + line.fail_qty or line.received_qty == 0 for line in
                        rec.picking_id.receive_summary_ids):

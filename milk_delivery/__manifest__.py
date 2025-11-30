@@ -1,6 +1,6 @@
 {
     'name': 'Milk Delivery',
-    'version': '18.0.1.0.11',
+    'version': '18.0.1.2.5',
     'category': 'Operations',
     'summary': 'Milk Tanker Requisition and Transfer Management',
     'description': """
@@ -29,6 +29,7 @@
         'views/tank_requisition_views.xml',
         'views/milk_transfer_views.xml',
         'views/milk_transfer_invoice_wizard_views.xml',
+        'views/qc_chemical_consumption_views.xml',
         'views/res_config_settings.xml',
         'report/print_challan_report_pdf.xml',
         'views/tanker_send_back_wizard_views.xml',

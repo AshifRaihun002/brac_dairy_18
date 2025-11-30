@@ -83,6 +83,7 @@ class MilkTransfer(models.Model):
         ('invoiced', 'Fully Invoiced')
     ], string='Invoice Status', compute='_compute_invoice_status', store=True, readonly=True, copy=False, default='no')
 
+
     @api.depends('invoice_ids', 'invoice_ids.state')
     def _compute_invoice_count(self):
         """Compute the number of invoices linked to this transfer"""
@@ -107,11 +108,15 @@ class MilkTransfer(models.Model):
 
     @api.depends('picking_id', 'picking_id.backorder_ids', 'picking_id.backorder_ids.state', 'picking_id.state')
     def _compute_overall_transfer_state(self):
-        """Compute overall transfer state considering all pickings and backorders"""
+        """Compute overall transfer state considering all pickings and backorders.
+        Also sets closing_stock_ltr when state becomes 'done'."""
         for record in self:
             if not record.picking_id:
                 record.overall_transfer_state = 'draft'
                 continue
+
+            # Store old state to detect changes
+            old_state = record.overall_transfer_state
 
             # Get all related pickings
             all_pickings = record.picking_id
@@ -146,6 +151,17 @@ class MilkTransfer(models.Model):
                 else:
                     # Mixed states, none done
                     record.overall_transfer_state = 'mixed'
+
+            # When state changes to 'done', set closing_stock_ltr to actual remaining stock
+            if old_state != 'done' and record.overall_transfer_state == 'done':
+                milk_product = self.env['product.product'].sudo().search([('is_milk', '=', True)], limit=1)
+                if milk_product and record.default_location_id:
+                    quants = self.env['stock.quant'].sudo().search([
+                        ('product_id', '=', milk_product.id),
+                        ('location_id', 'child_of', record.default_location_id.id)
+                    ])
+                    current_stock = sum(quants.mapped('quantity')) or 0.0
+                    record.closing_stock_ltr = current_stock
 
     @api.depends('picking_id', 'picking_id.backorder_ids', 'picking_id.backorder_ids.state')
     def _compute_has_backorders(self):
@@ -200,10 +216,27 @@ class MilkTransfer(models.Model):
             + (self.chamber_mc_quantity_ltr or 0)
             + (self.chamber_rc_quantity_ltr or 0)
         )
-        total_quantity_in_kg = total_quantity * (self.chilling_center_id.litre_to_kg_factor or 1.027)
+        # Convert liters to kg using CLR-based formula: ltr_qty * ((clr/1000) + 1)
+        clr = self.clr_chilling or 0
+        total_quantity_in_kg = total_quantity * ((clr / 1000) + 1)
 
         if total_quantity <= 0:
             raise UserError("Please enter chamber quantities before creating stock transfer.")
+        
+        if clr is None or clr <= 0:
+            raise UserError("CLR at Chilling Center must be greater than zero to create stock transfer.")
+
+        if self.acidity_chilling is None or self.acidity_chilling <= 0:
+            raise UserError("Acidity at Chilling Center must be greater than zero to create stock transfer.")
+
+        if self.fat_chilling_percent is None or self.fat_chilling_percent <= 0:
+            raise UserError("Fat % at Chilling Center must be greater than zero to create stock transfer.")
+
+        if not self.alc_cob_chilling:
+            raise UserError("Alc/Cob Chilling test result must be selected before creating stock transfer.")
+
+        if not self.tanker_out_time:
+            raise UserError("Dispatch Time (Tanker Out Time) must be set before creating stock transfer.")
 
         if total_quantity > (self.previous_stock_ltr or 0):
             raise UserError("Total quantity cannot be greater than Remaining stock.")
@@ -215,16 +248,9 @@ class MilkTransfer(models.Model):
             raise UserError(
                 "Milk product not found. Please create a milk product with default code 'MILK' or name containing 'milk'.")
 
-        # Determine which UOM to use and the quantity
-        kg_uom = self.env.ref('uom.product_uom_kgm', raise_if_not_found=False)
-        if kg_uom and milk_product.uom_id and milk_product.uom_id.id == kg_uom.id:
-            # Product is measured in kg → use kg quantity
-            move_qty = total_quantity_in_kg
-            move_uom = kg_uom.id
-        else:
-            # Product is measured in litre → use litre quantity
-            move_qty = total_quantity
-            move_uom = milk_product.uom_id.id if milk_product.uom_id else False
+        # Always use litre quantity for transfer
+        move_qty = total_quantity
+        move_uom = milk_product.uom_id.id if milk_product.uom_id else False
 
         # Get source and destination locations
         source_location = self.default_location_id if self.warehouse_id else None
@@ -234,6 +260,22 @@ class MilkTransfer(models.Model):
         dest_location = self.chilling_center_id.milk_transit_location_id
         if not dest_location:
             raise UserError("Please configure Milk Transit Location in the company settings.")
+        #
+        # Ensure the destination location belongs to the same company or has no company
+        if dest_location.company_id and dest_location.company_id != self.chilling_center_id:
+            # Try to find a transit location that matches the company or has no company
+            dest_location = self.env['stock.location'].search([
+                ('usage', '=', 'transit'),
+                '|',
+                ('company_id', '=', self.chilling_center_id.id),
+                ('company_id', '=', False)
+            ], limit=1)
+
+            if not dest_location:
+                raise UserError(
+                    f"No suitable transit location found for company '{self.chilling_center_id.name}'. "
+                    f"Please configure a Milk Transit Location for this company or create a shared transit location."
+                )
 
         # Get internal transfer picking type for the warehouse
         picking_type = self.warehouse_id.int_type_id if self.warehouse_id else None
@@ -249,16 +291,18 @@ class MilkTransfer(models.Model):
         if not picking_type:
             raise UserError("No internal transfer picking type found. Please configure warehouse operations.")
 
-        # Create stock picking for internal transfer
+        # Create stock picking for internal transfer with proper company context
         picking_vals = {
             'picking_type_id': picking_type.id,
             'location_id': source_location.id,
             'location_dest_id': dest_location.id,
             'origin': self.name,
             'move_type': 'direct',
+            'company_id': self.chilling_center_id.id,
         }
 
-        picking = self.env['stock.picking'].create(picking_vals)
+        # Create picking with company context to ensure all related records use the same company
+        picking = self.env['stock.picking'].with_company(self.chilling_center_id.id).create(picking_vals)
 
         # Create stock move
         move_vals = {
@@ -270,9 +314,10 @@ class MilkTransfer(models.Model):
             'location_id': source_location.id,
             'location_dest_id': dest_location.id,
             'state': 'draft',
+            'company_id': self.chilling_center_id.id,
         }
 
-        self.env['stock.move'].create(move_vals)
+        self.env['stock.move'].with_company(self.chilling_center_id.id).create(move_vals)
 
         # Link the picking to milk transfer
         self.picking_id = picking.id
@@ -397,8 +442,66 @@ class MilkTransfer(models.Model):
                 }
             }
 
+    def _calculate_transfer_unit_price(self, fat_percent, clr, chilling_center):
+        """Calculate unit price per liter for a specific transfer based on:
+        - Price from chilling center's price chart (matching fat%)
+        - Bonus amount from chilling center
+        - Commission and carrying cost from chilling center (farmer_bill fields)
+
+        Returns: dict with breakdown of price components
+        """
+        result = {
+            'base_price': 0.0,
+            'bonus': 0.0,
+            'commission': 0.0,
+            'carrying_cost': 0.0,
+            'addition_1': 0.0,
+            'unit_price': 0.0,
+        }
+
+        if not chilling_center or not fat_percent:
+            return result
+
+        # Get active price chart from chilling center (not factory)
+        price_chart = chilling_center.active_price_chart_id
+        if not price_chart or not price_chart.line_ids:
+            return result
+
+        # Find matching price based on fat and clr
+        match = price_chart.line_ids.filtered(
+            lambda l: l.fat == fat_percent and l.clr == clr
+        )
+        if match:
+            base_price = match[0].price
+        else:
+            # Find closest match if exact match not found
+            closest = min(
+                price_chart.line_ids,
+                key=lambda l: abs(l.fat - fat_percent) + abs(l.clr - clr)
+            ) if price_chart.line_ids else None
+            base_price = closest.price if closest else 0.0
+
+        result['base_price'] = base_price
+
+        # Add bonus amount from chilling center
+        result['bonus'] = chilling_center.bonus_amount or 0.0
+
+        # Add commission and carrying cost from chilling center (farmer_bill fields)
+        result['commission'] = chilling_center.commission or 0.0
+        result['carrying_cost'] = chilling_center.carrying_cost or 0.0
+
+        # Get addition_1 from chilling center company settings
+        result['addition_1'] = chilling_center.addition_1 or 0.0
+
+        # Total unit price per liter
+        result['unit_price'] = (result['base_price'] + result['bonus'] +
+                                result['commission'] + result['carrying_cost'] +
+                                result['addition_1'])
+
+        return result
+
     def action_create_invoice(self):
-        """Open wizard to select customer and create invoice"""
+        """Create invoice directly without wizard"""
         self.ensure_one()
         
         if self.overall_transfer_state != 'done':
@@ -407,30 +510,207 @@ class MilkTransfer(models.Model):
         if self.invoice_status == 'invoiced':
             raise UserError("This transfer is already invoiced.")
         
+        if self.factory_qty_ltr <= 0:
+            raise UserError("Factory quantity must be greater than 0 to create an invoice.")
+        
+        if not self.fat_factory_percent:
+            raise UserError("Fat factory percentage is required to create an invoice.")
+        
+        # Get default customer (first factory company partner)
+        customer = self.env['res.company'].search([('is_factory', '=', True)], limit=1).partner_id
+        if not customer:
+            raise UserError("No factory company found. Please configure a factory company with partner.")
+        
+        # Find milk product
+        milk_product = self.env['product.product'].sudo().search([('is_milk', '=', True)], limit=1)
+        if not milk_product:
+            raise UserError("Milk product not found. Please create a milk product with 'is_milk' field set to True.")
+        
+        chilling_center = self.chilling_center_id
+        if not chilling_center or not chilling_center.active_price_chart_id:
+            raise UserError(
+                "Unable to calculate price. Please ensure the chilling center company has an active price chart configured."
+            )
+        
+        # Calculate unit price with breakdown
+        price_breakdown = self._calculate_transfer_unit_price(
+            self.fat_factory_percent,
+            self.clr_factory,
+            chilling_center,
+        )
+        
+        # Prepare invoice line description with breakdown
+        description_lines = [f'Milk Delivery - {self.name}']
+        description_lines.append('\nTransfer Details:')
+        description_lines.append(f'  Date: {self.transfer_date}')
+        description_lines.append(f'  Quantity: {self.factory_qty_ltr:.2f} Ltr')
+        description_lines.append(f'  Fat: {self.fat_factory_percent:.2f}%')
+        
+        # Add price component breakdown
+        description_lines.append('\nPrice Breakdown (Per Ltr):')
+        description_lines.append(f'  Base Price: {price_breakdown["base_price"]:.2f}')
+        if price_breakdown['bonus']:
+            description_lines.append(f'  Bonus: {price_breakdown["bonus"]:.2f}')
+        if price_breakdown['commission']:
+            description_lines.append(f'  Commission: {price_breakdown["commission"]:.2f}')
+        if price_breakdown['carrying_cost']:
+            description_lines.append(f'  Carrying Cost: {price_breakdown["carrying_cost"]:.2f}')
+        if price_breakdown['addition_1']:
+            description_lines.append(f'  Addition 1: {price_breakdown["addition_1"]:.2f}')
+        
+        description_lines.append(f'  Unit Price: {price_breakdown["unit_price"]:.2f}')
+        total_amount = self.factory_qty_ltr * price_breakdown['unit_price']
+        description_lines.append(f'\nTotal Amount: {total_amount:.2f}')
+        
+        product_description = '\n'.join(description_lines)
+        
+        # Create invoice
+        invoice_vals = {
+            'move_type': 'out_invoice',
+            'partner_id': customer.id,
+            'invoice_date': fields.Date.context_today(self),
+            'invoice_origin': self.name,
+            'company_id': self.chilling_center_id.id,
+            'invoice_line_ids': [(0, 0, {
+                'product_id': milk_product.id,
+                'name': product_description,
+                'quantity': self.factory_qty_ltr,
+                'product_uom_id': milk_product.uom_id.id if milk_product.uom_id else False,
+                'price_unit': price_breakdown['unit_price'],
+            })],
+        }
+        
+        invoice = self.env['account.move'].sudo().create(invoice_vals)
+        
+        # Link invoice to transfer
+        self.write({
+            'invoice_ids': [(4, invoice.id)],
+            'invoice_status': 'invoiced'
+        })
+        
+        # Return action to view the created invoice
         return {
             'type': 'ir.actions.act_window',
-            'name': 'Create Invoice',
-            'res_model': 'milk.transfer.invoice.wizard',
+            'name': 'Customer Invoice',
+            'res_model': 'account.move',
+            'res_id': invoice.id,
             'view_mode': 'form',
-            'target': 'new',
-            'context': {
-                'default_transfer_ids': [(6, 0, self.ids)],
-            }
+            'target': 'current',
         }
 
     def action_create_invoice_batch(self):
-        """Batch action to create invoice for multiple transfers"""
-        # This is called from list view with multiple selections
-        return {
-            'type': 'ir.actions.act_window',
-            'name': 'Create Invoice',
-            'res_model': 'milk.transfer.invoice.wizard',
-            'view_mode': 'form',
-            'target': 'new',
-            'context': {
-                'default_transfer_ids': [(6, 0, self.ids)],
+        """Batch action to create invoices for multiple transfers"""
+        # Validate all transfers
+        not_done = self.filtered(lambda t: t.overall_transfer_state != 'done')
+        if not_done:
+            raise UserError(f'Only completed transfers (Done state) can be invoiced. Please check: {", ".join(not_done.mapped("name"))}')
+        
+        already_invoiced = self.filtered(lambda t: t.invoice_status == 'invoiced')
+        if already_invoiced:
+            raise UserError(f'Some transfers are already invoiced: {", ".join(already_invoiced.mapped("name"))}')
+        
+        # Get default customer
+        customer = self.env['res.company'].search([('is_factory', '=', True)], limit=1).partner_id
+        if not customer:
+            raise UserError("No factory company found. Please configure a factory company with partner.")
+        
+        # Find milk product
+        milk_product = self.env['product.product'].sudo().search([('is_milk', '=', True)], limit=1)
+        if not milk_product:
+            raise UserError("Milk product not found. Please create a milk product with 'is_milk' field set to True.")
+        
+        created_invoices = self.env['account.move']
+        
+        # Create separate invoice for each transfer
+        for transfer in self:
+            if transfer.factory_qty_ltr <= 0:
+                raise UserError(f"Factory quantity must be greater than 0 for transfer {transfer.name}.")
+            
+            if not transfer.fat_factory_percent:
+                raise UserError(f"Fat factory percentage is required for transfer {transfer.name}.")
+            
+            chilling_center = transfer.chilling_center_id
+            if not chilling_center or not chilling_center.active_price_chart_id:
+                raise UserError(
+                    f"Unable to calculate price for transfer {transfer.name}. Please ensure the chilling center company has an active price chart configured."
+                )
+            
+            # Calculate unit price with breakdown
+            price_breakdown = transfer._calculate_transfer_unit_price(
+                transfer.fat_factory_percent,
+                transfer.clr_factory,
+                chilling_center,
+            )
+            
+            # Prepare invoice line description with breakdown
+            description_lines = [f'Milk Delivery - {transfer.name}']
+            description_lines.append('\nTransfer Details:')
+            description_lines.append(f'  Date: {transfer.transfer_date}')
+            description_lines.append(f'  Quantity: {transfer.factory_qty_ltr:.2f} Ltr')
+            description_lines.append(f'  Fat: {transfer.fat_factory_percent:.2f}%')
+            
+            # Add price component breakdown
+            description_lines.append('\nPrice Breakdown (Per Ltr):')
+            description_lines.append(f'  Base Price: {price_breakdown["base_price"]:.2f}')
+            if price_breakdown['bonus']:
+                description_lines.append(f'  Bonus: {price_breakdown["bonus"]:.2f}')
+            if price_breakdown['commission']:
+                description_lines.append(f'  Commission: {price_breakdown["commission"]:.2f}')
+            if price_breakdown['carrying_cost']:
+                description_lines.append(f'  Carrying Cost: {price_breakdown["carrying_cost"]:.2f}')
+            if price_breakdown['addition_1']:
+                description_lines.append(f'  Addition 1: {price_breakdown["addition_1"]:.2f}')
+            
+            description_lines.append(f'  Unit Price: {price_breakdown["unit_price"]:.2f}')
+            total_amount = transfer.factory_qty_ltr * price_breakdown['unit_price']
+            description_lines.append(f'\nTotal Amount: {total_amount:.2f}')
+            
+            product_description = '\n'.join(description_lines)
+            
+            # Create invoice
+            invoice_vals = {
+                'move_type': 'out_invoice',
+                'partner_id': customer.id,
+                'invoice_date': fields.Date.context_today(self),
+                'invoice_origin': transfer.name,
+                'invoice_line_ids': [(0, 0, {
+                    'product_id': milk_product.id,
+                    'name': product_description,
+                    'quantity': transfer.factory_qty_ltr,
+                    'product_uom_id': milk_product.uom_id.id if milk_product.uom_id else False,
+                    'price_unit': price_breakdown['unit_price'],
+                })],
             }
-        }
+            
+            invoice = self.env['account.move'].sudo().create(invoice_vals)
+            created_invoices |= invoice
+            
+            # Link invoice to transfer
+            transfer.write({
+                'invoice_ids': [(4, invoice.id)],
+                'invoice_status': 'invoiced'
+            })
+        
+        # Return action to view the created invoices
+        if len(created_invoices) == 1:
+            return {
+                'type': 'ir.actions.act_window',
+                'name': 'Customer Invoice',
+                'res_model': 'account.move',
+                'res_id': created_invoices.id,
+                'view_mode': 'form',
+                'target': 'current',
+            }
+        else:
+            return {
+                'type': 'ir.actions.act_window',
+                'name': 'Customer Invoices',
+                'res_model': 'account.move',
+                'view_mode': 'list,form',
+                'domain': [('id', 'in', created_invoices.ids)],
+                'target': 'current',
+                'context': {'create': False},
+            }
 
     def action_view_invoices(self):
         """View related invoices"""
@@ -460,20 +740,90 @@ class MilkTransfer(models.Model):
                 'target': 'current',
             }
 
+    region_id = fields.Many2one(
+        'region.region',
+        string="Region",
+        related='chilling_center_id.region_id',
+        store=True,
+    )
+    area_id = fields.Many2one(
+        'area.area',
+        string="Area",
+        related='chilling_center_id.area_id',
+        store=True,
+    )
     chilling_center_id = fields.Many2one(
         'res.company',
         string="Chilling Center",
         required=True,
-        default=lambda self: self.env.company
+        default=lambda self: self.env.company,
+        domain="[('id', 'in', allowed_company_ids)]"
     )
 
     warehouse_id = fields.Many2one('stock.warehouse', string="Source Warehouse",
                                    domain="[('company_id', '=', chilling_center_id)]", readonly=False,
                                    compute='_get_default_warehouse', store=True)
 
-    default_location_id = fields.Many2one('stock.location', string="Source Location",
-                                          compute='_compute_default_location', store=True)
+    default_location_id = fields.Many2one(
+        'stock.location',
+        string="Source Location",
+        domain="[('warehouse_id', '=', warehouse_id), ('usage', '=', 'internal')]",
+        compute='_compute_default_location',
+        store=True,
+        readonly=False
+    )
 
+    @api.onchange('region_id')
+    def _onchange_region_id(self):
+        """Reset area, chilling_center, warehouse, and location when region changes"""
+        if self.region_id:
+            # Reset area if it doesn't belong to the new region
+            if self.area_id and self.area_id.region_id != self.region_id:
+                self.area_id = False
+                self.chilling_center_id = False
+                self.warehouse_id = False
+                self.default_location_id = False
+        else:
+            self.area_id = False
+            self.chilling_center_id = False
+            self.warehouse_id = False
+            self.default_location_id = False
+
+    @api.onchange('area_id')
+    def _onchange_area_id(self):
+        """Reset chilling_center, warehouse, and location when area changes"""
+        if self.area_id:
+            # Reset chilling_center if it doesn't belong to the new area
+            if self.chilling_center_id and self.chilling_center_id.area_id != self.area_id:
+                self.chilling_center_id = False
+                self.warehouse_id = False
+                self.default_location_id = False
+        else:
+            self.chilling_center_id = False
+            self.warehouse_id = False
+            self.default_location_id = False
+
+    @api.onchange('chilling_center_id')
+    def _onchange_chilling_center_id(self):
+        """Reset warehouse and location when chilling_center changes"""
+        if self.chilling_center_id:
+            # Reset warehouse if it doesn't belong to the new chilling_center
+            if self.warehouse_id and self.warehouse_id.company_id != self.chilling_center_id:
+                self.warehouse_id = False
+                self.default_location_id = False
+        else:
+            self.warehouse_id = False
+            self.default_location_id = False
+
+    @api.onchange('warehouse_id')
+    def _onchange_warehouse_id(self):
+        """Reset location when warehouse changes"""
+        if self.warehouse_id:
+            # Reset location if it doesn't belong to the new warehouse
+            if self.default_location_id and self.default_location_id.warehouse_id != self.warehouse_id:
+                self.default_location_id = False
+        else:
+            self.default_location_id = False
     @api.depends('chilling_center_id')
     def _get_default_warehouse(self):
         """Get default warehouse for the current company"""
@@ -639,57 +989,69 @@ class MilkTransfer(models.Model):
     chilling_center_qty_kg = fields.Float(string="Chilling Center Qty (Kg)", compute='_compute_chilling_center_qty_kg',
                                           store=True)
 
-    @api.depends('chilling_center_qty_ltr', 'chilling_center_id.litre_to_kg_factor')
+    @api.depends('chilling_center_qty_ltr', 'clr_chilling')
     def _compute_chilling_center_qty_kg(self):
-        """Compute kg from liters using company's conversion factor"""
+        """Compute kg from liters using CLR-based formula: ltr_qty * ((clr/1000) + 1)"""
         for record in self:
-            if record.chilling_center_qty_ltr and record.chilling_center_id:
-                factor = record.chilling_center_id.litre_to_kg_factor or 1.027
-                record.chilling_center_qty_kg = record.chilling_center_qty_ltr * factor
+            if record.chilling_center_qty_ltr and record.clr_chilling:
+                record.chilling_center_qty_kg = record.chilling_center_qty_ltr * ((record.clr_chilling / 1000) + 1)
             else:
                 record.chilling_center_qty_kg = 0.0
 
     factory_qty_ltr = fields.Float(string="Factory Qty (ltr)")
-    factory_qty_kg = fields.Float(string="Factory Qty (Kg)", compute='_compute_factory_qty_kg', store=True)
-
-    @api.depends('factory_qty_ltr', 'chilling_center_id.litre_to_kg_factor')
-    def _compute_factory_qty_kg(self):
-        """Compute kg from liters using company's conversion factor"""
-        for record in self:
-            if record.factory_qty_ltr and record.chilling_center_id:
-                factor = record.chilling_center_id.litre_to_kg_factor or 1.027
-                record.factory_qty_kg = record.factory_qty_ltr * factor
-            else:
-                record.factory_qty_kg = 0.0
+    factory_qty_kg = fields.Float(string="Factory Qty (Kg)")
+    #
+    # @api.depends('factory_qty_ltr', 'chilling_center_id.litre_to_kg_factor')
+    # def _compute_factory_qty_kg(self):
+    #     """Compute kg from liters using company's conversion factor"""
+    #     for record in self:
+    #         if record.factory_qty_ltr and record.chilling_center_id:
+    #             factor = record.chilling_center_id.litre_to_kg_factor or 1.027
+    #             record.factory_qty_kg = record.factory_qty_ltr * factor
+    #         else:
+    #             record.factory_qty_kg = 0.0
 
     # Milk Receiving Information
     milk_receiving_date = fields.Date(string="Milk Receive on Date", default=fields.Date.context_today)
     morning_shift_qty_ltr = fields.Float(string="Morning Shift Qty (ltr)")
     evening_shift_qty_ltr = fields.Float(string="Evening Shift Qty (ltr)")
-    previous_stock_kg = fields.Float(string="Previous Stock (Kg)", compute='_compute_previous_stock_kg', store=False)
 
+    previous_stock_kg = fields.Float(
+        string="Previous Stock (Kg)",
+        compute='_compute_previous_stock',
+        store=True,
+        readonly=True,
+        help="Stock in Kg before transfer. Updates until transfer is done, then freezes."
+    )
+    previous_stock_ltr = fields.Float(
+        string="Previous Stock (ltr)",
+        compute='_compute_previous_stock',
+        store=True,
+        readonly=True,
+        help="Stock in litres before transfer. Updates until transfer is done, then freezes."
+    )
 
-    @api.depends('default_location_id', 'chilling_center_id.litre_to_kg_factor', 'overall_transfer_state')
-    def _compute_previous_stock_kg(self):
-        """Compute previous stock (in Kg) of the milk product in the default location.
-        Also compute previous_stock_ltr by converting kg -> litres using chilling_center.litre_to_kg_factor.
-        This field updates dynamically until the transfer is in 'done' state.
+    @api.depends('default_location_id', 'clr_chilling', 'overall_transfer_state')
+    def _compute_previous_stock(self):
+        """
+        Compute previous stock from location quants.
+        - Updates dynamically while transfer is not done (allows for stock additions)
+        - Freezes when transfer state becomes 'done'
         """
         milk_product = self.env['product.product'].sudo().search([('is_milk', '=', True)], limit=1)
+
         for record in self:
-            # If transfer is done, keep the stored closing stock values
-            if record.overall_transfer_state == 'done' and record.closing_stock_ltr:
-                # Use closing stock as previous stock when done
-                record.previous_stock_kg = record.closing_stock_ltr * (record.chilling_center_id.litre_to_kg_factor or 1.027)
-                record.previous_stock_ltr = record.closing_stock_ltr
+            # If transfer is done, DON'T recompute - keep stored values
+            if record.overall_transfer_state == 'done':
                 continue
 
+            # For draft/in-progress transfers, compute current stock
             if not milk_product or not record.default_location_id:
                 record.previous_stock_kg = 0.0
                 record.previous_stock_ltr = 0.0
                 continue
 
-            # Sum quants in the location (including children). Quants are stored in kg.
+            # Get current stock quantity from quants (in litres)
             quants = self.env['stock.quant'].sudo().search([
                 ('product_id', '=', milk_product.id),
                 ('location_id', 'child_of', record.default_location_id.id)
@@ -697,12 +1059,9 @@ class MilkTransfer(models.Model):
             qty_ltr = sum(quants.mapped('quantity')) or 0.0
             record.previous_stock_ltr = qty_ltr
 
-            # Convert kg -> litres using company's litre_to_kg_factor (1 L -> X kg).
-            factor = record.chilling_center_id.litre_to_kg_factor or 1.027
-            record.previous_stock_kg = qty_ltr * factor if factor else 0.0
-
-    previous_stock_ltr = fields.Float(string="Previous Stock (ltr)", readonly=True,
-                                      compute='_compute_previous_stock_kg', store=False)
+            # Convert ltr -> kg using CLR-based formula
+            clr = record.clr_chilling or 0
+            record.previous_stock_kg = qty_ltr * ((clr / 1000) + 1) if clr else qty_ltr
 
     total_available_qty_ltr = fields.Float(string="Total Available Qty (ltr)",
                                            compute='_compute_total_available_qty_ltr')
@@ -755,6 +1114,7 @@ class MilkTransfer(models.Model):
     chamber_fc_sended_lock_no = fields.Char(string="Chamber FC Sent Lock No")
     chamber_mc_sended_lock_no = fields.Char(string="Chamber MC Sent Lock No")
     chamber_rc_sended_lock_no = fields.Char(string="Chamber RC Sent Lock No")
+    chamber_outlet_sended_lock_no = fields.Char(string="Chamber Outlet Sent Lock No")
 
     # todo:  will be enabled later if needed
     # @api.depends('chamber_fc_quantity_ltr', 'chamber_mc_quantity_ltr', 'chamber_rc_quantity_ltr',

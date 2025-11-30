@@ -26,7 +26,14 @@
         <field name="name">fleet.driver.activity.log.list</field>
         <field name="model">fleet.driver.activity.log</field>
         <field name="arch" type="xml">
-            <list string="Driver Activity Logs">
+            <list string="Driver Activity Logs" multi_edit="1">
+                <header>
+                    <button type="object"
+                            name="print_activity_report"
+                            string="Print Activity Report"
+                            class="oe_highlight"
+                            invisible="not id"/>
+                </header>
                 <field name="name"/>
                 <field name="activity_date"/>
                 <field name="driver_id"/>

@@ -5,7 +5,7 @@
         <field name="name">model.farmer.form</field>
         <field name="model">model.farmer</field>
         <field name="arch" type="xml">
-            <form string="Model Farmer Application">
+            <form string="Model Farmer Application" duplicate="false">
                 <header>
                     <button name="action_confirm" string="Confirm"
                             type="object" class="btn-primary"
@@ -29,7 +29,7 @@
                             type="object" class="btn-secondary"
                             invisible="state not in ['cancel', 'rejected']"/>
 
-                    <field name="approval_stage_id" widget="statusbar" domain="[('approval_type', '=', 'model_farmer'), ('company_id', '=', current_company_id)]"
+                    <field name="approval_stage_id" widget="statusbar" domain="[('approval_type', '=', 'model_farmer')]"
                            invisible="state == 'draft'"/>
                     <field name="state" widget="statusbar" statusbar_visible="draft,confirmed,approved"/>
                 </header>
@@ -50,10 +50,11 @@
 
                     <group>
                         <group>
-                            <field name="farmer_id" options="{'no_create': True}" readonly="state not in ['draft']"/>
-                            <field name="farmer_code"/>
-                            <field name="company_id" readonly="state not in ['draft']"/>
+                            <field name="company_id" readonly="1" force_save="1"/>
                             <field name="company_id_code"/>
+                            <field name="farmer_id" options="{'no_create': True}" readonly="state not in ['draft'] and update_model_farmer_info == False"/>
+                            <field name="farmer_code"/>
+                            <field name="date" readonly="state not in ['draft'] and update_model_farmer_info == False"/>
                         </group>
                         <group string="address">
                             <field name="address" readonly="1" force_save="1"/>
@@ -67,14 +68,14 @@
                     <!-- Farm Details -->
                     <group string="Farm Details">
                         <group>
-                            <field name="code_no" readonly="state != 'draft'" invisible="1"/>
+                            <field name="code_no" readonly="state not in ['draft'] and update_model_farmer_info == False" invisible="1"/>
 
-                            <field name="total_cattle" readonly="state != 'draft'"/>
-                            <field name="milking_cow" readonly="state != 'draft'"/>
+                            <field name="total_cattle" readonly="state not in ['draft'] and update_model_farmer_info == False"/>
+                            <field name="milking_cow" readonly="state not in ['draft'] and update_model_farmer_info == False"/>
                         </group>
                         <group>
-                            <field name="heifer" readonly="state != 'draft'"/>
-                            <field name="calf" readonly="state != 'draft'"/>
+                            <field name="heifer" readonly="state not in ['draft'] and update_model_farmer_info == False"/>
+                            <field name="calf" readonly="state not in ['draft'] and update_model_farmer_info == False"/>
                         </group>
                     </group>
 
@@ -85,87 +86,87 @@
                                 <group class="border-start border-primary">
                                     <label for="good_housing_practice" string="1. Good Housing Practice"/>
                                     <field name="good_housing_practice" widget="radio" options="{'horizontal': true}"
-                                           nolabel="1" readonly="state != 'draft'"/>
+                                           nolabel="1" readonly="state not in ['draft'] and update_model_farmer_info == False"/>
 
                                     <label for="feed_trough_farm" string="2. Feed Trough (farm)"/>
                                     <field name="feed_trough_farm" widget="radio" options="{'horizontal': true}"
-                                           nolabel="1" readonly="state != 'draft'"/>
+                                           nolabel="1" readonly="state not in ['draft'] and update_model_farmer_info == False"/>
 
                                     <label for="production_card_keeping" string="3. Production Card Keeping"/>
                                     <field name="production_card_keeping" widget="radio" options="{'horizontal': true}"
-                                           nolabel="1" readonly="state != 'draft'"/>
+                                           nolabel="1" readonly="state not in ['draft'] and update_model_farmer_info == False"/>
 
                                     <label for="health_card_keeping" string="4. Health Card Keeping"/>
                                     <field name="health_card_keeping" widget="radio" options="{'horizontal': true}"
-                                           nolabel="1" readonly="state != 'draft'"/>
+                                           nolabel="1" readonly="state not in ['draft'] and update_model_farmer_info == False"/>
 
                                     <label for="ear_tagging_cow" string="5. Ear Tagging (Cow)"/>
                                     <field name="ear_tagging_cow" widget="radio" options="{'horizontal': true}"
-                                           nolabel="1" readonly="state != 'draft'"/>
+                                           nolabel="1" readonly="state not in ['draft'] and update_model_farmer_info == False"/>
 
                                     <label for="concentrate_feeding" string="6. Concentrate Feeding"/>
                                     <field name="concentrate_feeding" widget="radio" options="{'horizontal': true}"
-                                           nolabel="1" readonly="state != 'draft'"/>
+                                           nolabel="1" readonly="state not in ['draft'] and update_model_farmer_info == False"/>
 
                                     <label for="bucket_feeding_calf" string="7. Bucket Feeding for Calf"/>
                                     <field name="bucket_feeding_calf" widget="radio" options="{'horizontal': true}"
-                                           nolabel="1" readonly="state != 'draft'"/>
+                                           nolabel="1" readonly="state not in ['draft'] and update_model_farmer_info == False"/>
 
                                     <label for="separate_calf_pen" string="8. Separate Calf Pen"/>
                                     <field name="separate_calf_pen" widget="radio" options="{'horizontal': true}"
-                                           nolabel="1" readonly="state != 'draft'"/>
+                                           nolabel="1" readonly="state not in ['draft'] and update_model_farmer_info == False"/>
 
-                                    <label for="tree_water_access" string="9. Tree Water Access"
+                                    <label for="tree_water_access" string="9. Free Water Access"
                                            style="color: red; font-weight: bold;"/>
                                     <field name="tree_water_access" widget="radio" options="{'horizontal': true}"
-                                           nolabel="1" required="1" readonly="state != 'draft'"/>
+                                           nolabel="1" required="1" readonly="state not in ['draft'] and update_model_farmer_info == False"/>
 
-                                    <label for="un_tie_up" string="10. Un Tie Up"
+                                    <label for="un_tie_up" string="10. Untie Up"
                                            style="color: red; font-weight: bold;"/>
                                     <field name="un_tie_up" widget="radio" options="{'horizontal': true}" nolabel="1"
-                                           required="1" readonly="state != 'draft'"/>
+                                           required="1" readonly="state not in ['draft'] and update_model_farmer_info == False"/>
                                 </group>
 
                                 <group style="padding-left: 30px; border-left: 2px solid black;">
                                     <label for="fodder_cultivation" string="11. Fodder Cultivation (Dec)"/>
                                     <field name="fodder_cultivation" widget="radio" options="{'horizontal': true}"
-                                           nolabel="1" readonly="state != 'draft'"/>
+                                           nolabel="1" readonly="state not in ['draft'] and update_model_farmer_info == False"/>
 
                                     <label for="silage_making" string="12. Silage Making (kg)"/>
                                     <field name="silage_making" widget="radio" options="{'horizontal': true}"
-                                           nolabel="1" readonly="state != 'draft'"/>
+                                           nolabel="1" readonly="state not in ['draft'] and update_model_farmer_info == False"/>
 
                                     <label for="vaccination" string="13. Vaccination"/>
                                     <field name="vaccination" widget="radio" options="{'horizontal': true}"
-                                           nolabel="1" readonly="state != 'draft'"/>
+                                           nolabel="1" readonly="state not in ['draft'] and update_model_farmer_info == False"/>
 
-                                    <label for="de_worming" string="14. De Worming"/>
+                                    <label for="de_worming" string="14. Deworming"/>
                                     <field name="de_worming" widget="radio" options="{'horizontal': true}" nolabel="1"
-                                           readonly="state != 'draft'"/>
+                                           readonly="state not in ['draft'] and update_model_farmer_info == False"/>
 
                                     <label for="bio_gas" string="15. Bio Gas"/>
                                     <field name="bio_gas" widget="radio" options="{'horizontal': true}" nolabel="1"
-                                           readonly="state != 'draft'"/>
+                                           readonly="state not in ['draft'] and update_model_farmer_info == False"/>
 
                                     <label for="artificial_insemination" string="16. Artificial Insemination"/>
                                     <field name="artificial_insemination" widget="radio" options="{'horizontal': true}"
-                                           nolabel="1" readonly="state != 'draft'"/>
+                                           nolabel="1" readonly="state not in ['draft'] and update_model_farmer_info == False"/>
 
                                     <label for="record_keeping" string="17. Record Keeping"/>
                                     <field name="record_keeping" widget="radio" options="{'horizontal': true}"
-                                           nolabel="1" readonly="state != 'draft'"/>
+                                           nolabel="1" readonly="state not in ['draft'] and update_model_farmer_info == False"/>
 
                                     <label for="farm_management_training" string="18. Farm Management Training"/>
                                     <field name="farm_management_training" widget="radio" options="{'horizontal': true}"
-                                           nolabel="1" readonly="state != 'draft'"/>
+                                           nolabel="1" readonly="state not in ['draft'] and update_model_farmer_info == False"/>
 
                                     <label for="aluminum_can_milk" string="19. Use of Aluminum Can for Milk Carrying"/>
                                     <field name="aluminum_can_milk" widget="radio" options="{'horizontal': true}"
-                                           nolabel="1" readonly="state != 'draft'"/>
+                                           nolabel="1" readonly="state not in ['draft'] and update_model_farmer_info == False"/>
 
                                     <label for="mastitis_management" string="20. Mastitis Management Program"/>
                                     <field name="mastitis_management" widget="radio" options="{'horizontal': true}"
-                                           nolabel="1" readonly="state != 'draft'"/>
+                                           nolabel="1" readonly="state not in ['draft'] and update_model_farmer_info == False"/>
                                 </group>
                             </group>
                         </page>
@@ -184,7 +185,7 @@
                     </notebook>
 
                     <group string="Additional Information">
-                        <field name="remarks" colspan="2" readonly="state != 'draft'"/>
+                        <field name="remarks" colspan="2" readonly="state not in ['draft'] and update_model_farmer_info == False"/>
                     </group>
                 </sheet>
                 <chatter/>
@@ -199,10 +200,14 @@
         <field name="arch" type="xml">
             <list string="Model Farmer Applications" decoration-success="state == 'approved'"
                   decoration-danger="state in ['cancel', 'rejected']" decoration-warning="state == 'confirmed'"
-                  decoration-info="state == 'submit_for_approval'">
+                  decoration-info="state == 'submit_for_approval'" duplicate="false">
+                <header>
+                    <button name="action_approve" string="Approve" type="object" class="btn-success"/>
+                </header>
                 <field name="name"/>
                 <field name="farmer_id"/>
                 <field name="company_id"/>
+                <field name="date"/>
                 <field name="approval_stage_id"/>
                 <field name="state" widget="badge" decoration-success="state == 'approved'"
                        decoration-danger="state in ['cancel', 'rejected']" decoration-warning="state == 'confirmed'"

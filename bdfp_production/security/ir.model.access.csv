@@ -1,0 +1,4 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_production_plant_user,production.plant.user,model_production_plant,mrp.group_mrp_user,1,1,1,1
+access_production_transfer_line_user,production.transfer.line.user,model_production_transfer_line,mrp.group_mrp_user,1,1,1,1
+

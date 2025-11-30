@@ -60,12 +60,9 @@ class PurchaseRequisitionLine(models.Model):
         required=True
     )
     process_id = fields.Many2one('procurement.process')
-    pro_state = fields.Selection(
-        related='process_id.state',
-        string="Process State",
-        store=True,
-        readonly=True
-    )
+
+    pro_state = fields.Boolean(string="Process", default=False, copy=False)
+
     selected_qty = fields.Float(
         string='Selected Quantity',
         compute='compute_delivery_schedule_qty',
@@ -220,6 +217,34 @@ class PurchaseRequisitionLine(models.Model):
     last_line_serial = fields.Integer(string="Last Line Serial", default=0)
 
     product_domain_ids = fields.Binary(compute='_compute_product_domain_ids')
+    total_procure_qty = fields.Float(string='Procure Quantity', compute='compute_total_procure_qty', store=False)
+    procurement_status = fields.Selection(
+        selection=[
+            ('pending', 'Pending'),
+            ('partial', 'Partially Processed'),
+            ('full', 'Fully Processed')
+        ],
+        string='Procurement Status',
+        compute='_compute_procurement_status',
+        store=True,
+        tracking=True
+    )
+
+    @api.depends('product_uom_qty', 'total_procure_qty')
+    def _compute_procurement_status(self):
+        for rec in self:
+            if rec.total_procure_qty == 0:
+                rec.procurement_status = 'pending'
+            elif rec.total_procure_qty >= rec.product_uom_qty:
+                rec.procurement_status = 'full'
+            else:
+                rec.procurement_status = 'partial'
+
+    @api.depends('procurement_process_line_ids.product_uom_qty', 'procurement_process_line_ids.pp_id.state')
+    def compute_total_procure_qty(self):
+        for rec in self:
+            rec.total_procure_qty = sum(
+                line.product_uom_qty for line in rec.procurement_process_line_ids if line.pp_id.state != 'cancel' and line.pp_id.state == 'confirm')
 
     @api.depends('product_cat_id', 'requisition_id.store_type')
     def _compute_product_domain_ids(self):
@@ -320,7 +345,7 @@ class PurchaseRequisitionLine(models.Model):
                 raise UserError(_("You cannot delete a record that is not in draft state."))
         return super(PurchaseRequisitionLine, self).unlink()
 
-    def generate_procurement_process(self):
+    def generate_procurement_process_line(self):
         # Use sudo() to bypass access rights temporarily
         self_sudo = self.sudo()
 
@@ -330,9 +355,19 @@ class PurchaseRequisitionLine(models.Model):
                 _('You cannot create a Procurement Process for requisition lines that are not in a "Done" state requisition.')
             )
 
+        # Check remaining quantity and filter lines with available quantity
+        lines_with_quantity = self_sudo.filtered(
+            lambda line: (line.product_uom_qty - line.total_procure_qty) > 0
+        )
+
+        if not lines_with_quantity:
+            raise ValidationError(
+                _('There are no requisition lines with remaining quantity to procure. All quantities have already been processed.')
+            )
+
         # Check if any of these lines already have non-canceled procurement processes
         existing_process_lines = self_sudo.env['procurement.process.line'].search([
-            ('requisition_line_id', 'in', self_sudo.ids),
+            ('requisition_line_id', 'in', lines_with_quantity.ids),
             ('pp_id.state', '!=', 'cancel')
         ])
 
@@ -345,16 +380,33 @@ class PurchaseRequisitionLine(models.Model):
         res = self_sudo.env.ref('brac_procurement.view_procurement_process_form')
 
         # Collect remarks from all requisition lines and filter out False or None values
-        valid_remarks = filter(None, self_sudo.mapped('remarks'))
+        valid_remarks = filter(None, lines_with_quantity.mapped('remarks'))
         concatenated_remarks = ', '.join(valid_remarks)
 
-        # Get the requisition IDs from the lines
-        requisition_ids = self_sudo.mapped('requisition_id').ids
+        # Get unique requisition IDs
+        requisition_ids = lines_with_quantity.mapped('requisition_id').ids
 
-        # Get the company ID from the first record (assuming all are from same company)
-        company_id = self_sudo[0].company_id.id if self_sudo else False
+        # Prepare requisition line data with remaining quantities
+        requisition_line_data = []
+        for line in lines_with_quantity:
+            remaining_qty = line.product_uom_qty - line.total_procure_qty
+            requisition_line_data.append((0, 0, {
+                'requisition_line_id': line.id,
+                'product_uom_qty': remaining_qty,
+                'product_id': line.product_id.id,
+                'price_unit': line.price_unit,
+                'selected': False,
+                'specification': line.specification,
+                'uom_id': line.uom_id.id,
+                'subtotal': line.price_unit * remaining_qty,
+                'is_processed': False,
+                'remarks': line.remarks,
+            }))
 
-        # Prepare the result dictionary with company context
+        # Get the company ID from the first record
+        company_id = lines_with_quantity[0].company_id.id if lines_with_quantity else False
+
+        # Prepare the result dictionary
         result = {
             'name': _('Procurement Process'),
             'view_type': 'form',
@@ -364,9 +416,12 @@ class PurchaseRequisitionLine(models.Model):
             'type': 'ir.actions.act_window',
             'target': 'current',
             'context': {
-                'default_company_id': company_id,  # Pass the company ID
+                'default_company_id': company_id,
                 'default_requisition_ids': [(6, 0, requisition_ids)],
+                'default_requisition_item_ids': [(6, 0, lines_with_quantity.ids)],
+                'default_requisition_line_ids': requisition_line_data,
                 'default_remarks': concatenated_remarks,
+                'skip_onchange': True,  # Prevent onchange conflicts
             },
         }
 
@@ -594,6 +649,26 @@ class PurchaseRequisitionLine(models.Model):
             },
         }
 
+    def action_open_wizard_assigned_person(self):
+        active_ids = self.env.context.get('active_ids', [])
+
+        if not active_ids:
+            raise ValidationError(_("Please Select at list one requisition line."))
+
+        return {
+
+            'type': 'ir.actions.act_window',
+            'name': 'Assign Responsible Person',
+            'res_model': 'req.assigned.person',
+            'view_mode': 'form',
+            'view_id': self.env.ref('brac_procurement.view_assign_responsible_person_wizard_form').id,
+            'target': 'new',
+            'context':
+                {
+                    'default_requisition_line_ids': [(6, 0, active_ids)]
+                }
+        }
+
 
 class PurchaseRequisitionDeliverySchedule(models.Model):
     _name = 'purchase.requisition.delivery.schedule'
@@ -616,15 +691,17 @@ class PurchaseRequisitionDeliverySchedule(models.Model):
     )
 
     product_id = fields.Many2one('product.product', string='Product', required=True, ondelete='restrict')
-    assign_person = fields.Many2one('hr.employee', string='Assigned Person', required=True, ondelete='restrict')
+    assign_person = fields.Many2one('hr.employee', string='Assigned Person', required=False, ondelete='restrict')
+    outside_person = fields.Text(string='Assigned Person Outside', tracking=True)
     delivery_person = fields.Text(string='Delivery Man')
     assign_person_phone = fields.Text(string='Person Phone')
     delivery_qty = fields.Float(string='Delivery Quantity', required=True)
     assigned_date = fields.Datetime(string='Assigned Date')
     accepted_date = fields.Datetime(string='Accepted Date')
-    receive_date = fields.Date(string='Receive Date', required=True)
+    receive_date = fields.Date(string='Last Date of Delivery', required=True)
     delivery_place = fields.Many2one('stock.warehouse', string='Delivery Location', auto_join=True)
     uom_id = fields.Many2one('uom.uom', string='Unit of Measure', store=True)
+    remarks = fields.Text(string='Remarks', )
 
     # Overriding the unlink() method to add custom functionality
 
@@ -788,6 +865,14 @@ class PurchaseRequisition(models.Model):
         store=True,
     )
     last_line_serial = fields.Integer(string="Last Line Serial", default=0)
+    total_amount = fields.Float(string="Total Amount", compute='_compute_total_amount', store=True)
+
+    @api.depends('line_ids')
+    def _compute_total_amount(self):
+        for record in self:
+            total = sum(line.subtotal for line in record.line_ids)
+            record.total_amount = total
+
     def keep_sendback_history(self, first_stage, note):
 
         self._log_history(
@@ -997,12 +1082,6 @@ class PurchaseRequisition(models.Model):
             raise ValidationError(
                 _('You cannot create a Procurement Process for a requisition that is not in the "Done" state.')
             )
-        if self.process_ids:
-            # Ensure that all existing processes are in the "cancel" state
-            if any(process.state != 'cancel' for process in self.process_ids):
-                raise ValidationError(
-                    _('A Procurement Process already exists for this requisition and is not canceled. You cannot create a new one.')
-                )
 
         # Reference to the form view for the procurement process
         res = self.env.ref('brac_procurement.view_procurement_process_form')
@@ -1011,7 +1090,38 @@ class PurchaseRequisition(models.Model):
         valid_remarks = filter(None, self.mapped('remarks'))
         concatenated_remarks = ', '.join(valid_remarks)
 
-        # Prepare the result dictionary
+        # Prepare requisition line data for the procurement process based on remaining quantity
+        requisition_line_data = []
+        requisition_item_ids = []  # For the Many2many field
+        for requisition in self:
+            for line in requisition.line_ids:
+                # Calculate remaining quantity
+                remaining_qty = line.product_uom_qty - line.total_procure_qty
+
+                # Only create line if there's remaining quantity to procure
+                if remaining_qty > 0:
+                    requisition_line_data.append((0, 0, {
+                        'requisition_line_id': line.id,  # Make sure this line is included
+                        'product_uom_qty': remaining_qty,  # Use remaining quantity instead of original quantity
+                        'product_id': line.product_id.id,
+                        'price_unit': line.price_unit,
+                        'selected': False,  # Default value
+                        'specification': line.specification,
+                        'uom_id': line.uom_id.id,
+                        'subtotal': line.price_unit * remaining_qty,  # Recalculate subtotal based on remaining qty
+                        'is_processed': False,  # Default value
+                        'remarks': line.remarks,
+                    }))
+
+                    requisition_item_ids.append(line.id)
+
+        # Check if there are any lines with remaining quantity (moved outside the loop)
+        if not requisition_line_data:
+            raise ValidationError(
+                _('There are no requisition lines with remaining quantity to procure. All quantities have already been processed.')
+            )
+
+        # Prepare the result dictionary (moved outside the loop)
         result = {
             'name': _('Procurement Process'),
             'view_type': 'form',
@@ -1023,6 +1133,9 @@ class PurchaseRequisition(models.Model):
             'context': {
                 'default_requisition_ids': self.ids,  # List of selected requisition IDs
                 'default_remarks': concatenated_remarks,  # Use concatenated remarks
+                'default_requisition_line_ids': requisition_line_data,
+                'default_requisition_item_ids': [(6, 0, requisition_item_ids)],
+                'skip_onchange': True,
             },
         }
 
@@ -1049,10 +1162,17 @@ class PurchaseRequisition(models.Model):
             records.state = 'cancel'
 
     def approve_requisition(self):
+
+        # Continue with other validations
         for record in self:
-            # Validation: Check if there are any product lines in the requisition
+            if record.state != 'approval_pending':
+                raise ValidationError(_(f"{record.name} you need to Select Approval Pending item."))
+            if record.approval_config_id.id != self[0].approval_config_id.id:
+                raise ValidationError(_(f"{record.name} you need to select same Approval TOA."))
+
             if not record.line_ids:
-                raise ValidationError(_("No products added to the requisition. Please add products to proceed."))
+                raise ValidationError(
+                    _("No products added to the requisition %s. Please add products to proceed.") % record.name)
 
             # Validation: Check if the approval config exists based on approval_type and approval_subtype
             approval_config = record.approval_config_id
@@ -1074,7 +1194,7 @@ class PurchaseRequisition(models.Model):
             # Log to generic approval history
             record._log_history(
                 action_type='authorized',
-                stage_id=self.stage_id.id,
+                stage_id=record.stage_id.id,
                 to_stage_id=next_stage.id if next_stage else False,
                 note=_("Approved by %s") % self.env.user.name
             )
@@ -1088,9 +1208,9 @@ class PurchaseRequisition(models.Model):
 
                 # send mail to next approver
                 if next_stage.is_email_send:
-                    self.action_send_email(next_stage)
+                    record.action_send_email(next_stage)
                 if record.initiator and next_stage:
-                    self.action_send_email(next_stage, record.initiator)
+                    record.action_send_email(next_stage, record.initiator)
 
             elif next_stage and self.env.user not in next_stage.user_ids:
                 raise UserError("You are not allowed to approve this stage.")
@@ -1104,7 +1224,7 @@ class PurchaseRequisition(models.Model):
                 record.write({'state': 'done'})
                 record.line_ids.state = 'done'
                 if record.initiator and current_stage_sequence:
-                    self.with_context(state=record.state).action_send_email(record.stage_id, record.initiator)
+                    record.with_context(state=record.state).action_send_email(record.stage_id, record.initiator)
             else:
                 # If no next stage, raise an error (this should technically not happen)
                 raise ValidationError(_("No Approval Remaining"))

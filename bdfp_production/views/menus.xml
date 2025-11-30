@@ -1,0 +1,13 @@
+<odoo>
+
+    <!-- Add menu under Manufacturing Settings -->
+
+    <menuitem
+            id="production_plant_menus"
+            name="Production Plant"
+            parent="mrp.menu_mrp_configuration"
+            sequence="10"
+            action="action_production_plant"
+    />
+</odoo>
+

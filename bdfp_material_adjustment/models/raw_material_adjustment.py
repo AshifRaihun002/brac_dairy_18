@@ -15,11 +15,86 @@ class RawMaterialAdjustment(models.Model):
     is_adjusted = fields.Boolean(string="Is Adjusted", readonly=True, default=False)
     raw_material_adjustment_line_ids = fields.One2many('raw.material.adjustment.line', 'raw_material_adjustment_id',
                                                        string="Raw Material Adjustment Lines")
-    state = fields.Selection([('draft', 'Draft'), ('confirm', 'Confirm'), ('done', 'Done'), ('cancel', 'Cancel')],
+    state = fields.Selection([('draft', 'Draft'), ('approval_pending', 'Confirm'), ('approved', 'Approved'), ('cancel', 'Cancel')],
                              string='State', readonly=True, default='draft', tracking=True)
     accounting_date = fields.Date(string="Accounting Date", tracking=True, default=fields.Date.context_today)
     picking_ids = fields.One2many('stock.picking', 'raw_material_adjustment_id', string='Pickings')
     picking_count = fields.Integer(string="Pickings Count", compute='_compute_picking_count', store=True)
+    approval_history_line_ids = fields.One2many('material.approval.history', 'material_adjustment_id',
+                                                string="Approval History")
+    approval_stage_id = fields.Many2one('approval.line', string="Approval Stage",
+                                        domain="[('config_id.approval_type', '=', 'material_adjustment')]", readonly=True,
+                                        help="Current approval stage.",
+                                        default=lambda self: self.env["approval.line"].search(
+                                            [('config_id.approval_type', '=', 'material_adjustment')],
+                                            order="sequence asc", limit=1))
+    is_approved = fields.Boolean(string="Is Approved", readonly=True, default=False,
+                                 help="Indicates if the process is fully approved.")
+
+
+    def _log_approval_history(self, from_stage, to_stage, notes=''):
+        self.env['material.approval.history'].create({
+            'name': f"Approval moved from {from_stage.name} to {to_stage.name}",
+            'date': fields.Datetime.now(),
+            'from_stage_id': from_stage.id,
+            'to_stage_id': to_stage.id,
+            'user_id': self.env.user.id,
+            'material_adjustment_id': self.id,
+            'notes': notes
+        })
+
+    def action_approve_stage(self):
+        self.ensure_one()
+        current_stage = self.approval_stage_id
+        next_stage = self.env['approval.line'].search([
+            ('config_id.approval_type', '=', 'material_adjustment'),
+            ('sequence', '>', current_stage.sequence)
+        ], order='sequence', limit=1)
+
+        if next_stage and self.env.user in current_stage.user_ids:
+            self._log_approval_history(current_stage, next_stage)
+            self.approval_stage_id = next_stage.id
+            self.state = 'approval_pending'
+        elif next_stage and not self.env.user in current_stage.user_ids:
+            raise UserError("You are not allowed to approve this stage.")
+        elif not next_stage and not self.env.user in current_stage.user_ids:
+            raise UserError("You are not allowed to approve this stage.")
+        else:
+            self.write({
+                'is_approved': True,
+                'state': 'approved'
+            })
+
+    def action_sent_back(self, notes=''):
+        self.ensure_one()
+        current_stage = self.approval_stage_id
+
+        previous_stage = self.env['approval.line'].search([
+            ('config_id.approval_type', '=', 'material_adjustment'),
+            ('sequence', '<', current_stage.sequence)
+        ], order='sequence DESC', limit=1)
+
+        if not previous_stage:
+            raise UserError(_("This is the first stage, you cannot send it back further."))
+
+        if previous_stage and self.env.user in current_stage.user_ids:
+            self._log_approval_history(current_stage, previous_stage, notes=notes)
+            self.approval_stage_id = previous_stage.id
+            self.is_approved = False
+            self.state = 'approval_pending'
+        else:
+            raise UserError(_("You are not allowed to send this record back to the previous stage."))
+
+    def button_sent_back(self):
+        return {
+            'name': "Approval Send Back",
+            'type': 'ir.actions.act_window',
+            'view_type': 'form',
+            'view_mode': 'form',
+            'res_model': 'approval.sent.back.wizard.material',
+            'view_id': self.env.ref('bdfp_material_adjustment.sent_back_wizard_form_material').id,
+            'target': 'new',
+        }
 
     @api.depends('picking_ids')
     def _compute_picking_count(self):
@@ -42,11 +117,12 @@ class RawMaterialAdjustment(models.Model):
         if self.from_date > self.to_date:
             raise UserError(_("From Date must be less than or equal to To Date"))
 
-    @api.model
-    def create(self, vals):
-        if vals.get('name', 'New') == 'New':
-            vals['name'] = self.env['ir.sequence'].next_by_code('raw.material.adjustment') or 'New'
-        return super(RawMaterialAdjustment, self).create(vals)
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get('name', 'New') == 'New':
+                vals['name'] = self.env['ir.sequence'].next_by_code('raw.material.adjustment') or 'New'
+        return super(RawMaterialAdjustment, self).create(vals_list)
 
     def button_adjustment_raw_material(self):
         inventory_location = self.env['stock.location'].sudo().search(
@@ -106,11 +182,6 @@ class RawMaterialAdjustment(models.Model):
             )
 
         self.is_adjusted = True
-        self.state = 'done'
-
-    def button_confirm(self):
-        for rec in self:
-            rec.state = 'confirm'
 
     def button_cancel(self):
         for rec in self:
@@ -152,9 +223,11 @@ class StockMove(models.Model):
     _inherit = 'stock.move'
 
     raw_material_adjustment_line_id = fields.Many2one('raw.material.adjustment.line', string="Raw Material Adjustment Line")
+    material_consumption_line_id = fields.Many2one('material.consumption.line', string="Material Consumption Line")
 
 
 class StockPicking(models.Model):
     _inherit = 'stock.picking'
 
     raw_material_adjustment_id = fields.Many2one('raw.material.adjustment', string="Raw Material Adjustment")
+    material_consumption_id = fields.Many2one('material.consumption', string="Material Consumption")

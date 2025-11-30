@@ -24,18 +24,18 @@
                 </button>
             </xpath>
 
-            <xpath expr="//notebook" position="inside">
-                <page string="Fleet Compensation" name="fleet_compensation" invisible="not is_driver_helper">
-                    <group>
-                        <group string="Distance Details">
-                            <field name="total_paid_allowance_earned"/>
-                        </group>
-                        <group string="Compensation Details">
-                            <field name="total_compensation_earned"/>
-                        </group>
-                    </group>
-                </page>
-            </xpath>
+<!--            <xpath expr="//notebook" position="inside">-->
+<!--                <page string="Fleet Compensation" name="fleet_compensation" invisible="not is_driver_helper">-->
+<!--                    <group>-->
+<!--                        <group string="Distance Details">-->
+<!--                            <field name="total_paid_allowance_earned"/>-->
+<!--                        </group>-->
+<!--                        <group string="Compensation Details">-->
+<!--                            <field name="total_compensation_earned"/>-->
+<!--                        </group>-->
+<!--                    </group>-->
+<!--                </page>-->
+<!--            </xpath>-->
         </field>
     </record>
 </odoo>

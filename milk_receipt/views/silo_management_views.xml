@@ -11,13 +11,36 @@
             </p>
         </field>
     </record>
+    <record id="action_plant_management" model="ir.actions.act_window">
+        <field name="name">Plant Management</field>
+        <field name="res_model">factory.plant</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create your first Plant
+            </p>
+        </field>
+    </record>
 
     <!-- Tree View -->
+    <record id="view_factory_plant_tree" model="ir.ui.view">
+        <field name="name">factory.plant.list</field>
+        <field name="model">factory.plant</field>
+        <field name="arch" type="xml">
+            <list string="Factory Plants">
+                <field name="name"/>
+                <field name="code"/>
+                <field name="silo_ids" string="Silos" widget="one2many_list"/>
+            </list>
+        </field>
+    </record>
+
     <record id="view_silo_management_tree" model="ir.ui.view">
         <field name="name">silo.management.tree</field>
         <field name="model">silo.management</field>
         <field name="arch" type="xml">
-            <list string="Silos" decoration-success="available_space_kgs &gt; 0" decoration-danger="available_space_kgs &lt; 1">
+            <list string="Silos" decoration-success="available_space_kgs &gt; 0"
+                  decoration-danger="available_space_kgs &lt; 1">
                 <field name="name"/>
                 <field name="code"/>
                 <field name="capacity_kgs"/>
@@ -30,6 +53,36 @@
     </record>
 
     <!-- Form View -->
+    <record id="view_factory_plant_form" model="ir.ui.view">
+        <field name="name">factory.plant.form</field>
+        <field name="model">factory.plant</field>
+        <field name="arch" type="xml">
+            <form string="Factory Plant">
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="code"/>
+                        <field name="company_id"/>
+                        <field name="location_id"/>
+                        <field name="active"/>
+                    </group>
+                    <notebook>
+                        <page string="Silos">
+                            <field name="silo_ids">
+                                <list editable="bottom">
+                                    <field name="name"/>
+                                    <field name="code"/>
+                                    <field name="location_id"/>
+                                    <field name="company_id"/>
+                                    <field name="active"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
     <record id="view_silo_management_form" model="ir.ui.view">
         <field name="name">silo.management.form</field>
         <field name="model">silo.management</field>
@@ -46,6 +99,11 @@
                                 <span class="o_stat_text">Archive</span>
                             </div>
                         </button>
+                        <button name="action_view_unloading_qc" type="object" class="oe_stat_button" icon="fa-archive">
+                            <div class="o_field_widget o_stat_info">
+                                <span class="o_stat_text">View Unloading QC</span>
+                            </div>
+                        </button>
                     </div>
 
                     <div class="oe_title">
@@ -57,12 +115,25 @@
                     <group>
                         <group>
                             <field name="code" placeholder="e.g., SILO-001"/>
+                            <field name="plant_id" />
                             <field name="location_id" options="{'no_create': True, 'no_open': True}"/>
                             <field name="capacity_kgs"/>
                         </group>
                         <group>
+                            <field name="previous_quantity" readonly="1"/>
                             <field name="current_quantity"/>
                             <field name="available_space_kgs" readonly="1"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group>
+                            <field name="current_fat_percent"/>
+                            <field name="current_clr_percent"/>
+                            <field name="current_snf_percent"/>
+                            <field name="current_temp"/>
+                            <field name="current_fat_kg"/>
+                            <field name="current_clr_kg"/>
+                            <field name="current_snf_kg"/>
                         </group>
                     </group>
 
@@ -94,6 +165,19 @@
                     <filter string="Location" name="group_by_location" context="{'group_by':'location_id'}"/>
                 </group>
             </search>
+        </field>
+    </record>
+
+
+    <record id="view_stock_location_form_inherit_silo" model="ir.ui.view">
+        <field name="name">stock.location.form.inherit.silo</field>
+        <field name="model">stock.location</field>
+        <field name="inherit_id" ref="stock.view_location_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='scrap_location']" position='after'>
+                <field name="is_silo" invisible="usage != 'internal'"/>
+                <field name="is_plant" invisible="usage != 'internal'"/>
+            </xpath>
         </field>
     </record>
 </odoo>

@@ -86,7 +86,18 @@
                                     <field name="picking_count"/>
                                 </span>
                                 <span class="o_stat_text">
-                                    Pickings
+                                    Issue
+                                </span>
+                            </div>
+                        </button>
+                        <button class="oe_stat_button" icon="fa-truck" name="action_view_picking_transfer"
+                                style="height: 60px;" type="object" invisible="not picking_ids">
+                            <div class="o_field_widget o_stat_info px-2">
+                                <span class="o_stat_value">
+                                    <field name="transfer_picking_count"/>
+                                </span>
+                                <span class="o_stat_text">
+                                    Receive
                                 </span>
                             </div>
                         </button>
@@ -117,6 +128,8 @@
                             <field name="indent_date" required="1" readonly="state in ('approved', 'cancel')"
                                    force_save="1"/>
                             <field name="store_type" readonly="state in ('approved', 'cancel')" required="1"/>
+                            <field name="transit_location_id" readonly="1" force_save="1"/>
+                            <field name="is_indent_issue" readonly="1" force_save="1"/>
                             <field name="approval_config_id" invisible="1" force_save="1"/>
                         </group>
                         <group>
@@ -153,6 +166,7 @@
                                     <field name="unit_price" readonly="1" force_save="1"/>
                                     <field name="on_hand_qty" readonly="1" force_save="1"/>
                                     <field name="transferred_qty" readonly="1" force_save="1"/>
+                                    <field name="received_qty" readonly="1" force_save="1"/>
                                     <field name="remaining_qty" readonly="1" force_save="1"/>
                                     <field name="remarks" readonly="parent.state in ('approved', 'cancel')"
                                            force_save="1"/>

@@ -84,6 +84,16 @@ class PurchaseOrder(models.Model):
         [('unpaid', 'Unpaid'), ('partially_paid', 'Partially Paid'), ('paid', 'Paid')],
         string='Payment Status', compute='_compute_payment_status', store=False
     )
+    lead_time = fields.Integer(
+        string="Delivery Lead Time",default=1
+    )
+    period_type = fields.Selection(
+        [
+            ('days', "Days"),
+            ('months', "Months"),
+            ('years', "Years"),
+        ], default='days', string="Period", tracking=True, required=False, readonly=False
+    )
 
     def action_create_invoice(self):
         # Step 1: Before calling super(), get pickings not yet invoiced
@@ -164,25 +174,7 @@ class PurchaseOrder(models.Model):
             else:
                 order.payment_status = 'partially_paid'
 
-    @api.constrains('amount_total', 'order_line', 'procurement_method')
-    def _check_direct_purchase_limits(self):
-        for order in self:
-            company = order.company_id
 
-            # Only run check if procurement method = 'direct_purchase'
-            if order.procurement_method != 'direct_purchase':
-                continue
-
-            # Check only if the line-limit feature is active and limit value is set
-            if (
-                    company.is_direct_purchase_line_limit_active
-                    and company.direct_purchase_line_limit
-            ):
-                for line in order.order_line:
-                    if line.price_subtotal > company.direct_purchase_line_limit:
-                        raise ValidationError(_(
-                            "Line '%s' exceeds the Direct Purchase Line Limit (%.2f)."
-                        ) % (line.name, company.direct_purchase_line_limit))
 
     @api.onchange('approval_config_id')
     def onchange_approval_config_id(self):
@@ -621,7 +613,7 @@ class PurchaseOrderLine(models.Model):
          ('excluding_vat_tax', 'Excluding VAT and Tax'),
          ('vat_exclude_tax_include', 'VAT Exclude Tax Included'),
          ('vat_exempted_tax_include', 'VAT Exempted Tax Included'),
-         ('vat_include_tax_exempted', 'VAT Included Tax Exempted')], default='vat_exclude_tax_include', string='VAT & TAX'
+         ('vat_include_tax_exempted', 'VAT Included Tax Exempted')], default='including_vat_tax', string='VAT & TAX'
     )
     is_gift = fields.Boolean(string='Is Gift', default=False)
 
@@ -654,17 +646,6 @@ class PurchaseOrderLine(models.Model):
             raise UserError(_("You cannot change the price of a gift item. Price must remain 0."))
             self.price_unit = 0.0
 
-    # @api.model
-    # def create(self, vals):
-    #     """Ensure gift items have zero price when created"""
-    #     if vals.get('product_id'):
-    #         product = self.env['product.product'].browse(vals['product_id'])
-    #         if product.is_gift:
-    #             vals.update({
-    #                 'price_unit': 0.0,
-    #                 'is_gift': True,
-    #             })
-    #     return super(PurchaseOrderLine, self).create(vals)
 
     def write(self, vals):
         """Prevent price changes for gift items"""
@@ -677,7 +658,9 @@ class PurchaseOrderLine(models.Model):
     @api.constrains("vat_and_ait", "taxes_id")
     def _check_vat_and_ait_tax(self):
         for line in self:
-            if line.vat_and_ait == "excluding_vat_tax" and not line.taxes_id:
+            if (line.vat_and_ait == "excluding_vat_tax"
+                    and line.order_id.purchase_process == "local_purchase"
+                    and not line.taxes_id):
                 raise ValidationError(_(
                     "VAT & TAX is set to 'Excluded' for product '%s', "
                     "but no taxes are set. Please add taxes."
@@ -882,15 +865,15 @@ class PurchaseOrderLine(models.Model):
             },
         }
 
-    @api.constrains('product_qty', 'framework_agreement_line_id')
-    def check_po_qty_fw(self):
-        for rec in self:
-            if not rec.framework_agreement_line_id:
-                continue
-            framework_agreement_line_qty = rec.framework_agreement_line_id.product_uom_qty
-            framework_total_po_qty = rec.framework_agreement_line_id.total_po_qty
-            if framework_total_po_qty > framework_agreement_line_qty:
-                raise ValidationError(_('Quantity exceeding the framework agreement qty'))
+    # @api.constrains('product_qty', 'framework_agreement_line_id')
+    # def check_po_qty_fw(self):
+    #     for rec in self:
+    #         if not rec.framework_agreement_line_id:
+    #             continue
+    #         framework_agreement_line_qty = rec.framework_agreement_line_id.product_uom_qty
+    #         framework_total_po_qty = rec.framework_agreement_line_id.total_po_qty
+    #         if framework_total_po_qty > framework_agreement_line_qty:
+    #             raise ValidationError(_('Quantity exceeding the framework agreement qty'))
 
 
 class PurchaseOrderApproval(models.Model):
@@ -949,9 +932,10 @@ class PurchaseDeliverySchedule(models.Model):
                                           required=True)
     # rfq_line_id = fields.Many2one('request.for.quotation.line', string='Request For Quotation Line')
     product_id = fields.Many2one('product.product', string='Product', ondelete='restrict')
-    assign_person = fields.Many2one('hr.employee', string='Assigned Person', required=True, ondelete='restrict')
+    assign_person = fields.Many2one('hr.employee', string='Assigned Person', required=False, ondelete='restrict')
+    outside_person = fields.Text(string='Assigned Person Outside', tracking=True)
     quantity = fields.Float('Delivery Quantity', required=True)
-    date = fields.Date('Receive Date', required=True)
+    date = fields.Date('Last Date of Delivery', required=True)
     # quantity = fields.Float('Delivery Quantity', required=True)
     # order_line_id = fields.Many2one('purchase.order.line', string="Purchase Order Line")
     delivery_place = fields.Many2one('stock.warehouse', string='Delivery Location', auto_join=True)
@@ -988,132 +972,3 @@ class PurchaseDeliverySchedule(models.Model):
             },
         }
 
-
-# class CurrencyRateInherited(models.Model):
-#     _inherit = 'res.currency'
-#
-#     def _convert(self, from_amount, to_currency, company=None, date=None,
-#                  round=True):  # noqa: A002 builtin-argument-shadowing
-#         res = super()._convert(from_amount, to_currency, company=company, date=date, round=round)
-#
-#         if self.env.context.get('active_model', None) == 'purchase.order':
-#             po = self.env['purchase.order'].browse(self.env.context.get('active_id', None))
-#
-#             if from_amount:
-#                 if to_currency.id == po.company_id.currency_id.id:
-#                     to_amount = from_amount * po.local_currency
-#
-#                     res = to_currency.round(to_amount) if round else to_amount
-#             else:
-#                 return 0.0
-#         return res
-
-
-# class AccountPaymentRegisterInherit(models.TransientModel):
-#     _inherit = 'account.payment.register'
-#
-#     custom_conversion_rate = fields.Float(string="Conversion Rate", default=1.0)
-#
-#     @api.model
-#     def default_get(self, fields):
-#         res = super(AccountPaymentRegisterInherit, self).default_get(fields)
-#         if 'line_ids' in res:
-#             # Fetch the account move from the context using `line_ids`
-#             lines = self.env['account.move.line'].browse(res['line_ids'][0][2])
-#             moves = lines.mapped('move_id')
-#             in_invoice_move = moves.filtered(lambda m: m.move_type == 'in_invoice')
-#             if in_invoice_move and in_invoice_move.custom_conversion_rate:
-#                 res['custom_conversion_rate'] = in_invoice_move.custom_conversion_rate
-#         return res
-#
-#     def _create_payments(self):
-#         """
-#         Override to pass the custom_conversion_rate to account.payment.
-#         """
-#         payments = super(AccountPaymentRegisterInherit, self)._create_payments()
-#
-#         # Update the custom_currency_rate on payments
-#         for payment in payments:
-#             if self.custom_conversion_rate and self.custom_conversion_rate != 1.0:
-#                 payment.custom_currency_rate = self.custom_conversion_rate
-#
-#         return payments
-#
-#     def _apply_custom_conversion_rate(self, payment_vals):
-#         """
-#         Adjust payment values based on custom conversion rate for foreign currency transactions.
-#         """
-#         self.ensure_one()
-#
-#         # Get the adjusted amount using the custom conversion rate
-#         adjusted_amount = self.source_amount_currency * self.custom_conversion_rate
-#
-#         # Update the payment values
-#         payment_vals.update({
-#             'amount': adjusted_amount,
-#             'custom_conversion_rate': self.custom_conversion_rate,
-#         })
-#
-#         # Create a journal entry to account for the currency adjustment
-#         self._create_conversion_rate_journal_entry(adjusted_amount, payment_vals)
-#
-#     def _create_payment_vals_from_wizard(self, batch_result):
-#         """
-#         Override the method to include custom_conversion_rate in the payment values.
-#         """
-#         payment_vals = super(AccountPaymentRegisterInherit, self)._create_payment_vals_from_wizard(batch_result)
-#
-#         # Apply custom conversion rate if set
-#         if self.custom_conversion_rate != 0 and self.currency_id != self.company_currency_id:
-#             # Adjust the amount using the custom conversion rate
-#             # adjusted_amount = self.amount * self.custom_conversion_rate
-#
-#             # Update the payment values with the adjusted amount and custom conversion rate
-#             payment_vals.update({
-#                 # 'amount': adjusted_amount,
-#                 'custom_currency_rate': self.custom_conversion_rate,
-#             })
-#         return payment_vals
-#
-#
-# class AccountPaymentInherit(models.Model):
-#     _inherit = 'account.payment'
-#
-#     custom_currency_rate = fields.Float(string="Custom Conversion Rate", default=1.0)
-#
-#     def _prepare_move_line_default_vals(self, write_off_line_vals=None, force_balance=None):
-#         """
-#         Override the method to apply custom logic after calling the super method.
-#         """
-#         self.ensure_one()
-#
-#         # Call the super method
-#         line_vals_list = super(AccountPaymentInherit, self)._prepare_move_line_default_vals(write_off_line_vals,
-#                                                                                             force_balance)
-#         account_move_line_id = self.env.context.get('active_id', )
-#         active_model = self.env.context.get('active_model')
-#         if active_model == 'account.move.line' and not self.env.context.get('default_is_loan'):
-#             if not account_move_line_id:
-#                 return line_vals_list
-#
-#             account_move_obj = self.env['account.move'].browse(account_move_line_id)
-#             # account_move = account_move_line_obj
-#
-#             for line_vals in line_vals_list:
-#                 if account_move_obj.move_type == 'in_invoice' and account_move_obj.line_ids.purchase_line_id.order_id.purchase_process == 'foreign_purchase':
-#
-#                     if account_move_obj.custom_conversion_rate != 1.0 and self.currency_id != self.company_id.currency_id:
-#                         if (abs(line_vals['amount_currency']) not in [0.0, line_vals['debit']] and abs(
-#                                 line_vals['amount_currency']) not in [0.0, line_vals['credit']]):
-#                             if line_vals['debit'] > 0.0:
-#                                 line_vals['debit'] = abs(
-#                                     line_vals['amount_currency']) * account_move_obj.custom_conversion_rate
-#                             if line_vals['credit'] > 0.0:
-#                                 line_vals['credit'] = abs(
-#                                     line_vals['amount_currency']) * account_move_obj.custom_conversion_rate
-#                         else:
-#                             line_vals[
-#                                 'debit'] *= account_move_obj.custom_conversion_rate  # line_vals['debit'] = line_vals['debit']*account_move_obj.custom_conversion_rate
-#                             line_vals['credit'] *= account_move_obj.custom_conversion_rate
-#
-#         return line_vals_list

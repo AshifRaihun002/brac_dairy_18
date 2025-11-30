@@ -5,6 +5,9 @@ from odoo.exceptions import ValidationError, UserError
 from datetime import datetime, timedelta
 from dateutil.relativedelta import relativedelta
 import calendar
+import logging
+
+_logger = logging.getLogger(__name__)
 
 
 class FarmerBonusBatch(models.Model):
@@ -29,6 +32,14 @@ class FarmerBonusBatch(models.Model):
     # Time Range Selection
     bonus_time_range_id = fields.Many2one('bonus.time.range', string='Bonus Time Range', 
                                          required=True, tracking=True)
+    
+    # Batch Generation Type
+    generation_type = fields.Selection([
+        ('all', 'All Bonuses (Eligible + Non-Eligible)'),
+        ('eligible', 'Eligible Bonuses Only'),
+        ('non_eligible', 'Non-Eligible Bonuses Only')
+    ], string='Generation Type', default='all', required=True, tracking=True,
+       help="Select which type of bonuses to generate in this batch")
     
     # Company/Chilling Center Selection
     chilling_center_ids = fields.Many2many('res.company', string='Chilling Centers',
@@ -98,6 +109,37 @@ class FarmerBonusBatch(models.Model):
     
     # Active flag
     active = fields.Boolean(string='Active', default=True)
+    
+    # Batch Approval Stage
+    batch_approval_stage_id = fields.Many2one(
+        'approval.line',
+        string="Batch Approval Stage",
+        help="Current approval stage for batch-level approval of non-eligible amounts"
+    )
+    
+    # Pending approval count
+    pending_approval_count = fields.Integer(
+        string='Pending Approvals',
+        compute='_compute_pending_approval_count',
+        store=True,
+        help="Number of batch lines pending approval at current stage"
+    )
+    
+    # All lines approved flag
+    all_non_eligible_approved = fields.Boolean(
+        string='All Non-Eligible Approved',
+        compute='_compute_all_non_eligible_approved',
+        store=True,
+        help="True if all batch lines with non-eligible amounts are fully approved"
+    )
+    
+    # Flag to check if batch has non-eligible bonuses
+    has_non_eligible = fields.Boolean(
+        string='Has Non-Eligible Bonuses',
+        compute='_compute_has_non_eligible',
+        store=True,
+        help="True if batch contains any non-eligible bonuses"
+    )
 
     @api.depends('name', 'bonus_time_range_id', 'state')
     def _compute_display_name(self):
@@ -107,6 +149,49 @@ class FarmerBonusBatch(models.Model):
                 record.display_name = f"{record.name} ({record.bonus_time_range_id.display_name})"
             else:
                 record.display_name = record.name or 'New Batch'
+    
+    @api.depends('batch_line_ids.approval_stage_id', 'batch_line_ids.non_eligible_amount', 'batch_approval_stage_id')
+    def _compute_pending_approval_count(self):
+        """Compute number of batch lines pending approval at current stage"""
+        for record in self:
+            if record.batch_approval_stage_id:
+                # Count lines that:
+                # 1. Have non-eligible amount > 0
+                # 2. Are at the same approval stage as batch
+                # 3. Are not rejected (approval_stage_id is not False)
+                pending_lines = record.batch_line_ids.filtered(
+                    lambda l: l.approval_stage_id and 
+                             l.approval_stage_id.id == record.batch_approval_stage_id.id and
+                             l.non_eligible_amount > 0
+                )
+                record.pending_approval_count = len(pending_lines)
+            else:
+                record.pending_approval_count = 0
+    
+    @api.depends('batch_line_ids.non_eligible_amount', 'batch_line_ids.non_eligible_approved', 'batch_line_ids.approval_stage_id')
+    def _compute_all_non_eligible_approved(self):
+        """Check if there are any lines still pending approval (not finally approved and not rejected)"""
+        for record in self:
+            # Get lines that need approval (have non_eligible_amount > 0)
+            lines_with_non_eligible = record.batch_line_ids.filtered(lambda l: l.non_eligible_amount > 0)
+            
+            if not lines_with_non_eligible:
+                # No lines with non-eligible amounts
+                record.all_non_eligible_approved = True
+            else:
+                # Find lines that are still pending (not finally approved AND not rejected)
+                pending_lines = lines_with_non_eligible.filtered(
+                    lambda l: not l.non_eligible_approved and l.approval_stage_id
+                )
+                
+                # Hide buttons only if NO pending lines exist (all are either approved or rejected)
+                record.all_non_eligible_approved = len(pending_lines) == 0
+    
+    @api.depends('bonus_ids', 'bonus_ids.is_eligible')
+    def _compute_has_non_eligible(self):
+        """Check if batch has any non-eligible bonuses"""
+        for record in self:
+            record.has_non_eligible = any(not bonus.is_eligible for bonus in record.bonus_ids)
 
     @api.depends('bonus_ids', 'bonus_ids.is_eligible', 'bonus_ids.net_bonus', 'bonus_ids.gross_bonus', 'bonus_ids.amount_to_pay', 'bonus_ids.state', 'batch_line_ids.move_id')
     def _compute_statistics(self):
@@ -151,6 +236,7 @@ class FarmerBonusBatch(models.Model):
                     company_data[company.id] = {
                         'company_id': company.id,
                         'batch_id': batch.id,
+                        'total_farmers': set(),  # Use set to track unique farmers
                         'total_bonuses': 0,
                         'eligible_bonuses': 0,
                         'non_eligible_bonuses': 0,
@@ -170,6 +256,7 @@ class FarmerBonusBatch(models.Model):
                 
                 data = company_data[company.id]
                 data['total_bonuses'] += 1
+                data['total_farmers'].add(bonus.farmer_id.id)  # Add farmer to set
                 
                 # Calculate all three amount types
                 data['total_bonus_amount'] += bonus.net_bonus
@@ -193,6 +280,7 @@ class FarmerBonusBatch(models.Model):
                 vals = {
                     'company_id': company_id,
                     'batch_id': batch.id,
+                    'total_farmers': len(data['total_farmers']),  # Convert set to count
                     'total_bonuses': data['total_bonuses'],
                     'eligible_bonuses': data['eligible_bonuses'],
                     'non_eligible_bonuses': data['non_eligible_bonuses'],
@@ -255,6 +343,8 @@ class FarmerBonusBatch(models.Model):
             total_bonuses_created = 0
             farmers_with_collections_count = 0
             farmers_skipped = 0
+            eligible_bonuses_created = 0
+            non_eligible_bonuses_created = 0
 
             # Generate bonuses for each farmer and each month
             for farmer in farmers:
@@ -291,9 +381,31 @@ class FarmerBonusBatch(models.Model):
                         }
 
                         bonus = self.env['farmer.bonus'].create(bonus_data)
-                        farmer_bonuses_created += 1
-                        total_bonuses_created += 1
-                        farmer_has_any_collection = True
+                        
+                        # Filter based on generation type
+                        should_keep = False
+                        if self.generation_type == 'all':
+                            should_keep = True
+                        elif self.generation_type == 'eligible' and bonus.is_eligible:
+                            should_keep = True
+                            eligible_bonuses_created += 1
+                        elif self.generation_type == 'non_eligible' and not bonus.is_eligible:
+                            should_keep = True
+                            non_eligible_bonuses_created += 1
+                        
+                        if should_keep:
+                            if self.generation_type == 'all':
+                                if bonus.is_eligible:
+                                    eligible_bonuses_created += 1
+                                else:
+                                    non_eligible_bonuses_created += 1
+                            farmer_bonuses_created += 1
+                            total_bonuses_created += 1
+                            farmer_has_any_collection = True
+                        else:
+                            # Delete bonus if it doesn't match filter
+                            bonus.unlink()
+                            farmer_bonuses_skipped += 1
 
                 # Track farmers with and without collections
                 if farmer_has_any_collection:
@@ -301,17 +413,20 @@ class FarmerBonusBatch(models.Model):
                     if farmer_bonuses_created > 0:
                         processing_notes.append(f"Generated {farmer_bonuses_created} bonuses for {farmer.name}")
                     if farmer_bonuses_skipped > 0:
-                        processing_notes.append(f"  ({farmer_bonuses_skipped} bonuses skipped as they already exist)")
+                        processing_notes.append(f"  ({farmer_bonuses_skipped} bonuses skipped - already exist or filtered by generation type)")
                 else:
                     farmers_skipped += 1
                     if farmer_bonuses_skipped == 0:
                         processing_notes.append(f"Skipped {farmer.name} (no collections in any period)")
                     else:
-                        processing_notes.append(f"Skipped {farmer.name} ({farmer_bonuses_skipped} bonuses already exist, no new collections)")
+                        processing_notes.append(f"Skipped {farmer.name} ({farmer_bonuses_skipped} bonuses already exist or filtered, no new collections)")
 
             # Update processing notes and move to confirmed state
             final_notes = f"Batch processed successfully.\n"
+            final_notes += f"Generation Type: {dict(self._fields['generation_type'].selection).get(self.generation_type)}\n"
             final_notes += f"Total bonuses created: {total_bonuses_created}\n"
+            final_notes += f"  - Eligible bonuses: {eligible_bonuses_created}\n"
+            final_notes += f"  - Non-eligible bonuses: {non_eligible_bonuses_created}\n"
             final_notes += f"Monthly periods: {len(monthly_periods)}\n"
             final_notes += f"Total farmers processed: {len(farmers)}\n"
             final_notes += f"Farmers with collections: {farmers_with_collections_count}\n"
@@ -324,8 +439,9 @@ class FarmerBonusBatch(models.Model):
             })
             
             # Post message in chatter
+            generation_type_label = dict(self._fields['generation_type'].selection).get(self.generation_type)
             self.message_post(
-                body=f"Batch processing completed. Generated {total_bonuses_created} bonuses for {farmers_with_collections_count} farmers (out of {len(farmers)} total farmers) across {len(monthly_periods)} monthly periods. {farmers_skipped} farmers were skipped due to no collections. All bonuses created in draft state.",
+                body=f"Batch processing completed ({generation_type_label}). Generated {total_bonuses_created} bonuses ({eligible_bonuses_created} eligible, {non_eligible_bonuses_created} non-eligible) for {farmers_with_collections_count} farmers (out of {len(farmers)} total farmers) across {len(monthly_periods)} monthly periods. {farmers_skipped} farmers were skipped due to no collections. All bonuses created in draft state.",
                 message_type='notification'
             )
             
@@ -395,7 +511,15 @@ class FarmerBonusBatch(models.Model):
         # }
 
     def _generate_batch_lines(self):
-        """Generate batch lines by grouping bonuses by farmer"""
+        """Generate batch lines by grouping bonuses by farmer
+        
+        For non-eligible batches: Create lines for ALL farmers who have bonuses in the time range,
+        even if they don't have non-eligible bonuses in this batch. This ensures farmers with
+        only eligible bonuses but with deductions get a line (for deduction approval).
+        Only link bonuses from the current batch to avoid double-counting.
+        
+        For eligible/all batches: Only create lines for farmers who have bonuses in this batch.
+        """
         self.ensure_one()
         
         # Clear existing batch lines
@@ -403,11 +527,33 @@ class FarmerBonusBatch(models.Model):
         
         # Group bonuses by farmer
         farmer_bonuses = {}
-        for bonus in self.bonus_ids:
-            farmer_id = bonus.farmer_id.id
-            if farmer_id not in farmer_bonuses:
-                farmer_bonuses[farmer_id] = []
-            farmer_bonuses[farmer_id].append(bonus.id)
+        
+        if self.generation_type == 'non_eligible':
+            # Step 1: Get all farmers who have ANY bonuses in the time range
+            all_period_bonuses = self.env['farmer.bonus'].search([
+                ('start_date', '>=', self.bonus_time_range_id.date_start),
+                ('end_date', '<=', self.bonus_time_range_id.date_end),
+                ('state', '!=', 'cancelled'),
+                ('chilling_center_id', 'in', self.chilling_center_ids.ids),
+            ])
+            
+            # Get unique farmers from all period bonuses
+            all_farmers_in_period = set(all_period_bonuses.mapped('farmer_id.id'))
+            
+            # Step 2: For each farmer, only link bonuses from THIS batch (self.bonus_ids)
+            for farmer_id in all_farmers_in_period:
+                # Get bonuses for this farmer from the current batch only
+                farmer_bonuses_in_batch = self.bonus_ids.filtered(lambda b: b.farmer_id.id == farmer_id)
+                
+                # Create entry even if no bonuses in this batch (deductions will be computed)
+                farmer_bonuses[farmer_id] = farmer_bonuses_in_batch.ids
+        else:
+            # For eligible/all batches, only use bonuses from this batch
+            for bonus in self.bonus_ids:
+                farmer_id = bonus.farmer_id.id
+                if farmer_id not in farmer_bonuses:
+                    farmer_bonuses[farmer_id] = []
+                farmer_bonuses[farmer_id].append(bonus.id)
         
         # Create batch lines
         batch_line_vals = []
@@ -436,13 +582,32 @@ class FarmerBonusBatch(models.Model):
 
             # Trigger computation by accessing one field - Odoo will compute all depends in batch
             _ = created_lines.mapped('dues_deduction')
+            
+            # For non-eligible batches, only remove lines that have ZERO non-eligible amount
+            # Keep lines with deductions even if they have no actual non-eligible bonuses
+            # This allows deductions to be approved and disbursed separately
+            if self.generation_type == 'non_eligible':
+                lines_to_remove = created_lines.filtered(lambda l: l.non_eligible_amount == 0)
+                if lines_to_remove:
+                    _logger.info(f"Batch {self.id}: Removing {len(lines_to_remove)} batch lines with zero non-eligible amount")
+                    lines_to_remove.unlink()
+                    created_lines = created_lines - lines_to_remove
+
+            # Initialize batch approval stage if there are lines requiring approval
+            lines_needing_approval = created_lines.filtered(lambda l: l.non_eligible_amount > 0 and not l.non_eligible_approved)
+            if lines_needing_approval and not self.batch_approval_stage_id:
+                first_stage = self.env['approval.line'].search([
+                    ('approval_type', '=', 'farmer_bonus'),
+                ], order='sequence asc', limit=1)
+                
+                if first_stage:
+                    self.write({'batch_approval_stage_id': first_stage.id})
+            _ = created_lines.mapped('dues_deduction')
 
             # Process dues payment for each line that has eligible amount
             dues_processed_count = 0
             total_dues_paid = 0.0
 
-            import logging
-            _logger = logging.getLogger(__name__)
 
             # Filter lines that need dues payment BEFORE looping (more efficient)
             lines_with_dues = created_lines.filtered(
@@ -514,12 +679,12 @@ class FarmerBonusBatch(models.Model):
         """Get active farmers from selected chilling centers"""
         self.ensure_one()
         
-        domain = [
-            ('is_farmer', '=', True),
+        domain = [('|'),
+            ('is_farmer', '=', True),('is_society_manager', '=', True),
             ('active_status', '=', 'active'),
             ('company_id', 'in', self.chilling_center_ids.ids)
         ]
-        
+        2,816.00
         farmers = self.env['res.partner'].search(domain)
         return farmers
 
@@ -797,6 +962,252 @@ class FarmerBonusBatch(models.Model):
                 record.display_name = f"{record.name} ({record.bonus_time_range_id.display_name})"
             else:
                 record.display_name = record.name or 'New Batch'
+    
+    def action_batch_approve_non_eligible(self):
+        """Batch-level approval: Approve non-eligible amounts for all eligible batch lines at current stage"""
+        self.ensure_one()
+        
+        if not self.batch_approval_stage_id:
+            # Initialize batch approval stage to first stage
+            first_stage = self.env['approval.line'].search([
+                ('approval_type', '=', 'farmer_bonus'),
+            ], order='sequence asc', limit=1)
+            
+            if not first_stage:
+                raise UserError(_("No approval stages configured for farmer bonus. Please configure approval stages first."))
+            
+            self.batch_approval_stage_id = first_stage.id
+        
+        current_stage = self.batch_approval_stage_id
+        
+        # Check if current user is in the approvers list for this stage
+        if self.env.user not in current_stage.user_ids:
+            raise UserError(_("You are not allowed to approve at stage '%s'. Only the following users can approve: %s") % (
+                current_stage.name,
+                ', '.join(current_stage.user_ids.mapped('name'))
+            ))
+        
+        # Get batch lines eligible for approval at this stage
+        # Lines must:
+        # 1. Have non_eligible_amount > 0
+        # 2. Have approval_stage_id set (not rejected)
+        # 3. Be at current batch approval stage OR below (to catch up lines at lower stages)
+        lines_to_approve = self.batch_line_ids.filtered(
+            lambda l: l.non_eligible_amount > 0 and 
+                     l.approval_stage_id and
+                     l.approval_stage_id.sequence <= current_stage.sequence and
+                     not l.non_eligible_approved
+        )
+        
+        if not lines_to_approve:
+            raise UserError(_("No batch lines found requiring approval at stage '%s'.") % current_stage.name)
+        
+        # Find next approval stage
+        next_stage = self.env['approval.line'].search([
+            ('approval_type', '=', 'farmer_bonus'),
+            ('sequence', '>', current_stage.sequence)
+        ], order='sequence', limit=1)
+        
+        successfully_approved = 0
+        failed_approvals = []
+        
+        if next_stage:
+            # Move lines to next stage
+            for line in lines_to_approve:
+                try:
+                    line.write({
+                        'approval_stage_id': next_stage.id,
+                    })
+                    
+                    # Post message on line
+                    line.message_post(
+                        body=_("Batch approval: Stage moved from '%s' to '%s' by %s") % (
+                            current_stage.name,
+                            next_stage.name,
+                            self.env.user.name
+                        ),
+                        message_type='notification'
+                    )
+                    
+                    successfully_approved += 1
+                except Exception as e:
+                    failed_approvals.append(f"{line.farmer_id.name}: {str(e)}")
+            
+            # Move batch to next stage
+            self.write({
+                'batch_approval_stage_id': next_stage.id,
+            })
+            
+            message = _(
+                "Batch approval stage moved from '%s' to '%s'. "
+                "%d batch lines advanced to next stage."
+            ) % (current_stage.name, next_stage.name, successfully_approved)
+            
+        else:
+            # Final approval - approve all lines
+            for line in lines_to_approve:
+                try:
+                    # Call individual line approval which handles dues payment
+                    line.action_approve_non_eligible()
+                    successfully_approved += 1
+                except Exception as e:
+                    failed_approvals.append(f"{line.farmer_id.name}: {str(e)}")
+            
+            message = _(
+                "Final batch approval completed at stage '%s'. "
+                "%d batch lines approved with non-eligible amounts."
+            ) % (current_stage.name, successfully_approved)
+        
+        # Post message on batch
+        if failed_approvals:
+            message += _("\n\nFailed approvals (%d):\n%s") % (
+                len(failed_approvals),
+                "\n".join(failed_approvals)
+            )
+        
+        self.message_post(
+            body=message,
+            message_type='notification'
+        )
+        
+        # Return success without sticky notification to allow page refresh
+        return True
+    
+    def action_batch_reject_non_eligible(self):
+        """Batch-level rejection: Reject non-eligible amounts for all batch lines at current stage"""
+        self.ensure_one()
+        
+        if not self.batch_approval_stage_id:
+            raise UserError(_("No approval stage set for this batch."))
+        
+        current_stage = self.batch_approval_stage_id
+        
+        # Check if current user is in the approvers list for this stage
+        if self.env.user not in current_stage.user_ids:
+            raise UserError(_("You are not allowed to reject at stage '%s'. Only the following users can reject: %s") % (
+                current_stage.name,
+                ', '.join(current_stage.user_ids.mapped('name'))
+            ))
+        
+        # Get batch lines at current stage
+        lines_to_reject = self.batch_line_ids.filtered(
+            lambda l: l.approval_stage_id and 
+                     l.approval_stage_id.id == current_stage.id and
+                     l.non_eligible_amount > 0 and
+                     not l.non_eligible_approved
+        )
+        
+        if not lines_to_reject:
+            raise UserError(_("No batch lines found at stage '%s' to reject.") % current_stage.name)
+        
+        successfully_rejected = 0
+        
+        for line in lines_to_reject:
+            line.write({
+                'approval_stage_id': False,
+            })
+            
+            # Post message on line
+            line.message_post(
+                body=_("Batch rejection: Non-eligible amount rejected at stage '%s' by %s") % (
+                    current_stage.name,
+                    self.env.user.name
+                ),
+                message_type='notification'
+            )
+            
+            successfully_rejected += 1
+        
+        # Reset batch approval stage
+        self.write({
+            'batch_approval_stage_id': False,
+        })
+        
+        message = _(
+            "Batch rejection completed at stage '%s'. "
+            "%d batch lines rejected."
+        ) % (current_stage.name, successfully_rejected)
+        
+        self.message_post(
+            body=message,
+            message_type='notification'
+        )
+        
+        # Return success without sticky notification to allow page refresh
+        return True
+    
+    def action_send_back_batch_approval(self):
+        """Send back batch approval to previous stage"""
+        self.ensure_one()
+        
+        if not self.batch_approval_stage_id:
+            raise UserError(_("No approval stage set for this batch."))
+        
+        current_stage = self.batch_approval_stage_id
+        
+        # Check if current user is in the approvers list for this stage
+        if self.env.user not in current_stage.user_ids:
+            raise UserError(_("You are not allowed to send back at stage '%s'. Only the following users can send back: %s") % (
+                current_stage.name,
+                ', '.join(current_stage.user_ids.mapped('name'))
+            ))
+        
+        # Find previous approval stage
+        previous_stage = self.env['approval.line'].search([
+            ('approval_type', '=', 'farmer_bonus'),
+            ('sequence', '<', current_stage.sequence)
+        ], order='sequence desc', limit=1)
+        
+        if not previous_stage:
+            raise UserError(_("Cannot send back from the first approval stage '%s'.") % current_stage.name)
+        
+        # Get batch lines at current stage that need to be sent back
+        lines_to_send_back = self.batch_line_ids.filtered(
+            lambda l: l.approval_stage_id and 
+                     l.approval_stage_id.id == current_stage.id and
+                     l.non_eligible_amount > 0 and
+                     not l.non_eligible_approved
+        )
+        
+        if not lines_to_send_back:
+            raise UserError(_("No batch lines found at stage '%s' to send back.") % current_stage.name)
+        
+        successfully_sent_back = 0
+        
+        for line in lines_to_send_back:
+            line.write({
+                'approval_stage_id': previous_stage.id,
+            })
+            
+            # Post message on line
+            line.message_post(
+                body=_("Batch send back: Stage moved from '%s' to '%s' by %s") % (
+                    current_stage.name,
+                    previous_stage.name,
+                    self.env.user.name
+                ),
+                message_type='notification'
+            )
+            
+            successfully_sent_back += 1
+        
+        # Move batch to previous stage
+        self.write({
+            'batch_approval_stage_id': previous_stage.id,
+        })
+        
+        message = _(
+            "Batch approval sent back from '%s' to '%s'. "
+            "%d batch lines moved to previous stage."
+        ) % (current_stage.name, previous_stage.name, successfully_sent_back)
+        
+        self.message_post(
+            body=message,
+            message_type='notification'
+        )
+        
+        # Return success without sticky notification to allow page refresh
+        return True
 
 
 class FarmerBonusBatchSummary(models.Model):
@@ -809,6 +1220,9 @@ class FarmerBonusBatchSummary(models.Model):
     # Basic Information
     batch_id = fields.Many2one('farmer.bonus.batch', string='Batch', required=True, ondelete='cascade')
     company_id = fields.Many2one('res.company', string='Chilling Center', required=True)
+    
+    # Farmer Count
+    total_farmers = fields.Integer(string='Total Farmers', help='Number of unique farmers with bonuses in this chilling center')
     
     # Bonus Count Statistics
     total_bonuses = fields.Integer(string='Total Bonuses')
@@ -847,3 +1261,24 @@ class FarmerBonusBatchSummary(models.Model):
             else:
                 record.eligible_percentage = 0
                 record.non_eligible_percentage = 0
+
+
+
+class MilkCollection(models.Model):
+    _inherit = 'milk.collection'
+
+    @api.constrains('date')
+    def _check_bonus_date(self):
+        for record in self:
+            if record.date:
+                existing_bonus = self.env['farmer.bonus.batch'].sudo().search([
+                    ('bonus_time_range_id.date_start', '<=', record.date),
+                    ('bonus_time_range_id.date_end', '>=', record.date),
+                    ('chilling_center_ids', 'in', record.chilling_center_id.id),
+                    ('state', 'not in', ('draft', 'cancelled'))
+                ], limit=1)
+
+                if existing_bonus:
+                    raise UserError(_(
+                        "Milk collection on %s is not allowed because it falls within a farmer bonus (%s)!") %
+                                    (record.date.strftime('%d-%m-%Y'), existing_bonus.name))

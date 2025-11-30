@@ -3,6 +3,7 @@ from odoo.exceptions import ValidationError, UserError
 
 class SentBackWizardInvoice(models.TransientModel):
     _name = 'sent.back.wizard.voucher'
+    _description = 'Bill Voucher send Back'
 
     note = fields.Text(string='Note')
 
@@ -14,7 +15,6 @@ class SentBackWizardInvoice(models.TransientModel):
 
         current_stage_sequence = voucher.stage_id.sequence
 
-        # Find the previous stage in the same approval config
         previous_stage = self.env['approval.line'].sudo().search(
             [
                 ('config_id', '=', voucher.stage_id.config_id.id),
@@ -23,9 +23,6 @@ class SentBackWizardInvoice(models.TransientModel):
         )
 
         if previous_stage and self.env.user in previous_stage.user_ids:
-            # Update the stage_id of the requisition to the previous stage
-
-            # Log the send back action in approval history
             self.env['voucher.approval.history'].create({
                 'action_type': 'sent_back',
                 'voucher_id': voucher_id,
